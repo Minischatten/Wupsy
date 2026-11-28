@@ -21,7 +21,7 @@ Defaults apply when adding Slime in the editor.
 | `intervalVariation` | 0 | Optional. 0…0.5, a fraction of `dropInterval`. Fixed timing only. The inspector edits 0…50%. |
 | `extraWait` | 0 | Optional. 0…3600 scene seconds, maximum extra wait between cycles. Automatic timing only. |
 | `variationSeed` | 1 | Optional. Integer 0…4,294,967,295. Selects the pattern of varied event times, drop sizes and start positions. |
-| `spawnRegion` | `point` | Optional. `point` or `rectangle`. Direct Drop only; kept but inactive for Hanging Thread. |
+| `spawnRegion` | `point` | Optional. `point` or `rectangle`. Applies to both modes. |
 | `regionWidth` | 120 | Optional. 4…8192 scene px along the layer rotation. |
 | `regionHeight` | 24 | Optional. 4…8192 scene px across it. |
 | `sizeVariation` | 0 | Optional. 0…0.5, a fraction of `dropSize`. The inspector edits 0…50%. |
@@ -302,9 +302,15 @@ compares both modes and timings, alone and combined with time variation.
 
 ### Spawn region
 
-Direct Drop can start its drops inside a rectangle instead of at one point.
-`point` is the default and uses the unchanged code path. Hanging Thread is
-always a point source.
+Both modes can start their events inside a rectangle instead of at one point:
+a hanging filament or a direct drop. `point` is the default and uses the
+unchanged code path.
+
+Until Phase 3.3 D, Hanging Thread stored `spawnRegion` without using it. Such
+a stored rectangle now takes effect. This is a deliberate product decision
+(Nov 28): Slime has only been part of internal development builds, so there is
+no extra compatibility field, migration or special case. Published Wupsy
+features are unaffected.
 
 The anchor (`transform.center`) is the center of the rectangle and
 `transform.rotation` turns it. The rectangle shares that rotation with the
@@ -323,21 +329,50 @@ anchor + ex · (u(seed, SLPX, k) − 0.5) · regionWidth
 
 where `ex = (cos r, sin r)` and `ey = (−sin r, cos r)` in lower-left scene
 coordinates. Positions are uniform over the rectangle. The relative position
-depends only on seed, event index, region size and rotation, never on timing or
-size variation, and region settings do not change event times or sizes. The
-position is fixed for the whole life of the event: formation, release, fall and
-fade all happen relative to it, and the fall distance counts from there.
+depends only on seed, event index, region size and rotation, never on mode,
+timing or size variation, and region settings do not change event times or sizes. The
+position is fixed for the whole life of the event: formation, release, fall,
+retraction and fade all happen relative to it, and the fall distance counts
+from there.
 
 Each event has its own attachment pad. Its coverage rises with a smoothstep
-over the first 0.25 animation seconds and falls to zero over 0.5 animation
-seconds from the release (0.85 s). While it fades, shading hands over to the
-drop. No pad remains between events, during extra waits or before the first
-event. Since events are at least the release time apart, at most one earlier
-pad is still fading next to the current one. With speed 0, which includes the
-static editing Canvas, the layer shows the unchanged resting pad at the anchor.
+over the first 0.25 animation seconds and later falls to zero over 0.5
+animation seconds. With speed 0, which includes the static editing Canvas, the
+layer shows the unchanged resting pad at the anchor. No pad remains between
+events, during extra waits or before the first event.
+
+#### Lifetime of an event
+
+Times are animation seconds since the start of the event, that is scene seconds
+multiplied by the cycle speed.
+
+| | Direct Drop | Hanging Thread |
+|---|---|---|
+| Pad fades in | 0 … 0.25 | 0 … 0.25, before the filament grows from 0.30 |
+| Formation | growth until 0.85 | filament and drop until 3.8 |
+| Release | 0.85 | 3.8 |
+| Retraction | none | 3.8 … 4.72 |
+| Pad fades out | 0.85 … 1.35 | 4.72 … 5.22 |
+
+The hanging pad includes the short stub of the resting filament. Both fade
+only after the retraction has completed, so no extended filament is ever
+transparent. While the pad fades, shading hands over to a drop that overlaps
+it. The detached drop falls from the same position until its endpoint; with a
+fixed interval its fall runs in scene seconds, as for a point source.
+
+Events are at least as far apart as the release (Direct Drop) or the completed
+retraction (Hanging Thread), with fixed timing through the minimum interval and
+in the automatic cycle through the period, which is longer than both fades. So
+per source at most one filament is growing or retracting, and at most two pads
+are visible: the current one and the fading one of the previous event. A scene
+has at most 16 Slime layers, so at most 16 growing or retracting filaments and
+32 pads. Falling drops keep the limits of eight per source and 64 per scene.
+In the automatic cycle the pad is gone before the next event starts.
 
 Every event is drawn in its own local quads, projected around its own start
-position; there is no shared bounding area. A pad that has faded is not drawn,
+position; there is no shared bounding area. The fading previous event of a
+hanging source is drawn with its filament stub, in at most two such quads. A
+pad that has faded is not drawn,
 and an event with neither pad nor drop issues no draw. Pass, pipeline, event
 times, minimum interval, capacity reservation and the limits of eight falls per
 source and 64 per scene are unchanged. A larger region creates no extra drops.
@@ -351,14 +386,18 @@ rotation handle to turn region and pad together. Pad size is set only in the
 inspector in this mode. A drag outside 4…8192 px keeps the last valid region.
 The outline is an editor view and is never part of rendered output. Thumbnails
 and other single frames at scene time zero can show nothing for a spawn
-rectangle, because its first drop has not formed yet.
+rectangle, because its first event has not formed yet.
 
-The inspector shows Spawn Region for Direct Drop and width and height only for
-a rectangle. The encoder omits the three keys at their defaults and writes
+The inspector shows Spawn Region in both modes and width and height only for a
+rectangle. Switching the mode keeps the region settings. The encoder omits the three
+keys at their defaults and writes
 `variationSeed` for a stored rectangle. Older strict readers reject files that
 store these keys. The
 [spawn region fixture](../../Test-Wallpaper/WSS-Slime-Spawn-Region-v1/scene.wss.json)
-compares point and rectangle sources, shapes, seeds and both timings.
+compares point and rectangle sources, shapes, seeds and both timings. The
+[hanging region fixture](../../Test-Wallpaper/WSS-Slime-Hanging-Region-v1/scene.wss.json)
+does the same for hanging filaments and places one source of each mode over the
+same region.
 
 Slime blends source-over in layer order. In Automatic Cycle each visible active layer draws
 one bounded local quad while shapes overlap, or two disjoint quads when the

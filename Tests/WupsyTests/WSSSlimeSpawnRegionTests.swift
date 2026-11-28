@@ -322,33 +322,6 @@ final class WSSSlimeSpawnRegionTests: XCTestCase {
         }
     }
 
-    func testHangingThreadKeepsButIgnoresTheRegion() throws {
-        for timing in Timing.allCases {
-            var hanging = layer(timing)
-            hanging.configuration.mode = .hangingThread
-            hanging.configuration.dropInterval = 7
-            var point = hanging
-            point.configuration.spawnRegion = .point
-            XCTAssertFalse(hanging.configuration.usesSeed)
-            XCTAssertEqual(hanging.editingTransform, hanging.transform)
-            let drawing = try drawing(hanging)
-            for time in stride(from: 0.0, to: 30, by: 0.31) {
-                if timing == .fixedInterval {
-                    let a = WSSSlimePrototype.fixedFrames(
-                        at: time, configuration: hanging.configuration, drawing: drawing)
-                    let b = WSSSlimePrototype.fixedFrames(
-                        at: time, configuration: point.configuration, drawing: drawing)
-                    XCTAssertEqual(a.source, b.source)
-                    XCTAssertEqual(a.previousDrops, b.previousDrops)
-                } else {
-                    XCTAssertEqual(
-                        WSSSlimePrototype.frame(at: time, configuration: hanging.configuration),
-                        WSSSlimePrototype.frame(at: time, configuration: point.configuration))
-                }
-            }
-        }
-    }
-
     func testCanvasEditingChangesOnlyTheRegionAnchorAndRotation() throws {
         var source = layer(width: 200, height: 80, rotation: 0.4)
         XCTAssertEqual(source.editingTransform.size, [200, 80])
@@ -460,6 +433,8 @@ final class WSSSlimeSpawnRegionTests: XCTestCase {
             return layer
         }
         XCTAssertEqual(sources.count, 11)
+        // Since 3.3 D the stored region of the hanging thread takes effect.
+        XCTAssertTrue(sources[10].configuration.spawnsInRectangle)
         for time in [3.7, 12.1, 47.9] {
             XCTAssertEqual(try all(sources[3], time), try all(sources[4], time))
             XCTAssertNotEqual(try all(sources[3], time), try all(sources[5], time))
@@ -560,7 +535,7 @@ final class WSSSlimeSpawnRegionTests: XCTestCase {
                 try change { $0.spawnRegion = .rectangle }
                 try await expect(region: true, seed: true)
                 try change { $0.mode = .hangingThread }
-                try await expect(region: false, seed: false)
+                try await expect(region: true, seed: true)
                 XCTAssertEqual(doc.slimeLayer(id)?.configuration.spawnRegion, .rectangle)
             }
             try change { $0.mode = .directDrop }

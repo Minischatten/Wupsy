@@ -111,7 +111,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     static let sizeVariationRange: ClosedRange<Float> = 0...0.5
     /// Fraction of `dropSize`, drawn once per event. Independent of the timing.
     var sizeVariation: Float = 0
-    /// Direct Drop only. Kept, but inactive, for the hanging thread.
+    /// Where events start, in both modes.
     var spawnRegion: SpawnRegion = .point
     /// Scene pixels along the layer rotation. Unrelated to pad and drop size.
     var regionWidth = Self.defaultRegionWidth
@@ -129,7 +129,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
 
     var sizeFraction: Double { (Double(sizeVariation) * 1e6).rounded() / 1e6 }
     var variesSize: Bool { sizeFraction > 0 }
-    var spawnsInRectangle: Bool { mode == .directDrop && spawnRegion == .rectangle }
+    var spawnsInRectangle: Bool { spawnRegion == .rectangle }
     /// Whether any active variation makes the seed relevant.
     var usesSeed: Bool { variesTiming || variesSize || spawnsInRectangle }
 

@@ -37,7 +37,8 @@ struct WSSSlimePrototype {
         var visibility: Float
         /// Offset of this event's anchor from the layer anchor, in scene coordinates.
         var origin = SIMD2<Float>.zero
-        /// Coverage of the attachment pad. Below one only with a spawn rectangle.
+        /// Coverage of the attachment pad and what is attached to it. Below one
+        /// only with a spawn rectangle.
         var padVisibility: Float = 1
     }
 
@@ -120,9 +121,15 @@ struct WSSSlimePrototype {
     static let padFadeIn = 0.25
     static let padFadeOut = 0.5
 
+    /// Animation second at which the pad of one event starts to fade out: at the
+    /// release of a direct drop, and once the hanging filament has fully retracted.
+    static func padFadeStart(_ mode: WSSSlimeConfiguration.Mode) -> Double {
+        mode == .hangingThread ? release + retractionDuration : directRelease
+    }
+
     /// Places the frame of one event inside the spawn rectangle, with its own pad
-    /// that fades in with the drop and out after the release. A point source and a
-    /// resting layer (speed zero) are returned unchanged.
+    /// that fades in at the start of the event and out from `padFadeStart`. A point
+    /// source and a resting layer (speed zero) are returned unchanged.
     private static func spawned(
         _ frame: Frame, phase: Double, event: UInt64, configuration: WSSSlimeConfiguration,
         drawing: Placement
@@ -133,7 +140,7 @@ struct WSSSlimePrototype {
             event: event, axisX: drawing.regionX, axisY: drawing.regionY)
         result.padVisibility =
             ramp(Float(phase / padFadeIn))
-            * (1 - ramp(Float((phase - directRelease) / padFadeOut)))
+            * (1 - ramp(Float((phase - padFadeStart(configuration.mode)) / padFadeOut)))
         return result
     }
     static let retractionDuration = 0.92
@@ -272,18 +279,22 @@ struct WSSSlimePrototype {
         func frame(age: Double, index: UInt64, stem: Bool) -> Frame {
             let configuration = configuration.sized(event: index)
             let fallAge = max(0, age - timing.releaseTime)
-            if let shape {
-                return hangingFrame(
-                    phase: age * speed, fallAge: age >= timing.releaseTime ? fallAge : nil,
-                    configuration: configuration, anchorTilt: drawing.anchorTilt,
-                    longitudinalScale: drawing.longitudinalScale, shape: shape, includeStem: stem)
-            }
+            let value =
+                if let shape {
+                    hangingFrame(
+                        phase: age * speed, fallAge: age >= timing.releaseTime ? fallAge : nil,
+                        configuration: configuration, anchorTilt: drawing.anchorTilt,
+                        longitudinalScale: drawing.longitudinalScale, shape: shape,
+                        includeStem: stem)
+                } else {
+                    directFrame(
+                        phase: age * speed, fallAge: fallAge, configuration: configuration,
+                        releaseOffset: directOffset(configuration, drawing: drawing),
+                        longitudinalScale: drawing.longitudinalScale)
+                }
             return spawned(
-                directFrame(
-                    phase: age * speed, fallAge: fallAge, configuration: configuration,
-                    releaseOffset: directOffset(configuration, drawing: drawing),
-                    longitudinalScale: drawing.longitudinalScale),
-                phase: age * speed, event: index, configuration: configuration, drawing: drawing)
+                value, phase: age * speed, event: index, configuration: configuration,
+                drawing: drawing)
         }
 
         if active, configuration.usesSeed {
@@ -299,12 +310,13 @@ struct WSSSlimePrototype {
                     newest = event
                     continue
                 }
-                // A fading pad can outlast a short fall.
+                // An earlier event keeps its own pad, and a hanging filament its
+                // remaining stub, until faded. This can outlast a short fall.
                 let padRemains =
                     configuration.spawnsInRectangle
-                    && event.age * speed < directRelease + padFadeOut
+                    && event.age * speed < padFadeStart(configuration.mode) + padFadeOut
                 if event.age - timing.releaseTime >= timing.fallDuration, !padRemains { break }
-                let drop = frame(age: event.age, index: event.index, stem: false)
+                let drop = frame(age: event.age, index: event.index, stem: padRemains)
                 if drop.visibility > 0 || padRemains && drop.padVisibility > 0 {
                     drops.append(drop)
                 }
@@ -427,10 +439,33 @@ struct WSSSlimePrototype {
             visibility: falling.distance >= travel ? 0 : growth * falling.visibility)
     }
 
+    /// The automatic cycle of a hanging filament, placed like the layer draws it.
+    static func hangingThreadFrame(
+        at time: Double, configuration: WSSSlimeConfiguration, drawing: Placement
+    ) -> Frame {
+        let value = hangingCycle(
+            at: time, configuration: configuration, anchorTilt: drawing.anchorTilt,
+            longitudinalScale: drawing.longitudinalScale)
+        return spawned(
+            value.frame, phase: value.phase, event: value.event, configuration: configuration,
+            drawing: drawing)
+    }
+
+    /// The automatic cycle at the anchor, without a spawn position.
     static func frame(
         at time: Double, configuration: WSSSlimeConfiguration = .init(), anchorTilt: Float = 0,
         longitudinalScale: Float = 1
     ) -> Frame {
+        hangingCycle(
+            at: time, configuration: configuration, anchorTilt: anchorTilt,
+            longitudinalScale: longitudinalScale
+        ).frame
+    }
+
+    private static func hangingCycle(
+        at time: Double, configuration: WSSSlimeConfiguration, anchorTilt: Float,
+        longitudinalScale: Float
+    ) -> (frame: Frame, phase: Double, event: UInt64) {
         let size = configuration.dropSize
         let nominal = HangingRelease(configuration, tilt: anchorTilt, diameters: size...size)
         var shape = nominal
@@ -444,11 +479,12 @@ struct WSSSlimePrototype {
                 longitudinalScale: longitudinalScale)
         }
         let cycle = cyclePhase(at: time, duration: duration, configuration: configuration)
-        return hangingFrame(
+        let frame = hangingFrame(
             phase: cycle.phase, fallAge: nil,
             configuration: configuration.sized(event: cycle.event),
             anchorTilt: anchorTilt, longitudinalScale: longitudinalScale, shape: shape,
             includeStem: true)
+        return (frame, cycle.phase, cycle.event)
     }
 
     private static func hangingFrame(
@@ -584,9 +620,8 @@ struct WSSSlimePrototypeRenderer {
             let frame: WSSSlimePrototype.Frame
             switch configuration.mode {
             case .hangingThread:
-                frame = WSSSlimePrototype.frame(
-                    at: time, configuration: configuration, anchorTilt: drawing.anchorTilt,
-                    longitudinalScale: drawing.longitudinalScale)
+                frame = WSSSlimePrototype.hangingThreadFrame(
+                    at: time, configuration: configuration, drawing: drawing)
             case .directDrop:
                 frame = WSSSlimePrototype.directDropFrame(
                     at: time, configuration: configuration, drawing: drawing)

@@ -768,7 +768,7 @@ acceptance is at `dist/slime-phase-2.2F.1/Wupsy.app`.
 - **3.3 A (complete, manually accepted)** Deterministic variation of the drop interval.
 - **3.3 B (complete, manually accepted)** Deterministic variation of the drop size.
 - **3.3 C (complete, manually accepted)** Rectangular start region for Direct Drop.
-- **3.3 D (possible, not approved)** Rectangular start region for hanging filaments. Feasibility and effort are open.
+- **3.3 D (complete, manually accepted)** Rectangular start region for hanging filaments.
 - **3.4 (planned)** Joint performance measurement of Phase 3.3.
 - Complete joint acceptance after Phase 3.4. The next regular intermediate CI run follows that measurement.
 
@@ -850,7 +850,7 @@ passed. The development Release app used for manual acceptance is at
 Quality control manually accepted the fixed interval and the livelier
 appearance from overlapping falls, the context-sensitive Inspector and
 the unchanged Automatic Cycle. Phases 3.2 and 3.2.1 are complete.
-Phase 3.3 follows. 3.3 A, 3.3 B and 3.3 C are complete.
+Phase 3.3 follows. 3.3 A to 3.3 D are complete.
 
 ### Phase 3.3 planning
 
@@ -872,12 +872,8 @@ implemented only after the project lead approves it explicitly.
   per event. Not implemented before 3.3 A is accepted.
 - **3.3 C, rectangular start region.** A rectangular start region for direct
   drops. Not implemented before 3.3 B is accepted.
-- **3.3 D, rectangular start region for hanging filaments (possible addition
-  before 3.4, noted Nov 28).** To investigate whether hanging filaments can also
-  form at deterministically changing positions inside a rectangular start
-  region, in particular individual filament formation, release, retraction of
-  the remaining filament and the independence of simultaneously visible events.
-  Technical feasibility and effort are open. Neither analyzed nor implemented.
+- **3.3 D, rectangular start region for hanging filaments.** Approved on Nov 28,
+  see [below](#phase-33-d-rectangular-start-region-for-hanging-filaments-complete).
 - **3.4, joint performance measurement.** CPU, GPU and memory measurement of
   the combined 3.3 features. It precedes the next regular intermediate CI run.
 
@@ -1008,6 +1004,45 @@ The complete test suite and GitHub CI were not run. Canvas dragging was tested
 through the gesture and document code, not by hand. Performance remains Phase
 3.4.
 
+### Phase 3.3 D, rectangular start region for hanging filaments (complete)
+
+Implemented on `b2500f4`. Quality control accepted it manually on
+Nov 28: the regions work and look as expected, including the fade of the pad over
+0.5 animation seconds after the filament has fully retracted. The known 3.3 C
+limitations stay accepted for now.
+Contract: [spawn region](docs/effects/SLIME.md#spawn-region), including the
+[lifetime of an event](docs/effects/SLIME.md#lifetime-of-an-event).
+
+The pre-implementation check found that time model, minimum intervals, renderer
+architecture and the budgets of 8 and 64 falls can stay unchanged. Positions
+use the existing `SLPX`/`SLPY` streams and seed; there are no new fields.
+
+Product decision of the project lead (Nov 28): a rectangle that a hanging layer
+had stored without effect now takes effect. Slime has only been in internal
+development builds, so the visible change of such test wallpapers is accepted,
+with no compatibility field, migration or special case. Point sources and
+Direct Drop rectangles are unchanged. Layer 11 of the 3.3 C fixture is such a
+case and now spawns in its region.
+
+Accepted implementation choice: the pad and the resting stub fade over 0.5
+animation seconds after the retraction completes (4.72 s). Per source at most one filament grows or retracts and at most two pads are visible;
+per scene at most 16 and 32.
+
+Known limitations of 3.3 C remain and apply to both modes: single frames at
+scene time zero can show nothing for a rectangle source, and very flat regions
+are hard to grab at low zoom.
+
+Checks on Nov 28: 372 targeted tests (Slime, preview transfer, frame step,
+localization, codec, duplication, numeric input, canvas and transform filters)
+passed with strict Metal presentation. A temporary comparison against `b2500f4`
+of all earlier Slime fixtures, leaving out the one deliberately changed layer
+above, was byte-identical in 132 Metal images and the analytic frame sweeps. The synthetic
+[hanging region fixture](Test-Wallpaper/WSS-Slime-Hanging-Region-v1/scene.wss.json)
+and the Release app under `dist/slime-phase-3.3D/` were used for manual
+acceptance.
+The complete test suite and GitHub CI were not run. Performance remains Phase
+3.4.
+
 ## GitHub CI strategy
 
 Decision of the project lead, which replaces the earlier open question:
@@ -1086,9 +1121,8 @@ An optional button that generates a new seed, for all native effects with a
 numeric seed, designed uniformly. Manual number entry stays available. Not part
 of Phase 3.3 A and not implemented.
 
-Phase 3.3 C is complete. Phase 3.3 D (possible) and Phase 3.4 are not started and
-wait for approval. The GitHub CI strategy is decided,
-see [GitHub CI strategy](#github-ci-strategy).
+Phases 3.3 C and 3.3 D are complete. Phase 3.4 is not started and waits
+for approval. The GitHub CI strategy is decided, see [GitHub CI strategy](#github-ci-strategy).
 
 ## Known limitations
 

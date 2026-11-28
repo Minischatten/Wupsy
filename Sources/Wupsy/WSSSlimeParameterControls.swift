@@ -151,9 +151,7 @@ struct WSSSlimeParameterControls: View {
                         caption("extraWaitHelp", Double(slime.configuration.extraWait))
                     }
                 }
-                if slime.configuration.mode == .directDrop {
-                    spawnRegionControls(slime.configuration)
-                }
+                spawnRegionControls(slime.configuration)
                 if slime.configuration.usesSeed {
                     seedField(slime.configuration.variationSeed)
                 }

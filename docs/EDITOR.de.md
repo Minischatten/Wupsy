@@ -129,6 +129,14 @@ Tropfendurchmesser beim Abriss sind ebenfalls in Szenenpixeln angegeben. Umbenen
 Sichtbarkeit, Ebenenreihenfolge, Undo/Redo und Speichern verwenden die
 gewohnten Ebenenwerkzeuge. Wertebereiche stehen im [Slime-Vertrag](effects/SLIME.md).
 
+In beiden Modi wählt „Startregion“ zwischen Punkt und Rechteck. Im Rechteck
+beginnt jeder Faden oder Tropfen an einer eigenen, vom Seed bestimmten Position
+mit eigenem Ansatz, der ein- und ausgeblendet wird. Ein hängender Faden zieht
+sich zurück, bevor sein Ansatz verschwindet. Der Canvas zeigt die Region
+gestrichelt: Ziehen verschiebt sie, die Eckgriffe ändern Breite und Höhe, der
+Drehgriff dreht Region und Ansatz. Die Ansatzgröße wird dann nur im Inspector
+eingestellt.
+
 Für einen unregelmäßigeren Rhythmus beim festen Tropfenintervall die
 Intervallvariation (±%) und beim automatischen Zyklus die Zusätzliche
 Wartezeit, max. (s) einstellen. Der Inspector zeigt das nötige Mindestintervall

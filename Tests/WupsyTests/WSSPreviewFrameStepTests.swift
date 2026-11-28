@@ -104,6 +104,11 @@ import os
         try await exerciseSlimePresentation("WSS-Slime-Spawn-Region-v1", release: 2.7)
     }
 
+    func testHangingRegionStepsPresentInBothWindowsAndResumeAtSelectedTime() async throws {
+        try await exerciseSlimePresentation(
+            "WSS-Slime-Hanging-Region-v1", release: WSSSlimePrototype.release)
+    }
+
     private func exerciseSlimePresentation(_ name: String, release: Double) async throws {
         let document = WSSEditorDocument(project: try await fixture.project(name))
         let anchor = release - 1.0 / 60

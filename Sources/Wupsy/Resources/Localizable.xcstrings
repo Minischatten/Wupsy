@@ -415,13 +415,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each drop starts at its own seeded position in the region. The fall distance counts from there. Horizontal and Vertical Size still set the attachment pad."
+            "value": "Each filament or drop starts at its own seeded position in the region. The fall distance counts from there. Horizontal and Vertical Size still set the attachment pad."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jeder Tropfen startet an einer eigenen, vom Seed bestimmten Position in der Region. Die Fallstrecke gilt ab dort. Horizontale und vertikale Größe betreffen weiterhin den Ansatz."
+            "value": "Jeder Faden oder Tropfen beginnt an einer eigenen, vom Seed bestimmten Position in der Region. Die Fallstrecke gilt ab dort. Horizontale und vertikale Größe betreffen weiterhin den Ansatz."
           }
         }
       }

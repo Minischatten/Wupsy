@@ -95,9 +95,9 @@ Drop Size Variation (±%) gives each drop its own diameter around Drop Size in
 both modes and timings. The inspector shows the actual range and the same Seed
 field. Filament width and drop times are unaffected.
 
-For Direct Drop, Spawn Region selects Point or Rectangle. In a rectangle each
-drop starts at its own seeded position with its own pad, which fades in and
-out. The Canvas shows the region as a dashed outline: drag it to move it, use
+In both modes, Spawn Region selects Point or Rectangle. In a rectangle each
+filament or drop starts at its own seeded position with its own pad, which
+fades in and out; a hanging filament retracts before its pad fades. The Canvas shows the region as a dashed outline: drag it to move it, use
 the corner handles for width and height and the rotation handle to turn region
 and pad. Pad size is then set only in the inspector.
 

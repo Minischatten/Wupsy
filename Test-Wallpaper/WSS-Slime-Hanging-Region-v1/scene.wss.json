@@ -1,0 +1,28 @@
+{
+  "format": "wss-scene",
+  "version": 1,
+  "title": "Slime Hanging Region",
+  "canvas": {
+    "width": 3000,
+    "height": 1260
+  },
+  "background": [
+    0.1,
+    0.13,
+    0.17
+  ],
+  "layers": [
+    {"type": "slime", "name": "1 Punktquelle (bisher)", "transform": {"center": [150, 1130], "size": [40, 32]}, "slime": {"color": {"red": 0.16, "green": 0.52, "blue": 0.31}, "opacity": 1, "gloss": 1, "width": 22, "length": 200, "speed": 1, "dropSize": 30, "direction": 180, "distance": 900, "cycleOffset": 0}},
+    {"type": "slime", "name": "2 Horizontal 220×6 · Automatik", "transform": {"center": [420, 1130], "size": [40, 32]}, "slime": {"color": {"red": 0.16, "green": 0.52, "blue": 0.31}, "opacity": 1, "gloss": 1, "width": 22, "length": 200, "speed": 1, "dropSize": 30, "direction": 180, "distance": 900, "cycleOffset": 0, "spawnRegion": "rectangle", "regionWidth": 220, "regionHeight": 6, "variationSeed": 1}},
+    {"type": "slime", "name": "3 Gedreht 30° 220×14 · Automatik", "transform": {"center": [690, 1130], "size": [40, 32], "rotation": 0.5235988}, "slime": {"color": {"red": 0.16, "green": 0.52, "blue": 0.31}, "opacity": 1, "gloss": 1, "width": 22, "length": 200, "speed": 1, "dropSize": 30, "direction": 180, "distance": 900, "cycleOffset": 0, "spawnRegion": "rectangle", "regionWidth": 220, "regionHeight": 14, "variationSeed": 1}},
+    {"type": "slime", "name": "4 Automatik · Wartezeit bis 4 s", "transform": {"center": [960, 1130], "size": [40, 32]}, "slime": {"color": {"red": 0.16, "green": 0.52, "blue": 0.31}, "opacity": 1, "gloss": 1, "width": 22, "length": 200, "speed": 1, "dropSize": 30, "direction": 180, "distance": 900, "cycleOffset": 0, "extraWait": 4, "spawnRegion": "rectangle", "regionWidth": 200, "regionHeight": 40, "variationSeed": 1}},
+    {"type": "slime", "name": "5 Fest 4,73 s · Rückzug und Übergabe", "transform": {"center": [1230, 1130], "size": [40, 32]}, "slime": {"color": {"red": 0.16, "green": 0.52, "blue": 0.31}, "opacity": 1, "gloss": 1, "width": 22, "length": 200, "speed": 1, "dropSize": 30, "direction": 180, "distance": 900, "cycleOffset": 0, "timing": "fixedInterval", "dropInterval": 4.73, "spawnRegion": "rectangle", "regionWidth": 200, "regionHeight": 40, "variationSeed": 1}},
+    {"type": "slime", "name": "6 Fest 1,9 s · mehrere fallende Tropfen", "transform": {"center": [1500, 1130], "size": [40, 32]}, "slime": {"color": {"red": 0.16, "green": 0.52, "blue": 0.31}, "opacity": 1, "gloss": 1, "width": 22, "length": 200, "speed": 2.5, "dropSize": 30, "direction": 180, "distance": 900, "cycleOffset": 0, "timing": "fixedInterval", "dropInterval": 1.9, "spawnRegion": "rectangle", "regionWidth": 200, "regionHeight": 40, "variationSeed": 1}},
+    {"type": "slime", "name": "7 Zeit ±50 %, Größe ±50 %, Position", "transform": {"center": [1770, 1130], "size": [40, 32]}, "slime": {"color": {"red": 0.16, "green": 0.52, "blue": 0.31}, "opacity": 1, "gloss": 1, "width": 22, "length": 200, "speed": 2, "dropSize": 30, "direction": 180, "distance": 900, "cycleOffset": 0, "intervalVariation": 0.5, "sizeVariation": 0.5, "timing": "fixedInterval", "dropInterval": 4.8, "spawnRegion": "rectangle", "regionWidth": 200, "regionHeight": 60, "variationSeed": 1}},
+    {"type": "slime", "name": "8 Groß 200×150 · Seed 1", "transform": {"center": [2040, 1130], "size": [40, 32]}, "slime": {"color": {"red": 0.16, "green": 0.52, "blue": 0.31}, "opacity": 1, "gloss": 1, "width": 22, "length": 200, "speed": 1, "dropSize": 30, "direction": 180, "distance": 900, "cycleOffset": 0, "spawnRegion": "rectangle", "regionWidth": 200, "regionHeight": 150, "variationSeed": 1}},
+    {"type": "slime", "name": "9 Groß 200×150 · Seed 1 (Zwilling von 8)", "transform": {"center": [2310, 1130], "size": [40, 32]}, "slime": {"color": {"red": 0.16, "green": 0.52, "blue": 0.31}, "opacity": 1, "gloss": 1, "width": 22, "length": 200, "speed": 1, "dropSize": 30, "direction": 180, "distance": 900, "cycleOffset": 0, "spawnRegion": "rectangle", "regionWidth": 200, "regionHeight": 150, "variationSeed": 1}},
+    {"type": "slime", "name": "10 Groß 200×150 · Seed 2", "transform": {"center": [2580, 1130], "size": [40, 32]}, "slime": {"color": {"red": 0.16, "green": 0.52, "blue": 0.31}, "opacity": 1, "gloss": 1, "width": 22, "length": 200, "speed": 1, "dropSize": 30, "direction": 180, "distance": 900, "cycleOffset": 0, "spawnRegion": "rectangle", "regionWidth": 200, "regionHeight": 150, "variationSeed": 2}},
+    {"type": "slime", "name": "11 Deckungsgleich: hängender Faden", "transform": {"center": [2850, 1130], "size": [40, 32]}, "slime": {"color": {"red": 0.16, "green": 0.52, "blue": 0.31}, "opacity": 1, "gloss": 1, "width": 22, "length": 200, "speed": 1, "dropSize": 30, "direction": 180, "distance": 900, "cycleOffset": 0, "timing": "fixedInterval", "dropInterval": 5, "spawnRegion": "rectangle", "regionWidth": 220, "regionHeight": 60, "variationSeed": 1}},
+    {"type": "slime", "name": "12 Deckungsgleich: direkter Tropfen", "transform": {"center": [2850, 1130], "size": [40, 32]}, "slime": {"color": {"red": 0.68, "green": 0.45, "blue": 0.12}, "opacity": 1, "gloss": 1, "width": 22, "length": 200, "speed": 1, "dropSize": 30, "direction": 180, "distance": 900, "cycleOffset": 0, "mode": "directDrop", "timing": "fixedInterval", "dropInterval": 5, "spawnRegion": "rectangle", "regionWidth": 220, "regionHeight": 60, "variationSeed": 1}}
+  ]
+}

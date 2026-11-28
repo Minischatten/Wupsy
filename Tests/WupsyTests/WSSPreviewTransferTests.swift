@@ -8,6 +8,10 @@ import XCTest
         try await exerciseTransfer(effect: .slime)
     }
 
+    func testHangingSlimeRegionTransferPreservesPlayheadPauseAndPresentation() async throws {
+        try await exerciseTransfer(effect: .slimeThread)
+    }
+
     func testStarfieldTransferStillRenewsPlayer() async throws {
         try await exerciseTransfer(effect: .starfield)
     }
@@ -17,7 +21,7 @@ import XCTest
     }
 
     private enum TransferEffect {
-        case slime, starfield, musicNotes
+        case slime, slimeThread, starfield, musicNotes
     }
 
     private func exerciseTransfer(effect: TransferEffect) async throws {
@@ -34,7 +38,7 @@ import XCTest
 
     private func exerciseTransfer(_ doc: WSSEditorDocument, effect: TransferEffect) async throws {
         switch effect {
-        case .slime: try doc.addSlime()
+        case .slime, .slimeThread: try doc.addSlime()
         case .starfield:
             try doc.addStarfield()
             let id = try XCTUnwrap(doc.selection?.layer)
@@ -62,12 +66,13 @@ import XCTest
 
         let original = try XCTUnwrap(host.surface.player)
         XCTAssertFalse(original.view.isPaused)
-        if effect == .slime {
+        let slime = effect == .slime || effect == .slimeThread
+        if slime {
             let layer = try XCTUnwrap(doc.selection?.layer)
             try doc.changeSlime(layer, name: "Gloss") {
                 $0.configuration.gloss = 0.6
                 $0.configuration.sizeVariation = 0.5
-                $0.configuration.mode = .directDrop
+                $0.configuration.mode = effect == .slime ? .directDrop : .hangingThread
                 $0.configuration.spawnRegion = .rectangle
             }
             await doc.waitForPreview()
@@ -97,13 +102,13 @@ import XCTest
 
         let expanded = try transfer(from: original) { host.expand() }
         XCTAssertTrue(expanded.view.window === host.expandedWindow)
-        if effect == .slime {
+        if slime {
             try await requirePresentation(of: expanded)
         }
         let restored = try transfer(from: expanded) { host.restore() }
         XCTAssertTrue(restored.view.window === window)
         XCTAssertNil(host.expandedWindow)
-        if effect == .slime {
+        if slime {
             try await requirePresentation(of: restored)
 
             doc.playing = false

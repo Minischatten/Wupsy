@@ -185,7 +185,7 @@ werden im Canvas gezogen. Dabei bleiben ihre Koordinaten Szenenwerte.
 | Intervallvariation (±%) / Interval Variation (±%) | 0…50 % | N Anteil am Tropfenintervall | A Prozent |
 | Zusätzliche Wartezeit, max. (s) / Extra Wait, max. (s) | 0…3600 | F Obergrenze der zusätzlichen Wartezeit nach einem automatischen Zyklus | A Szenensekunden |
 | Seed / Seed | UInt32 | F deterministischer Seed der Zeit-, Größen- und Positionsvariation | A Seed |
-| Startregion / Spawn Region | Punkt, Rechteck | N Auswahl, nur Direkter Tropfen | — |
+| Startregion / Spawn Region | Punkt, Rechteck | N Auswahl, beide Modi | — |
 | Regionsbreite (px) / Region Width (px) | 4…8192 | S Ausdehnung des Rechtecks entlang der Ansatzrotation | C Szenen-px |
 | Regionshöhe (px) / Region Height (px) | 4…8192 | S Ausdehnung quer zur Ansatzrotation | C Szenen-px |
 | Tropfengrößenvariation (±%) / Drop Size Variation (±%) | 0…50 % | N Anteil an der Tropfengröße; Anzeige des Bereichs in Szenen-px | A Prozent |
