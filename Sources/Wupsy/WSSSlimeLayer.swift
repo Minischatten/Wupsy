@@ -63,6 +63,24 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     var timing: Timing = .automaticCycle
     var dropInterval = Self.defaultInterval
 
+    static let intervalVariationRange: ClosedRange<Float> = 0...0.5
+    static let extraWaitRange: ClosedRange<Float> = 0...3600
+    static let defaultVariationSeed: UInt32 = 1
+    /// Fixed timing only, as a fraction of the nominal interval.
+    var intervalVariation: Float = 0
+    /// Automatic timing only, maximum additional scene seconds between cycles.
+    var extraWait: Float = 0
+    /// Shared by all per-event variations of this layer.
+    var variationSeed = Self.defaultVariationSeed
+
+    /// Removes Float noise, so that 20% means exactly 0.2 for timing and budgets.
+    var variationFraction: Double { (Double(intervalVariation) * 1e6).rounded() / 1e6 }
+
+    /// Whether the selected timing currently varies its event times.
+    var variesTiming: Bool {
+        timing == .fixedInterval ? variationFraction > 0 : extraWait > 0
+    }
+
     static let defaultReflectionColor = WSSFogConfiguration.Color(
         red: 0.87, green: 0.97, blue: 0.93)
 
@@ -137,7 +155,9 @@ struct WSSSlimeConfiguration: Codable, Equatable {
             ? Value.numeric : Value.numeric.filter { $0 != .width && $0 != .length }
     }
 
-    private enum ModeKey: String, CodingKey, CaseIterable { case mode, timing, dropInterval }
+    private enum ModeKey: String, CodingKey, CaseIterable {
+        case mode, timing, dropInterval, intervalVariation, extraWait, variationSeed
+    }
 
     init() {}
 
@@ -148,6 +168,15 @@ struct WSSSlimeConfiguration: Codable, Equatable {
         if modes.contains(.timing) { timing = try modes.decode(Timing.self, forKey: .timing) }
         if modes.contains(.dropInterval) {
             dropInterval = try modes.decode(Float.self, forKey: .dropInterval)
+        }
+        if modes.contains(.intervalVariation) {
+            intervalVariation = try modes.decode(Float.self, forKey: .intervalVariation)
+        }
+        if modes.contains(.extraWait) {
+            extraWait = try modes.decode(Float.self, forKey: .extraWait)
+        }
+        if modes.contains(.variationSeed) {
+            variationSeed = try modes.decode(UInt32.self, forKey: .variationSeed)
         }
         let c = try decoder.container(keyedBy: Value.self)
         color = try c.decode(WSSFogConfiguration.Color.self, forKey: .color)
@@ -163,8 +192,10 @@ struct WSSSlimeConfiguration: Codable, Equatable {
 
     func encode(to encoder: Encoder) throws {
         try validate()
+        let varied = intervalVariation != 0 || extraWait != 0
+        let storesSeed = varied || variationSeed != Self.defaultVariationSeed
         if mode != .hangingThread || timing != .automaticCycle
-            || dropInterval != Self.defaultInterval
+            || dropInterval != Self.defaultInterval || storesSeed
         {
             var modes = encoder.container(keyedBy: ModeKey.self)
             if mode != .hangingThread { try modes.encode(mode, forKey: .mode) }
@@ -172,6 +203,11 @@ struct WSSSlimeConfiguration: Codable, Equatable {
             if dropInterval != Self.defaultInterval {
                 try modes.encode(dropInterval, forKey: .dropInterval)
             }
+            if intervalVariation != 0 {
+                try modes.encode(intervalVariation, forKey: .intervalVariation)
+            }
+            if extraWait != 0 { try modes.encode(extraWait, forKey: .extraWait) }
+            if storesSeed { try modes.encode(variationSeed, forKey: .variationSeed) }
         }
         var c = encoder.container(keyedBy: Value.self)
         try c.encode(color, forKey: .color)
@@ -187,6 +223,12 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     func validate() throws {
         guard Self.intervalRange.contains(dropInterval) else {
             throw WSSDocumentError.invalid("slime.dropInterval")
+        }
+        guard Self.intervalVariationRange.contains(intervalVariation) else {
+            throw WSSDocumentError.invalid("slime.intervalVariation")
+        }
+        guard Self.extraWaitRange.contains(extraWait) else {
+            throw WSSDocumentError.invalid("slime.extraWait")
         }
         for (key, tint) in [(Value.color, color), (.reflectionColor, reflectionColor)] {
             guard [tint.red, tint.green, tint.blue].allSatisfy(key.range.contains) else {
@@ -206,6 +248,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
 enum WSSSlimeTimingError: LocalizedError {
     case minimum(Float)
     case sceneCapacity
+    case seed
 
     var errorDescription: String? { localized() }
 
@@ -222,6 +265,8 @@ enum WSSSlimeTimingError: LocalizedError {
                 arguments: [Double(seconds)])
         case .sceneCapacity:
             return Localization.string(key: "editor.slime.sceneDropLimit", language: language)
+        case .seed:
+            return Localization.string(key: "editor.slime.seedInvalid", language: language)
         }
     }
 }

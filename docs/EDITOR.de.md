@@ -128,3 +128,10 @@ Tropfenendpunkts auf die Fallachse. Fadenlänge, Fadenbreite am Ansatz und
 Tropfendurchmesser beim Abriss sind ebenfalls in Szenenpixeln angegeben. Umbenennen,
 Sichtbarkeit, Ebenenreihenfolge, Undo/Redo und Speichern verwenden die
 gewohnten Ebenenwerkzeuge. Wertebereiche stehen im [Slime-Vertrag](effects/SLIME.md).
+
+Für einen unregelmäßigeren Rhythmus beim festen Tropfenintervall die
+Intervallvariation (±%) und beim automatischen Zyklus die Zusätzliche
+Wartezeit, max. (s) einstellen. Der Inspector zeigt das nötige Mindestintervall
+und die tatsächlichen Abstände. Solange die Zeitsteuerung variiert, erscheint
+das Feld Seed. Gleiche Einstellungen mit gleichem Seed, auch duplizierte
+Ebenen, laufen identisch; für ein anderes Muster den Seed ändern.

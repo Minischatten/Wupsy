@@ -239,6 +239,108 @@
         }
       }
     },
+    "editor.slime.intervalVariation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interval Variation (±%)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intervallvariation (±%)"
+          }
+        }
+      }
+    },
+    "editor.slime.spacing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actual spacing: %.3f–%.3f s"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tatsächliche Abstände: %.3f–%.3f s"
+          }
+        }
+      }
+    },
+    "editor.slime.extraWait": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extra Wait, max. (s)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusätzliche Wartezeit, max. (s)"
+          }
+        }
+      }
+    },
+    "editor.slime.extraWaitHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each cycle is followed by a varying extra wait of 0 to %.3f s."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach jedem Zyklus folgt eine wechselnde zusätzliche Wartezeit von 0 bis %.3f s."
+          }
+        }
+      }
+    },
+    "editor.slime.variationSeed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seed"
+          }
+        }
+      }
+    },
+    "editor.slime.seedInvalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The seed must be a whole number from 0 to 4294967295."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Seed muss eine ganze Zahl von 0 bis 4294967295 sein."
+          }
+        }
+      }
+    },
     "editor.slime.intervalMinimum": {
       "extractionState": "manual",
       "localizations": {

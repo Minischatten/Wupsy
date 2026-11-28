@@ -120,6 +120,11 @@ struct WSSSlimeParameterControls: View {
                     ) {
                         $0.configuration.dropInterval = $1
                     }
+                    field(
+                        "intervalVariation", slime.configuration.intervalVariation * 100, 0...50
+                    ) {
+                        $0.configuration.intervalVariation = $1 / 100
+                    }
                     if let transform = try? slime.nativeTransform() {
                         Text(
                             WSSSlimeTimingError.minimum(
@@ -129,6 +134,25 @@ struct WSSSlimeParameterControls: View {
                         .wupsyFont(.caption)
                         .foregroundStyle(.secondary)
                     }
+                    if slime.configuration.variesTiming {
+                        let interval = Double(slime.configuration.dropInterval)
+                        let variation = slime.configuration.variationFraction
+                        caption(
+                            "spacing", interval * (1 - variation), interval * (1 + variation))
+                    }
+                } else {
+                    field(
+                        "extraWait", slime.configuration.extraWait,
+                        WSSSlimeConfiguration.extraWaitRange
+                    ) {
+                        $0.configuration.extraWait = $1
+                    }
+                    if slime.configuration.variesTiming {
+                        caption("extraWaitHelp", Double(slime.configuration.extraWait))
+                    }
+                }
+                if slime.configuration.variesTiming {
+                    seedField(slime.configuration.variationSeed)
                 }
                 colorField("color", slime.configuration.color, property: \.color)
                 colorField(
@@ -175,6 +199,33 @@ struct WSSSlimeParameterControls: View {
             }
         }
         .disabled(!document.permitsStructureEditing)
+    }
+
+    private func caption(_ key: String, _ values: Double...) -> some View {
+        Text(String(format: WSSSlimeText.text(key), locale: .current, arguments: values))
+            .wupsyFont(.caption)
+            .foregroundStyle(.secondary)
+    }
+
+    // Same exact integer entry as the seeds of the other native effects.
+    private func seedField(_ seed: UInt32) -> some View {
+        let title = WSSSlimeText.text("variationSeed")
+        return HStack {
+            Text(title).wupsyFont(.caption)
+            Spacer()
+            WSSParameterTextField(
+                value: Float(seed), range: 0...Float(UInt32.max), title: title,
+                maximumFractionDigits: 0, exactValue: Double(seed),
+                exactRange: 0...Double(UInt32.max),
+                commitExact: { value in
+                    guard let seed = UInt32(exactly: value) else { throw WSSSlimeTimingError.seed }
+                    try document.changeSlime(layer, name: title) {
+                        $0.configuration.variationSeed = seed
+                    }
+                },
+                commit: { _ in throw WSSSlimeTimingError.seed }
+            ).wupsyControlFrame(width: 110)
+        }
     }
 
     private func colorField(

@@ -146,9 +146,11 @@ struct WSSSlimePrototype {
         let releaseTime: Double
         let readyTime: Double
         let fallDuration: Double
+        let variation: Double
 
         init(configuration: WSSSlimeConfiguration, drawing: Placement) {
             let speed = Double(configuration.speed)
+            variation = configuration.variationFraction
             let hanging = configuration.mode == .hangingThread
             let release = hanging ? WSSSlimePrototype.release : directRelease
             releaseTime = speed > 0 ? release / speed : 0
@@ -163,16 +165,28 @@ struct WSSSlimePrototype {
                 : 0
         }
 
+        /// Smallest nominal interval whose shortest actual gap is still valid.
         var minimumInterval: Float {
-            let bound = max(readyTime, fallDuration / Double(WSSSlimeLayer.maxFallingPerSource))
-            let rounded = ceil(bound * 1000) / 1000
+            var bound = max(readyTime, fallDuration / Double(WSSSlimeLayer.maxFallingPerSource))
+            var tolerance = 0.0
+            if variation > 0 {
+                bound =
+                    max(bound, Double(WSSSlimeConfiguration.intervalRange.lowerBound))
+                    / (1 - variation)
+                // Keeps exact millisecond results such as 4 s / 0.8 from rounding up.
+                tolerance = 1e-9
+            }
+            let rounded = ceil((bound - tolerance) * 1000) / 1000
             let seconds = Float(rounded)
             return max(
                 WSSSlimeConfiguration.intervalRange.lowerBound,
-                Double(seconds) < bound ? Float(rounded + 0.001) : seconds)
+                Double(seconds) < bound - tolerance ? Float(rounded + 0.001) : seconds)
         }
 
-        func capacity(interval: Double) -> Int { Int(ceil(fallDuration / interval)) }
+        func capacity(interval: Double) -> Int {
+            guard variation > 0 else { return Int(ceil(fallDuration / interval)) }
+            return Int(ceil(fallDuration / (interval * (1 - variation)) - 1e-6))
+        }
     }
 
     struct FixedFrames {
@@ -207,6 +221,28 @@ struct WSSSlimePrototype {
                 longitudinalScale: drawing.longitudinalScale)
         }
 
+        if active, configuration.variationFraction > 0 {
+            let schedule = WSSSlimeSchedule(
+                period: interval, offset: Double(configuration.cycleOffset),
+                amplitude: configuration.variationFraction * interval / 2,
+                seed: configuration.variationSeed)
+            // Before the first event the source rests, like at age zero.
+            var newest: Double?
+            var drops: [Frame] = []
+            for event in schedule.events(at: time) {
+                guard newest != nil else {
+                    newest = event.age
+                    continue
+                }
+                if event.age - timing.releaseTime >= timing.fallDuration { break }
+                let drop = frame(age: event.age, stem: false)
+                if drop.visibility > 0 { drops.append(drop) }
+                if drops.count == WSSSlimeLayer.maxFallingPerSource { break }
+            }
+            return FixedFrames(
+                source: frame(age: newest ?? 0, stem: true), previousDrops: drops.reversed())
+        }
+
         var older: [Frame] = []
         if active {
             for previous in 1...WSSSlimeLayer.maxFallingPerSource {
@@ -226,9 +262,27 @@ struct WSSSlimePrototype {
     ) -> Double {
         let speed = Double(configuration.speed)
         guard time.isFinite, time >= 0, speed > 0 else { return 0 }
+        if configuration.extraWait > 0 {
+            return waitingCyclePhase(at: time, duration: duration, configuration: configuration)
+        }
         let base = time.truncatingRemainder(dividingBy: duration / speed) * speed
         let shifted = base + Double(configuration.cycleOffset) * duration
         return shifted >= duration ? shifted - duration : shifted
+    }
+
+    /// Cycles start `cycle … cycle + extraWait` scene seconds apart, so they never
+    /// overlap. Between two cycles the source shows its resting pose at phase zero.
+    private static func waitingCyclePhase(
+        at time: Double, duration: Double, configuration: WSSSlimeConfiguration
+    ) -> Double {
+        let speed = Double(configuration.speed)
+        let wait = Double(configuration.extraWait)
+        let schedule = WSSSlimeSchedule(
+            period: duration / speed + wait / 2, offset: Double(configuration.cycleOffset),
+            amplitude: wait / 4, seed: configuration.variationSeed)
+        guard let event = schedule.events(at: time).first(where: { _ in true }) else { return 0 }
+        let phase = event.age * speed
+        return phase < duration ? phase : 0
     }
 
     private static func fall(

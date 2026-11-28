@@ -10,7 +10,7 @@ a frame does not depend on earlier frames or on the display refresh rate.
 
 A Slime layer has `type: "slime"`, a required `transform`, and a required
 `slime` object. Optional `visible` defaults to true. Optional `name` follows
-the shared layer naming contract. All properties in the table except `mode`, `timing`, `dropInterval`, `reflectionColor`, and `cycleOffset` are required in JSON.
+the shared layer naming contract. All properties in the table except `mode`, `timing`, `dropInterval`, `intervalVariation`, `extraWait`, `variationSeed`, `reflectionColor`, and `cycleOffset` are required in JSON.
 Defaults apply when adding Slime in the editor.
 
 | Key | Default | Range and meaning |
@@ -18,6 +18,9 @@ Defaults apply when adding Slime in the editor.
 | `mode` | `hangingThread` | Optional. `hangingThread` or `directDrop`. The encoder omits the default. |
 | `timing` | `automaticCycle` | Optional. Also accepts `fixedInterval`. |
 | `dropInterval` | 7 | Optional. 0.1…3600 scene seconds. Used with fixed timing and preserved when switching to automatic. |
+| `intervalVariation` | 0 | Optional. 0…0.5, a fraction of `dropInterval`. Fixed timing only. The inspector edits 0…50%. |
+| `extraWait` | 0 | Optional. 0…3600 scene seconds, maximum extra wait between cycles. Automatic timing only. |
+| `variationSeed` | 1 | Optional. Integer 0…4,294,967,295. Selects the pattern of varied event times. |
 | `color` | `{red:0.13, green:0.26, blue:0.15}` | SDR sRGB components, each 0…1 |
 | `reflectionColor` | `{red:0.87, green:0.97, blue:0.93}` | Optional SDR sRGB components, each 0…1. Tints both reflection zones. |
 | `opacity` | 1 | 0…1, composited opacity including highlights |
@@ -155,6 +158,91 @@ without either key retain their original automatic cycle. The encoder omits
 default values. Older strict readers can reject manifests with fixed timing
 or a stored nondefault interval. The [overlap fixture](../../Test-Wallpaper/WSS-Slime-Overlapping-Drops-v1/scene.wss.json)
 contains three fixed sources and one automatic reference.
+
+### Time variation
+
+Each timing has its own stored setting. `intervalVariation` affects only the
+fixed interval and `extraWait` only the automatic cycle. Both, and the seed,
+are preserved while inactive and when the mode or timing changes. Variation
+changes only the times at which events start. Each event then runs through the
+same formation, release, retraction and fall as an unvaried one. With a value
+of 0, the unvaried code path is used and the seed has no effect.
+
+Events lie on a regular grid with a bounded, seeded shift. With period `P`,
+offset `o` (`cycleOffset`), amplitude `a` and event index `k ≥ 0`:
+
+```
+T(k) = (k − o) · P + a · (2 · u(seed, k) − 1)
+```
+
+Neighbouring events are `P − 2a … P + 2a` apart. There is no cumulative drift,
+and the mean spacing is `P`. Spacings are most often close to `P`, and a long
+one tends to be followed by a shorter one.
+
+| Timing | Period `P` | Amplitude `a` | Actual spacing |
+|---|---|---|---|
+| Fixed, variation `p`, interval `I` | `I` | `p · I / 2` | `I·(1−p) … I·(1+p)` |
+| Automatic, `extraWait` `W`, cycle `D` | `D + W/2` | `W / 4` | `D … D+W` |
+
+`D` is the unvaried cycle in scene seconds, including cycle speed. `W` is not
+scaled by speed. An automatic cycle therefore never gets shorter and never
+overlaps the next one. After a cycle ends, and before the first event, the
+source shows the resting pose of phase zero.
+
+There are no events with a negative index. As with a cycle offset, event 0 may
+have started before scene time zero, by at most `a` more than the offset, so
+the source can already be forming at time zero. If event 0 starts later, the
+source rests until then. Speed zero shows the resting source.
+
+The frame is evaluated from the scene time alone. The grid cell of the time is
+found with an exact floating-point remainder, then at most three indices are
+inspected to find the newest started event, and one index for each earlier
+fall, at most eight falls. No history is kept, and the work does not grow with
+the scene runtime or depend on the frame rate.
+
+#### Seeded sample (persisted contract)
+
+`u(seed, k)` is output `k` (counting from 0) of SplitMix64 started with the
+state `seed << 32 | stream`, reduced to its upper 53 bits and divided by 2⁵³.
+All arithmetic is unsigned modulo 2⁶⁴:
+
+```
+x = (seed << 32 | stream) + k · 0x9E3779B97F4A7C15
+z = x + 0x9E3779B97F4A7C15
+z = (z ^ (z >> 30)) · 0xBF58476D1CE4E5B9
+z = (z ^ (z >> 27)) · 0x94D049BB133111EB
+u = ((z ^ (z >> 31)) >> 11) / 2^53
+```
+
+The time stream is `0x534C544D` (`SLTM`). Later per-event attributes must use
+their own stream values with the same seed and event index. The event index is
+the grid position `k`; it stops advancing at 2⁵³, far beyond any real runtime.
+Golden values in `WSSSlimeVariationTests` guard the algorithm. Changing it,
+the salt or the index handling would change the patterns of saved wallpapers.
+
+#### Limits and validation
+
+Fixed timing is validated against the shortest possible spacing. The inspector
+minimum for the nominal interval is
+`max(ready time, fall time / 8, 0.1 s) / (1 − p)`, rounded up to milliseconds,
+and a source reserves `ceil(fall time / (I·(1−p)))` falls. The limits of eight
+per source and 64 per scene are unchanged. A change to the variation or to
+another parameter that violates them is rejected; nothing is adjusted
+automatically and no visible drop is culled. An automatic source still
+reserves one fall.
+
+The inspector shows only the setting of the selected timing, the minimum and
+actual spacing for the fixed interval, and the seed while the selected timing
+varies. Duplicating a layer copies the seed, so both copies run identically
+until one seed is changed. Nothing assigns seeds automatically. Rendering uses
+no system randomness.
+
+The encoder omits `intervalVariation` and `extraWait` at 0. It writes
+`variationSeed` if either variation is nonzero or the seed differs from 1.
+Files without variation therefore stay unchanged, and older strict readers
+reject only files that store the new keys. The
+[time variation fixture](../../Test-Wallpaper/WSS-Slime-Time-Variation-v1/scene.wss.json)
+compares both modes and timings with equal and different seeds.
 
 Slime blends source-over in layer order. In Automatic Cycle each visible active layer draws
 one bounded local quad while shapes overlap, or two disjoint quads when the

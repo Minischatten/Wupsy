@@ -765,8 +765,11 @@ acceptance is at `dist/slime-phase-2.2F.1/Wupsy.app`.
 - **3.1.2 (complete, manually accepted)** Group selected WSS components and report partial imports by item.
 - **3.2 (complete, manually accepted)** Allow overlapping falls and an independent drop interval.
 - **3.2.1 (complete, manually accepted)** Show the interval field and minimum only with fixed timing.
-- **3.3 (next open phase)** Add a rectangular start region and deterministic interval and size variation.
-- Complete joint acceptance and performance measurements after Phase 3.3.
+- **3.3 A (complete, manually accepted)** Deterministic variation of the drop interval.
+- **3.3 B (planned)** Deterministic variation of the drop size.
+- **3.3 C (planned)** Rectangular start region for Direct Drop.
+- **3.4 (planned)** Joint performance measurement of Phase 3.3.
+- Complete joint acceptance after Phase 3.4. The next regular intermediate CI run follows that measurement.
 
 Phase 3.1 adds the Direct Drop mode to the existing Slime layer. The default
 Hanging Thread keeps its accepted cycle. Both modes share the anchor, material,
@@ -846,18 +849,89 @@ passed. The development Release app used for manual acceptance is at
 Quality control manually accepted the fixed interval and the livelier
 appearance from overlapping falls, the context-sensitive Inspector and
 the unchanged Automatic Cycle. Phases 3.2 and 3.2.1 are complete.
-Phase 3.3 is the next open development task.
+Phase 3.3 follows. 3.3 A is complete; 3.3 B is next and waits for approval.
 
 ### Phase 3.3 planning
 
-Investigate deterministic interval variation for point sources in both
-Slime modes as well as the planned rectangular start region. Expose
-variation as a percentage, with 0% retaining the current timing exactly.
-Use variable gaps with Fixed Drop Interval and investigate optional
-variation of the idle wait in Automatic Cycle. Keep formation duration
-and fall acceleration unchanged. Evaluate from scene time and enforce
-the existing minimum intervals and drop budgets at maximum variation.
-Drop size variation and the rectangular start region remain in scope.
+Phase 3.3 is split into four tasks. Each is implemented only after the
+project lead approves it explicitly.
+
+- **3.3 A, deterministic time variation.** Optional variation of the gaps
+  between drop events for point sources in both Slime modes. Fixed Drop
+  Interval gets a percentage variation, with 0% retaining the current
+  timing exactly. Automatic Cycle gets an optional variable idle wait
+  without overlapping cycles. Formation, release, retraction, fall
+  acceleration, direction, distance, material and drop size stay unchanged.
+  The schedule is evaluated from scene time alone, without playback history
+  or a history that grows with the scene runtime. Existing minimum intervals
+  and the budgets of eight falls per source and 64 per scene hold at maximum
+  variation and are not raised. The project lead approved the jittered grid
+  model of the analysis report; see the decisions below.
+- **3.3 B, drop size variation.** Deterministic variation of the drop size
+  per event. Not implemented before 3.3 A is accepted.
+- **3.3 C, rectangular start region.** A rectangular start region for direct
+  drops. Not implemented before 3.3 B is accepted.
+- **3.4, joint performance measurement.** CPU, GPU and memory measurement of
+  the combined 3.3 features. It precedes the next regular intermediate CI run.
+
+Design constraint for all parts: a per-event attribute (time, size, start
+position) is a pure function of a persisted layer seed and the event index,
+so later parts reuse the event addressing introduced by 3.3 A.
+
+### Phase 3.3 A, deterministic time variation (complete)
+
+Final product decisions of the project lead:
+
+- Events use a seeded, jittered regular grid. Fixed Drop Interval offers
+  0…50% variation; Automatic Cycle offers a separate maximum extra wait in
+  scene seconds that only lengthens cycles. Both are stored independently and
+  0 keeps the previous code path.
+- Rejecting invalid combinations stays: validation uses the shortest spacing,
+  the budgets of 8 and 64 falls are unchanged, nothing is adjusted silently.
+- Event 0 may start before scene time zero; there are no negative indices.
+- One shared `variationSeed` per layer serves time now and size and start
+  position later, through separate hash streams. The hash is a persisted
+  contract in the [Slime contract](docs/effects/SLIME.md).
+
+Deviations from the analysis report: the seed is an editable Inspector field,
+shown while the selected timing varies, with the UInt32 range, default 1,
+label and exact integer entry of the other native seeds. Duplicating copies it
+exactly, and no action assigns a new seed. When 3.3 B or C add variations, the
+seed must also be visible while only those are active. Up to eleven indices
+are inspected per source and frame (the report estimated nine). Performance
+has not been measured; that remains Phase 3.4.
+
+Checks on Nov 28: 156 targeted Slime, preview transfer, frame step,
+localization, codec and numeric input tests passed. A temporary comparison
+against commit `0ce20b4` gave byte-identical results for 96 Metal images of the
+eight earlier Slime fixtures and 24 frame sweeps. The synthetic
+[time variation fixture](Test-Wallpaper/WSS-Slime-Time-Variation-v1/scene.wss.json)
+and the development Release app under `dist/slime-phase-3.3A/` were used for
+manual acceptance. The 156 tests include a Metal check that equal seeds give
+equal pixels and a changed seed does not. Formatting lint, `git diff --check`,
+the arm64 Release build of version 0.8.0 (4), bundle verification and the
+ad-hoc signature check passed. The complete test suite and GitHub CI were not
+run.
+
+Quality control manually accepted the deterministic time variation, both
+timings and the numeric seed on Nov 28, without further corrections. Phase
+3.3 A is complete.
+
+## GitHub CI strategy
+
+Decision of the project lead, which replaces the earlier open question:
+
+- The existing GitHub workflows stay manually triggered (`workflow_dispatch`).
+  Their files are not changed by this decision.
+- There are no automatic CI runs on each push.
+- Targeted local checks remain mandatory after each implementation.
+- Additional manual CI runs are planned after larger completed development
+  phases and after relevant technical changes.
+- A complete CI run remains mandatory before every release.
+- Development agents never start, monitor or wait for GitHub CI runs on
+  their own. The project lead triggers them.
+- The next regular intermediate CI run takes place after Phase 3.3 is
+  complete, including the joint performance measurement of Phase 3.4.
 
 ### Inspector units
 
@@ -895,8 +969,8 @@ SECURITY.md), C4 (the Starfield color picker issue below).
 Optional improvements: B2 (guard the private WebView key), B5 (widget timer
 rate), B6 (window update observers), the test and style notes in section D.
 
-Undecided: B4. Any change to the GitHub CI triggers or scope remains an open
-decision.
+Undecided: B4. The GitHub CI strategy is decided, see
+[GitHub CI strategy](#github-ci-strategy).
 
 ## Future optional improvements
 
@@ -915,8 +989,14 @@ implementation has started. To investigate later:
 - a sensible fallback when preview creation fails;
 - support for already imported web wallpapers.
 
-Phase 3.3 remains the next planned feature. The future GitHub CI strategy is
-still undecided.
+### Seed reroll button
+
+An optional button that generates a new seed, for all native effects with a
+numeric seed, designed uniformly. Manual number entry stays available. Not part
+of Phase 3.3 A and not implemented.
+
+Phase 3.3 B is the next planned feature. The GitHub CI strategy is decided,
+see [GitHub CI strategy](#github-ci-strategy).
 
 ## Known limitations
 

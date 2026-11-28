@@ -85,6 +85,12 @@ and release diameter also use scene-image pixels and remain independent of
 the attachment size. Slime layers can be named, hidden, reordered, undone,
 and saved through the usual layer tools. See the [Slime contract](effects/SLIME.md).
 
+For a less regular rhythm, set Interval Variation (±%) with Fixed Drop
+Interval, or Extra Wait, max. (s) with Automatic Cycle. The inspector shows the
+required minimum and the actual spacing. A Seed field appears while the timing
+varies. Equal settings with equal seeds, including duplicated layers, run
+identically; change the seed for a different pattern.
+
 ## Fog
 
 Choose Fog from the layer add menu. Fog starts with a black mask, an active
