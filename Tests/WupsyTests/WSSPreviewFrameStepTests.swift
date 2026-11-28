@@ -96,6 +96,10 @@ import os
         try await exerciseSlimePresentation("WSS-Slime-Overlapping-Drops-v1", release: 2.7)
     }
 
+    func testSizeVariationStepsPresentInBothWindowsAndResumeAtSelectedTime() async throws {
+        try await exerciseSlimePresentation("WSS-Slime-Size-Variation-v1", release: 2.7)
+    }
+
     private func exerciseSlimePresentation(_ name: String, release: Double) async throws {
         let document = WSSEditorDocument(project: try await fixture.project(name))
         let anchor = release - 1.0 / 60

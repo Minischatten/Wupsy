@@ -766,7 +766,7 @@ acceptance is at `dist/slime-phase-2.2F.1/Wupsy.app`.
 - **3.2 (complete, manually accepted)** Allow overlapping falls and an independent drop interval.
 - **3.2.1 (complete, manually accepted)** Show the interval field and minimum only with fixed timing.
 - **3.3 A (complete, manually accepted)** Deterministic variation of the drop interval.
-- **3.3 B (planned)** Deterministic variation of the drop size.
+- **3.3 B (complete, manually accepted)** Deterministic variation of the drop size.
 - **3.3 C (planned)** Rectangular start region for Direct Drop.
 - **3.4 (planned)** Joint performance measurement of Phase 3.3.
 - Complete joint acceptance after Phase 3.4. The next regular intermediate CI run follows that measurement.
@@ -849,7 +849,7 @@ passed. The development Release app used for manual acceptance is at
 Quality control manually accepted the fixed interval and the livelier
 appearance from overlapping falls, the context-sensitive Inspector and
 the unchanged Automatic Cycle. Phases 3.2 and 3.2.1 are complete.
-Phase 3.3 follows. 3.3 A is complete; 3.3 B is next and waits for approval.
+Phase 3.3 follows. 3.3 A and 3.3 B are complete; 3.3 C waits for approval.
 
 ### Phase 3.3 planning
 
@@ -916,6 +916,46 @@ run.
 Quality control manually accepted the deterministic time variation, both
 timings and the numeric seed on Nov 28, without further corrections. Phase
 3.3 A is complete.
+
+### Phase 3.3 B, deterministic size variation (complete)
+
+Implemented on `41d0d37`. Contract:
+[size variation](docs/effects/SLIME.md#size-variation). Time model, spatial
+semantics and the budgets of 8 and 64 falls are unchanged. With 0% variation the
+previous behavior is retained completely.
+
+Quality control manually accepted the deterministic size variation and the
+actual size range in the Inspector on Nov 28.
+
+Confirmed product decisions of the project lead (Nov 28):
+
+1. Actual diameters may leave the nominal 9.5…38 px range, provided the whole
+   resulting range is technically safe. Nothing is clamped or altered. The range
+   is 4.75…57 px; the analytic geometry and per-frame render bounds follow it,
+   and tests cover both extremes in both modes, including Metal rendering.
+2. With a short fall distance, one common and possibly slightly shorter
+   filament length for all events is accepted. Size variation causes no filament
+   length variation. A test compares the filament between seeds.
+3. The automatic period may be extended where the longest fall would otherwise
+   be cut off. The limit is relative: below 1.8% of the full cycle. This
+   replaces the earlier wording of less than 0.2 s, which holds at cycle speed 1
+   but not for slow cycles, since the extension scales with 1/speed. A
+   calculation over a replica of the period formula (pad sizes, filament length
+   and tilt, drop size, variation, fall distance) found at most 1.77% for
+   Hanging Thread (0.124 s at speed 1) and 1.62% for Direct Drop (0.039 s). It
+   is not part of the test suite. A test checks that no fall is cut off; it
+   fails without the extension. An automatic source keeps one event per period.
+
+Checks on Nov 28: 168 targeted Slime, preview transfer, frame step,
+localization, codec, duplication and numeric input tests passed with strict
+Metal presentation. A temporary comparison against `41d0d37` of the nine earlier
+Slime fixtures (Metal images and analytic frame sweeps) was byte-identical. The
+synthetic [size variation fixture](Test-Wallpaper/WSS-Slime-Size-Variation-v1/scene.wss.json)
+and the Release app under `dist/slime-phase-3.3B/` were used for manual
+acceptance. Formatting lint, `git diff --check`, the arm64 Release build of
+version 0.8.0 (4), bundle verification and the ad-hoc signature check passed.
+The complete test suite and GitHub CI were not run. Performance remains Phase
+3.4.
 
 ## GitHub CI strategy
 
@@ -995,7 +1035,7 @@ An optional button that generates a new seed, for all native effects with a
 numeric seed, designed uniformly. Manual number entry stays available. Not part
 of Phase 3.3 A and not implemented.
 
-Phase 3.3 B is the next planned feature. The GitHub CI strategy is decided,
+Phase 3.3 C is the next planned feature and waits for approval. The GitHub CI strategy is decided,
 see [GitHub CI strategy](#github-ci-strategy).
 
 ## Known limitations

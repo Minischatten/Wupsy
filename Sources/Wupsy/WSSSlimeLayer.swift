@@ -70,6 +70,9 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     var intervalVariation: Float = 0
     /// Automatic timing only, maximum additional scene seconds between cycles.
     var extraWait: Float = 0
+    static let sizeVariationRange: ClosedRange<Float> = 0...0.5
+    /// Fraction of `dropSize`, drawn once per event. Independent of the timing.
+    var sizeVariation: Float = 0
     /// Shared by all per-event variations of this layer.
     var variationSeed = Self.defaultVariationSeed
 
@@ -79,6 +82,26 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     /// Whether the selected timing currently varies its event times.
     var variesTiming: Bool {
         timing == .fixedInterval ? variationFraction > 0 : extraWait > 0
+    }
+
+    var sizeFraction: Double { (Double(sizeVariation) * 1e6).rounded() / 1e6 }
+    var variesSize: Bool { sizeFraction > 0 }
+    /// Whether any active variation makes the seed relevant.
+    var usesSeed: Bool { variesTiming || variesSize }
+
+    /// Actual drop diameters in scene pixels. May exceed the nominal range of `dropSize`.
+    var dropSizeBounds: ClosedRange<Float> {
+        let nominal = Double(dropSize)
+        return Float(nominal * (1 - sizeFraction))...Float(nominal * (1 + sizeFraction))
+    }
+
+    /// The configuration of one event, with its drop diameter. Everything else is unchanged.
+    func sized(event index: UInt64) -> Self {
+        guard variesSize else { return self }
+        let sample = WSSSlimeSchedule.sample(seed: variationSeed, stream: .size, index: index)
+        var event = self
+        event.dropSize = Float(Double(dropSize) * (1 + sizeFraction * (2 * sample - 1)))
+        return event
     }
 
     static let defaultReflectionColor = WSSFogConfiguration.Color(
@@ -156,7 +179,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     }
 
     private enum ModeKey: String, CodingKey, CaseIterable {
-        case mode, timing, dropInterval, intervalVariation, extraWait, variationSeed
+        case mode, timing, dropInterval, intervalVariation, extraWait, sizeVariation, variationSeed
     }
 
     init() {}
@@ -175,6 +198,9 @@ struct WSSSlimeConfiguration: Codable, Equatable {
         if modes.contains(.extraWait) {
             extraWait = try modes.decode(Float.self, forKey: .extraWait)
         }
+        if modes.contains(.sizeVariation) {
+            sizeVariation = try modes.decode(Float.self, forKey: .sizeVariation)
+        }
         if modes.contains(.variationSeed) {
             variationSeed = try modes.decode(UInt32.self, forKey: .variationSeed)
         }
@@ -192,7 +218,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
 
     func encode(to encoder: Encoder) throws {
         try validate()
-        let varied = intervalVariation != 0 || extraWait != 0
+        let varied = intervalVariation != 0 || extraWait != 0 || sizeVariation != 0
         let storesSeed = varied || variationSeed != Self.defaultVariationSeed
         if mode != .hangingThread || timing != .automaticCycle
             || dropInterval != Self.defaultInterval || storesSeed
@@ -207,6 +233,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
                 try modes.encode(intervalVariation, forKey: .intervalVariation)
             }
             if extraWait != 0 { try modes.encode(extraWait, forKey: .extraWait) }
+            if sizeVariation != 0 { try modes.encode(sizeVariation, forKey: .sizeVariation) }
             if storesSeed { try modes.encode(variationSeed, forKey: .variationSeed) }
         }
         var c = encoder.container(keyedBy: Value.self)
@@ -229,6 +256,9 @@ struct WSSSlimeConfiguration: Codable, Equatable {
         }
         guard Self.extraWaitRange.contains(extraWait) else {
             throw WSSDocumentError.invalid("slime.extraWait")
+        }
+        guard Self.sizeVariationRange.contains(sizeVariation) else {
+            throw WSSDocumentError.invalid("slime.sizeVariation")
         }
         for (key, tint) in [(Value.color, color), (.reflectionColor, reflectionColor)] {
             guard [tint.red, tint.green, tint.blue].allSatisfy(key.range.contains) else {

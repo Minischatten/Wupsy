@@ -91,6 +91,10 @@ required minimum and the actual spacing. A Seed field appears while the timing
 varies. Equal settings with equal seeds, including duplicated layers, run
 identically; change the seed for a different pattern.
 
+Drop Size Variation (±%) gives each drop its own diameter around Drop Size in
+both modes and timings. The inspector shows the actual range and the same Seed
+field. Filament width and drop times are unaffected.
+
 ## Fog
 
 Choose Fog from the layer add menu. Fog starts with a black mask, an active

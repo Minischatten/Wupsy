@@ -64,7 +64,10 @@ import XCTest
         XCTAssertFalse(original.view.isPaused)
         if effect == .slime {
             let layer = try XCTUnwrap(doc.selection?.layer)
-            try doc.changeSlime(layer, name: "Gloss") { $0.configuration.gloss = 0.6 }
+            try doc.changeSlime(layer, name: "Gloss") {
+                $0.configuration.gloss = 0.6
+                $0.configuration.sizeVariation = 0.5
+            }
             await doc.waitForPreview()
             host.update(doc)
             XCTAssertTrue(host.surface.player === original)

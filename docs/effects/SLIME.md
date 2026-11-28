@@ -10,7 +10,7 @@ a frame does not depend on earlier frames or on the display refresh rate.
 
 A Slime layer has `type: "slime"`, a required `transform`, and a required
 `slime` object. Optional `visible` defaults to true. Optional `name` follows
-the shared layer naming contract. All properties in the table except `mode`, `timing`, `dropInterval`, `intervalVariation`, `extraWait`, `variationSeed`, `reflectionColor`, and `cycleOffset` are required in JSON.
+the shared layer naming contract. All properties in the table except `mode`, `timing`, `dropInterval`, `intervalVariation`, `extraWait`, `sizeVariation`, `variationSeed`, `reflectionColor`, and `cycleOffset` are required in JSON.
 Defaults apply when adding Slime in the editor.
 
 | Key | Default | Range and meaning |
@@ -20,7 +20,8 @@ Defaults apply when adding Slime in the editor.
 | `dropInterval` | 7 | Optional. 0.1…3600 scene seconds. Used with fixed timing and preserved when switching to automatic. |
 | `intervalVariation` | 0 | Optional. 0…0.5, a fraction of `dropInterval`. Fixed timing only. The inspector edits 0…50%. |
 | `extraWait` | 0 | Optional. 0…3600 scene seconds, maximum extra wait between cycles. Automatic timing only. |
-| `variationSeed` | 1 | Optional. Integer 0…4,294,967,295. Selects the pattern of varied event times. |
+| `variationSeed` | 1 | Optional. Integer 0…4,294,967,295. Selects the pattern of varied event times and drop sizes. |
+| `sizeVariation` | 0 | Optional. 0…0.5, a fraction of `dropSize`. The inspector edits 0…50%. |
 | `color` | `{red:0.13, green:0.26, blue:0.15}` | SDR sRGB components, each 0…1 |
 | `reflectionColor` | `{red:0.87, green:0.97, blue:0.93}` | Optional SDR sRGB components, each 0…1. Tints both reflection zones. |
 | `opacity` | 1 | 0…1, composited opacity including highlights |
@@ -29,7 +30,7 @@ Defaults apply when adding Slime in the editor.
 | `length` | 97 | 24…300, maximum scene-pixel length of the 12-segment filament centerline at release, subject to fit within the fall distance |
 | `speed` | 1 | 0…3, cycle rate multiplier. At 1, the minimum period is 7 seconds for Hanging Thread and 2.4 seconds for Direct Drop. At 0, the layer rests at its anchor. |
 | `cycleOffset` | 0 | Finite normalized phase in `[0, 1)`. The inspector edits it as 0…99%. |
-| `dropSize` | 19 | 9.5…38 scene px, full drop diameter perpendicular to the fall direction at release |
+| `dropSize` | 19 | 9.5…38 scene px, full drop diameter perpendicular to the fall direction at release. With size variation, the nominal diameter |
 | `direction` | 180 | 0…360°, in scene coordinates. 0° is up, 90° right, 180° down and 270° left. This aims the hanging filament and the released drop. |
 | `distance` | 258 | 24…9,159 scene px from the anchor center to the final drop-center projection on the fall axis |
 
@@ -214,10 +215,12 @@ z = (z ^ (z >> 27)) · 0x94D049BB133111EB
 u = ((z ^ (z >> 31)) >> 11) / 2^53
 ```
 
-The time stream is `0x534C544D` (`SLTM`). Later per-event attributes must use
-their own stream values with the same seed and event index. The event index is
+The time stream is `0x534C544D` (`SLTM`), the size stream `0x534C535A`
+(`SLSZ`). Later per-event attributes must use their own stream values with the
+same seed and event index. The event index is
 the grid position `k`; it stops advancing at 2⁵³, far beyond any real runtime.
-Golden values in `WSSSlimeVariationTests` guard the algorithm. Changing it,
+Golden values in `WSSSlimeVariationTests` (time) and
+`WSSSlimeSizeVariationTests` (size) guard the algorithm. Changing it,
 the salt or the index handling would change the patterns of saved wallpapers.
 
 #### Limits and validation
@@ -233,16 +236,64 @@ reserves one fall.
 
 The inspector shows only the setting of the selected timing, the minimum and
 actual spacing for the fixed interval, and the seed while the selected timing
-varies. Duplicating a layer copies the seed, so both copies run identically
+or the drop size varies. Duplicating a layer copies the seed, so both copies run identically
 until one seed is changed. Nothing assigns seeds automatically. Rendering uses
 no system randomness.
 
 The encoder omits `intervalVariation` and `extraWait` at 0. It writes
-`variationSeed` if either variation is nonzero or the seed differs from 1.
+`variationSeed` if any variation is nonzero or the seed differs from 1.
 Files without variation therefore stay unchanged, and older strict readers
 reject only files that store the new keys. The
 [time variation fixture](../../Test-Wallpaper/WSS-Slime-Time-Variation-v1/scene.wss.json)
 compares both modes and timings with equal and different seeds.
+
+### Size variation
+
+With `sizeVariation` `v`, event `k` has the drop diameter
+
+```
+d(k) = dropSize · (1 + v · (2 · u(seed, k) − 1))
+```
+
+using the size stream, so it lies in `dropSize · (1 − v) … dropSize · (1 + v)`.
+The event index is the grid position of the time schedule. It does not depend
+on the time variation, the timing, the mode or the interval, and the size
+variation draws nothing from the time stream. Actual diameters can reach
+4.75…57 px and may leave the nominal range of `dropSize`; nothing is clamped.
+At 0 the unvaried code path is used.
+
+One event keeps its diameter through formation, growth, release, fall and
+fade. It replaces `dropSize` wherever that value shapes the event: the drop
+radii, the offset of the hanging drop from the filament tip, the release offset
+of Direct Drop (and with it the length of its free fall) and the local render
+quads. Filament width, neck, filament length, acceleration, direction and the
+anchor-relative endpoint are unchanged. The resting source between events does
+not depend on the diameter, so a change of events is not visible.
+
+When a short fall distance limits the filament, all events of a layer share one
+fit, taken from the smallest and the largest possible diameter. The filament
+therefore never changes length from event to event, but it can be slightly
+shorter than without size variation.
+
+The automatic cycle period stays a property of the layer. It remains the period
+of the nominal diameter, so event times do not change, with one exception. If
+the longest fall would not complete within it (a smaller drop falls a little
+further), the period is extended to that fall, and the event times of that layer
+follow the longer period. The extension is below 1.8% of the full cycle at every
+cycle speed. In seconds it is at most 0.125 s for Hanging Thread and 0.04 s for
+Direct Drop at speed 1, and scales with 1/speed. It needs an attachment pad with
+less than 16 px effective vertical size, large drops and strong variation. The
+relative limit is the product decision; there is no absolute limit in seconds.
+Fixed timing is unaffected. Fall times are bounded by the full
+configured distance, so minimum interval, capacity reservation and the limits
+of eight falls per source and 64 per scene do not depend on the size variation.
+Drops of different sizes blend oldest first, as before.
+
+The inspector shows the setting below Drop Size and, while it is active, the
+actual diameter range in scene pixels. The encoder omits `sizeVariation` at 0.
+Older strict readers reject files that store it. The
+[size variation fixture](../../Test-Wallpaper/WSS-Slime-Size-Variation-v1/scene.wss.json)
+compares both modes and timings, alone and combined with time variation.
 
 Slime blends source-over in layer order. In Automatic Cycle each visible active layer draws
 one bounded local quad while shapes overlap, or two disjoint quads when the

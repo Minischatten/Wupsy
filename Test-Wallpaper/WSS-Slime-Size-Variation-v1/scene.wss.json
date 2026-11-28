@@ -1,0 +1,391 @@
+{
+  "format": "wss-scene",
+  "version": 1,
+  "title": "Slime Size Variation",
+  "canvas": {
+    "width": 2020,
+    "height": 1200
+  },
+  "background": [
+    0.1,
+    0.13,
+    0.17
+  ],
+  "layers": [
+    {
+      "type": "slime",
+      "name": "1 Direkt · Größe 0 %",
+      "transform": {
+        "center": [
+          110,
+          1110
+        ],
+        "size": [
+          35,
+          16
+        ]
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 1,
+        "dropSize": 30,
+        "direction": 180,
+        "distance": 940,
+        "cycleOffset": 0,
+        "mode": "directDrop",
+        "timing": "fixedInterval",
+        "dropInterval": 2,
+        "variationSeed": 1
+      }
+    },
+    {
+      "type": "slime",
+      "name": "2 Direkt · Größe ±15 % · Seed 1",
+      "transform": {
+        "center": [
+          290,
+          1110
+        ],
+        "size": [
+          35,
+          16
+        ]
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 1,
+        "dropSize": 30,
+        "direction": 180,
+        "distance": 940,
+        "cycleOffset": 0,
+        "mode": "directDrop",
+        "timing": "fixedInterval",
+        "dropInterval": 2,
+        "sizeVariation": 0.15,
+        "variationSeed": 1
+      }
+    },
+    {
+      "type": "slime",
+      "name": "3 Direkt · Größe ±50 % · Seed 1",
+      "transform": {
+        "center": [
+          470,
+          1110
+        ],
+        "size": [
+          35,
+          16
+        ]
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 1,
+        "dropSize": 30,
+        "direction": 180,
+        "distance": 940,
+        "cycleOffset": 0,
+        "mode": "directDrop",
+        "timing": "fixedInterval",
+        "dropInterval": 2,
+        "sizeVariation": 0.5,
+        "variationSeed": 1
+      }
+    },
+    {
+      "type": "slime",
+      "name": "4 Direkt · Größe ±50 % · Seed 1 (Zwilling von 3)",
+      "transform": {
+        "center": [
+          650,
+          1110
+        ],
+        "size": [
+          35,
+          16
+        ]
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 1,
+        "dropSize": 30,
+        "direction": 180,
+        "distance": 940,
+        "cycleOffset": 0,
+        "mode": "directDrop",
+        "timing": "fixedInterval",
+        "dropInterval": 2,
+        "sizeVariation": 0.5,
+        "variationSeed": 1
+      }
+    },
+    {
+      "type": "slime",
+      "name": "5 Direkt · Größe ±50 % · Seed 2",
+      "transform": {
+        "center": [
+          830,
+          1110
+        ],
+        "size": [
+          35,
+          16
+        ]
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 1,
+        "dropSize": 30,
+        "direction": 180,
+        "distance": 940,
+        "cycleOffset": 0,
+        "mode": "directDrop",
+        "timing": "fixedInterval",
+        "dropInterval": 2,
+        "sizeVariation": 0.5,
+        "variationSeed": 2
+      }
+    },
+    {
+      "type": "slime",
+      "name": "6 Direkt · Größe ±50 % und Zeit ±50 % · Seed 1",
+      "transform": {
+        "center": [
+          1010,
+          1110
+        ],
+        "size": [
+          35,
+          16
+        ]
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 1,
+        "dropSize": 30,
+        "direction": 180,
+        "distance": 940,
+        "cycleOffset": 0,
+        "mode": "directDrop",
+        "timing": "fixedInterval",
+        "dropInterval": 2,
+        "sizeVariation": 0.5,
+        "intervalVariation": 0.5,
+        "variationSeed": 1
+      }
+    },
+    {
+      "type": "slime",
+      "name": "7 Faden · 5 s · Größe ±50 %",
+      "transform": {
+        "center": [
+          1190,
+          1110
+        ],
+        "size": [
+          35,
+          16
+        ]
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 2,
+        "dropSize": 30,
+        "direction": 180,
+        "distance": 940,
+        "cycleOffset": 0,
+        "timing": "fixedInterval",
+        "dropInterval": 5,
+        "sizeVariation": 0.5,
+        "variationSeed": 3
+      }
+    },
+    {
+      "type": "slime",
+      "name": "8 Faden · 5 s · Größe ±30 % und Zeit ±50 %",
+      "transform": {
+        "center": [
+          1370,
+          1110
+        ],
+        "size": [
+          35,
+          16
+        ]
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 2,
+        "dropSize": 30,
+        "direction": 180,
+        "distance": 940,
+        "cycleOffset": 0,
+        "timing": "fixedInterval",
+        "dropInterval": 5,
+        "sizeVariation": 0.3,
+        "intervalVariation": 0.5,
+        "variationSeed": 3
+      }
+    },
+    {
+      "type": "slime",
+      "name": "9 Faden · Automatik · Größe ±50 %",
+      "transform": {
+        "center": [
+          1550,
+          1110
+        ],
+        "size": [
+          35,
+          16
+        ]
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 2,
+        "dropSize": 30,
+        "direction": 180,
+        "distance": 940,
+        "cycleOffset": 0,
+        "sizeVariation": 0.5,
+        "variationSeed": 5
+      }
+    },
+    {
+      "type": "slime",
+      "name": "10 Direkt · Automatik · Größe ±50 % und Wartezeit bis 3 s",
+      "transform": {
+        "center": [
+          1730,
+          1110
+        ],
+        "size": [
+          35,
+          16
+        ]
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 1,
+        "dropSize": 30,
+        "direction": 180,
+        "distance": 940,
+        "cycleOffset": 0,
+        "mode": "directDrop",
+        "sizeVariation": 0.5,
+        "extraWait": 3,
+        "variationSeed": 6
+      }
+    },
+    {
+      "type": "slime",
+      "name": "11 Faden · Automatik · Größe 0 %",
+      "transform": {
+        "center": [
+          1910,
+          1110
+        ],
+        "size": [
+          35,
+          16
+        ]
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 2,
+        "dropSize": 30,
+        "direction": 180,
+        "distance": 940,
+        "cycleOffset": 0
+      }
+    }
+  ]
+}

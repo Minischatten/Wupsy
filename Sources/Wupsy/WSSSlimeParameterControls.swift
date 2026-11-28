@@ -151,7 +151,7 @@ struct WSSSlimeParameterControls: View {
                         caption("extraWaitHelp", Double(slime.configuration.extraWait))
                     }
                 }
-                if slime.configuration.variesTiming {
+                if slime.configuration.usesSeed {
                     seedField(slime.configuration.variationSeed)
                 }
                 colorField("color", slime.configuration.color, property: \.color)
@@ -181,6 +181,18 @@ struct WSSSlimeParameterControls: View {
                             : parameter.range
                     ) {
                         $0.configuration[keyPath: parameter.keyPath] = $1
+                    }
+                    if parameter == .dropSize {
+                        field(
+                            "sizeVariation", slime.configuration.sizeVariation * 100, 0...50
+                        ) {
+                            $0.configuration.sizeVariation = $1 / 100
+                        }
+                        if slime.configuration.variesSize {
+                            let sizes = slime.configuration.dropSizeBounds
+                            caption(
+                                "dropSizes", Double(sizes.lowerBound), Double(sizes.upperBound))
+                        }
                     }
                 }
                 Text(

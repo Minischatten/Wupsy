@@ -11,6 +11,7 @@ struct WSSSlimeSchedule {
     /// Each per-event attribute draws from its own stream of the shared seed.
     enum Stream: UInt32 {
         case time = 0x534C_544D  // SLTM
+        case size = 0x534C_535A  // SLSZ
     }
 
     struct Event: Equatable {

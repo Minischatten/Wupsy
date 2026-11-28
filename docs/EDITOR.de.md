@@ -135,3 +135,8 @@ Wartezeit, max. (s) einstellen. Der Inspector zeigt das nötige Mindestintervall
 und die tatsächlichen Abstände. Solange die Zeitsteuerung variiert, erscheint
 das Feld Seed. Gleiche Einstellungen mit gleichem Seed, auch duplizierte
 Ebenen, laufen identisch; für ein anderes Muster den Seed ändern.
+
+Die Tropfengrößenvariation (±%) gibt jedem Tropfen in beiden Modi und
+Zeitsteuerungen einen eigenen Durchmesser um die Tropfengröße. Der Inspector
+zeigt den tatsächlichen Bereich und dasselbe Seed-Feld. Fadenbreite und
+Tropfzeiten bleiben unverändert.

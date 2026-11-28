@@ -184,6 +184,7 @@ werden im Canvas gezogen. Dabei bleiben ihre Koordinaten Szenenwerte.
 | Tropfenintervall (s) / Drop Interval (s) | 0,1…3600 | F Nennabstand der Ereignisse bei festem Intervall | A Szenensekunden |
 | Intervallvariation (±%) / Interval Variation (±%) | 0…50 % | N Anteil am Tropfenintervall | A Prozent |
 | Zusätzliche Wartezeit, max. (s) / Extra Wait, max. (s) | 0…3600 | F Obergrenze der zusätzlichen Wartezeit nach einem automatischen Zyklus | A Szenensekunden |
-| Seed / Seed | UInt32 | F deterministischer Seed der Zeitvariation | A Seed |
+| Seed / Seed | UInt32 | F deterministischer Seed der Zeit- und Größenvariation | A Seed |
+| Tropfengrößenvariation (±%) / Drop Size Variation (±%) | 0…50 % | N Anteil an der Tropfengröße; Anzeige des Bereichs in Szenen-px | A Prozent |
 | Fallrichtung im Bild (°) / Scene fall direction (°) | 0…360° | S Fallrichtung ab oben im Uhrzeigersinn, unabhängig von Ansatzrotation | A Grad |
 | Fallstrecke ab Ansatz (px) / Fall Distance from Anchor (px) | 24…9159, UI dynamisch | S Projektion vom Ansatzmittelpunkt zum endgültigen Tropfenmittelpunkt | C seit E.1 Szenen-px, seit E.2 Bezug am Ansatz |

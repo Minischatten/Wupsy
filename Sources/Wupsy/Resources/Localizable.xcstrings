@@ -528,6 +528,40 @@
         }
       }
     },
+    "editor.slime.sizeVariation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop Size Variation (±%)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tropfengrößenvariation (±%)"
+          }
+        }
+      }
+    },
+    "editor.slime.dropSizes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actual drop size: %.1f–%.1f px"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tatsächliche Tropfengröße: %.1f–%.1f px"
+          }
+        }
+      }
+    },
     "editor.slime.transformHelp": {
       "extractionState": "manual",
       "localizations": {
