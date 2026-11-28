@@ -1,0 +1,483 @@
+# Slime-Performancemessung (Phase 3.4)
+
+Messreferenz für den nativen Slime-Effekt im Stand `b0f2524` (Phasen 3.1 bis
+3.3 D.1), erhoben am 28.11.2026. Es wurde ausschließlich gemessen. Produktcode,
+Effektverhalten, Version 0.8.0 und Build 4 sind unverändert.
+
+Kennzeichnung in diesem Bericht: **Gemessen** sind Werte aus Läufen auf der
+genannten Hardware. **Hergeleitet** sind Werte, die aus den produktiven
+Geometriefunktionen berechnet oder aus Messwerten umgerechnet wurden.
+**Vermutung** bezeichnet eine nicht geprüfte Erklärung.
+
+## Ergebnis
+
+- Alle 24 animierten Szenen halten auf dem Desktop (interne Renderfläche
+  2560 × 1440) und in der Editor-Vorschau (640 × 360) die Zielrate von 30 FPS,
+  auch nahe den Ressourcenobergrenzen. Die 25. Szene ist statisch und zeichnet
+  keine Frames.
+- Die realistische komplexe Szene braucht auf dem Desktop rund 3,6 % eines
+  CPU-Kerns, 0,14 ms CPU-Kodierung und 0,25 ms GPU-Zeit je Frame. Die größte
+  Belastungsszene braucht 3,8 %, 0,25 ms und 0,28 ms.
+- Den größten Teil davon verursacht die laufende 30-FPS-Bildschleife selbst,
+  nicht Slime. Dieselbe Schleife ohne sichtbaren Slime braucht bereits 3,4 %,
+  0,09 ms und 0,24 ms.
+- Aus den Messungen folgt **kein Optimierungsbedarf** für Slime auf dieser
+  Hardware.
+
+## Messbedingungen
+
+| Punkt | Wert |
+|---|---|
+| Rechner | Mac Studio, Apple M4 Max (14 CPU-Kerne, 32 GPU-Kerne), 36 GiB |
+| System | macOS 27.2.1 (26B131), Swift 6.4.2 |
+| Bildschirm | AORUS FV43U, Ausgabeauflösung 3840 × 2160, 1×, 120 Hz, ein Display, Netzbetrieb |
+| App | ARM64-Release aus `scripts/build-app.sh`, `dist/slime-phase-3.4/Wupsy.app` |
+| Qualität | Balanced, HiDPI-Einstellung, 30 FPS Ziel |
+| Interne Renderfläche Desktop | 2560 × 1440 (bestätigt am eingereichten Drawable) |
+| Interne Renderfläche Vorschau | 640 × 360 (bestätigt am eingereichten Drawable) |
+| Hintergrund | ein synthetisches 2560 × 1440-Bild (dunkle und helle Streifen), eine Bildebene |
+
+Bildschirm- und Renderauflösung sind verschieden: Wupsy zeichnet den Desktop
+nicht mit 3840 × 2160. Balanced begrenzt die längere Seite auf 2560 Pixel,
+macOS skaliert das Ergebnis auf den Bildschirm. Alle GPU-Zeiten, Flächen und
+Prozentangaben dieses Berichts beziehen sich auf die interne Renderfläche, die
+Leinwand der Szenen hat ebenfalls 2560 × 1440 Einheiten. Die Skalierung durch
+macOS ist nicht Teil der Messung.
+
+### Verfahren
+
+| Messreihe | Programm | Aufwärmen | Messdauer | Durchläufe |
+|---|---|---|---|---|
+| Desktop | Release-App mit `--benchmark` (vorhandene Diagnose) | 3 s | 30 s | 3, Reihenfolge im 2. umgekehrt |
+| Pause je Szene | derselbe Benchmarklauf | 0,35 s | je 2 s | 3 |
+| Editor-Vorschau | temporärer Release-Testprozess mit `WSSPreviewSurface` | 4 s | 20 s | 3, Reihenfolge im 2. umgekehrt |
+| Offscreen | temporärer Release-Testprozess | – | 900 Frames je Szene und Größe | 5, Reihenfolge abwechselnd |
+| Langzeit | temporärer Release-Testprozess mit dem Desktop-`Renderer` | 5 s | 20 min, 10-s-Fenster | 1, dazu 1 Kontrolllauf |
+
+Der temporäre Testprozess wurde mit `-c release -Xswiftc -enable-testing` gebaut.
+Er ist nicht das ausgelieferte Programm: Prozess-CPU und Footprint sind nur
+innerhalb derselben Messreihe vergleichbar. Er wurde nach den Messungen aus dem
+Quellbaum entfernt, eine Kopie liegt unter
+`dist/slime-phase-3.4/harness/` (nicht versioniert). Dauerhafte
+Diagnoseinstrumentierung wurde nicht ergänzt.
+
+Die Offscreen-Messung zeichnet dieselbe Szene ohne Display mit durchgehend
+ausgelasteter GPU. Sie dient nur dem **relativen Vergleich** kleiner
+Unterschiede: Im Echtzeitbetrieb liegt die GPU-Zeit je Frame bei 2560 × 1440 etwa fünfmal höher.
+**Vermutung:** niedrigerer GPU- und CPU-Takt bei kurzer Last im 30-Hz-Abstand.
+
+### Störeinflüsse
+
+- Wupsy und Steam waren vor den Messungen beendet. Das Menüleistenprogramm
+  Stats lief durchgehend.
+- Die **Desktop-Reihe** (19:23–20:17 Uhr) lief auf ruhigem System, zeitweise mit
+  der Musik-App sowie kurzen Spotlight-Aktivitäten.
+- **Vorschau, Offscreen, Overhead und Langzeitlauf** (20:44–21:57 Uhr) liefen,
+  während zeitweise Safari, Chrome oder Systemdienste aktiv waren. Ihre
+  CPU-Werte streuen stärker. Eine erste, durch das Ende der Arbeitssitzung
+  abgebrochene Vorschaureihe wurde verworfen und neu gestartet.
+- Der Kontrolllauf zum Speicherverlauf lief danach bei normaler Benutzung.
+- Systemzustand je Lauf: `dist/slime-phase-3.4/results/system-state.log`.
+
+### Messgrößen und Grenzen
+
+| Größe | Herkunft | Bedeutung und Grenze |
+|---|---|---|
+| Prozess-CPU | `getrusage` | nur der Wupsy-Prozess, 100 % = ein Kern; ohne WindowServer |
+| CPU-Kodierung | `SceneMetrics` | Hostzeit um `encode`, ohne Drawable-Bezug und Submit |
+| GPU-Zeit | Command-Buffer-Zeitstempel | Ausführungsdauer des Frames, **keine** GPU-Auslastung |
+| Präsentationen | Metal-Presented-Handler | nur bestätigte Zeitstempel |
+| Footprint | `phys_footprint` | gesamter Prozess |
+| Metal-Speicher | `currentAllocatedSize` | Geräteallokation, überlappt mit dem Footprint |
+| Draws, Flächen, Tropfen, Ansätze, Fäden | **hergeleitet** | aus den produktiven Frame- und Quad-Funktionen, 120 s Szenenzeit in 30-Hz-Schritten; kein Zähler im Renderer |
+| System-GPU-Auslastung, Energie, WindowServer-Kosten | **nicht erfasst** | keine verlässliche Quelle in der vorhandenen Infrastruktur |
+| überschattete Fragmente | **nicht erfasst** | die Fläche ist die Summe der Quads, Überlappungen zählen mehrfach |
+
+### Diagnosebedingter Mehraufwand
+
+Gemessen als Prozess-CPU der Vorschau mit und ohne Messsammler, je vier
+20-s-Fenster:
+
+| Szene (Vorschau) | CPU % ohne Sammler | CPU % mit Sammler |
+|---|---:|---:|
+| A1-point-direct | 4,64 (4,49–4,99) | 4,41 (4,23–4,53) |
+| E1-complex | 4,45 (4,33–4,58) | 4,53 (4,46–4,69) |
+
+Die Unterschiede liegen in der Streuung; ein Mehraufwand ist nicht nachweisbar.
+GPU- und Kodierzeiten gibt es nur mit Sammler, ihr Eigenanteil ist daher nicht
+getrennt messbar. Frühere Werte stehen in
+[ARCHITECTURE.md](ARCHITECTURE.md#stage-4-resource-comparison).
+
+## Testszenen
+
+Erzeugt von
+[`scripts/generate-wss-slime-performance-fixtures.py`](../scripts/generate-wss-slime-performance-fixtures.py)
+(Ausgabe nach `dist/slime-phase-3.4/scenes/`). Alle Szenen nutzen dieselbe Leinwand,
+denselben Hintergrund, dieselbe Farbe, Deckkraft 1 und Glanz 1. Keine privaten
+Wallpaper.
+
+| Szene | Inhalt |
+|---|---|
+| A0-background | nur Hintergrund; statisch, es werden keine Frames gezeichnet |
+| A0b-offscreen-source | eine Quelle außerhalb der Leinwand: 30-FPS-Schleife ohne Slime-Pixel. **Bezugsszene** |
+| A1, A2 | eine Punktquelle, direkter Tropfen bzw. hängender Faden, automatischer Zyklus |
+| B1-auto | 8 direkte Punktquellen, automatischer Zyklus, Tempo 2 |
+| B2-fixed | dieselben 8 Quellen, festes Intervall 0,9 s |
+| B3, B4, B5 | B2 mit Zeit- ±50 %, Größen- ±50 % bzw. beiden Variationen |
+| B3c, B4c | B2 mit Variation 0,0002 %: Rechenweg der Variation bei praktisch gleicher Geometrie |
+| C1, C2 | 8 direkte Quellen, Region 40 × 12 bzw. 300 × 300 px, sonst identisch |
+| C3, C4 | dasselbe mit hängenden Fäden, Intervall 2,4 s |
+| D1 / D2 / D3 | 8 Punktquellen (4 s, versetzt) / 1 Region 2240 px (0,5 s) / 2 Regionen (je 1 s) |
+| D4 / D5 | 4 hängende Punktquellen (6,4 s, versetzt) / 1 hängende Region (1,6 s) |
+| E1-complex | 8 Ebenen: hängende und direkte Quellen, Punkte und Regionen, Zeit- und Größenvariation, mehrere fallende Tropfen |
+| F1 | 16 direkte Regionsquellen mit je 4 reservierten Fällen (64) |
+| F2 | 8 direkte Regionsquellen mit je 8 reservierten Fällen (64) |
+| F3 | 16 hängende Regionsquellen, gleichphasig, je 4 reservierte Fälle |
+| F4 | F3 mit Breite 36, Länge 300, Tropfen 38 px ±50 %, Ansatz 128 px |
+
+### Sichtbare Aktivität und Renderflächen (hergeleitet)
+
+Werte als Mittel / Maximum. Fläche und Bildanteil gelten für die interne
+Renderfläche 2560 × 1440; bei 640 × 360 sind
+es 1/16 der Pixel bei gleichen Draws. Zu den Slime-Draws kommt je Frame ein Draw
+für das Hintergrundbild; alle liegen im selben Render-Pass, ohne
+Zwischentexturen.
+
+| Szene | Ebenen | Slime-Draws | Tropfen sichtbar | davon abgelöst¹ | Ansätze | Fäden | Quad-Fläche kpx | Bildanteil |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| A0-background | 0 | 0,0 / 0 | 0,0 / 0 | 0,0 / 0 | 0,0 / 0 | 0,0 / 0 | 0,0 / 0,0 | 0,00 % |
+| A0b-offscreen-source | 1 | 1,7 / 2 | 0,0 / 0 | 0,0 / 0 | 1,0 / 1 | 0,0 / 0 | 0,0 / 0,0 | 0,00 % |
+| A1-point-direct | 1 | 1,7 / 2 | 1,0 / 1 | 0,0 / 0 | 1,0 / 1 | 0,0 / 0 | 2,1 / 2,9 | 0,06 % |
+| A2-point-hanging | 1 | 1,4 / 2 | 0,9 / 1 | 0,0 / 0 | 1,0 / 1 | 0,6 / 1 | 4,8 / 11,7 | 0,13 % |
+| B1-auto | 8 | 13,3 / 14 | 7,9 / 8 | 0,0 / 0 | 8,0 / 8 | 0,0 / 0 | 16,8 / 17,5 | 0,46 % |
+| B2-fixed | 8 | 31,0 / 32 | 30,8 / 31 | 22,8 / 23 | 8,0 / 8 | 0,0 / 0 | 48,0 / 49,0 | 1,30 % |
+| B3-fixed-time50 | 8 | 31,6 / 35 | 30,8 / 34 | 22,8 / 26 | 8,0 / 8 | 0,0 / 0 | 47,9 / 52,9 | 1,30 % |
+| B3c-fixed-time-calc | 8 | 31,0 / 32 | 30,8 / 31 | 22,8 / 23 | 8,0 / 8 | 0,0 / 0 | 48,0 / 49,0 | 1,30 % |
+| B4-fixed-size50 | 8 | 31,1 / 32 | 30,8 / 31 | 22,8 / 23 | 8,0 / 8 | 0,0 / 0 | 51,6 / 62,3 | 1,40 % |
+| B4c-fixed-size-calc | 8 | 31,0 / 32 | 30,8 / 31 | 22,8 / 23 | 8,0 / 8 | 0,0 / 0 | 48,0 / 49,0 | 1,30 % |
+| B5-fixed-both50 | 8 | 31,6 / 35 | 30,8 / 34 | 22,8 / 26 | 8,0 / 8 | 0,0 / 0 | 51,6 / 62,7 | 1,40 % |
+| C1-direct-small | 8 | 30,8 / 31 | 30,8 / 31 | 24,8 / 25 | 6,0 / 6 | 0,0 / 0 | 46,0 / 46,7 | 1,25 % |
+| C2-direct-large | 8 | 30,8 / 31 | 30,8 / 31 | 24,8 / 25 | 6,0 / 6 | 0,0 / 0 | 46,0 / 46,7 | 1,25 % |
+| C3-hanging-small | 8 | 17,3 / 18 | 14,4 / 15 | 6,4 / 7 | 8,7 / 9 | 6,8 / 7 | 58,5 / 59,3 | 1,59 % |
+| C4-hanging-large | 8 | 17,3 / 18 | 14,4 / 15 | 6,4 / 7 | 8,7 / 9 | 6,8 / 7 | 58,5 / 59,3 | 1,59 % |
+| D1-8points-direct | 8 | 13,1 / 14 | 6,9 / 7 | 0,0 / 0 | 8,0 / 8 | 0,0 / 0 | 16,2 / 17,3 | 0,44 % |
+| D2-1region-direct | 1 | 6,9 / 7 | 6,9 / 7 | 5,5 / 6 | 1,3 / 2 | 0,0 / 0 | 10,3 / 10,8 | 0,28 % |
+| D3-2regions-direct | 2 | 6,9 / 7 | 6,9 / 7 | 5,5 / 6 | 1,3 / 2 | 0,0 / 0 | 10,3 / 10,8 | 0,28 % |
+| D4-4points-hanging | 4 | 5,6 / 6 | 2,4 / 3 | 0,0 / 0 | 4,0 / 4 | 0,9 / 1 | 11,5 / 16,7 | 0,31 % |
+| D5-1region-hanging | 1 | 2,7 / 4 | 2,4 / 3 | 1,4 / 2 | 1,1 / 2 | 0,9 / 1 | 8,2 / 13,3 | 0,22 % |
+| E1-complex | 8 | 15,5 / 20 | 12,7 / 15 | 6,3 / 9 | 7,1 / 9 | 2,2 / 4 | 30,2 / 48,7 | 0,82 % |
+| F1-16direct-64falls | 16 | 70,3 / 71 | 70,3 / 71 | 58,7 / 59 | 11,6 / 12 | 0,0 / 0 | 104,6 / 105,7 | 2,84 % |
+| F2-8direct-8each | 8 | 70,9 / 71 | 70,9 / 71 | 59,2 / 60 | 11,7 / 12 | 0,0 / 0 | 105,6 / 106,2 | 2,86 % |
+| F3-16hanging-64falls | 16 | 65,4 / 80 | 59,6 / 64 | 43,3 / 48 | 17,6 / 32 | 13,8 / 16 | 166,1 / 262,4 | 4,51 % |
+| F4-16hanging-large | 16 | 63,0 / 80 | 57,2 / 64 | 40,9 / 48 | 17,6 / 32 | 14,1 / 16 | 518,4 / 899,7 | 14,06 % |
+
+¹ Tropfen in eigenen lokalen Quads (feste Intervalle und ausgeblendete
+Regionsansätze). Im automatischen Zyklus zählt der fallende Tropfen zur Quelle.
+
+### Erreichte Ressourcengrenzen
+
+- 16 Ebenen und 64 reservierte fallende Tropfen (F1, F3, F4); 8 je Quelle (F2).
+- Gleichzeitig sichtbar waren höchstens 59 bis 60 abgelöste Tropfen (F1, F2),
+  zusammen mit den sich bildenden 71 Tropfen.
+- 16 aktive Fäden und 32 Ansätze wurden in F3 und F4 als Spitzenwerte erreicht.
+  Dort waren höchstens 48 abgelöste Tropfen sichtbar. Die Reservierung von 64
+  rechnet mit der vollen Fallstrecke und ist deshalb höher als die sichtbare
+  Zahl. Alle Höchstwerte zugleich sind mit hängenden Quellen in diesem Aufbau
+  nicht erreicht worden.
+- Keine Grenze wurde erhöht oder umgangen.
+
+## Desktop, 2560 × 1440 (gemessen)
+
+Mittel (Minimum–Maximum) aus drei Läufen der Release-App. „Δ A0b“ ist hier und
+in der Vorschautabelle die Differenz der ungerundeten Mittelwerte; gegenüber den
+gerundeten Spalten kann sie um eine Einheit der letzten Stelle abweichen.
+
+| Szene | Präs./s | CPU % eines Kerns | Δ A0b | CPU-Kodierung ms | Δ A0b | GPU ms | Δ A0b | Footprint MiB | Metal MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| A0-background | keine Frames | 0,05 (0,04–0,05) | – | – | – | – | – | 102,8 | 35,1 |
+| A0b-offscreen-source | 30,00 | 3,39 (3,26–3,65) | ±0,00 | 0,094 (0,086–0,109) | ±0,000 | 0,241 (0,237–0,247) | ±0,000 | 314,8 | 49,9 |
+| A1-point-direct | 29,99 | 3,37 (3,23–3,63) | −0,02 | 0,094 (0,085–0,107) | −0,001 | 0,249 (0,245–0,254) | +0,008 | 314,8 | 49,9 |
+| A2-point-hanging | 29,99 | 3,47 (3,34–3,66) | +0,08 | 0,103 (0,094–0,114) | +0,008 | 0,250 (0,248–0,255) | +0,009 | 314,8 | 49,9 |
+| B1-auto | 29,99 | 3,42 (3,27–3,66) | +0,02 | 0,111 (0,103–0,126) | +0,017 | 0,250 (0,245–0,257) | +0,009 | 314,8 | 49,9 |
+| B2-fixed | 30,00 | 3,62 (3,42–3,94) | +0,23 | 0,150 (0,138–0,168) | +0,055 | 0,248 (0,244–0,257) | +0,007 | 316,3 | 49,9 |
+| B3-fixed-time50 | 30,01 | 3,56 (3,41–3,69) | +0,16 | 0,149 (0,139–0,157) | +0,055 | 0,249 (0,246–0,251) | +0,008 | 316,1 | 49,9 |
+| B3c-fixed-time-calc | 30,00 | 3,51 (3,39–3,70) | +0,12 | 0,145 (0,137–0,157) | +0,051 | 0,247 (0,245–0,252) | +0,007 | 316,0 | 49,9 |
+| B4-fixed-size50 | 30,01 | 3,54 (3,40–3,69) | +0,14 | 0,148 (0,139–0,157) | +0,053 | 0,247 (0,245–0,251) | +0,007 | 315,9 | 49,9 |
+| B4c-fixed-size-calc | 30,00 | 3,51 (3,44–3,63) | +0,11 | 0,146 (0,141–0,154) | +0,051 | 0,246 (0,244–0,249) | +0,006 | 315,8 | 49,9 |
+| B5-fixed-both50 | 30,00 | 3,47 (3,40–3,56) | +0,07 | 0,144 (0,140–0,152) | +0,050 | 0,248 (0,247–0,249) | +0,007 | 316,0 | 49,9 |
+| C1-direct-small | 30,00 | 3,19 (2,75–3,44) | −0,21 | 0,131 (0,113–0,141) | +0,036 | 0,230 (0,198–0,248) | −0,011 | 316,0 | 49,9 |
+| C2-direct-large | 29,99 | 3,47 (3,38–3,57) | +0,07 | 0,142 (0,133–0,149) | +0,048 | 0,246 (0,244–0,248) | +0,005 | 316,1 | 49,9 |
+| C3-hanging-small | 29,99 | 3,45 (3,37–3,58) | +0,06 | 0,146 (0,139–0,156) | +0,051 | 0,249 (0,249–0,250) | +0,008 | 315,0 | 49,9 |
+| C4-hanging-large | 30,00 | 3,49 (3,48–3,51) | +0,10 | 0,148 (0,148–0,149) | +0,054 | 0,249 (0,248–0,250) | +0,008 | 314,9 | 49,9 |
+| D1-8points-direct | 30,00 | 3,39 (3,35–3,44) | ±0,00 | 0,113 (0,108–0,118) | +0,019 | 0,248 (0,247–0,250) | +0,007 | 315,0 | 49,9 |
+| D2-1region-direct | 30,00 | 3,29 (3,26–3,32) | −0,10 | 0,097 (0,094–0,101) | +0,003 | 0,247 (0,245–0,249) | +0,007 | 314,7 | 49,9 |
+| D3-2regions-direct | 30,00 | 3,48 (3,30–3,81) | +0,09 | 0,108 (0,099–0,123) | +0,014 | 0,251 (0,246–0,258) | +0,010 | 314,8 | 49,9 |
+| D4-4points-hanging | 29,99 | 3,37 (3,32–3,40) | −0,03 | 0,109 (0,105–0,112) | +0,015 | 0,247 (0,245–0,248) | +0,006 | 314,9 | 49,9 |
+| D5-1region-hanging | 30,00 | 3,29 (3,27–3,30) | −0,11 | 0,097 (0,095–0,099) | +0,002 | 0,248 (0,246–0,251) | +0,007 | 314,9 | 49,9 |
+| E1-complex | 29,99 | 3,56 (3,38–3,91) | +0,17 | 0,143 (0,132–0,164) | +0,048 | 0,250 (0,248–0,255) | +0,010 | 315,0 | 49,9 |
+| F1-16direct-64falls | 30,00 | 3,69 (3,63–3,73) | +0,30 | 0,206 (0,201–0,211) | +0,112 | 0,250 (0,249–0,250) | +0,009 | 316,2 | 49,9 |
+| F2-8direct-8each | 30,00 | 3,62 (3,56–3,70) | +0,22 | 0,191 (0,186–0,199) | +0,097 | 0,249 (0,249–0,250) | +0,008 | 316,4 | 49,9 |
+| F3-16hanging-64falls | 30,00 | 3,78 (3,72–3,85) | +0,39 | 0,249 (0,243–0,254) | +0,155 | 0,253 (0,252–0,254) | +0,012 | 316,2 | 49,9 |
+| F4-16hanging-large | 30,00 | 3,83 (3,78–3,90) | +0,44 | 0,253 (0,247–0,257) | +0,158 | 0,280 (0,279–0,282) | +0,040 | 316,1 | 49,9 |
+
+## Editor-Live-Vorschau, 640 × 360 (gemessen)
+
+Mittel (Minimum–Maximum) aus drei Läufen. Gemessen wurde die Renderfläche des
+Editors ohne Inspector, Canvas und übrige Editoroberfläche. Prozess-CPU und
+Footprint stammen aus dem Testprozess und sind nicht mit der Desktop-Tabelle
+vergleichbar. Die CPU-Differenzen liegen durchweg in der Streuung.
+
+| Szene | Präs./s | CPU % eines Kerns | Δ A0b | CPU-Kodierung ms | Δ A0b | GPU ms | Δ A0b | Footprint MiB | Metal MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| A0-background | keine Frames | 0,22 (0,20–0,23) | – | – | – | – | – | 60,9 | 22,6 |
+| A0b-offscreen-source | 30,00 | 4,38 (3,82–5,08) | ±0,00 | 0,105 (0,083–0,128) | ±0,000 | 0,024 (0,022–0,026) | ±0,000 | 258,7 | 22,6 |
+| A1-point-direct | 30,00 | 4,12 (3,85–4,57) | −0,27 | 0,097 (0,083–0,110) | −0,008 | 0,027 (0,026–0,028) | +0,003 | 258,7 | 22,6 |
+| A2-point-hanging | 30,00 | 3,92 (3,82–4,11) | −0,46 | 0,094 (0,086–0,108) | −0,011 | 0,030 (0,030–0,031) | +0,007 | 258,7 | 22,6 |
+| B1-auto | 30,01 | 4,07 (3,82–4,51) | −0,32 | 0,114 (0,104–0,132) | +0,008 | 0,027 (0,027–0,028) | +0,004 | 258,8 | 22,6 |
+| B2-fixed | 30,00 | 4,44 (3,98–5,25) | +0,06 | 0,149 (0,135–0,168) | +0,044 | 0,027 (0,027–0,027) | +0,003 | 258,9 | 22,6 |
+| B3-fixed-time50 | 30,01 | 4,14 (3,92–4,33) | −0,25 | 0,148 (0,135–0,161) | +0,042 | 0,027 (0,027–0,027) | +0,003 | 258,9 | 22,6 |
+| B3c-fixed-time-calc | 29,99 | 4,18 (4,08–4,29) | −0,21 | 0,146 (0,140–0,152) | +0,040 | 0,026 (0,026–0,027) | +0,003 | 258,9 | 22,6 |
+| B4-fixed-size50 | 30,00 | 4,19 (4,13–4,24) | −0,20 | 0,146 (0,144–0,150) | +0,041 | 0,027 (0,026–0,028) | +0,004 | 259,0 | 22,6 |
+| B4c-fixed-size-calc | 30,01 | 4,22 (4,08–4,40) | −0,16 | 0,149 (0,141–0,157) | +0,044 | 0,027 (0,026–0,028) | +0,003 | 259,0 | 22,6 |
+| B5-fixed-both50 | 30,01 | 4,14 (4,05–4,18) | −0,25 | 0,145 (0,138–0,149) | +0,039 | 0,027 (0,027–0,027) | +0,003 | 259,0 | 22,6 |
+| C1-direct-small | 29,98 | 4,07 (3,93–4,19) | −0,32 | 0,139 (0,137–0,140) | +0,034 | 0,027 (0,027–0,028) | +0,003 | 259,1 | 22,6 |
+| C2-direct-large | 30,00 | 4,06 (3,91–4,26) | −0,32 | 0,143 (0,132–0,155) | +0,037 | 0,027 (0,027–0,028) | +0,004 | 259,1 | 22,6 |
+| C3-hanging-small | 30,00 | 4,06 (3,85–4,34) | −0,33 | 0,147 (0,137–0,165) | +0,042 | 0,030 (0,029–0,030) | +0,006 | 258,9 | 22,6 |
+| C4-hanging-large | 29,99 | 4,12 (4,02–4,21) | −0,26 | 0,149 (0,141–0,156) | +0,043 | 0,030 (0,029–0,030) | +0,006 | 258,9 | 22,6 |
+| D1-8points-direct | 30,02 | 4,26 (3,91–4,56) | −0,13 | 0,124 (0,108–0,135) | +0,019 | 0,028 (0,027–0,029) | +0,004 | 258,9 | 22,6 |
+| D2-1region-direct | 29,99 | 4,21 (3,96–4,54) | −0,18 | 0,115 (0,103–0,131) | +0,010 | 0,028 (0,026–0,030) | +0,005 | 258,9 | 22,6 |
+| D3-2regions-direct | 29,99 | 4,19 (4,00–4,34) | −0,19 | 0,115 (0,098–0,125) | +0,009 | 0,028 (0,027–0,029) | +0,004 | 258,9 | 22,6 |
+| D4-4points-hanging | 30,00 | 4,03 (3,88–4,23) | −0,35 | 0,119 (0,107–0,129) | +0,014 | 0,031 (0,029–0,033) | +0,008 | 258,9 | 22,6 |
+| D5-1region-hanging | 30,00 | 4,17 (3,84–4,36) | −0,22 | 0,114 (0,094–0,124) | +0,008 | 0,031 (0,029–0,032) | +0,007 | 259,0 | 22,6 |
+| E1-complex | 29,98 | 4,23 (3,93–4,39) | −0,16 | 0,150 (0,132–0,161) | +0,045 | 0,030 (0,029–0,031) | +0,006 | 259,0 | 22,6 |
+| F1-16direct-64falls | 30,00 | 4,42 (4,15–4,57) | +0,04 | 0,212 (0,196–0,222) | +0,106 | 0,032 (0,031–0,033) | +0,008 | 259,2 | 22,6 |
+| F2-8direct-8each | 30,00 | 4,33 (4,05–4,62) | −0,06 | 0,196 (0,179–0,208) | +0,090 | 0,031 (0,030–0,031) | +0,007 | 259,2 | 22,6 |
+| F3-16hanging-64falls | 30,00 | 4,59 (4,31–4,86) | +0,20 | 0,253 (0,247–0,262) | +0,148 | 0,034 (0,033–0,035) | +0,010 | 259,3 | 22,6 |
+| F4-16hanging-large | 29,98 | 4,69 (4,41–4,97) | +0,31 | 0,247 (0,234–0,255) | +0,142 | 0,048 (0,045–0,054) | +0,025 | 258,1 | 22,8 |
+
+## Offscreen-Vergleich (gemessen)
+
+Je Durchlauf wurde die GPU-Zeit über 900 Frames gemittelt; angegeben ist für
+beide Renderflächen der Median der fünf Durchlaufmittel, bei 2560 × 1440 in
+Klammern deren Spanne. „Δ A0b“ ist die Differenz der angezeigten Werte zur Zeile
+A0b. CPU-Kodierung ist ebenfalls der Median der Durchlaufmittel bei
+2560 × 1440.
+
+Korrektur (Phase 3.4.1): In der ersten Fassung stammten beide Δ-Spalten und die
+Spalte 640 × 360 aus dem Median der Einzelframes, die Spalte 2560 × 1440 dagegen
+aus den Durchlaufmitteln. Die Tabelle wurde aus denselben Rohdaten neu
+berechnet; es wurde nicht neu gemessen.
+
+| Szene | GPU ms 2560×1440 | Δ A0b | GPU ms 640×360 | Δ A0b | CPU-Kodierung ms | Slime-Framerechnung µs² |
+|---|---:|---:|---:|---:|---:|---:|
+| A0-background | 0,0491 (0,0485–0,0514) | +0,0002 | 0,0100 | +0,0003 | 0,0059 | 0,00 |
+| A0b-offscreen-source | 0,0489 (0,0480–0,0497) | ±0,0000 | 0,0097 | ±0,0000 | 0,0067 | 0,06 |
+| A1-point-direct | 0,0513 (0,0495–0,0523) | +0,0024 | 0,0124 | +0,0027 | 0,0068 | 0,06 |
+| A2-point-hanging | 0,0517 (0,0503–0,0521) | +0,0028 | 0,0142 | +0,0045 | 0,0072 | 0,32 |
+| B1-auto | 0,0526 (0,0510–0,0528) | +0,0037 | 0,0131 | +0,0034 | 0,0112 | 0,49 |
+| B2-fixed | 0,0546 (0,0543–0,0551) | +0,0057 | 0,0137 | +0,0040 | 0,0168 | 1,44 |
+| B3-fixed-time50 | 0,0543 (0,0527–0,0554) | +0,0054 | 0,0138 | +0,0041 | 0,0171 | 1,83 |
+| B3c-fixed-time-calc | 0,0552 (0,0540–0,0562) | +0,0063 | 0,0138 | +0,0041 | 0,0170 | 1,81 |
+| B4-fixed-size50 | 0,0544 (0,0530–0,0556) | +0,0055 | 0,0139 | +0,0042 | 0,0169 | 1,84 |
+| B4c-fixed-size-calc | 0,0542 (0,0524–0,0547) | +0,0053 | 0,0138 | +0,0041 | 0,0170 | 1,85 |
+| B5-fixed-both50 | 0,0549 (0,0547–0,0554) | +0,0060 | 0,0140 | +0,0043 | 0,0171 | 1,83 |
+| C1-direct-small | 0,0549 (0,0542–0,0559) | +0,0060 | 0,0141 | +0,0044 | 0,0168 | 1,87 |
+| C2-direct-large | 0,0558 (0,0551–0,0568) | +0,0069 | 0,0141 | +0,0044 | 0,0168 | 1,85 |
+| C3-hanging-small | 0,0595 (0,0591–0,0600) | +0,0106 | 0,0145 | +0,0048 | 0,0174 | 3,63 |
+| C4-hanging-large | 0,0588 (0,0585–0,0601) | +0,0099 | 0,0147 | +0,0050 | 0,0175 | 3,62 |
+| D1-8points-direct | 0,0526 (0,0504–0,0535) | +0,0037 | 0,0132 | +0,0035 | 0,0110 | 0,49 |
+| D2-1region-direct | 0,0527 (0,0513–0,0529) | +0,0038 | 0,0126 | +0,0029 | 0,0086 | 0,32 |
+| D3-2regions-direct | 0,0525 (0,0514–0,0531) | +0,0036 | 0,0130 | +0,0033 | 0,0090 | 0,45 |
+| D4-4points-hanging | 0,0540 (0,0534–0,0546) | +0,0051 | 0,0141 | +0,0044 | 0,0104 | 1,24 |
+| D5-1region-hanging | 0,0522 (0,0516–0,0530) | +0,0033 | 0,0140 | +0,0043 | 0,0081 | 0,50 |
+| E1-complex | 0,0549 (0,0534–0,0566) | +0,0060 | 0,0142 | +0,0045 | 0,0146 | 2,28 |
+| F1-16direct-64falls | 0,0591 (0,0584–0,0600) | +0,0102 | 0,0161 | +0,0064 | 0,0287 | 4,17 |
+| F2-8direct-8each | 0,0601 (0,0593–0,0609) | +0,0112 | 0,0160 | +0,0063 | 0,0258 | 2,85 |
+| F3-16hanging-64falls | 0,0675 (0,0673–0,0684) | +0,0186 | 0,0173 | +0,0076 | 0,0356 | 9,48 |
+| F4-16hanging-large | 0,1272 (0,1251–0,1276) | +0,0783 | 0,0241 | +0,0144 | 0,0328 | 9,36 |
+
+² Nur die Frame-Funktionen aller Slime-Ebenen eines Frames, ohne Metal, in enger
+Schleife gemessen.
+
+## Langzeitverhalten (gemessen)
+
+Szene E1, 20 Minuten, Desktop-Renderer bei 2560 × 1440. Das sind je Quelle
+mehr als hundert Ereignisse; die Auswertung der Slime-Zeit ist zustandslos, ein
+Wachstum mit der Laufzeit müsste sich in diesem Zeitraum als stetiger Anstieg
+zeigen. Das Fenster meldete sich für macOS als verdeckt, die Präsentationen
+wurden dennoch bestätigt.
+
+| Minute | Präs./s (10-s-Fenster) | CPU % | CPU-Kodierung ms | GPU ms | Footprint MiB | Metal MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| 0–5 | 29,91–30,10 | 5,58 | 0,198 | 0,260 | 278,66 → 278,87 | 49,9 |
+| 5–10 | 29,91–30,09 | 5,62 | 0,201 | 0,260 | 278,88 → 279,09 | 49,9 |
+| 10–15 | 29,92–30,09 | 5,27 | 0,181 | 0,243 | 279,11 → 279,20 | 49,9 |
+| 15–20 | 29,92–30,08 | 5,29 | 0,179 | 0,257 | 279,20 → 279,31 | 49,9 |
+
+Anschließend fünf Pause-Zyklen:
+
+| Phase | Dauer s | Einreichungen | CPU % | Footprint MiB (Mittel)³ | Metal MiB |
+|---|---:|---:|---:|---:|---:|
+| Pause 1 | 61 | 0 | 0,20 | 84,5 | 49,2 |
+| Fortgesetzt 1 | 10 | 301 | 5,61 | 278,6 | 49,2 |
+| Pause 2 | 10 | 0 | 0,21 | 103,9 | 49,2 |
+| Fortgesetzt 2 | 10 | 301 | 5,46 | 278,7 | 49,2 |
+| Pause 3 | 10 | 0 | 0,22 | 104,1 | 49,2 |
+| Fortgesetzt 3 | 10 | 302 | 4,84 | 278,7 | 49,2 |
+| Pause 4 | 10 | 0 | 0,20 | 104,1 | 49,2 |
+| Fortgesetzt 4 | 10 | 302 | 4,84 | 278,7 | 49,2 |
+| Pause 5 | 10 | 0 | 0,19 | 103,9 | 49,2 |
+| Fortgesetzt 5 | 10 | 302 | 5,22 | 278,7 | 49,2 |
+
+³ Der Mittelwert enthält den Übergang unmittelbar nach dem Pausieren.
+
+### Kontrolllauf ohne Slime-Pixel
+
+Szene A0b, gleiche Dauer, gleiches Verfahren:
+
+| Minute | Präs./s (10-s-Fenster) | CPU % | CPU-Kodierung ms | GPU ms | Footprint MiB | Metal MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| 0–5 | 29,89–30,08 | 5,33 | 0,141 | 0,247 | 278,66 → 278,99 | 49,9 |
+| 5–10 | 29,94–30,08 | 5,54 | 0,148 | 0,245 | 279,00 → 279,14 | 49,9 |
+| 10–15 | 29,92–30,08 | 5,60 | 0,150 | 0,233 | 279,14 → 279,27 | 49,9 |
+| 15–20 | 29,92–30,09 | 5,82 | 0,161 | 0,228 | 279,27 → 279,49 | 49,9 |
+
+### Bewertung des Speicherverlaufs
+
+Kein Hinweis auf ein durch Slime verursachtes oder unbegrenztes Wachstum:
+
+- Der Metal-Speicher blieb in beiden Läufen unverändert bei 49,9 MiB, nach den
+  Pausen bei 49,2 MiB.
+- Der Footprint stieg mit E1 in 20 Minuten um 0,66 MiB. Der Kontrolllauf ohne
+  Slime-Pixel stieg um 0,83 MiB, also mindestens ebenso stark. **Hergeleitet**
+  aus je einem Lauf: Der Anstieg hängt nicht an sichtbarer Slime-Geometrie oder
+  der Zahl der Tropfen. Die Kontrollszene rechnet allerdings weiterhin eine
+  Quelle.
+- Nach Pause und Fortsetzen lag der Footprint in beiden Läufen wieder auf dem
+  Anfangswert (278,7 bzw. 278,8 MiB).
+- Die Ursache des kleinen Anstiegs ist nicht geklärt. **Vermutung:** die
+  laufende Bildschleife oder die im Testprozess gesammelten Messzeilen.
+  Läufe über 20 Minuten hinaus wurden nicht geprüft.
+- Die Präsentationsrate blieb in allen 10-s-Fenstern zwischen 29,9 und
+  30,1 FPS; wiederkehrende Ereignisse zeigten keine Ausschläge.
+
+## Pause und Fortsetzen (gemessen)
+
+| Desktop (Release-App), 2-s-Fenster | Fenster | Einreichungen | GPU-Abschlüsse | CPU % | Footprint MiB |
+|---|---:|---:|---:|---:|---:|
+| läuft | 72 | 60–64 | 60–64 | 3,47 (3,12–3,92) | 315,5 (314,3–316,6) |
+| pausiert | 72 | 0–0 | 0–0 | 0,03 (0,02–0,04) | 121,5 (120,3–122,5) |
+| fortgesetzt | 72 | 60–64 | 60–64 | 3,55 (3,24–4,43) | 315,8 (314,6–316,8) |
+
+- In allen 75 Pausenfenstern der animierten und statischen Läufe gab es keine
+  fortlaufenden Einreichungen; die Szenenzeit stand still.
+  Die Tabelle zählt die animierten Szenen.
+- Der Player blieb erhalten, das Fenster sichtbar, das Fortsetzen lieferte
+  wieder 30 FPS, Stop gab die Ressourcen frei.
+- In der Vorschau waren die Einreichungen während der Pause in allen 75 Läufen
+  null; die Prozess-CPU lag auf dem Niveau der statischen Szene.
+- Einzelbildschritte und das unterbrechungsfreie Fortsetzen wurden nicht
+  verändert und hier nicht erneut geprüft.
+
+## Antworten
+
+Realtime-Werte beziehen sich auf den Desktop, kleine Unterschiede auf die
+Offscreen-Messung bei 2560 × 1440.
+
+1. **Eine einzelne Quelle** ist in Echtzeit kaum von der leeren Bildschleife zu
+   unterscheiden: gleiche CPU-Last, Kodierung −0,001 ms (direkt) bzw. +0,008 ms
+   (hängend), GPU +0,008 bzw. +0,009 ms, gleicher Speicher. Offscreen kostet sie
+   etwa 0,002 bis 0,003 ms GPU-Zeit.
+2. **Anzahl sichtbarer Tropfen:** Von 8 (B1) über 31 (B2) auf 71 (F2) steigt die
+   Kodierung von 0,11 über 0,15 auf 0,19 ms und die Offscreen-GPU-Zeit von
+   0,053 über 0,055 auf 0,060 ms. Der Zuwachs ist klein und wächst mit den
+   Draws. **Hergeleitet:** etwa 1 bis 2,5 µs CPU-Kodierung je zusätzlichem Draw
+   im Echtzeitbetrieb.
+3. **Hängende Fäden** kosten mehr als direkte Tropfen. **Vermutung** aus dem
+   Code: Ihr Fragmentshader wertet die Mittellinie aus 12 Segmenten aus, und ihre
+   Quads sind größer; die Anteile wurden nicht getrennt gemessen. Eine
+   Quelle: weniger als 0,001 ms GPU Unterschied zum direkten Tropfen. 14 Fäden (F3 gegen F1):
+   +0,008 ms GPU offscreen und rund +0,04 ms Kodierung. Große Geometrie (F4) ist der
+   teuerste Fall: +0,08 ms offscreen, +0,04 ms in Echtzeit, bei 14 % Bildanteil
+   statt 4,5 %.
+4. **Variation:** Der Rechenweg selbst (B3c, B4c gegen B2) erhöht die
+   Framerechnung für 8 Quellen von 1,4 auf 1,8 µs; in Kodierung, GPU und
+   Prozess-CPU ist er nicht messbar. Die geänderte Geometrie wirkt ebenfalls
+   kaum: Größenvariation vergrößert die mittlere Fläche um 7,5 %, ohne
+   messbaren Zeitunterschied. Für die Positionsvariation (C1 gegen B2, mit
+   ausgeblendeten statt dauerhaften Ansätzen und etwas anderer Ankerhöhe) gilt dasselbe.
+5. **Größe der Startregion:** kein Einfluss. C1/C2 und C3/C4 haben dieselben
+   Draws, Flächen und Tropfenzahlen, die Messwerte liegen in der Streuung.
+   Weit auseinanderliegende Ereignisse erzeugen keine größeren Renderflächen,
+   **hergeleitet** aus dem Code, weil jedes Ereignis eigene lokale Quads hat.
+6. **Fläche gegen Punkte:** Bei gleicher Tropfen- und Fadenzahl ist die
+   Flächenquelle geringfügig günstiger (D2 gegen D1: 6,9 statt 13,1 Draws,
+   −0,016 ms Kodierung, −0,1 Prozentpunkte CPU, GPU gleich; D5 gegen D4:
+   −0,012 ms Kodierung). **Vermutung** zum Grund: Punktquellen zeigen dauerhaft
+   ihren Ansatz (8 bzw. 4), Regionsquellen nur zeitweise (im Mittel 1,3 bzw.
+   1,1). Die Bilder sind also nicht gleichwertig, und der Vorteil ist praktisch
+   bedeutungslos.
+7. **Komplexe Szene (E1):** komfortabel. 30 FPS, 3,6 % eines Kerns, Kodierung und
+   GPU-Zeit jeweils unter 1 % des Framebudgets von 33,3 ms.
+8. **Nahe den Obergrenzen:** kein Einbruch. 30 FPS in allen F-Szenen, höchstens
+   3,8 % CPU, 0,25 ms Kodierung, 0,28 ms GPU, Metal-Speicher unverändert,
+   Footprint etwa 1,4 MiB über der Einzelquelle.
+9. **Speicherwachstum oder unnötige Arbeit:** kein Hinweis auf ein durch Slime
+   verursachtes Wachstum (Kontrolllauf, siehe Speicherbewertung). Der
+   Metal-Speicher blieb konstant, in der Pause wird nichts eingereicht, statische
+   Szenen zeichnen keine Frames. Eine Quelle ohne sichtbares Pixel (A0b) wird
+   weiterhin kodiert; das kostet praktisch nichts.
+10. **Optimierungsbedarf:** nein, siehe unten.
+
+## Bewertung des Optimierungsbedarfs
+
+Auf dieser Hardware wird keine Slime-Optimierung empfohlen. Selbst die größte
+gemessene Belastung liegt bei etwa 1 % des Framebudgets für CPU-Kodierung und
+GPU-Ausführung. Denkbare Maßnahmen wie das Bündeln von Draws, engere Quads oder
+das Auslassen unsichtbarer Quellen ließen nach diesen Messungen höchstens
+Zehntelmillisekunden erwarten (**Vermutung**, nicht erprobt) und werden nicht
+vorgeschlagen. Die Projektleitung hat die Ergebnisse am 28.11.2026
+akzeptiert.
+
+Nicht auf Slime zurückzuführende Beobachtung für eine mögliche spätere
+Betrachtung: Eine laufende Bildschleife (A0b) belegt auf dem Desktop rund
+315 MiB Footprint gegenüber 103 MiB beim statischen Hintergrund und braucht
+3,4 % statt 0,05 % CPU. Die Ursache des Speicherunterschieds wurde nicht
+untersucht.
+
+Während der Pause sinkt der Desktop-Footprint der animierten Szenen von rund
+315 auf rund 121 MiB (2-s-Fenster), während der Metal-Speicher bei 49,9 MiB
+bleibt. Auch das wurde nicht untersucht.
+
+Nebenbefund: Der Benchmarkbericht nennt reine Slime-Szenen im Feld
+`sceneShader` „WSS clouds v1“. Das betrifft nur diese Diagnosebezeichnung und
+wurde nicht geändert.
+
+## Einschränkungen
+
+- Nur ein Mac (M4 Max) mit einem 1×-Display. Keine Aussage über andere Apple-
+  Chips, Laptops im Batteriebetrieb, Retina-Displays, mehrere Displays, 60 FPS,
+  die Qualität Original mit größerer Renderfläche oder VMs.
+- Energie, Temperatur, WindowServer-Kosten und systemweite GPU-Auslastung wurden
+  nicht gemessen.
+- Drei Läufe je Szene zeigen die Streuung nur grob. CPU-Unterschiede unter etwa
+  0,3 Prozentpunkten, Kodierunterschiede unter etwa 0,02 ms und
+  GPU-Unterschiede unter etwa 0,01 ms in Echtzeit sind nicht belastbar.
+- Draws und Flächen sind aus dem Produktcode nachgebildet, nicht im Renderer
+  gezählt.
+
+## Rohdaten und Wiederholung
+
+Rohdaten (nicht versioniert, nur auf dem Mess-Mac) unter
+`dist/slime-phase-3.4/results/`: `desktop/*.json` (75 Benchmarkberichte),
+`preview.json`, `offscreen.json`, `analysis.json`, `overhead.json`,
+`long-desktop.json`, `control/long-desktop.json`. Daneben liegen der damalige
+Ablauf (`run-measurements.sh`), die Auswertungsskripte und die Kopie des
+temporären Testprozesses. Eine vollständige Sicherung davon liegt außerhalb
+des Repositorys auf dem Mess-Mac und wird nicht veröffentlicht.
+
+Spätere Vergleiche laufen als Kurzbenchmark mit
+`scripts/benchmark-slime.py`, siehe [BENCHMARKS.md](BENCHMARKS.md). Die
+umfangreiche Messreihe dieses Berichts bleibt Referenz und wird nicht
+standardmäßig wiederholt. Werte aus kurzen Läufen nicht direkt mit den Tabellen
+oben vergleichen, sondern zwei Kurzbenchmarks gleichen Profils miteinander.

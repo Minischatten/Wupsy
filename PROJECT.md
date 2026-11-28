@@ -49,6 +49,8 @@ Do not infer cleanup ownership from plausible names or paths.
 - Ownership, save/preview and lifecycle: [architecture](docs/ARCHITECTURE.md).
 - Backup and restore: [backup format](BACKUP-FORMAT.md), [restore transaction](RESTORE-TRANSACTION.md).
 - Development/check commands: [contributing](CONTRIBUTING.md).
+- Performance: [short benchmarks](docs/BENCHMARKS.md),
+  [Slime reference measurement](docs/SLIME-PERFORMANCE.md).
 - Packaging/signing: [distribution](DISTRIBUTION.md).
 - Widget packages: [widgets](WIDGETS.md).
 - Security reporting: [security](SECURITY.md).
@@ -770,8 +772,11 @@ acceptance is at `dist/slime-phase-2.2F.1/Wupsy.app`.
 - **3.3 C (complete, manually accepted)** Rectangular start region for Direct Drop.
 - **3.3 D (complete, manually accepted)** Rectangular start region for hanging filaments.
 - **3.3 D.1 (complete, manually accepted)** No black image when resuming the editor preview.
-- **3.4 (planned)** Joint performance measurement of Phase 3.3.
-- Complete joint acceptance after Phase 3.4. The next regular intermediate CI run follows that measurement.
+- **3.4 (complete, results accepted)** Joint performance measurement, see
+  [Phase 3.4](#phase-34-performance-measurement-complete).
+- **3.4.1 (complete, accepted)** Report review, reusable short benchmarks and
+  performance rules.
+- The Phase 3.4 results were accepted on Nov 28. The next regular intermediate CI run is due and is triggered by the project lead.
 
 Phase 3.1 adds the Direct Drop mode to the existing Slime layer. The default
 Hanging Thread keeps its accepted cycle. Both modes share the anchor, material,
@@ -1089,6 +1094,76 @@ of that single failure is unknown and was not investigated further.
 The complete test suite and GitHub CI have not been run. The Release app used for
 acceptance is under `dist/slime-phase-3.3D.1/`.
 
+### Phase 3.4, performance measurement (complete)
+
+Measured on `b0f2524` on Nov 28 (Mac Studio M4 Max, macOS 27.2.1, ARM64
+Release, 30 FPS). Full conditions, scenes, tables and limits are in the German
+[Slime performance report](docs/SLIME-PERFORMANCE.md). It is the reference for
+later performance comparisons (Phases 4 to 7). No product code changed.
+
+- All 24 animated synthetic scenes held 30 presented FPS at the internal render
+  sizes of 2560 × 1440 (desktop, on a 3840 × 2160 display) and 640 × 360 (editor
+  preview surface), including near the limits of 16 layers, 8 falls per source
+  and 64 per scene. The 25th scene is static and draws no frames.
+- Desktop, Release app: complex scene about 3.6% of one core, 0.14 ms CPU
+  encoding and 0.25 ms GPU time per frame; worst limit scene 3.8%, 0.25 ms and
+  0.28 ms. The same 30 FPS loop without visible Slime: 3.4%, 0.09 ms, 0.24 ms.
+- Spawn region size had no measurable effect; variation calculations are not
+  measurable in frame times. Paused playback submitted nothing. A 20-minute run
+  showed constant Metal memory and a footprint drift no larger than in a control
+  run without Slime pixels.
+- The project lead accepted the results on Nov 28: no Slime optimization.
+
+Scenes come from
+`scripts/generate-wss-slime-performance-fixtures.py`. Preview, offscreen and
+long-run values used a temporary test harness that is not part of the
+repository. Raw data, harness, original tools and scenes are kept locally under
+`dist/slime-phase-3.4/` and in a backup outside the repository on the
+measurement Mac; neither is versioned. The full test suite and GitHub CI were
+not run.
+
+Phase 3.4.1 corrected the offscreen table of the report (two delta columns and
+the 640 × 360 column used a different statistic than the 2560 × 1440 column;
+recalculated from the raw data, no new measurement) and added
+`scripts/benchmark-slime.py` with the profiles quick (about 2 min), compare
+(about 13 min) and full (about 26 min), see
+[short benchmarks](docs/BENCHMARKS.md). No product code changed.
+
+The project lead accepted Phases 3.4 and 3.4.1 on Nov 28, including these
+limits:
+
+- The data shows no Slime-related need for optimization on the tested hardware.
+- The reusable benchmarks measure the desktop only.
+- The profile durations are estimates. No profile has been run in full.
+- A short function check (4 measurements) included an interruption and a resume.
+- The comparison function has only been checked with a series against itself.
+
+The next development phase is Phase 4, surfaces and Bézier paths.
+
+## Performance measurement rules
+
+Binding for all agents and contributors:
+
+- Prefer short, targeted measurements.
+- Limit the duration before starting.
+- Agree long measurements first: more than 30 minutes needs the project lead's
+  explicit prior approval.
+- Reuse the existing reference scenes and measurement scripts.
+- Do not repeat extensive series in full after every small change.
+- Measurement processes must not depend on an AI conversation staying active.
+
+## Open performance observations
+
+Noted for possible separate investigation; none has been investigated or fixed:
+
+- A running 30 FPS frame loop uses about 212 MiB more physical footprint than a
+  static scene (about 315 against 103 MiB on the desktop), also without visible
+  Slime. Cause unknown.
+- During pause the physical footprint drops sharply (about 315 to 121 MiB) while
+  Metal allocation stays largely unchanged (49.9 MiB).
+- The diagnosis label `sceneShader` reports “WSS clouds v1” for pure Slime
+  scenes.
+
 ## GitHub CI strategy
 
 Decision of the project lead, which replaces the earlier open question:
@@ -1167,8 +1242,8 @@ An optional button that generates a new seed, for all native effects with a
 numeric seed, designed uniformly. Manual number entry stays available. Not part
 of Phase 3.3 A and not implemented.
 
-Phases 3.3 C, 3.3 D and 3.3 D.1 are complete. Phase 3.4 is not started and waits
-for approval. The GitHub CI strategy is decided, see [GitHub CI strategy](#github-ci-strategy).
+Phases 3.3 C, 3.3 D, 3.3 D.1 and 3.4 are complete. Phase 4 follows after
+explicit approval. The GitHub CI strategy is decided, see [GitHub CI strategy](#github-ci-strategy).
 
 ## Known limitations
 
