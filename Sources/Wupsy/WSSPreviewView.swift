@@ -202,15 +202,26 @@ struct WSSPreviewFrameControls: Equatable {
     }
     private var pausedAfterAnimatedPlayback = false
     private var resourcesID: ObjectIdentifier?
+    /// Last presented image of a replaced player. It stays below the new view,
+    /// which has nothing to show until its first frame is presented.
+    private(set) var coveredView: MTKView?
+    private func removeCoveredView() {
+        coveredView?.removeFromSuperview()
+        coveredView?.releaseDrawables()
+        coveredView = nil
+    }
     private func install(_ resources: WSSStaticResources, offset: Double) {
         pausedAfterAnimatedPlayback = false
         resourcesID = ObjectIdentifier(resources)
+        var uncover: (@MainActor () -> Void)?
+        if coveredView != nil { uncover = { [weak self] in self?.removeCoveredView() } }
         let player = WSSStaticPlayer(
             resources: resources, size: .zero, scale: 1,
             maxDimension: policy.maxDimension, fps: policy.fps, resolution: policy.resolution,
             offset: offset,
             projection: projection, pointerProvider: { [weak self] in self?.pointer },
             editorFrameStepping: editorPlayback,
+            onFirstFramePresented: uncover,
             onError: { [weak self] text in self?.onError?(text) })
         if measuresPerformance { player.startMeasuring() }
         self.player = player
@@ -229,6 +240,7 @@ struct WSSPreviewFrameControls: Equatable {
         super.layout()
         resetPointer()
         player?.view.frame = bounds
+        coveredView?.frame = bounds
         updateEditorSurfaceAvailability()
         publishFrameControls()
     }
@@ -333,13 +345,22 @@ struct WSSPreviewFrameControls: Equatable {
                 }
             }
     }
-    private func replacePlayer(with resources: WSSStaticResources) {
+    /// `keepingImage` is for replacements within one window.
+    private func replacePlayer(with resources: WSSStaticResources, keepingImage: Bool = true) {
         let offset = player?.elapsed ?? 0
         if player?.resumeAtEditorStep == true, framePosition == nil {
             framePosition = WSSPreviewFramePosition(anchor: offset)
         }
-        player?.stop()
-        player?.view.removeFromSuperview()
+        if !keepingImage { removeCoveredView() }
+        // A view that is still covering another one has not presented anything
+        // itself, so the older image stays and this view goes.
+        if keepingImage, coveredView == nil, let previous = player, window != nil {
+            previous.stop(keepingImage: true)
+            coveredView = previous.view
+        } else {
+            player?.stop()
+            player?.view.removeFromSuperview()
+        }
         pointer = nil
         install(resources, offset: offset)
     }
@@ -365,6 +386,7 @@ struct WSSPreviewFrameControls: Equatable {
         let sourceWindow = window
         let wasDrawingContinuously = running && player?.view.isPaused == false
         resetPointer()
+        removeCoveredView()
         movingPresentation = true
         updateEditorSurfaceAvailability()
         defer {
@@ -374,7 +396,7 @@ struct WSSPreviewFrameControls: Equatable {
                 renewsPlayerAfterTransfer(for: resources)
             {
                 // A running MTKView can stop receiving draw callbacks after reparenting.
-                replacePlayer(with: resources)
+                replacePlayer(with: resources, keepingImage: false)
             } else {
                 if changedWindow, !wantsPlayback { player?.renewPausedEditorMetalView() }
                 updatePlayback()
@@ -432,6 +454,7 @@ struct WSSPreviewFrameControls: Equatable {
         pointer = nil
         if let tracking { removeTrackingArea(tracking) }
         tracking = nil
+        removeCoveredView()
         player?.stop()
         player?.view.removeFromSuperview()
         player = nil

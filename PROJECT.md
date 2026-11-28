@@ -769,6 +769,7 @@ acceptance is at `dist/slime-phase-2.2F.1/Wupsy.app`.
 - **3.3 B (complete, manually accepted)** Deterministic variation of the drop size.
 - **3.3 C (complete, manually accepted)** Rectangular start region for Direct Drop.
 - **3.3 D (complete, manually accepted)** Rectangular start region for hanging filaments.
+- **3.3 D.1 (complete, manually accepted)** No black image when resuming the editor preview.
 - **3.4 (planned)** Joint performance measurement of Phase 3.3.
 - Complete joint acceptance after Phase 3.4. The next regular intermediate CI run follows that measurement.
 
@@ -850,7 +851,7 @@ passed. The development Release app used for manual acceptance is at
 Quality control manually accepted the fixed interval and the livelier
 appearance from overlapping falls, the context-sensitive Inspector and
 the unchanged Automatic Cycle. Phases 3.2 and 3.2.1 are complete.
-Phase 3.3 follows. 3.3 A to 3.3 D are complete.
+Phase 3.3 follows. 3.3 A to 3.3 D.1 are complete.
 
 ### Phase 3.3 planning
 
@@ -1009,7 +1010,8 @@ through the gesture and document code, not by hand. Performance remains Phase
 Implemented on `b2500f4`. Quality control accepted it manually on
 Nov 28: the regions work and look as expected, including the fade of the pad over
 0.5 animation seconds after the filament has fully retracted. The known 3.3 C
-limitations stay accepted for now.
+limitations stay accepted for now. The acceptance found the preview issue handled
+in [3.3 D.1](#phase-33-d1-black-image-on-resume-complete).
 Contract: [spawn region](docs/effects/SLIME.md#spawn-region), including the
 [lifetime of an event](docs/effects/SLIME.md#lifetime-of-an-event).
 
@@ -1042,6 +1044,50 @@ and the Release app under `dist/slime-phase-3.3D/` were used for manual
 acceptance.
 The complete test suite and GitHub CI were not run. Performance remains Phase
 3.4.
+
+### Phase 3.3 D.1, black image on resume (complete)
+
+Finding of the 3.3 D acceptance: resuming the paused editor Live Preview showed a
+short black image before playback continued correctly.
+
+Reproduced by sampling our own preview window through the window server: for
+about 25 to 50 ms after Play the preview area showed what lies behind it, black
+in the enlarged preview and the window background in the normal one. Seen with
+Slime point and rectangle sources, Starfield and Music Notes; the same code path
+serves Fog and Storm. `b2500f4` shows the same, so this predates 3.3 D.
+
+Cause: resuming after continuous playback renews the player and its MTKView (a
+deliberate workaround for stalled MetalKit timers). The old view was released and
+removed before the new one had presented a frame.
+
+Correction: the stopped view stays below the new one until the new player reports
+a presentation, see
+[preview architecture](docs/ARCHITECTURE.md#workspace-gestures-and-close).
+Player renewal, playhead handling and pause behavior are unchanged. Temporarily
+one extra view with its drawables exists. Replacements during a window transfer
+are unchanged.
+
+Quality control accepted the correction manually on Nov 28: the black image no
+longer appears on resume. The protection against preview stalls is kept.
+
+Checks on Nov 28: `WSSPreviewResumeImageTests` samples both preview sizes,
+repeated resumes, frame steps and resume after paused window transfers. Its
+version without the final transfer cases failed in all 12 resumes on `b2500f4`
+and passes with the correction, which reproduces the finding and shows the fix.
+`WSSPreviewResumeHandoverTests` covers the single
+covered view, its removal and the playhead. One Starfield assertion that required
+immediate removal of the old view now allows it until presentation. 430 targeted
+preview, effect, readiness and pause tests passed with strict Metal presentation.
+The final transfer cases of the image test were added after that selection; they
+passed in a following run of the two resume test classes.
+
+Open observation: the first run of the three Starfield authoring tests after the
+assertion change reported one failure whose message was not captured. 13 repeats
+of these tests and the following full selection passed without failure. The cause
+of that single failure is unknown and was not investigated further.
+
+The complete test suite and GitHub CI have not been run. The Release app used for
+acceptance is under `dist/slime-phase-3.3D.1/`.
 
 ## GitHub CI strategy
 
@@ -1121,7 +1167,7 @@ An optional button that generates a new seed, for all native effects with a
 numeric seed, designed uniformly. Manual number entry stays available. Not part
 of Phase 3.3 A and not implemented.
 
-Phases 3.3 C and 3.3 D are complete. Phase 3.4 is not started and waits
+Phases 3.3 C, 3.3 D and 3.3 D.1 are complete. Phase 3.4 is not started and waits
 for approval. The GitHub CI strategy is decided, see [GitHub CI strategy](#github-ci-strategy).
 
 ## Known limitations

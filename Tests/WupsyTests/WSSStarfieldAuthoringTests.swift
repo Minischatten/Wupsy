@@ -163,14 +163,24 @@ import XCTest
                 }
                 current = try XCTUnwrap(host.surface.player)
                 let resumed = current.elapsed
+                let resumedWithin = ProcessInfo.processInfo.systemUptime - requested
                 XCTAssertFalse(current === paused)
                 XCTAssertNil(paused.view.delegate)
-                XCTAssertNil(paused.view.superview)
+                // The stopped view stays only until the new one has presented a frame.
+                for _ in 0..<200 where paused.view.superview != nil {
+                    try await Task.sleep(for: .milliseconds(10))
+                }
+                if ProcessInfo.processInfo.environment["WUPSY_REQUIRE_METAL_PRESENTATION"] == "1" {
+                    XCTAssertNil(paused.view.superview)
+                } else {
+                    XCTAssertTrue(
+                        paused.view.superview == nil || host.surface.coveredView === paused.view)
+                }
                 XCTAssertTrue(current.resources === pausedResources)
                 XCTAssertFalse(current.view.isPaused)
                 XCTAssertGreaterThanOrEqual(resumed, frozen)
                 XCTAssertLessThanOrEqual(
-                    resumed, frozen + (ProcessInfo.processInfo.systemUptime - requested))
+                    resumed, frozen + resumedWithin)
                 let resumedMetrics = try XCTUnwrap(current.metrics)
                 let afterResume = resumedMetrics.snapshot().frames
                 for _ in 0..<200 where resumedMetrics.snapshot().frames < afterResume + 3 {

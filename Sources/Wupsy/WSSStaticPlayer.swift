@@ -438,7 +438,11 @@ import os
                 canvas: CGSize(width: resources.scene.width, height: resources.scene.height))
         }
     }
-    func stop() {
+    func stop() { stop(keepingImage: false) }
+
+    /// With `keepingImage` the view keeps showing its last presented frame. The
+    /// caller removes it and releases its drawables once it is covered.
+    func stop(keepingImage: Bool) {
         hasEditorStep = false
         cancelEditorDraw()
         onFrameEncoded = nil
@@ -456,7 +460,7 @@ import os
         view.isPaused = true
         view.delegate = nil
         (view as? SceneMetalView)?.geometryChanged = nil
-        view.releaseDrawables()
+        if !keepingImage { view.releaseDrawables() }
     }
     func setRenderResolution(_ resolution: SceneRenderResolution) {
         self.resolution = resolution

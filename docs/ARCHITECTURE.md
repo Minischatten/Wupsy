@@ -218,12 +218,21 @@ Releasing the slider commits the final X/Y drift as one document revision and on
 Undo step. If preparation is already pending, the preview worker reconciles the
 committed values with the other edits.
 
-For animated Fog, Storm and Starfield, the editor renews the player when leaving
+For animated Fog, Storm, Starfield, Slime and Music Notes, the editor renews the player when leaving
 on-demand drawing or resuming after pausing continuous playback. This works
 around a stalled MetalKit draw timer, including when a hidden animated layer is
 shown again. Renewal reuses prepared resources and carries the playhead and
 pause state. The Starfield workaround also applies when transferring a running
-preview between windows.
+preview between windows, as do Slime and Music Notes.
+
+A new Metal view has nothing to show until its first frame is presented. When a
+player is renewed within one window, the stopped view therefore stays in place
+below the new one, still showing the last presented frame. It is removed and its
+drawables released once the new player reports a presentation
+(`presentedTime > 0`; GPU completion alone is not enough). It has no delegate and
+submits nothing. At most one such view exists: further renewals before a
+presentation keep the older image. Window transfers and shutdown remove it at
+once.
 
 Close routes share Save/Don't Save/Cancel, await in-flight Save and recheck later dirty work. Deferred AppKit termination resolves all sessions before desktop cleanup. Cancellation or save failure keeps sessions intact. Save/Save As/Revert/Close must not race an active/finalizing stroke; finish/cancel it first. Undo/Redo operates on immutable generations after the transaction ends.
 
