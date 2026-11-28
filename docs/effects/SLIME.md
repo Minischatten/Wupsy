@@ -10,7 +10,7 @@ a frame does not depend on earlier frames or on the display refresh rate.
 
 A Slime layer has `type: "slime"`, a required `transform`, and a required
 `slime` object. Optional `visible` defaults to true. Optional `name` follows
-the shared layer naming contract. All properties in the table except `mode`, `timing`, `dropInterval`, `intervalVariation`, `extraWait`, `sizeVariation`, `variationSeed`, `reflectionColor`, and `cycleOffset` are required in JSON.
+the shared layer naming contract. All properties in the table except `mode`, `timing`, `dropInterval`, `intervalVariation`, `extraWait`, `sizeVariation`, `spawnRegion`, `regionWidth`, `regionHeight`, `variationSeed`, `reflectionColor`, and `cycleOffset` are required in JSON.
 Defaults apply when adding Slime in the editor.
 
 | Key | Default | Range and meaning |
@@ -20,7 +20,10 @@ Defaults apply when adding Slime in the editor.
 | `dropInterval` | 7 | Optional. 0.1…3600 scene seconds. Used with fixed timing and preserved when switching to automatic. |
 | `intervalVariation` | 0 | Optional. 0…0.5, a fraction of `dropInterval`. Fixed timing only. The inspector edits 0…50%. |
 | `extraWait` | 0 | Optional. 0…3600 scene seconds, maximum extra wait between cycles. Automatic timing only. |
-| `variationSeed` | 1 | Optional. Integer 0…4,294,967,295. Selects the pattern of varied event times and drop sizes. |
+| `variationSeed` | 1 | Optional. Integer 0…4,294,967,295. Selects the pattern of varied event times, drop sizes and start positions. |
+| `spawnRegion` | `point` | Optional. `point` or `rectangle`. Direct Drop only; kept but inactive for Hanging Thread. |
+| `regionWidth` | 120 | Optional. 4…8192 scene px along the layer rotation. |
+| `regionHeight` | 24 | Optional. 4…8192 scene px across it. |
 | `sizeVariation` | 0 | Optional. 0…0.5, a fraction of `dropSize`. The inspector edits 0…50%. |
 | `color` | `{red:0.13, green:0.26, blue:0.15}` | SDR sRGB components, each 0…1 |
 | `reflectionColor` | `{red:0.87, green:0.97, blue:0.93}` | Optional SDR sRGB components, each 0…1. Tints both reflection zones. |
@@ -216,11 +219,13 @@ u = ((z ^ (z >> 31)) >> 11) / 2^53
 ```
 
 The time stream is `0x534C544D` (`SLTM`), the size stream `0x534C535A`
-(`SLSZ`). Later per-event attributes must use their own stream values with the
+(`SLSZ`), the position streams `0x534C5058` (`SLPX`) and `0x534C5059`
+(`SLPY`). Later per-event attributes must use their own stream values with the
 same seed and event index. The event index is
 the grid position `k`; it stops advancing at 2⁵³, far beyond any real runtime.
-Golden values in `WSSSlimeVariationTests` (time) and
-`WSSSlimeSizeVariationTests` (size) guard the algorithm. Changing it,
+Golden values in `WSSSlimeVariationTests` (time),
+`WSSSlimeSizeVariationTests` (size) and `WSSSlimeSpawnRegionTests` (position)
+guard the algorithm. Changing it,
 the salt or the index handling would change the patterns of saved wallpapers.
 
 #### Limits and validation
@@ -236,7 +241,7 @@ reserves one fall.
 
 The inspector shows only the setting of the selected timing, the minimum and
 actual spacing for the fixed interval, and the seed while the selected timing
-or the drop size varies. Duplicating a layer copies the seed, so both copies run identically
+or the drop size varies or a spawn rectangle is active. Duplicating a layer copies the seed, so both copies run identically
 until one seed is changed. Nothing assigns seeds automatically. Rendering uses
 no system randomness.
 
@@ -294,6 +299,66 @@ actual diameter range in scene pixels. The encoder omits `sizeVariation` at 0.
 Older strict readers reject files that store it. The
 [size variation fixture](../../Test-Wallpaper/WSS-Slime-Size-Variation-v1/scene.wss.json)
 compares both modes and timings, alone and combined with time variation.
+
+### Spawn region
+
+Direct Drop can start its drops inside a rectangle instead of at one point.
+`point` is the default and uses the unchanged code path. Hanging Thread is
+always a point source.
+
+The anchor (`transform.center`) is the center of the rectangle and
+`transform.rotation` turns it. The rectangle shares that rotation with the
+attachment pad; there is no second rotation. Width and height are scene pixels
+and independent of pad size and scale, drop size and its variation, fall
+distance, direction and acceleration. Rotating changes neither the scene fall
+direction nor the endpoint distance. As before, pad rotation and size slightly
+affect the release offset of Direct Drop.
+
+Event `k` starts at
+
+```
+anchor + ex · (u(seed, SLPX, k) − 0.5) · regionWidth
+       + ey · (u(seed, SLPY, k) − 0.5) · regionHeight
+```
+
+where `ex = (cos r, sin r)` and `ey = (−sin r, cos r)` in lower-left scene
+coordinates. Positions are uniform over the rectangle. The relative position
+depends only on seed, event index, region size and rotation, never on timing or
+size variation, and region settings do not change event times or sizes. The
+position is fixed for the whole life of the event: formation, release, fall and
+fade all happen relative to it, and the fall distance counts from there.
+
+Each event has its own attachment pad. Its coverage rises with a smoothstep
+over the first 0.25 animation seconds and falls to zero over 0.5 animation
+seconds from the release (0.85 s). While it fades, shading hands over to the
+drop. No pad remains between events, during extra waits or before the first
+event. Since events are at least the release time apart, at most one earlier
+pad is still fading next to the current one. With speed 0, which includes the
+static editing Canvas, the layer shows the unchanged resting pad at the anchor.
+
+Every event is drawn in its own local quads, projected around its own start
+position; there is no shared bounding area. A pad that has faded is not drawn,
+and an event with neither pad nor drop issues no draw. Pass, pipeline, event
+times, minimum interval, capacity reservation and the limits of eight falls per
+source and 64 per scene are unchanged. A larger region creates no extra drops.
+Start positions or drops outside the scene are clipped by the viewport; nothing
+is moved back inside.
+
+In the static editor a selected layer with an active rectangle shows it as a
+dashed outline. The canvas handles then edit the region: drag to move the
+anchor, drag a corner to change width and height independently, use the
+rotation handle to turn region and pad together. Pad size is set only in the
+inspector in this mode. A drag outside 4…8192 px keeps the last valid region.
+The outline is an editor view and is never part of rendered output. Thumbnails
+and other single frames at scene time zero can show nothing for a spawn
+rectangle, because its first drop has not formed yet.
+
+The inspector shows Spawn Region for Direct Drop and width and height only for
+a rectangle. The encoder omits the three keys at their defaults and writes
+`variationSeed` for a stored rectangle. Older strict readers reject files that
+store these keys. The
+[spawn region fixture](../../Test-Wallpaper/WSS-Slime-Spawn-Region-v1/scene.wss.json)
+compares point and rectangle sources, shapes, seeds and both timings.
 
 Slime blends source-over in layer order. In Automatic Cycle each visible active layer draws
 one bounded local quad while shapes overlap, or two disjoint quads when the

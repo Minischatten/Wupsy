@@ -151,6 +151,9 @@ struct WSSSlimeParameterControls: View {
                         caption("extraWaitHelp", Double(slime.configuration.extraWait))
                     }
                 }
+                if slime.configuration.mode == .directDrop {
+                    spawnRegionControls(slime.configuration)
+                }
                 if slime.configuration.usesSeed {
                     seedField(slime.configuration.variationSeed)
                 }
@@ -211,6 +214,40 @@ struct WSSSlimeParameterControls: View {
             }
         }
         .disabled(!document.permitsStructureEditing)
+    }
+
+    @ViewBuilder private func spawnRegionControls(_ configuration: WSSSlimeConfiguration)
+        -> some View
+    {
+        Picker(
+            WSSSlimeText.text("spawnRegion"),
+            selection: Binding(
+                get: { document.slimeLayer(layer)?.configuration.spawnRegion ?? .point },
+                set: { region in
+                    do {
+                        try document.changeSlime(layer, name: WSSSlimeText.text("spawnRegion")) {
+                            $0.configuration.spawnRegion = region
+                        }
+                        editError = nil
+                    } catch {
+                        editError = EditorErrorPresentation.message(error)
+                    }
+                }
+            )
+        ) {
+            ForEach(WSSSlimeConfiguration.SpawnRegion.allCases, id: \.self) { region in
+                Text(WSSSlimeText.text(region.rawValue)).tag(region)
+            }
+        }
+        if configuration.spawnsInRectangle {
+            field("regionWidth", configuration.regionWidth, WSSSlimeConfiguration.regionRange) {
+                $0.configuration.regionWidth = $1
+            }
+            field("regionHeight", configuration.regionHeight, WSSSlimeConfiguration.regionRange) {
+                $0.configuration.regionHeight = $1
+            }
+            caption("regionHelp")
+        }
     }
 
     private func caption(_ key: String, _ values: Double...) -> some View {

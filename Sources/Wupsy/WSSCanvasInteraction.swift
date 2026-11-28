@@ -19,6 +19,12 @@ extension WSSSceneLayer {
         return false
     }
 
+    /// A spawn rectangle: dashed outline, and corners resize both sides freely.
+    var isSpawnRectangle: Bool {
+        if case .slime(let layer) = self { return layer.configuration.spawnsInRectangle }
+        return false
+    }
+
     var allowsCanvasEdgeScaling: Bool {
         if case .musicNotes(let layer) = self { return layer.placementMode != .freeSingle }
         return false

@@ -767,7 +767,8 @@ acceptance is at `dist/slime-phase-2.2F.1/Wupsy.app`.
 - **3.2.1 (complete, manually accepted)** Show the interval field and minimum only with fixed timing.
 - **3.3 A (complete, manually accepted)** Deterministic variation of the drop interval.
 - **3.3 B (complete, manually accepted)** Deterministic variation of the drop size.
-- **3.3 C (planned)** Rectangular start region for Direct Drop.
+- **3.3 C (complete, manually accepted)** Rectangular start region for Direct Drop.
+- **3.3 D (possible, not approved)** Rectangular start region for hanging filaments. Feasibility and effort are open.
 - **3.4 (planned)** Joint performance measurement of Phase 3.3.
 - Complete joint acceptance after Phase 3.4. The next regular intermediate CI run follows that measurement.
 
@@ -849,12 +850,12 @@ passed. The development Release app used for manual acceptance is at
 Quality control manually accepted the fixed interval and the livelier
 appearance from overlapping falls, the context-sensitive Inspector and
 the unchanged Automatic Cycle. Phases 3.2 and 3.2.1 are complete.
-Phase 3.3 follows. 3.3 A and 3.3 B are complete; 3.3 C waits for approval.
+Phase 3.3 follows. 3.3 A, 3.3 B and 3.3 C are complete.
 
 ### Phase 3.3 planning
 
-Phase 3.3 is split into four tasks. Each is implemented only after the
-project lead approves it explicitly.
+Phase 3.3 is split into four tasks, with 3.3 D as a possible addition. Each is
+implemented only after the project lead approves it explicitly.
 
 - **3.3 A, deterministic time variation.** Optional variation of the gaps
   between drop events for point sources in both Slime modes. Fixed Drop
@@ -871,6 +872,12 @@ project lead approves it explicitly.
   per event. Not implemented before 3.3 A is accepted.
 - **3.3 C, rectangular start region.** A rectangular start region for direct
   drops. Not implemented before 3.3 B is accepted.
+- **3.3 D, rectangular start region for hanging filaments (possible addition
+  before 3.4, noted Nov 28).** To investigate whether hanging filaments can also
+  form at deterministically changing positions inside a rectangular start
+  region, in particular individual filament formation, release, retraction of
+  the remaining filament and the independence of simultaneously visible events.
+  Technical feasibility and effort are open. Neither analyzed nor implemented.
 - **3.4, joint performance measurement.** CPU, GPU and memory measurement of
   the combined 3.3 features. It precedes the next regular intermediate CI run.
 
@@ -957,6 +964,50 @@ version 0.8.0 (4), bundle verification and the ad-hoc signature check passed.
 The complete test suite and GitHub CI were not run. Performance remains Phase
 3.4.
 
+### Phase 3.3 C, rectangular spawn region (complete)
+
+Implemented on `40ba335`. Contract:
+[spawn region](docs/effects/SLIME.md#spawn-region). Time model, budgets of 8 and
+64 falls and the renderer architecture are unchanged. Point is the default.
+
+The pre-implementation check found that the attachment pad is always drawn, so
+changing start positions would have made it jump. Canvas editing needed no
+larger rework. Confirmed product decisions of the project lead (Nov 28):
+
+1. In rectangle mode each event has its own pad at its seeded start position.
+   It fades in gently and out after the release: no position jumps, abrupt
+   transitions or permanently remaining pads. Overlapping events keep their own
+   positions. The point source is unchanged.
+2. In rectangle mode the canvas handles edit position, size and rotation of the
+   region. Pad size is set only in the inspector. Pad and region rotate
+   together; the scene fall direction is independent. Resizing the region
+   changes neither pad size nor drop size.
+
+Quality control accepted the rectangular start region functionally on Nov 28;
+it behaves and looks as intended in the manual test so far. Broader practical
+use follows when real wallpapers are built.
+
+Accepted implementation choices: region size 4…8192 px, default 120 × 24;
+pad fade 0.25 / 0.5 animation seconds; corner handles resize width and height
+freely; the region outline is dashed.
+
+Known limitations, accepted for now without follow-up work: single frames at
+scene time zero (thumbnails, static frames) can show nothing for a rectangle source; a region only a few pixels high is
+hard to grab for moving at low zoom (the anchor fields still work).
+
+Checks on Nov 28: 333 targeted tests (Slime, preview transfer, frame step,
+localization, codec, duplication, numeric input, canvas and transform filters)
+passed with strict Metal presentation. A temporary comparison against `40ba335`
+of the ten earlier Slime fixtures (120 Metal images and analytic frame sweeps)
+was byte-identical. The synthetic
+[spawn region fixture](Test-Wallpaper/WSS-Slime-Spawn-Region-v1/scene.wss.json)
+and the Release app under `dist/slime-phase-3.3C/` were used for manual
+acceptance. Formatting lint, `git diff --check`, the arm64 Release build of
+version 0.8.0 (4), bundle verification and the ad-hoc signature check passed.
+The complete test suite and GitHub CI were not run. Canvas dragging was tested
+through the gesture and document code, not by hand. Performance remains Phase
+3.4.
+
 ## GitHub CI strategy
 
 Decision of the project lead, which replaces the earlier open question:
@@ -1035,7 +1086,8 @@ An optional button that generates a new seed, for all native effects with a
 numeric seed, designed uniformly. Manual number entry stays available. Not part
 of Phase 3.3 A and not implemented.
 
-Phase 3.3 C is the next planned feature and waits for approval. The GitHub CI strategy is decided,
+Phase 3.3 C is complete. Phase 3.3 D (possible) and Phase 3.4 are not started and
+wait for approval. The GitHub CI strategy is decided,
 see [GitHub CI strategy](#github-ci-strategy).
 
 ## Known limitations

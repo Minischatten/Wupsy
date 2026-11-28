@@ -1,0 +1,420 @@
+{
+  "format": "wss-scene",
+  "version": 1,
+  "title": "Slime Spawn Region",
+  "canvas": {
+    "width": 2820,
+    "height": 1200
+  },
+  "background": [
+    0.1,
+    0.13,
+    0.17
+  ],
+  "layers": [
+    {
+      "type": "slime",
+      "name": "1 Punktquelle (bisher)",
+      "transform": {
+        "center": [
+          160,
+          1070
+        ],
+        "size": [
+          35,
+          16
+        ]
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 1,
+        "dropSize": 26,
+        "direction": 180,
+        "distance": 900,
+        "cycleOffset": 0,
+        "mode": "directDrop",
+        "timing": "fixedInterval",
+        "dropInterval": 1.2,
+        "variationSeed": 1
+      }
+    },
+    {
+      "type": "slime",
+      "name": "2 Schmal horizontal 180×6",
+      "transform": {
+        "center": [
+          410,
+          1070
+        ],
+        "size": [
+          35,
+          16
+        ]
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 1,
+        "dropSize": 26,
+        "direction": 180,
+        "distance": 900,
+        "cycleOffset": 0,
+        "mode": "directDrop",
+        "timing": "fixedInterval",
+        "dropInterval": 1.2,
+        "spawnRegion": "rectangle",
+        "regionWidth": 180,
+        "regionHeight": 6,
+        "variationSeed": 1
+      }
+    },
+    {
+      "type": "slime",
+      "name": "3 Vertikal 6×180",
+      "transform": {
+        "center": [
+          660,
+          1070
+        ],
+        "size": [
+          35,
+          16
+        ]
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 1,
+        "dropSize": 26,
+        "direction": 180,
+        "distance": 900,
+        "cycleOffset": 0,
+        "mode": "directDrop",
+        "timing": "fixedInterval",
+        "dropInterval": 1.2,
+        "spawnRegion": "rectangle",
+        "regionWidth": 6,
+        "regionHeight": 180,
+        "variationSeed": 1
+      }
+    },
+    {
+      "type": "slime",
+      "name": "4 Groß 200×150 · Seed 1",
+      "transform": {
+        "center": [
+          910,
+          1070
+        ],
+        "size": [
+          35,
+          16
+        ]
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 1,
+        "dropSize": 26,
+        "direction": 180,
+        "distance": 900,
+        "cycleOffset": 0,
+        "mode": "directDrop",
+        "timing": "fixedInterval",
+        "dropInterval": 1.2,
+        "spawnRegion": "rectangle",
+        "regionWidth": 200,
+        "regionHeight": 150,
+        "variationSeed": 1
+      }
+    },
+    {
+      "type": "slime",
+      "name": "5 Groß 200×150 · Seed 1 (Zwilling von 4)",
+      "transform": {
+        "center": [
+          1160,
+          1070
+        ],
+        "size": [
+          35,
+          16
+        ]
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 1,
+        "dropSize": 26,
+        "direction": 180,
+        "distance": 900,
+        "cycleOffset": 0,
+        "mode": "directDrop",
+        "timing": "fixedInterval",
+        "dropInterval": 1.2,
+        "spawnRegion": "rectangle",
+        "regionWidth": 200,
+        "regionHeight": 150,
+        "variationSeed": 1
+      }
+    },
+    {
+      "type": "slime",
+      "name": "6 Groß 200×150 · Seed 2",
+      "transform": {
+        "center": [
+          1410,
+          1070
+        ],
+        "size": [
+          35,
+          16
+        ]
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 1,
+        "dropSize": 26,
+        "direction": 180,
+        "distance": 900,
+        "cycleOffset": 0,
+        "mode": "directDrop",
+        "timing": "fixedInterval",
+        "dropInterval": 1.2,
+        "spawnRegion": "rectangle",
+        "regionWidth": 200,
+        "regionHeight": 150,
+        "variationSeed": 2
+      }
+    },
+    {
+      "type": "slime",
+      "name": "7 Gedreht 30° 200×14",
+      "transform": {
+        "center": [
+          1660,
+          1070
+        ],
+        "size": [
+          35,
+          16
+        ],
+        "rotation": 0.5235988
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 1,
+        "dropSize": 26,
+        "direction": 180,
+        "distance": 900,
+        "cycleOffset": 0,
+        "mode": "directDrop",
+        "timing": "fixedInterval",
+        "dropInterval": 1.2,
+        "spawnRegion": "rectangle",
+        "regionWidth": 200,
+        "regionHeight": 14,
+        "variationSeed": 1
+      }
+    },
+    {
+      "type": "slime",
+      "name": "8 Zeit ±50 %, Größe ±50 %, Position",
+      "transform": {
+        "center": [
+          1910,
+          1070
+        ],
+        "size": [
+          35,
+          16
+        ]
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 1,
+        "dropSize": 26,
+        "direction": 180,
+        "distance": 900,
+        "cycleOffset": 0,
+        "mode": "directDrop",
+        "timing": "fixedInterval",
+        "dropInterval": 2,
+        "spawnRegion": "rectangle",
+        "regionWidth": 200,
+        "regionHeight": 60,
+        "variationSeed": 1,
+        "intervalVariation": 0.5,
+        "sizeVariation": 0.5
+      }
+    },
+    {
+      "type": "slime",
+      "name": "9 Automatik · nur Position",
+      "transform": {
+        "center": [
+          2160,
+          1070
+        ],
+        "size": [
+          35,
+          16
+        ]
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 1,
+        "dropSize": 26,
+        "direction": 180,
+        "distance": 900,
+        "cycleOffset": 0,
+        "mode": "directDrop",
+        "spawnRegion": "rectangle",
+        "regionWidth": 180,
+        "regionHeight": 40,
+        "variationSeed": 1
+      }
+    },
+    {
+      "type": "slime",
+      "name": "10 Automatik · Wartezeit, Größe, Position",
+      "transform": {
+        "center": [
+          2410,
+          1070
+        ],
+        "size": [
+          35,
+          16
+        ],
+        "rotation": -0.35
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 1,
+        "dropSize": 26,
+        "direction": 180,
+        "distance": 900,
+        "cycleOffset": 0,
+        "mode": "directDrop",
+        "spawnRegion": "rectangle",
+        "regionWidth": 180,
+        "regionHeight": 40,
+        "variationSeed": 1,
+        "extraWait": 3,
+        "sizeVariation": 0.5
+      }
+    },
+    {
+      "type": "slime",
+      "name": "11 Hängender Faden (Region gespeichert, inaktiv)",
+      "transform": {
+        "center": [
+          2660,
+          1070
+        ],
+        "size": [
+          35,
+          16
+        ]
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 1,
+        "dropSize": 26,
+        "direction": 180,
+        "distance": 900,
+        "cycleOffset": 0,
+        "mode": "hangingThread",
+        "spawnRegion": "rectangle",
+        "regionWidth": 180,
+        "regionHeight": 40,
+        "variationSeed": 1
+      }
+    }
+  ]
+}

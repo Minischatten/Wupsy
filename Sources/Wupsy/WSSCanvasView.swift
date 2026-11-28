@@ -338,6 +338,7 @@ struct WSSCanvasView: NSViewRepresentable {
             kind = .scale(
                 index,
                 independent: document.musicNotesLayer(hit.layer) != nil
+                    || document.slimeLayer(hit.layer)?.configuration.spawnsInRectangle == true
                     || event.modifierFlags.contains(.shift))
         case .edge(_, let index): kind = .scaleEdge(index)
         case .rotation: kind = .rotate
@@ -724,6 +725,7 @@ struct WSSCanvasView: NSViewRepresentable {
             && (!hasOutline || !scene.layers[selected].isFreeMusicSymbol)
         outline.allowsRotation = !hasOutline || scene.layers[selected].allowsCanvasRotation
         outline.allowsEdgeScaling = hasOutline && scene.layers[selected].allowsCanvasEdgeScaling
+        outline.dashed = hasOutline && scene.layers[selected].isSpawnRectangle
         outline.needsDisplay = true
         let candidate = document.canvasModel
         guard model != candidate, !stopped else { return }
@@ -910,6 +912,7 @@ struct WSSCanvasView: NSViewRepresentable {
     var showsHandles = true
     var allowsRotation = true
     var allowsEdgeScaling = false
+    var dashed = false
     var sceneSize = CGSize.zero
     var imageOrigin = CGPoint.zero
     var zoom: CGFloat = 1
@@ -933,6 +936,7 @@ struct WSSCanvasView: NSViewRepresentable {
             showsHandles ? NSColor.controlAccentColor : NSColor.systemBlue.withAlphaComponent(0.65)
         stroke.setStroke()
         path.lineWidth = showsHandles ? 1.5 : 1
+        if dashed { path.setLineDash([6, 4], count: 2, phase: 0) }
         path.stroke()
         guard showsHandles else { return }
         let handles = WSSCanvasInteractionGeometry.handles(

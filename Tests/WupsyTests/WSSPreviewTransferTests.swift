@@ -67,6 +67,8 @@ import XCTest
             try doc.changeSlime(layer, name: "Gloss") {
                 $0.configuration.gloss = 0.6
                 $0.configuration.sizeVariation = 0.5
+                $0.configuration.mode = .directDrop
+                $0.configuration.spawnRegion = .rectangle
             }
             await doc.waitForPreview()
             host.update(doc)

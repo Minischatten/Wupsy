@@ -140,3 +140,10 @@ Die Tropfengrößenvariation (±%) gibt jedem Tropfen in beiden Modi und
 Zeitsteuerungen einen eigenen Durchmesser um die Tropfengröße. Der Inspector
 zeigt den tatsächlichen Bereich und dasselbe Seed-Feld. Fadenbreite und
 Tropfzeiten bleiben unverändert.
+
+Beim direkten Tropfen wählt Startregion zwischen Punkt und Rechteck. Im
+Rechteck beginnt jeder Tropfen an einer eigenen, vom Seed bestimmten Position
+mit eigenem Ansatz, der sanft ein- und ausblendet. Der Canvas zeigt die Region
+gestrichelt: ziehen verschiebt sie, die Eckgriffe ändern Breite und Höhe, der
+Drehgriff dreht Region und Ansatz. Die Ansatzgröße wird dann nur im Inspector
+eingestellt.

@@ -12,6 +12,8 @@ struct WSSSlimeSchedule {
     enum Stream: UInt32 {
         case time = 0x534C_544D  // SLTM
         case size = 0x534C_535A  // SLSZ
+        case positionX = 0x534C_5058  // SLPX
+        case positionY = 0x534C_5059  // SLPY
     }
 
     struct Event: Equatable {

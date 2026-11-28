@@ -21,7 +21,10 @@ extension WSSEditorDocument {
             return WSSMusicNotesText.text(
                 notes.placementMode == .freeSingle ? "freeDragHelp" : "regionHelp")
         }
-        if slimeLayer(id) != nil { return WSSSlimeText.text("transformHelp") }
+        if let slime = slimeLayer(id) {
+            return WSSSlimeText.text(
+                slime.configuration.spawnsInRectangle ? "regionTransformHelp" : "transformHelp")
+        }
         if starfieldLayer(id) != nil { return WSSStarfieldText.text("help") }
         return stormLayer(id) == nil ? EditorText.transformHint.text : WSSStormText.transformHelp
     }
@@ -96,7 +99,7 @@ extension WSSEditorDocument {
         var model = state.workingModel
         switch model.layers[index].content {
         case .slime(var layer):
-            layer.transform = transform
+            try layer.applyEditingTransform(transform)
             model.layers[index].content = .slime(layer)
         case .image(var image):
             image.transform = transform

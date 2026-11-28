@@ -324,6 +324,125 @@
         }
       }
     },
+    "editor.slime.spawnRegion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spawn Region"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startregion"
+          }
+        }
+      }
+    },
+    "editor.slime.point": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Point"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punkt"
+          }
+        }
+      }
+    },
+    "editor.slime.rectangle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rectangle"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechteck"
+          }
+        }
+      }
+    },
+    "editor.slime.regionWidth": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Region Width (px)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regionsbreite (px)"
+          }
+        }
+      }
+    },
+    "editor.slime.regionHeight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Region Height (px)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regionshöhe (px)"
+          }
+        }
+      }
+    },
+    "editor.slime.regionHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each drop starts at its own seeded position in the region. The fall distance counts from there. Horizontal and Vertical Size still set the attachment pad."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Tropfen startet an einer eigenen, vom Seed bestimmten Position in der Region. Die Fallstrecke gilt ab dort. Horizontale und vertikale Größe betreffen weiterhin den Ansatz."
+          }
+        }
+      }
+    },
+    "editor.slime.regionTransformHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag the region to move it, drag a corner to resize it and use the rotation handle to align it with the surface. Set the pad size and fall direction in the inspector."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Region durch Ziehen verschieben, an den Ecken in der Größe ändern und mit dem Drehgriff an der Oberfläche ausrichten. Ansatzgröße und Fallrichtung im Inspector einstellen."
+          }
+        }
+      }
+    },
     "editor.slime.seedInvalid": {
       "extractionState": "manual",
       "localizations": {

@@ -20,6 +20,36 @@ struct WSSSlimeLayer: Equatable {
     var configuration = WSSSlimeConfiguration()
     var visible = true
 
+    /// What the canvas handles edit: the spawn rectangle, or else the attachment pad.
+    /// Both share the anchor as center and the layer rotation.
+    var editingTransform: WSSSceneDocumentV1.Transform {
+        guard configuration.spawnsInRectangle else { return transform }
+        var region = WSSSceneDocumentV1.Transform(
+            center: transform.center,
+            size: [configuration.regionWidth, configuration.regionHeight])
+        region.rotation = transform.rotation
+        return region
+    }
+
+    /// Takes over a canvas edit of `editingTransform`. The spawn rectangle never
+    /// changes the pad size, and an edit outside its limits is rejected.
+    mutating func applyEditingTransform(_ edited: WSSSceneDocumentV1.Transform) throws {
+        guard configuration.spawnsInRectangle else {
+            transform = edited
+            return
+        }
+        let width = edited.size[0] * edited.scale[0]
+        let height = edited.size[1] * edited.scale[1]
+        let range = WSSSlimeConfiguration.regionRange
+        guard range.contains(width), range.contains(height) else {
+            throw WSSDocumentError.invalid("slime spawn region")
+        }
+        configuration.regionWidth = width
+        configuration.regionHeight = height
+        transform.center = edited.center
+        transform.rotation = edited.rotation
+    }
+
     var isAnimated: Bool { visible && configuration.opacity > 0 && configuration.speed > 0 }
 
     func fixedTiming(transform: WSSImageTransform) -> WSSSlimePrototype.FixedTiming {
@@ -57,6 +87,14 @@ struct WSSSlimeConfiguration: Codable, Equatable {
         case automaticCycle, fixedInterval
     }
 
+    enum SpawnRegion: String, Codable, CaseIterable {
+        case point, rectangle
+    }
+
+    static let regionRange: ClosedRange<Float> = 4...8192
+    static let defaultRegionWidth: Float = 120
+    static let defaultRegionHeight: Float = 24
+
     static let defaultInterval: Float = 7
     static let intervalRange: ClosedRange<Float> = 0.1...3600
     var mode: Mode = .hangingThread
@@ -73,6 +111,11 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     static let sizeVariationRange: ClosedRange<Float> = 0...0.5
     /// Fraction of `dropSize`, drawn once per event. Independent of the timing.
     var sizeVariation: Float = 0
+    /// Direct Drop only. Kept, but inactive, for the hanging thread.
+    var spawnRegion: SpawnRegion = .point
+    /// Scene pixels along the layer rotation. Unrelated to pad and drop size.
+    var regionWidth = Self.defaultRegionWidth
+    var regionHeight = Self.defaultRegionHeight
     /// Shared by all per-event variations of this layer.
     var variationSeed = Self.defaultVariationSeed
 
@@ -86,8 +129,23 @@ struct WSSSlimeConfiguration: Codable, Equatable {
 
     var sizeFraction: Double { (Double(sizeVariation) * 1e6).rounded() / 1e6 }
     var variesSize: Bool { sizeFraction > 0 }
+    var spawnsInRectangle: Bool { mode == .directDrop && spawnRegion == .rectangle }
     /// Whether any active variation makes the seed relevant.
-    var usesSeed: Bool { variesTiming || variesSize }
+    var usesSeed: Bool { variesTiming || variesSize || spawnsInRectangle }
+
+    /// Start position of one event relative to the anchor, in scene coordinates.
+    /// `axisX` and `axisY` are the unit axes of the region.
+    func spawnOffset(event index: UInt64, axisX: SIMD2<Float>, axisY: SIMD2<Float>)
+        -> SIMD2<Float>
+    {
+        guard spawnsInRectangle else { return .zero }
+        func coordinate(_ stream: WSSSlimeSchedule.Stream, _ size: Float) -> Float {
+            let sample = WSSSlimeSchedule.sample(seed: variationSeed, stream: stream, index: index)
+            return Float((sample - 0.5) * Double(size))
+        }
+        return axisX * coordinate(.positionX, regionWidth)
+            + axisY * coordinate(.positionY, regionHeight)
+    }
 
     /// Actual drop diameters in scene pixels. May exceed the nominal range of `dropSize`.
     var dropSizeBounds: ClosedRange<Float> {
@@ -180,6 +238,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
 
     private enum ModeKey: String, CodingKey, CaseIterable {
         case mode, timing, dropInterval, intervalVariation, extraWait, sizeVariation, variationSeed
+        case spawnRegion, regionWidth, regionHeight
     }
 
     init() {}
@@ -201,6 +260,15 @@ struct WSSSlimeConfiguration: Codable, Equatable {
         if modes.contains(.sizeVariation) {
             sizeVariation = try modes.decode(Float.self, forKey: .sizeVariation)
         }
+        if modes.contains(.spawnRegion) {
+            spawnRegion = try modes.decode(SpawnRegion.self, forKey: .spawnRegion)
+        }
+        if modes.contains(.regionWidth) {
+            regionWidth = try modes.decode(Float.self, forKey: .regionWidth)
+        }
+        if modes.contains(.regionHeight) {
+            regionHeight = try modes.decode(Float.self, forKey: .regionHeight)
+        }
         if modes.contains(.variationSeed) {
             variationSeed = try modes.decode(UInt32.self, forKey: .variationSeed)
         }
@@ -219,9 +287,13 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     func encode(to encoder: Encoder) throws {
         try validate()
         let varied = intervalVariation != 0 || extraWait != 0 || sizeVariation != 0
-        let storesSeed = varied || variationSeed != Self.defaultVariationSeed
+        let storesSeed =
+            varied || spawnRegion != .point || variationSeed != Self.defaultVariationSeed
+        let storesRegion =
+            spawnRegion != .point || regionWidth != Self.defaultRegionWidth
+            || regionHeight != Self.defaultRegionHeight
         if mode != .hangingThread || timing != .automaticCycle
-            || dropInterval != Self.defaultInterval || storesSeed
+            || dropInterval != Self.defaultInterval || storesSeed || storesRegion
         {
             var modes = encoder.container(keyedBy: ModeKey.self)
             if mode != .hangingThread { try modes.encode(mode, forKey: .mode) }
@@ -234,6 +306,13 @@ struct WSSSlimeConfiguration: Codable, Equatable {
             }
             if extraWait != 0 { try modes.encode(extraWait, forKey: .extraWait) }
             if sizeVariation != 0 { try modes.encode(sizeVariation, forKey: .sizeVariation) }
+            if spawnRegion != .point { try modes.encode(spawnRegion, forKey: .spawnRegion) }
+            if regionWidth != Self.defaultRegionWidth {
+                try modes.encode(regionWidth, forKey: .regionWidth)
+            }
+            if regionHeight != Self.defaultRegionHeight {
+                try modes.encode(regionHeight, forKey: .regionHeight)
+            }
             if storesSeed { try modes.encode(variationSeed, forKey: .variationSeed) }
         }
         var c = encoder.container(keyedBy: Value.self)
@@ -259,6 +338,12 @@ struct WSSSlimeConfiguration: Codable, Equatable {
         }
         guard Self.sizeVariationRange.contains(sizeVariation) else {
             throw WSSDocumentError.invalid("slime.sizeVariation")
+        }
+        guard Self.regionRange.contains(regionWidth) else {
+            throw WSSDocumentError.invalid("slime.regionWidth")
+        }
+        guard Self.regionRange.contains(regionHeight) else {
+            throw WSSDocumentError.invalid("slime.regionHeight")
         }
         for (key, tint) in [(Value.color, color), (.reflectionColor, reflectionColor)] {
             guard [tint.red, tint.green, tint.blue].allSatisfy(key.range.contains) else {

@@ -35,6 +35,10 @@ struct WSSSlimePrototype {
         // XY center, Z horizontal radius, W vertical radius.
         var drop: SIMD4<Float>
         var visibility: Float
+        /// Offset of this event's anchor from the layer anchor, in scene coordinates.
+        var origin = SIMD2<Float>.zero
+        /// Coverage of the attachment pad. Below one only with a spawn rectangle.
+        var padVisibility: Float = 1
     }
 
     /// Gravity-aligned scene pixels. Only the pad follows the layer transform.
@@ -45,6 +49,9 @@ struct WSSSlimePrototype {
         let longitudinalScale: Float
         let padTransform: SIMD4<Float>
         let padExtent: SIMD2<Float>
+        /// Unit axes of the layer rotation in scene coordinates.
+        let regionX: SIMD2<Float>
+        let regionY: SIMD2<Float>
 
         init(_ transform: WSSImageTransform, direction: Float) {
             let down = fallAxis(direction: direction)
@@ -57,6 +64,8 @@ struct WSSSlimePrototype {
 
             let padRight = simd_normalize(transform.axisX)
             let padDown = -simd_normalize(transform.axisY)
+            regionX = padRight
+            regionY = -padDown
             let padNormal = SIMD2(
                 simd_dot(padDown, right), simd_dot(padDown, down))
             let tilt = atan2(padNormal.x, padNormal.y)
@@ -107,6 +116,26 @@ struct WSSSlimePrototype {
     }
 
     static let directRelease = 0.85
+    // Animation seconds of the pad of one event in a spawn rectangle.
+    static let padFadeIn = 0.25
+    static let padFadeOut = 0.5
+
+    /// Places the frame of one event inside the spawn rectangle, with its own pad
+    /// that fades in with the drop and out after the release. A point source and a
+    /// resting layer (speed zero) are returned unchanged.
+    private static func spawned(
+        _ frame: Frame, phase: Double, event: UInt64, configuration: WSSSlimeConfiguration,
+        drawing: Placement
+    ) -> Frame {
+        guard configuration.spawnsInRectangle, configuration.speed > 0 else { return frame }
+        var result = frame
+        result.origin = configuration.spawnOffset(
+            event: event, axisX: drawing.regionX, axisY: drawing.regionY)
+        result.padVisibility =
+            ramp(Float(phase / padFadeIn))
+            * (1 - ramp(Float((phase - directRelease) / padFadeOut)))
+        return result
+    }
     static let retractionDuration = 0.92
 
     /// Release geometry of the hanging filament. `diameters` are the drop sizes
@@ -249,10 +278,12 @@ struct WSSSlimePrototype {
                     configuration: configuration, anchorTilt: drawing.anchorTilt,
                     longitudinalScale: drawing.longitudinalScale, shape: shape, includeStem: stem)
             }
-            return directFrame(
-                phase: age * speed, fallAge: fallAge, configuration: configuration,
-                releaseOffset: directOffset(configuration, drawing: drawing),
-                longitudinalScale: drawing.longitudinalScale)
+            return spawned(
+                directFrame(
+                    phase: age * speed, fallAge: fallAge, configuration: configuration,
+                    releaseOffset: directOffset(configuration, drawing: drawing),
+                    longitudinalScale: drawing.longitudinalScale),
+                phase: age * speed, event: index, configuration: configuration, drawing: drawing)
         }
 
         if active, configuration.usesSeed {
@@ -268,9 +299,15 @@ struct WSSSlimePrototype {
                     newest = event
                     continue
                 }
-                if event.age - timing.releaseTime >= timing.fallDuration { break }
+                // A fading pad can outlast a short fall.
+                let padRemains =
+                    configuration.spawnsInRectangle
+                    && event.age * speed < directRelease + padFadeOut
+                if event.age - timing.releaseTime >= timing.fallDuration, !padRemains { break }
                 let drop = frame(age: event.age, index: event.index, stem: false)
-                if drop.visibility > 0 { drops.append(drop) }
+                if drop.visibility > 0 || padRemains && drop.padVisibility > 0 {
+                    drops.append(drop)
+                }
                 if drops.count == WSSSlimeLayer.maxFallingPerSource { break }
             }
             return FixedFrames(
@@ -303,7 +340,7 @@ struct WSSSlimePrototype {
         if configuration.extraWait > 0 {
             return waitingCyclePhase(at: time, duration: duration, configuration: configuration)
         }
-        if configuration.variesSize {
+        if configuration.variesSize || configuration.spawnsInRectangle {
             // The same grid without a shift, which also yields the event index.
             let schedule = WSSSlimeSchedule(
                 period: duration / speed, offset: Double(configuration.cycleOffset),
@@ -362,10 +399,12 @@ struct WSSSlimePrototype {
         }
         let cycle = cyclePhase(at: time, duration: duration, configuration: configuration)
         let event = configuration.sized(event: cycle.event)
-        return directFrame(
-            phase: cycle.phase, fallAge: max(0, cycle.phase - directRelease),
-            configuration: event, releaseOffset: directOffset(event, drawing: drawing),
-            longitudinalScale: scale)
+        return spawned(
+            directFrame(
+                phase: cycle.phase, fallAge: max(0, cycle.phase - directRelease),
+                configuration: event, releaseOffset: directOffset(event, drawing: drawing),
+                longitudinalScale: scale),
+            phase: cycle.phase, event: cycle.event, configuration: configuration, drawing: drawing)
     }
 
     private static func directFrame(
@@ -512,25 +551,35 @@ struct WSSSlimePrototypeRenderer {
                 size: SIMD2(repeating: WSSSlimeLayer.referenceSize))
         let drawing = WSSSlimePrototype.Placement(placement, direction: configuration.direction)
         encoder.setRenderPipelineState(pipeline)
-        let projection = [
+        var projection = [
             SIMD4(placement.center.x, placement.center.y, anchor.x, anchor.y),
             SIMD4(drawing.axisX.x, drawing.axisX.y, drawing.axisY.x, drawing.axisY.y),
             SIMD4(canvas.x, canvas.y, crop.x, crop.y),
         ]
-        projection.withUnsafeBytes {
-            encoder.setVertexBytes($0.baseAddress!, length: $0.count, index: 1)
+        // Each event is drawn in its own local quads around its own anchor.
+        func draw(_ frame: WSSSlimePrototype.Frame, detached: Bool) {
+            var detached = detached
+            if configuration.spawnsInRectangle {
+                // Without a pad only the drop remains, if anything.
+                detached = frame.padVisibility <= 0
+                if detached, frame.visibility <= 0 { return }
+            }
+            let center = placement.center + frame.origin
+            projection[0] = SIMD4(center.x, center.y, anchor.x, anchor.y)
+            projection.withUnsafeBytes {
+                encoder.setVertexBytes($0.baseAddress!, length: $0.count, index: 1)
+            }
+            self.draw(
+                frame, detached: detached, material: material, configuration: configuration,
+                drawing: drawing, encoder: encoder)
         }
         if configuration.timing == .fixedInterval {
             let frames = WSSSlimePrototype.fixedFrames(
                 at: time, configuration: configuration, drawing: drawing)
             for drop in frames.previousDrops {
-                draw(
-                    drop, detached: true, material: material, configuration: configuration,
-                    drawing: drawing, encoder: encoder)
+                draw(drop, detached: true)
             }
-            draw(
-                frames.source, detached: false, material: material, configuration: configuration,
-                drawing: drawing, encoder: encoder)
+            draw(frames.source, detached: false)
         } else {
             let frame: WSSSlimePrototype.Frame
             switch configuration.mode {
@@ -542,9 +591,7 @@ struct WSSSlimePrototypeRenderer {
                 frame = WSSSlimePrototype.directDropFrame(
                     at: time, configuration: configuration, drawing: drawing)
             }
-            draw(
-                frame, detached: false, material: material, configuration: configuration,
-                drawing: drawing, encoder: encoder)
+            draw(frame, detached: false)
         }
     }
 
@@ -559,7 +606,7 @@ struct WSSSlimePrototypeRenderer {
             SIMD4(
                 frame.visibility, configuration.gloss, configuration.opacity,
                 detached ? -1 : frame.stem.isEmpty ? 0 : 1),
-            SIMD4(reflection.red, reflection.green, reflection.blue, 0),
+            SIMD4(reflection.red, reflection.green, reflection.blue, frame.padVisibility),
             drawing.padTransform,
         ]
         if frame.stem.isEmpty {
@@ -727,12 +774,19 @@ struct WSSSlimePrototypeRenderer {
             // Hide the free drop by fading its coverage, without layering alpha over the stem.
             float bodyCoverage = (1 - smoothstep(-aa, aa, surface.distance)) *
                 smoothstep(0.0, aa, surface.radius);
+            float padCoverage = params[4].w;
+            bodyCoverage *= padCoverage;
             float dropCoverage = (1 - smoothstep(-aa, aa, falling.distance)) * visibility;
             if (dropCoverage > 0 && (falling.distance < surface.distance || bodyCoverage == 0)) {
                 // Coverage remains the union; shading follows the nearest contour.
                 float weight = bodyCoverage == 0 ? 1.0 : visibility;
                 surface.radius = mix(surface.radius, falling.radius, weight);
                 surface.slope = mix(surface.slope, falling.slope, weight);
+            }
+            if (padCoverage < 1 && dropCoverage > 0) {
+                // A fading pad hands its shading over to the drop without a step.
+                surface.radius = mix(falling.radius, surface.radius, padCoverage);
+                surface.slope = mix(falling.slope, surface.slope, padCoverage);
             }
             float coverage = max(bodyCoverage, dropCoverage);
             float thickness = smoothstep(0.0, 9.0, surface.radius);
