@@ -210,10 +210,11 @@ published 2026-11-26, ARM64, ad-hoc signed. See the
 On `main`, not yet released (version still 0.8.0, build 4):
 
 - **Slime**, a new native effect ([contract and plan](docs/effects/SLIME.md)):
-  phases 1 to 4.4.1 are complete and accepted; surface flow is the third Slime
-  mode, with several segments that merge visually. **Phase 4.5** (falling drop
-  at the path end) is the next step and is not yet approved. Step 4.6 and phases
-  5 to 7 remain planned.
+  phases 1 to 4.5.1 are complete and accepted; surface flow is the third Slime
+  mode, with several segments that merge visually and an optional falling drop
+  at the path end. **Phase 4.5.2** (perspective control for Slime, analysis
+  first) is the next step and is not yet approved. Step 4.6 and phases 5 to 7
+  remain planned.
 - Editor: layer duplication, paused frame stepping, no black image on preview
   resume, and consistent handling of invalid input.
 - Import: grouped WSS sources with partial-result reports; a single HTML file is
@@ -243,6 +244,12 @@ guides stay separate):
 - Write the full Slime user guide only after the effect's development is
   complete.
 
+Next development step:
+
+- **Slime 4.5.2, perspective control.** Only analyze first how far the
+  perspective control of Music Notes can sensibly be reused for Slime. Scope and
+  implementation are decided after that analysis.
+
 Open investigations:
 
 - macOS 14 and 15 are unverified (B3).
@@ -254,7 +261,8 @@ Open investigations:
   readings, and an earlier library window visibility issue after wake.
 - Window transfer tests sporadically report no confirmed Metal presentation
   after a transfer, for falling and surface flow Slime; repetitions passed.
-  Cause unknown; covered test windows are only an assumption.
+  Cause unknown; covered test windows are only an assumption. To be examined
+  separately after Slime step 4.6 and before phase 5.
 - A running 30 FPS frame loop uses about 212 MiB more physical footprint than a
   static scene (about 315 against 103 MiB), also without visible Slime. Cause
   unknown.

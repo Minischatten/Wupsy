@@ -211,13 +211,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fixed Drop Interval"
+            "value": "Emission Interval"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Festes Tropfenintervall"
+            "value": "Emissionsintervall"
           }
         }
       }
@@ -228,13 +228,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drop Interval (s)"
+            "value": "Emission Interval (s)"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tropfenintervall (s)"
+            "value": "Emissionsintervall (s)"
           }
         }
       }
@@ -466,13 +466,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "With these settings the fixed drop interval needs at least %.3f s."
+            "value": "With these settings the emission interval needs at least %.3f s."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit diesen Einstellungen muss das feste Tropfenintervall mindestens %.3f s betragen."
+            "value": "Mit diesen Einstellungen muss das Emissionsintervall mindestens %.3f s betragen."
           }
         }
       }
@@ -500,13 +500,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This cycle speed is too low for a fixed interval of up to 3600 s. Increase the speed or use Automatic Cycle."
+            "value": "This cycle speed is too low for an emission interval of up to 3600 s. Increase the speed or use Automatic Cycle."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Zyklusgeschwindigkeit ist für ein festes Intervall bis 3600 s zu niedrig. Erhöhe das Tempo oder verwende den automatischen Zyklus."
+            "value": "Die Zyklusgeschwindigkeit ist für ein Emissionsintervall bis 3600 s zu niedrig. Erhöhe das Tempo oder verwende den automatischen Zyklus."
           }
         }
       }
@@ -687,13 +687,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fixed Interval"
+            "value": "Emission Interval"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Festes Intervall"
+            "value": "Emissionsintervall"
           }
         }
       }
@@ -772,13 +772,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This path is too long at this flow speed for a fixed interval of up to 3600 s. Increase the speed, shorten the path or use Automatic Cycle."
+            "value": "This path is too long at this flow speed for an emission interval of up to 3600 s. Increase the speed, shorten the path or use Automatic Cycle."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Pfad ist bei dieser Flussgeschwindigkeit zu lang für ein festes Intervall bis 3600 s. Erhöhe die Geschwindigkeit, verkürze den Pfad oder verwende den automatischen Zyklus."
+            "value": "Dieser Pfad ist bei dieser Flussgeschwindigkeit zu lang für ein Emissionsintervall bis 3600 s. Erhöhe die Geschwindigkeit, verkürze den Pfad oder verwende den automatischen Zyklus."
           }
         }
       }
@@ -796,6 +796,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mit diesen Intervallen können mehr als 32 Flussabschnitte gleichzeitig in der Szene unterwegs sein. Verlängere mindestens ein Intervall."
+          }
+        }
+      }
+    },
+    "editor.slime.flowEnd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End Behavior"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verhalten am Pfadende"
+          }
+        }
+      }
+    },
+    "editor.slime.shrink": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shrink"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schrumpfen"
+          }
+        }
+      }
+    },
+    "editor.slime.drip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drip"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tropfen"
+          }
+        }
+      }
+    },
+    "editor.slime.flowDistance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fall Distance from Path End (px)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fallstrecke ab Pfadende (px)"
+          }
+        }
+      }
+    },
+    "editor.slime.dripHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The material collects at the path end, forms a drop and lets go. Fall direction and distance count from the path end, independently of the path."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Material sammelt sich am Pfadende, bildet einen Tropfen und löst sich ab. Fallrichtung und Fallstrecke gelten ab dem Pfadende, unabhängig vom Pfadverlauf."
           }
         }
       }

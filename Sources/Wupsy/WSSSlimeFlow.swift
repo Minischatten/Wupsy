@@ -15,6 +15,8 @@ struct WSSSlimeFlow {
         var tailTaper: Float = 0.6
         /// 0…1
         var irregularity: Float = 0.25
+        /// A drop that forms at the path end instead of the material contracting.
+        var drip: Drip?
 
         init() {}
 
@@ -25,8 +27,29 @@ struct WSSSlimeFlow {
             headBulge = configuration.headBulge
             tailTaper = configuration.tailTaper
             irregularity = configuration.irregularity
+            if configuration.flowEnd == .drip {
+                let down = WSSSlimePrototype.fallAxis(direction: configuration.direction)
+                drip = Drip(
+                    diameter: configuration.dropSize, down: SIMD2(down.x, -down.y),
+                    distance: configuration.distance)
+            }
         }
     }
+
+    /// The falling drop of one segment.
+    struct Drip: Equatable {
+        /// Transverse diameter at release, scene pixels.
+        var diameter: Float
+        /// Unit fall direction in top-left scene coordinates.
+        var down: SIMD2<Float>
+        /// From the path end to the drop center where it has faded out.
+        var distance: Float
+    }
+
+    /// Scene seconds in which the collected material turns into the drop, and in
+    /// which what stays at the path end vanishes after the release.
+    static let forming = 0.9
+    static let residue = 0.4
 
     static let emergence = 0.8
     static let shrinking = 1.2
@@ -37,6 +60,8 @@ struct WSSSlimeFlow {
     /// Material segments that can be under way at once, per layer and per scene.
     static let maximumPerSource = 8
     static let maximumPerScene = 32
+    /// Segments under way plus drops still falling, per layer.
+    static let maximumEvents = maximumPerSource + WSSSlimeLayer.maxFallingPerSource
 
     /// A round-ended, tapered piece. XY center in top-left scene pixels, Z radius,
     /// W material coordinate (arc length behind the head of the material).
@@ -61,12 +86,15 @@ struct WSSSlimeFlow {
     struct Course {
         private let table: WSSMusicNotesPath.Table
         private let origin: SIMD2<Double>
+        /// Material starts at the last anchor. Distances count from the start.
+        private let reversed: Bool
         let length: Float
 
         init(path: WSSMusicNotesPath, region: WSSSceneDocumentV1.Region, canvasHeight: Float) throws
         {
             guard !path.closed else { throw WSSSceneError.invalid("slime flow needs an open path") }
             table = try path.prepare(in: region)
+            reversed = path.direction == .reverse
             origin = SIMD2(
                 Double(region.x) + table.origin.x,
                 Double(canvasHeight) - Double(region.y) - table.origin.y)
@@ -76,7 +104,8 @@ struct WSSSlimeFlow {
         /// Position and unit tangent at an arc length, clamped to the path.
         func sample(at distance: Float) -> (position: SIMD2<Float>, tangent: SIMD2<Float>) {
             let last = table.samples.count - 1
-            let index = min(1, max(0, distance / length)) * Float(last)
+            let along = min(1, max(0, distance / length))
+            let index = (reversed ? 1 - along : along) * Float(last)
             let lower = min(last - 1, Int(index))
             let fraction = index - Float(lower)
             let a = table.samples[lower]
@@ -84,9 +113,10 @@ struct WSSSlimeFlow {
             let position = a.position + (b.position - a.position) * fraction
             var tangent = a.tangent + (b.tangent - a.tangent) * fraction
             tangent = simd_length(tangent) > 0.001 ? simd_normalize(tangent) : a.tangent
+            let heading = reversed ? -tangent : tangent
             return (
                 SIMD2(Float(origin.x) + position.x, Float(origin.y) - position.y),
-                SIMD2(tangent.x, -tangent.y)
+                SIMD2(heading.x, -heading.y)
             )
         }
     }
@@ -100,12 +130,27 @@ struct WSSSlimeFlow {
     var collected: Double {
         Self.emergence + Double((course.length + parameters.length) / parameters.speed)
     }
+    /// Animation second at which a drop leaves the path end.
+    var release: Double { collected + Self.forming }
+    /// Seconds a released drop needs at most. It does not depend on the flow speed.
+    var fallTime: Double {
+        guard let drip else { return 0 }
+        return sqrt(Double(drip.distance) / Double(WSSSlimePrototype.fallCoefficient))
+    }
+    private var drip: Drip? { parameters.drip }
     /// Animation second after which nothing of a segment is left.
-    var lifetime: Double { collected + Self.shrinking }
+    var lifetime: Double {
+        drip == nil ? collected + Self.shrinking : release + max(fallTime, Self.residue)
+    }
+    /// How long a segment counts as one under way on the path.
+    var active: Double { drip == nil ? lifetime : release + Self.residue }
+    /// The longest time one event occupies one of the eight places of a layer,
+    /// under way or falling.
+    var budgetWindow: Double { max(active, fallTime) }
     /// One segment followed by a pause, repeated without end. Zero at speed zero,
     /// which shows one resting segment instead.
     var cycle: Double {
-        parameters.speed > 0 ? collected + Self.shrinking + Self.pause : 0
+        parameters.speed > 0 ? lifetime + Self.pause : 0
     }
 
     func frame(at time: Double) -> Frame {
@@ -125,11 +170,19 @@ struct WSSSlimeFlow {
         let head = min(travel, length)
         let tail = min(max(travel - parameters.length, 0), length)
         let gathered = min(max(travel - length, 0), parameters.length)
-        let shrink = moving ? Float((t - collected) / Self.shrinking) : 0
+        // With a drop the collected material does not contract.
+        let shrink = moving && drip == nil ? Float((t - collected) / Self.shrinking) : 0
         let visibility =
             WSSSlimePrototype.ramp(Float(t) / 0.15)
             * (1 - WSSSlimePrototype.ramp((shrink - 0.6) / 0.4))
         let visible = head - tail
+
+        if moving, let drip, t >= collected {
+            return dripFrame(
+                after: t - collected, drip: drip,
+                collected: radius * parameters.headBulge
+                    * (1 + 0.6 * WSSSlimePrototype.ramp(parameters.length / (6 * width))))
+        }
 
         // The swelling at the start and the collection at the end are part of the
         // outline of the body, so that neither sits on it as a separate shape.
@@ -206,6 +259,94 @@ struct WSSSlimeFlow {
         return Frame(
             capsules: capsules, visibility: visibility, head: head, tail: tail,
             gathered: gathered)
+    }
+
+    /// The collected material turns into a drop that falls. Everything of one
+    /// event stays in one frame, so that its parts never add opacity.
+    private func dripFrame(after time: Double, drip: Drip, collected size: Float) -> Frame {
+        // The path end itself: the collected material sits exactly there.
+        let end = course.sample(at: course.length).position
+        let radius = drip.diameter / 2
+        let ramp = WSSSlimePrototype.ramp
+        // Center of the drop at release, measured from the path end.
+        let offset = min(radius * 2.6, drip.distance * 0.35)
+        // What stays at the path end when the drop lets go.
+        let stump = 0.4 * radius
+        func piece(_ a: SIMD2<Float>, _ ar: Float, _ b: SIMD2<Float>, _ br: Float) -> Capsule {
+            .init(a: SIMD4(a.x, a.y, ar, 0), b: SIMD4(b.x, b.y, br, 0))
+        }
+        // Chains of closely spaced round pieces, so that thread and drop are
+        // smooth surfaces without joints.
+        var capsules: [Capsule] = []
+        func chain(
+            _ from: SIMD2<Float>, _ to: SIMD2<Float>, steps: Int, radius: (Float) -> Float
+        ) {
+            var previous = (from, radius(0))
+            for index in 1...steps {
+                let x = Float(index) / Float(steps)
+                let next = (from + (to - from) * x, radius(x))
+                if previous.1 > 0.05 || next.1 > 0.05 {
+                    capsules.append(piece(previous.0, previous.1, next.0, next.1))
+                }
+                previous = next
+            }
+        }
+        // A rounded nose at `center` and a slimmer end `tail` pixels behind it.
+        // Without a tail it is a circle of radius `wide`.
+        func teardrop(_ center: SIMD2<Float>, wide: Float, tail: Float) {
+            // The nose is a piece of its own: a tapered piece beside it would
+            // notch its flanks.
+            capsules.append(piece(center, wide, center, wide))
+            guard tail > 0.01 else { return }
+            chain(center, center - drip.down * tail, steps: 8) { x in
+                max(0, wide - 0.55 * tail * x)
+            }
+        }
+        // Tail of a drop at release and in full fall.
+        let tailAtRelease = 1.05 * radius
+        var visibility: Float = 1
+        if time < Self.forming {
+            let f = ramp(Float(time / Self.forming))
+            let root = size + (stump - size) * ramp(Float(time / Self.forming) * 1.25)
+            let wide = size + (radius - size) * f
+            let center = offset * f
+            capsules.append(piece(end, root, end, root))
+            // One surface from the path end to the drop. It draws out as a whole
+            // while both ends still overlap, so that no seam shows between them,
+            // then narrows into a thread that parts before the release.
+            if center > 0.01 {
+                let separation = center / max(0.001, root + wide)
+                let pinch = 0.85 * ramp((separation - 1) / 0.5)
+                let present = 1 - ramp((f - 0.82) / 0.18)
+                chain(end, end + drip.down * center, steps: 28) { x in
+                    (root + (wide - root) * x) * (1 - pinch * sin(.pi * x)) * present
+                }
+            }
+            // The trailing end of the drop grows once there is room for it.
+            let room = max(0, center - root - 0.6 * wide)
+            teardrop(
+                end + drip.down * center, wide: wide,
+                tail: min(tailAtRelease * f, room * (1 + ramp((f - 0.8) / 0.2))))
+        } else {
+            let age = Float(time - Self.forming)
+            let travel = drip.distance - offset
+            let fallen = min(travel, WSSSlimePrototype.fallCoefficient * age * age)
+            let fade = min(42, travel * (42.0 / 147.0))
+            let rest = stump * (1 - ramp(age / Float(Self.residue)))
+            if rest > 0.05 { capsules.append(piece(end, rest, end, rest)) }
+            if fallen < travel {
+                // The tail draws in while the drop falls.
+                let settled = ramp(fallen / 90)
+                teardrop(
+                    end + drip.down * (offset + fallen), wide: radius * (1 - 0.08 * settled),
+                    tail: tailAtRelease * (1 - 0.45 * settled))
+                visibility = 1 - ramp((fallen - (travel - fade)) / fade)
+            }
+            if capsules.isEmpty { visibility = 0 }
+        }
+        return Frame(
+            capsules: capsules, visibility: visibility, head: course.length,
+            tail: course.length, gathered: parameters.length)
     }
 
     /// Non-overlapping local squares, each listing the capsules that can reach it.

@@ -814,3 +814,60 @@ Checks after the removal:
   Metal presentation. The following run of the 27 flow overlap, schedule and
   transfer tests passed. This observation remains unexplained.
 - No full test suite, no performance measurement, no Release app, no GitHub CI.
+
+## Phase 4.5, drip at the path end
+
+Approved on Nov 29, starting from `8b84efc`. The optional end behavior was added
+to surface flow; the contract is in the [Slime document](../effects/SLIME.md#drip-at-the-path-end).
+
+Found on the way: surface flow had ignored the path direction `reverse` since
+step 4.3, although its contract, the inspector, the arrow and the 4.3 report
+said otherwise. It now applies. Stored reverse flow layers therefore run the
+other way than before; forward layers are unchanged. Among the internal test
+wallpapers this affects layer 5 of `WSS-Slime-Surface-Flow-v1` ("Reverse,
+wide"), which had run forward; no other earlier fixture stores `reverse` for
+surface flow. No migration, as the format is unpublished.
+
+A first transition, built from a few large round pieces, showed hard seams and a
+separate small ball. It was replaced by chains of closely spaced pieces that
+draw out as one surface before narrowing. A faint highlight can remain where
+the thread meets the drop shortly before it parts.
+
+Checks (same Mac, debug build):
+
+- With all paths forward, eleven playback times and the thumbnail of every
+  earlier Slime and Music Notes fixture are byte-identical to `8b84efc`.
+- 346 tests matching `Slime`, `SurfaceFlow`, `SeveralFlow`, `MusicNotes`,
+  `Localization`, `Inspector` or `WSSPreview` passed with
+  `WUPSY_REQUIRE_METAL_PRESENTATION=1`, including the new drip tests and a drip
+  frame step and window transfer test. The sporadic missing presentation after a
+  window transfer did not occur in this run; it remains unexplained.
+- Rendered stills of the transition and of the new fixture were inspected. No
+  manual operation of the app, no full test suite, no performance measurement
+  (4.6), no GitHub CI.
+
+## Phase 4.5.1, timing label
+
+Quality control accepted the function and look of 4.5 on Nov 29 and asked for one
+wording change before closing it: the timing "Fixed Interval" / "Fixed Drop
+Interval" is now "Emission Interval" in all three Slime modes, as the old name no
+longer fitted with interval variation. The drop interval field of the falling
+modes, the messages and the guides follow. Only text changed; `fixedInterval`,
+`dropInterval`, timing and pictures are as before.
+
+The reverse direction regression test now renders the layer and follows the
+picture: reversed material moves from the last anchor towards the first.
+
+Checks (same Mac): 193 tests matching `WSSSlimeFlow`, `WSSSlimeSurfaceFlow`,
+`WSSSlimeFixedInterval`, `Variation`, `SpawnRegion`, `Localization` or
+`Inspector` passed with `WUPSY_REQUIRE_METAL_PRESENTATION=1`. With the reversal
+temporarily disabled the new reverse test failed as expected. No full test
+suite, no performance measurement, no GitHub CI.
+
+### Acceptance
+
+Quality control manually accepted 4.5 and 4.5.1 on Nov 29: the transition from
+the surface flow to the falling drop, all wording changes including "Emission
+Interval (s)" in all three modes, and the reverse direction fix with its render
+regression test. A step 4.5.2, perspective control for Slime, was added before
+4.6.

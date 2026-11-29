@@ -23,9 +23,8 @@ The approved sequence is:
    transient spreading. Material accumulation must stay bounded. Evaluate
    whether existing Ripple techniques fit when this phase is designed.
 
-Phases 1 to 3.4.1 and the phase 4 steps 4.1 to 4.4.1 are complete and accepted.
-Steps 4.4 and 4.4.1 are complete and accepted.
-Step 4.5 is next and not yet approved. Each later step needs
+Phases 1 to 3.4.1 and the phase 4 steps 4.1 to 4.5.1 are complete and accepted.
+Step 4.5.2 is next, then 4.6; neither has been started. Each later step needs
 its own approval, and phases 5 to 7 remain planned. The
 [Slime performance report](../SLIME-PERFORMANCE.md) is the reference for later
 performance comparisons (phases 4 to 7). Earlier reports are in the
@@ -39,13 +38,19 @@ performance comparisons (phases 4 to 7). Earlier reports are in the
    Notes, without a visible change. Complete and accepted.
 3. 4.3 Integration into WSS, inspector, Live Preview and desktop, one segment
    at a time. Complete and accepted.
-4. 4.4 Several segments, fixed interval, variations, seed and limits, with the
+4. 4.4 Several segments, emission interval, variations, seed and limits, with the
    organically merged overlaps of 4.4.1. Complete and accepted.
-5. 4.5 Optional falling drop at the path end. Firmly planned.
-6. 4.6 Targeted measurement against the reference and documentation. Points to
+5. 4.5 [Optional falling drop](#drip-at-the-path-end) at the path end, with the
+   timing label "Emission Interval" (4.5.1). Complete and accepted.
+6. 4.5.2 Perspective control for Slime. First only an analysis of how far the
+   [Music Notes perspective control](MUSIC-NOTES.md#perspective-along-the-path)
+   can sensibly be reused. Scope and implementation are decided after that
+   analysis. Not started.
+7. 4.6 Targeted measurement against the reference and documentation. Points to
    measure: the additional cost of merging overlaps, the effect of up to 128
-   geometric pieces per segment, and the GPU buffer, today one per visible flow
-   layer and frame and formerly one per segment.
+   geometric pieces per segment, one GPU buffer per visible surface flow layer
+   and frame, and with drip the up to 38 closely overlapping pieces of a forming
+   drop and up to 16 events merged per layer.
 
 ### Surface flow decisions
 
@@ -57,8 +62,8 @@ performance comparisons (phases 4 to 7). Earlier reports are in the
 - Single material segments with a thickened head, a tapered tail and organic
   irregularities. Material always forms at the path start.
 - Constant speed along the arc length. No lasting trail.
-- At the path end the material first collects and contracts. The falling drop
-  follows in 4.5.
+- At the path end the material collects, then contracts or forms a falling
+  drop. Nothing accumulates there.
 - A continuous stream is deferred.
 - Speed 0 shows a resting segment in the middle of the path; Canvas and Library
   thumbnails always show this pose. Speeds between 0 and 1 px/s are rejected.
@@ -108,8 +113,8 @@ Defaults apply when adding Slime in the editor.
 |---|---:|---|
 | `mode` | `hangingThread` | Optional. `hangingThread`, `directDrop` or `surfaceFlow`. The encoder omits the default. |
 | `timing` | `automaticCycle` | Optional. Also accepts `fixedInterval`. |
-| `dropInterval` | 7 | Optional. 0.1…3600 scene seconds. Used with fixed timing and preserved when switching to automatic. |
-| `intervalVariation` | 0 | Optional. 0…0.5, a fraction of `dropInterval`. Fixed timing only. The inspector edits 0…50%. |
+| `dropInterval` | 7 | Optional. 0.1…3600 scene seconds. Used with emission interval timing and preserved when switching to automatic. |
+| `intervalVariation` | 0 | Optional. 0…0.5, a fraction of `dropInterval`. Emission interval timing only. The inspector edits 0…50%. |
 | `extraWait` | 0 | Optional. 0…3600 scene seconds, maximum extra wait between cycles. Automatic timing only. |
 | `variationSeed` | 1 | Optional. Integer 0…4,294,967,295. Selects the pattern of varied event times, drop sizes and start positions. |
 | `spawnRegion` | `point` | Optional. `point` or `rectangle`. Applies to both modes. |
@@ -220,10 +225,15 @@ mode. Existing files without a mode retain Hanging Thread and the existing
 cycle. Older strict readers reject the new `mode` field on Direct Drop files.
 See the [synthetic mixed-mode fixture](../../Test-Wallpaper/WSS-Slime-Direct-Drop-v1/scene.wss.json).
 
-### Fixed Drop Interval
+### Emission Interval
+
+The inspector offers two timings, **Automatic Cycle** (`automaticCycle`) and
+**Emission Interval** (`fixedInterval`; German "Emissionsintervall"). The stored
+value keeps its earlier name, as the label "Fixed Interval" no longer fitted
+once an interval variation existed.
 
 Automatic Cycle remains the default and uses the existing clock and poses.
-With a fixed interval, each source starts one new event per interval in scene
+With Emission Interval, each source starts one new event per interval in scene
 seconds. Cycle speed scales formation and, for Hanging Thread, retraction.
 Once released, a drop uses real scene seconds for the existing quadratic
 fall, with acceleration scaled by the pad’s longitudinal size. Changing the
@@ -234,11 +244,10 @@ zero there are no earlier events. Speed zero shows the resting source.
 The interval must allow the 0.85-second attachment in Direct Drop, or the
 3.8-second growth and 0.92-second retraction in Hanging Thread, divided by
 cycle speed. It must also cover at least one eighth of the maximum fall
-duration estimated from the full configured distance. With fixed timing
-selected, the inspector shows the stored interval and its minimum, rounded
+duration estimated from the full configured distance. With Emission Interval selected, the inspector shows the stored interval and its minimum, rounded
 conservatively to milliseconds. The scene reserves up to
 eight concurrent falling drops per source and up to 64 across all Slime layers.
-The conservative budget for a fixed source is the ceiling of the full-distance
+The conservative budget for a source with Emission Interval is the ceiling of the full-distance
 fall time divided by its interval. An animated automatic source reserves one.
 Paused-at-zero-speed sources reserve zero. Hidden layers reserve the same
 capacity as visible layers with the same timing. Invalid settings are
@@ -250,14 +259,13 @@ coverage. Earlier detached drops use separate local quads and blend
 oldest first. The current source retains the existing combined shading where
 its parts touch. All draws use the same pass and pipeline. Existing manifests
 without either key retain their original automatic cycle. The encoder omits
-default values. Older strict readers can reject manifests with fixed timing
+default values. Older strict readers can reject manifests with `fixedInterval`
 or a stored nondefault interval. The [overlap fixture](../../Test-Wallpaper/WSS-Slime-Overlapping-Drops-v1/scene.wss.json)
-contains three fixed sources and one automatic reference.
+contains three sources with Emission Interval and one automatic reference.
 
 ### Time variation
 
-Each timing has its own stored setting. `intervalVariation` affects only the
-fixed interval and `extraWait` only the automatic cycle. Both, and the seed,
+Each timing has its own stored setting. `intervalVariation` affects only Emission Interval and `extraWait` only the automatic cycle. Both, and the seed,
 are preserved while inactive and when the mode or timing changes. Variation
 changes only the times at which events start. Each event then runs through the
 same formation, release, retraction and fall as an unvaried one. With a value
@@ -321,7 +329,7 @@ the salt or the index handling would change the patterns of saved wallpapers.
 
 #### Limits and validation
 
-Fixed timing is validated against the shortest possible spacing. The inspector
+Emission Interval is validated against the shortest possible spacing. The inspector
 minimum for the nominal interval is
 `max(ready time, fall time / 8, 0.1 s) / (1 − p)`, rounded up to milliseconds,
 and a source reserves `ceil(fall time / (I·(1−p)))` falls. The limits of eight
@@ -331,7 +339,7 @@ automatically and no visible drop is culled. An automatic source still
 reserves one fall.
 
 The inspector shows only the setting of the selected timing, the minimum and
-actual spacing for the fixed interval, and the seed while the selected timing
+actual spacing for Emission Interval, and the seed while the selected timing
 or the drop size varies or a spawn rectangle is active. Duplicating a layer copies the seed, so both copies run identically
 until one seed is changed. Nothing assigns seeds automatically. Rendering uses
 no system randomness.
@@ -380,7 +388,7 @@ cycle speed. In seconds it is at most 0.125 s for Hanging Thread and 0.04 s for
 Direct Drop at speed 1, and scales with 1/speed. It needs an attachment pad with
 less than 16 px effective vertical size, large drops and strong variation. The
 relative limit is the product decision; there is no absolute limit in seconds.
-Fixed timing is unaffected. Fall times are bounded by the full
+Emission Interval is unaffected. Fall times are bounded by the full
 configured distance, so minimum interval, capacity reservation and the limits
 of eight falls per source and 64 per scene do not depend on the size variation.
 Drops of different sizes blend oldest first, as before.
@@ -448,11 +456,10 @@ multiplied by the cycle speed.
 The hanging pad includes the short stub of the resting filament. Both fade
 only after the retraction has completed, so no extended filament is ever
 transparent. While the pad fades, shading hands over to a drop that overlaps
-it. The detached drop falls from the same position until its endpoint; with a
-fixed interval its fall runs in scene seconds, as for a point source.
+it. The detached drop falls from the same position until its endpoint; with Emission Interval its fall runs in scene seconds, as for a point source.
 
 Events are at least as far apart as the release (Direct Drop) or the completed
-retraction (Hanging Thread), with fixed timing through the minimum interval and
+retraction (Hanging Thread), with Emission Interval through the minimum interval and
 in the automatic cycle through the period, which is longer than both fades. So
 per source at most one filament is growing or retracting, and at most two pads
 are visible: the current one and the fading one of the previous event. A scene
@@ -519,9 +526,9 @@ two-layer fixture](../../Test-Wallpaper/WSS-Slime-v1/scene.wss.json).
 `mode: "surfaceFlow"` moves one material segment along an open Bézier path. A
 bead swells for 0.8 s at the path start, the head moves at a constant speed
 along the arc length, material collects at the end and contracts for 1.2 s.
-In the automatic cycle the next segment starts after a further 0.5 s; with a
-fixed interval several segments follow each other on the path. A falling drop
-at the end is not part of this mode yet.
+In the automatic cycle the next segment starts after a further 0.5 s; with Emission Interval several segments follow each other on the path. Instead of
+contracting, the material can leave the path end as a
+[falling drop](#drip-at-the-path-end).
 
 ### Data
 
@@ -531,7 +538,10 @@ The layer has two further optional keys beside `transform` and `slime`:
   [Music Notes region](MUSIC-NOTES.md#shared-path-editing).
 - `path`: the [Music Notes path object](MUSIC-NOTES.md#stage-21-path-data-and-geometry),
   normalized to that rectangle. `closed` must be false and `enabled` true.
-  `direction` `reverse` lets the material start at the last anchor.
+  `direction` `reverse` lets the material start at the last anchor and end at the
+  first one. Up to step 4.4.1 surface flow stored this setting but ignored it:
+  layers saved with `reverse` before step 4.5 now run the other way, among the
+  internal test wallpapers layer 5 of `WSS-Slime-Surface-Flow-v1`.
 
 Both are required in surface flow. In the other modes they are optional, still
 validated and kept. `transform` stays required and keeps the attachment pad of
@@ -547,6 +557,11 @@ Optional keys of the `slime` object, omitted at their defaults:
 | `headBulge` | 1.35 | 1…2, head diameter as a factor of the width. Inspector 100…200% |
 | `tailTaper` | 0.6 | 0…1. At 1 the tail ends in a point. Inspector 0…100% |
 | `irregularity` | 0.25 | 0…1. Inspector 0…100% |
+| `flowEnd` | `shrink` | `shrink` or `drip`, what happens at the path end |
+
+With `drip`, the falling modes' `dropSize`, `direction` and `distance` apply:
+drop diameter, fall direction and fall distance from the path end. They are
+hidden with `shrink` and kept.
 
 `color`, `reflectionColor`, `opacity`, `gloss`, `cycleOffset`, `timing`,
 `dropInterval` (here the emission interval), `intervalVariation`, `extraWait`,
@@ -556,13 +571,13 @@ hidden but kept. The numeric ones remain required in JSON.
 
 Surface flow files saved in step 4.3 can carry timing or variation settings
 that were hidden then. They take effect now, as an unpublished internal format
-gets no migration; a stored fixed interval below the limit is rejected.
+gets no migration; a stored emission interval below the limit is rejected.
 
 ### Time
 
 Every segment follows from the scene time alone. With path length `L`, segment
 length `S` and speed `v`, a segment lives `0.8 + (L + S) / v + 1.2` scene
-seconds. Speed and emission times are independent.
+seconds; with a [falling drop](#drip-at-the-path-end) the last term differs. Speed and emission times are independent.
 
 **Automatic cycle.** At most one segment per layer. Without extra wait and width
 variation one cycle lasts the lifetime plus 0.5 s, and `cycleOffset` advances
@@ -570,7 +585,7 @@ the schedule by that fraction. With `extraWait` `W`, starts are `cycle … cycle
 W` apart, using the grid and shift of the
 [time variation](#time-variation) with period `cycle + W/2` and amplitude `W/4`.
 
-**Fixed interval.** A segment starts every `dropInterval` seconds, whether or
+**Emission Interval.** A segment starts every `dropInterval` seconds, whether or
 not earlier ones have ended. `intervalVariation` `p` gives gaps of
 `I·(1−p) … I·(1+p)`. `cycleOffset` advances the schedule by that fraction of one
 interval. A new segment never changes the course of an earlier one.
@@ -595,21 +610,52 @@ The static editing Canvas and Library thumbnails show this resting segment for
 every surface flow layer, whatever its speed. Other single frames at scene time
 zero can show nothing for surface flow; this is an accepted limitation.
 
+### Drip at the path end
+
+With `flowEnd: "drip"` nothing changes until the whole segment has arrived at
+`T = 0.8 + (L + S) / v`. Then, with the drop radius `r = dropSize / 2`:
+
+- **Forming, 0.9 s.** The collected material at the path end draws out along the
+  fall direction. It starts as exactly the collected shape. Once its two ends
+  separate, the middle narrows into a thread that parts before the release.
+- **Release.** The drop center is `min(2.6·r, 0.35·distance)` from the path end.
+  A remainder of radius `0.4·r` stays there and vanishes within 0.4 s.
+- **Fall.** The drop falls `96·a²` px after `a` seconds, the acceleration of the
+  falling modes, as a rounded teardrop. It ends with its center `distance` px
+  from the path end and fades over the last `min(42, 2/7 of the fall)` px.
+
+The fall direction is independent of the path tangent and the movement
+rectangle, and the flow speed does not change the fall. With width variation the
+drop varies by the same factor as its segment:
+`dropSize · flowWidth(k) / flowWidth`. Material color, reflection color, opacity
+and gloss are those of the layer; thread, drop and remainder form one surface
+and add no opacity. There is no volume conservation.
+
+A drop event lasts until `max(0.9 + sqrt(distance / 96), 1.3)` s after `T`. The
+automatic cycle waits for that whole event, then 0.5 s. With Emission Interval released drops keep falling while later segments flow; segments that meet at the
+path end merge visually like any others and release their own drops. Speed 0
+shows the resting segment and no drop.
+
 ### Limits
 
-At most 8 segments per layer and 32 per scene can be under way. A fixed
-interval reserves `ceil(lifetime / (I·(1−p)))` segments, an automatic or resting
-layer one; hidden layers count the same. The minimum interval is
+At most 8 segments per layer and 32 per scene can be under way. Emission
+Interval reserves `ceil(lifetime / (I·(1−p)))` segments, an automatic or
+resting layer one; hidden layers count the same. The minimum interval is
 `max(lifetime / 8, 0.1 s) / (1 − p)`, rounded up to milliseconds. Width
 variation does not change times or the budget. These budgets are separate from
 the 64 falling drops. A setting, path or rectangle that breaks a limit is
 rejected before playback or save; a path drag keeps the last valid curve. No
 visible segment is culled to fit.
 
+With drip a segment counts as under way until 0.4 s after the release. Its drop
+counts in the budget of falling drops shared with the other modes (8 per layer,
+64 per scene): Emission Interval reserves `ceil(sqrt(distance / 96) / (I·(1−p)))`,
+an automatic layer one. The minimum interval is that of the longer of both
+occupations, `max(max(T + 1.3, sqrt(distance / 96)) / 8, 0.1 s) / (1 − p)`.
+
 The path length decides the lifetime, so a longer path, a lower speed or a
-longer segment raises the minimum interval. The inspector shows it. If fixed
-timing cannot be selected because the stored interval is too short, the
-inspector then shows the interval field so that it can be raised.
+longer segment raises the minimum interval. The inspector shows it. If Emission Interval cannot be selected because the stored interval is too
+short, the inspector then shows the interval field so that it can be raised.
 
 ### Editing
 
@@ -625,7 +671,7 @@ independently, without rotation.
 
 `WSSSlimeFlow` computes each segment on the CPU from the shared arc length
 table: a chain of at most 128 tapered pieces plus one bead at the start and one
-at the end. The step 4.4 starting value of 48 pieces was not adopted: it would
+at the end. A forming or falling drop replaces that chain with at most 38 pieces. The step 4.4 starting value of 48 pieces was not adopted: it would
 change the accepted 4.3 picture and sample long segments coarsely.
 
 `WSSSlimeFlowRenderer` draws all segments of a layer together in
@@ -659,3 +705,6 @@ The [surface flow fixture](../../Test-Wallpaper/WSS-Slime-Surface-Flow-v1/scene.
 shows straight, curved, tight, short and reversed paths.
 The [several segments fixture](../../Test-Wallpaper/WSS-Slime-Surface-Flow-Multi-v1/scene.wss.json)
 shows even, varied, overlapping and seeded emissions beside the falling modes.
+The [drip fixture](../../Test-Wallpaper/WSS-Slime-Surface-Flow-Drip-v1/scene.wss.json)
+compares both end behaviors and shows slanted, reversed, repeated and varied
+drops.

@@ -146,6 +146,7 @@ struct WSSSlimeParameterControls: View {
         flowField(.headBulge, slime.configuration, percent: true)
         flowField(.tailTaper, slime.configuration, percent: true)
         flowField(.irregularity, slime.configuration, percent: true)
+        flowEndControls(slime)
         colorField("color", slime.configuration.color, property: \.color)
         colorField(
             "reflectionColor", slime.configuration.reflectionColor, property: \.reflectionColor)
@@ -157,6 +158,59 @@ struct WSSSlimeParameterControls: View {
             }
         }
         caption("flowHelp")
+    }
+
+    // The drop settings are the stored ones of the falling modes.
+    @ViewBuilder private func flowEndControls(_ slime: WSSSlimeLayer) -> some View {
+        Picker(
+            WSSSlimeText.text("flowEnd"),
+            selection: Binding(
+                get: { document.slimeLayer(layer)?.configuration.flowEnd ?? .shrink },
+                set: { end in
+                    // This choice removes fields: never drop a rejected draft.
+                    guard document.finishEditing() else { return }
+                    do {
+                        try document.changeSlime(layer, name: WSSSlimeText.text("flowEnd")) {
+                            $0.configuration.flowEnd = end
+                        }
+                        editError = nil
+                    } catch {
+                        editError = EditorErrorPresentation.message(error)
+                    }
+                }
+            )
+        ) {
+            ForEach(WSSSlimeConfiguration.FlowEnd.allCases, id: \.self) { end in
+                Text(WSSSlimeText.text(end.rawValue)).tag(end)
+            }
+        }
+        if slime.configuration.flowEnd == .drip {
+            field(
+                "dropSize", slime.configuration.dropSize,
+                WSSSlimeConfiguration.Value.dropSize.range
+            ) {
+                $0.configuration.dropSize = $1
+            }
+            if slime.configuration.variesSize {
+                let sizes = slime.configuration.dropSizeBounds
+                caption("dropSizes", Double(sizes.lowerBound), Double(sizes.upperBound))
+            }
+            field(
+                "direction", slime.configuration.direction,
+                WSSSlimeConfiguration.Value.direction.range
+            ) {
+                $0.configuration.direction = $1
+            }
+            field(
+                "flowDistance", slime.configuration.distance,
+                WSSSlimeConfiguration.Value.distance.range
+                    .lowerBound...slime.distanceInspectorLimit(
+                        canvas: document.state.workingModel.canvas)
+            ) {
+                $0.configuration.distance = $1
+            }
+            caption("dripHelp")
+        }
     }
 
     // The same settings as for the falling modes, with the limits of surface flow.
@@ -195,12 +249,12 @@ struct WSSSlimeParameterControls: View {
             ) {
                 $0.configuration.dropInterval = $1
             }
-            if let lifetime = try? slime.flow(canvasHeight: 0).lifetime,
+            if let window = try? slime.flow(canvasHeight: 0).budgetWindow,
                 slime.configuration.flowSpeed > 0
             {
                 Text(
                     WSSSlimeTimingError.flowMinimum(
-                        slime.minimumFlowInterval(lifetime: lifetime)
+                        slime.minimumFlowInterval(lifetime: window)
                     ).localized()
                 )
                 .wupsyFont(.caption)

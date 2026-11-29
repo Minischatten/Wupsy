@@ -2,7 +2,7 @@
 
 Original synthetic, asset-free Wupsy fixture under the repository LICENSE.
 
-1. Evenly spaced segments on a long path (fixed interval).
+1. Evenly spaced segments on a long path (emission interval).
 2. Time variation of the emission interval.
 3. Width variation.
 4. Long segments emitted closely, so that they overlap.

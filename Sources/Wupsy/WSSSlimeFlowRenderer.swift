@@ -284,7 +284,7 @@ struct WSSSlimeFlowRenderer {
             float separate = reach;
             float inside = 0;
 
-            Body bodies[\(WSSSlimeFlow.maximumPerSource)];
+            Body bodies[\(WSSSlimeFlow.maximumEvents)];
             uint count = 0;
             uint end = 0;
             for (uint start = 0; start < in.count; start = end) {
@@ -334,7 +334,7 @@ struct WSSSlimeFlowRenderer {
                 inside = max(inside, -nearest);
                 covered = max(covered, (1 - smoothstep(-aa, aa, nearest)) * fade);
 
-                if (inner >= margin || count >= \(WSSSlimeFlow.maximumPerSource)) continue;
+                if (inner >= margin || count >= \(WSSSlimeFlow.maximumEvents)) continue;
                 Body body = {};
                 float2 across = float2(0);
                 float squared = 0;

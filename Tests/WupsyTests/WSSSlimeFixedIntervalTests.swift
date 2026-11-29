@@ -174,8 +174,8 @@ final class WSSSlimeFixedIntervalTests: XCTestCase {
             try decoder.decode(WSSSlimeConfiguration.self, from: encoder.encode(automatic)),
             automatic)
         for (language, labels) in [
-            ("de", ["Automatischer Zyklus", "Festes Tropfenintervall", "Tropfenintervall (s)"]),
-            ("en", ["Automatic Cycle", "Fixed Drop Interval", "Drop Interval (s)"]),
+            ("de", ["Automatischer Zyklus", "Emissionsintervall", "Emissionsintervall (s)"]),
+            ("en", ["Automatic Cycle", "Emission Interval", "Emission Interval (s)"]),
         ] {
             for (key, label) in zip(["automaticCycle", "fixedInterval", "dropInterval"], labels) {
                 XCTAssertEqual(

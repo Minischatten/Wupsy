@@ -77,9 +77,12 @@ struct WSSSlimeLayer: Equatable {
             if configuration.variesSize {
                 let sample = WSSSlimeSchedule.sample(
                     seed: configuration.variationSeed, stream: .size, index: index)
-                event.parameters.width = Float(
-                    Double(configuration.flowWidth)
-                        * (1 + configuration.sizeFraction * (2 * sample - 1)))
+                let factor = 1 + configuration.sizeFraction * (2 * sample - 1)
+                event.parameters.width = Float(Double(configuration.flowWidth) * factor)
+                // The drop of an event varies by the same factor as its width.
+                if let drip = event.parameters.drip {
+                    event.parameters.drip?.diameter = Float(Double(drip.diameter) * factor)
+                }
             }
             return event.frame(at: age)
         }
@@ -97,7 +100,7 @@ struct WSSSlimeLayer: Equatable {
                 let frame = segment(age: event.age, index: event.index)
                 if frame.visibility > 0 { frames.append(frame) }
                 // Validation keeps the number below this bound.
-                if frames.count == WSSSlimeFlow.maximumPerSource { break }
+                if frames.count == WSSSlimeFlow.maximumEvents { break }
             }
             return frames.reversed()
         }
@@ -127,14 +130,27 @@ struct WSSSlimeLayer: Equatable {
         guard configuration.flowSpeed > 0, configuration.timing == .fixedInterval else {
             return 1
         }
-        let lifetime = try flow(canvasHeight: 0).lifetime
-        let minimum = minimumFlowInterval(lifetime: lifetime)
+        let flow = try flow(canvasHeight: 0)
+        let minimum = minimumFlowInterval(lifetime: flow.budgetWindow)
         guard configuration.dropInterval >= minimum else {
             throw WSSSlimeTimingError.flowMinimum(minimum)
         }
-        // The shortest actual gap decides; size variation does not change times.
+        return events(within: flow.active)
+    }
+
+    /// Drops a surface flow layer reserves in the shared falling budget.
+    private func flowFallingCapacity() throws -> Int {
+        guard configuration.flowEnd == .drip, configuration.flowSpeed > 0 else { return 0 }
+        guard configuration.timing == .fixedInterval else { return 1 }
+        // Rejects the same intervals as the flow budget.
+        _ = try flowCapacity()
+        return events(within: try flow(canvasHeight: 0).fallTime)
+    }
+
+    // The shortest actual gap decides; size variation does not change times.
+    private func events(within seconds: Double) -> Int {
         let gap = Double(configuration.dropInterval) * (1 - configuration.variationFraction)
-        return Int(ceil(lifetime / gap - 1e-6))
+        return Int(ceil(seconds / gap - 1e-6))
     }
 
     func minimumFlowInterval(lifetime: Double) -> Float {
@@ -203,7 +219,8 @@ struct WSSSlimeLayer: Equatable {
     }
 
     func fallingCapacity(transform: WSSImageTransform) throws -> Int {
-        guard !flows, configuration.speed > 0 else { return 0 }
+        if flows { return try flowFallingCapacity() }
+        guard configuration.speed > 0 else { return 0 }
         guard configuration.timing == .fixedInterval else { return 1 }
         let timing = fixedTiming(transform: transform)
         guard configuration.dropInterval >= timing.minimumInterval else {
@@ -226,6 +243,11 @@ struct WSSSlimeLayer: Equatable {
 struct WSSSlimeConfiguration: Codable, Equatable {
     enum Mode: String, Codable, CaseIterable {
         case hangingThread, directDrop, surfaceFlow
+    }
+
+    /// What surface flow does at the path end.
+    enum FlowEnd: String, Codable, CaseIterable {
+        case shrink, drip
     }
 
     enum Timing: String, Codable, CaseIterable {
@@ -272,6 +294,8 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     var headBulge: Float = 1.35
     var tailTaper: Float = 0.6
     var irregularity: Float = 0.25
+    /// A drip uses `dropSize`, `direction` and `distance` from the path end.
+    var flowEnd: FlowEnd = .shrink
 
     /// The settings of surface flow. All are optional in a manifest.
     enum FlowValue: String, CodingKey, CaseIterable {
@@ -425,7 +449,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
 
     private enum ModeKey: String, CodingKey, CaseIterable {
         case mode, timing, dropInterval, intervalVariation, extraWait, sizeVariation, variationSeed
-        case spawnRegion, regionWidth, regionHeight
+        case spawnRegion, regionWidth, regionHeight, flowEnd
     }
 
     init() {}
@@ -440,6 +464,9 @@ struct WSSSlimeConfiguration: Codable, Equatable {
         }
         let modes = try decoder.container(keyedBy: ModeKey.self)
         if modes.contains(.mode) { mode = try modes.decode(Mode.self, forKey: .mode) }
+        if modes.contains(.flowEnd) {
+            flowEnd = try modes.decode(FlowEnd.self, forKey: .flowEnd)
+        }
         if modes.contains(.timing) { timing = try modes.decode(Timing.self, forKey: .timing) }
         if modes.contains(.dropInterval) {
             dropInterval = try modes.decode(Float.self, forKey: .dropInterval)
@@ -487,9 +514,11 @@ struct WSSSlimeConfiguration: Codable, Equatable {
             || regionHeight != Self.defaultRegionHeight
         if mode != .hangingThread || timing != .automaticCycle
             || dropInterval != Self.defaultInterval || storesSeed || storesRegion
+            || flowEnd != .shrink
         {
             var modes = encoder.container(keyedBy: ModeKey.self)
             if mode != .hangingThread { try modes.encode(mode, forKey: .mode) }
+            if flowEnd != .shrink { try modes.encode(flowEnd, forKey: .flowEnd) }
             if timing != .automaticCycle { try modes.encode(timing, forKey: .timing) }
             if dropInterval != Self.defaultInterval {
                 try modes.encode(dropInterval, forKey: .dropInterval)

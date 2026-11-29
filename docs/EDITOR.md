@@ -86,26 +86,31 @@ the attachment size. Slime layers can be named, hidden, reordered, undone,
 and saved through the usual layer tools. See the [Slime contract](effects/SLIME.md).
 
 Surface Flow, the third mode, lets one material segment run along a path. The
-first switch creates a straight path over the whole image. Outside path editing,
-drag the movement rectangle to move it, and drag a corner or edge to resize it.
-Choose Edit Path to drag anchors and grips, double-click the curve to add an
-anchor, press Delete to remove one, or use Smooth Anchor. Path Direction sets at
-which end the material starts. Only open paths are possible. Flow Speed, Flow
-Width, Segment Length, Head Bulge, Tail Taper and Irregularity shape the
-segment. At speed 0 it rests in the middle of the path. The editing Canvas shows
-that resting segment; use Live Preview to watch it flow.
+first switch creates a straight path over the whole image. Outside path
+editing, drag the movement rectangle to move it, and drag a corner or edge to
+resize it. Choose Edit Path to drag anchors and grips, double-click the curve
+to add an anchor, press Delete to remove one, or use Smooth Anchor. Path
+Direction sets at which end the material starts. Only open paths are possible.
+Flow Speed, Flow Width, Segment Length, Head Bulge, Tail Taper and Irregularity
+shape the segment. At speed 0 it rests in the middle of the path. The editing
+Canvas shows that resting segment; use Live Preview to watch it flow.
+
+End Behavior sets what happens at the end of the path. Shrink lets the material
+contract and vanish. Drip forms a falling drop from it, set by Drop Size, fall
+direction and Fall Distance from Path End. With Width Variation the drop varies
+with its segment.
 
 Timing works as for the falling modes. Automatic Cycle shows one segment at a
-time, with an optional extra wait. Fixed Interval starts a new segment every
-Emission Interval, so several run along the path; the inspector shows the
-minimum for the current path and speed. Interval Variation, Width Variation and
-the Seed make the rhythm and widths less regular.
+time, with an optional extra wait. With Emission Interval timing a new segment
+starts after every interval, so several run along the path; the inspector shows
+the minimum for the current path and speed. Interval Variation, Width Variation
+and the Seed make the rhythm and widths less regular.
 
-For a less regular rhythm, set Interval Variation (±%) with Fixed Drop
-Interval, or Extra Wait, max. (s) with Automatic Cycle. The inspector shows the
-required minimum and the actual spacing. A Seed field appears while the timing
-varies. Equal settings with equal seeds, including duplicated layers, run
-identically; change the seed for a different pattern.
+For a less regular rhythm, set Interval Variation (±%) with Emission Interval,
+or Extra Wait, max. (s) with Automatic Cycle. The inspector shows the required
+minimum and the actual spacing. A Seed field appears while the timing varies.
+Equal settings with equal seeds, including duplicated layers, run identically;
+change the seed for a different pattern.
 
 Drop Size Variation (±%) gives each drop its own diameter around Drop Size in
 both modes and timings. The inspector shows the actual range and the same Seed

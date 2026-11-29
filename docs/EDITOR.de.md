@@ -154,7 +154,7 @@ gestrichelt: Ziehen verschiebt sie, die Eckgriffe ändern Breite und Höhe, der
 Drehgriff dreht Region und Ansatz. Die Ansatzgröße wird dann nur im Inspector
 eingestellt.
 
-Für einen unregelmäßigeren Rhythmus beim festen Tropfenintervall die
+Für einen unregelmäßigeren Rhythmus bei „Emissionsintervall“ die
 Intervallvariation (±%) und beim automatischen Zyklus die Zusätzliche
 Wartezeit, max. (s) einstellen. Der Inspector zeigt das nötige Mindestintervall
 und die tatsächlichen Abstände. Solange die Zeitsteuerung variiert, erscheint
@@ -178,9 +178,14 @@ und Unregelmäßigkeit formen den Abschnitt. Bei Geschwindigkeit 0 ruht er in de
 Pfadmitte. Der Bearbeitungs-Canvas zeigt diesen ruhenden Abschnitt; die
 Bewegung ist in der Live-Vorschau zu sehen.
 
+„Verhalten am Pfadende“ legt fest, was dort geschieht. Bei „Schrumpfen“ zieht
+sich das Material zusammen und verschwindet. Bei „Tropfen“ entsteht daraus ein
+fallender Tropfen, einstellbar über Tropfengröße, Fallrichtung und „Fallstrecke
+ab Pfadende“. Mit Breitenvariation variiert der Tropfen mit seinem Abschnitt.
+
 Die Zeitsteuerung arbeitet wie bei den fallenden Modi. Der automatische Zyklus
-zeigt einen Abschnitt zur Zeit, auf Wunsch mit zusätzlicher Wartezeit. Beim
-festen Intervall beginnt nach jedem Emissionsintervall ein neuer Abschnitt, so
+zeigt einen Abschnitt zur Zeit, auf Wunsch mit zusätzlicher Wartezeit. Bei
+„Emissionsintervall“ beginnt nach jedem Intervall ein neuer Abschnitt, so
 laufen mehrere den Pfad entlang. Der Inspector zeigt das Mindestintervall für
 den aktuellen Pfad und das Tempo. Intervallvariation, Breitenvariation und Seed
 machen Rhythmus und Breiten unregelmäßiger.

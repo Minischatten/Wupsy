@@ -1,0 +1,516 @@
+{
+  "format": "wss-scene",
+  "version": 1,
+  "title": "Slime Surface Flow Drip",
+  "canvas": {
+    "width": 1280,
+    "height": 720
+  },
+  "background": [
+    0.055,
+    0.067,
+    0.081
+  ],
+  "layers": [
+    {
+      "type": "slime",
+      "name": "1 Schrumpfen / Shrink",
+      "visible": true,
+      "transform": {
+        "center": [
+          220.0,
+          665.0
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "mode": "surfaceFlow",
+        "color": {
+          "red": 0.13,
+          "green": 0.3,
+          "blue": 0.16
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 18,
+        "length": 97,
+        "speed": 1,
+        "cycleOffset": 0,
+        "dropSize": 24,
+        "direction": 180,
+        "distance": 230,
+        "flowSpeed": 110,
+        "segmentLength": 140
+      },
+      "region": {
+        "x": 40,
+        "y": 640,
+        "width": 360,
+        "height": 50
+      },
+      "path": {
+        "enabled": true,
+        "closed": false,
+        "direction": "forward",
+        "anchors": [
+          {
+            "position": [
+              0.0,
+              0.8
+            ],
+            "incoming": [
+              0.0,
+              0.8
+            ],
+            "outgoing": [
+              0.33,
+              0.8
+            ]
+          },
+          {
+            "position": [
+              1.0,
+              0.2
+            ],
+            "incoming": [
+              0.67,
+              0.2
+            ],
+            "outgoing": [
+              1.0,
+              0.2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "slime",
+      "name": "2 Tropfen / Drip",
+      "visible": true,
+      "transform": {
+        "center": [
+          660.0,
+          650.0
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "mode": "surfaceFlow",
+        "color": {
+          "red": 0.1,
+          "green": 0.4,
+          "blue": 0.62
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 18,
+        "length": 97,
+        "speed": 1,
+        "cycleOffset": 0,
+        "dropSize": 32,
+        "direction": 180,
+        "distance": 240,
+        "flowSpeed": 110,
+        "segmentLength": 140,
+        "flowEnd": "drip"
+      },
+      "region": {
+        "x": 480,
+        "y": 620,
+        "width": 360,
+        "height": 60
+      },
+      "path": {
+        "enabled": true,
+        "closed": false,
+        "direction": "forward",
+        "anchors": [
+          {
+            "position": [
+              0.0,
+              0.9
+            ],
+            "incoming": [
+              0.0,
+              0.9
+            ],
+            "outgoing": [
+              0.33,
+              0.9
+            ]
+          },
+          {
+            "position": [
+              1.0,
+              0.2
+            ],
+            "incoming": [
+              0.67,
+              0.2
+            ],
+            "outgoing": [
+              1.0,
+              0.2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "slime",
+      "name": "3 Bogen, schräger Fall / Curve, slanted fall",
+      "visible": true,
+      "transform": {
+        "center": [
+          1030.0,
+          605.0
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "mode": "surfaceFlow",
+        "color": {
+          "red": 0.4,
+          "green": 0.16,
+          "blue": 0.48
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 18,
+        "length": 97,
+        "speed": 1,
+        "cycleOffset": 0,
+        "dropSize": 30,
+        "direction": 150,
+        "distance": 260,
+        "flowSpeed": 110,
+        "segmentLength": 130,
+        "flowEnd": "drip",
+        "flowWidth": 22
+      },
+      "region": {
+        "x": 900,
+        "y": 520,
+        "width": 260,
+        "height": 170
+      },
+      "path": {
+        "enabled": true,
+        "closed": false,
+        "direction": "forward",
+        "anchors": [
+          {
+            "position": [
+              0.0,
+              0.1
+            ],
+            "incoming": [
+              0.0,
+              0.1
+            ],
+            "outgoing": [
+              0.15,
+              1.0
+            ]
+          },
+          {
+            "position": [
+              1.0,
+              0.6
+            ],
+            "incoming": [
+              0.55,
+              1.0
+            ],
+            "outgoing": [
+              1.0,
+              0.6
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "slime",
+      "name": "4 Rückwärts / Reverse",
+      "visible": true,
+      "transform": {
+        "center": [
+          270.0,
+          375.0
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "mode": "surfaceFlow",
+        "color": {
+          "red": 0.48,
+          "green": 0.11,
+          "blue": 0.12
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 18,
+        "length": 97,
+        "speed": 1,
+        "cycleOffset": 0,
+        "dropSize": 32,
+        "direction": 180,
+        "distance": 240,
+        "flowSpeed": 100,
+        "segmentLength": 150,
+        "flowEnd": "drip"
+      },
+      "region": {
+        "x": 60,
+        "y": 330,
+        "width": 420,
+        "height": 90
+      },
+      "path": {
+        "enabled": true,
+        "closed": false,
+        "direction": "reverse",
+        "anchors": [
+          {
+            "position": [
+              0.0,
+              0.3
+            ],
+            "incoming": [
+              0.0,
+              0.3
+            ],
+            "outgoing": [
+              0.33,
+              0.3
+            ]
+          },
+          {
+            "position": [
+              1.0,
+              0.8
+            ],
+            "incoming": [
+              0.67,
+              0.8
+            ],
+            "outgoing": [
+              1.0,
+              0.8
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "slime",
+      "name": "5 Mehrere und fallende Tropfen / Several and falling drops",
+      "visible": true,
+      "transform": {
+        "center": [
+          750.0,
+          405.0
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "mode": "surfaceFlow",
+        "color": {
+          "red": 0.06,
+          "green": 0.4,
+          "blue": 0.38
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 18,
+        "length": 97,
+        "speed": 1,
+        "cycleOffset": 0,
+        "dropSize": 26,
+        "direction": 180,
+        "distance": 320,
+        "flowSpeed": 180,
+        "segmentLength": 100,
+        "flowEnd": "drip",
+        "flowWidth": 20,
+        "timing": "fixedInterval",
+        "dropInterval": 1.4
+      },
+      "region": {
+        "x": 540,
+        "y": 360,
+        "width": 420,
+        "height": 90
+      },
+      "path": {
+        "enabled": true,
+        "closed": false,
+        "direction": "forward",
+        "anchors": [
+          {
+            "position": [
+              0.0,
+              0.85
+            ],
+            "incoming": [
+              0.0,
+              0.85
+            ],
+            "outgoing": [
+              0.33,
+              0.85
+            ]
+          },
+          {
+            "position": [
+              1.0,
+              0.4
+            ],
+            "incoming": [
+              0.67,
+              0.4
+            ],
+            "outgoing": [
+              1.0,
+              0.4
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "slime",
+      "name": "6 Größenstreuung / Size variation",
+      "visible": true,
+      "transform": {
+        "center": [
+          1120.0,
+          335.0
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "mode": "surfaceFlow",
+        "color": {
+          "red": 0.55,
+          "green": 0.36,
+          "blue": 0.05
+        },
+        "opacity": 0.85,
+        "gloss": 1.6,
+        "width": 18,
+        "length": 97,
+        "speed": 1,
+        "cycleOffset": 0,
+        "dropSize": 28,
+        "direction": 180,
+        "distance": 220,
+        "flowSpeed": 120,
+        "segmentLength": 90,
+        "flowEnd": "drip",
+        "flowWidth": 26,
+        "timing": "fixedInterval",
+        "dropInterval": 1.8,
+        "intervalVariation": 0.3,
+        "sizeVariation": 0.5,
+        "variationSeed": 7,
+        "reflectionColor": {
+          "red": 1,
+          "green": 0.85,
+          "blue": 0.5
+        }
+      },
+      "region": {
+        "x": 1000,
+        "y": 300,
+        "width": 240,
+        "height": 70
+      },
+      "path": {
+        "enabled": true,
+        "closed": false,
+        "direction": "forward",
+        "anchors": [
+          {
+            "position": [
+              0.0,
+              0.7
+            ],
+            "incoming": [
+              0.0,
+              0.7
+            ],
+            "outgoing": [
+              0.33,
+              0.7
+            ]
+          },
+          {
+            "position": [
+              1.0,
+              0.3
+            ],
+            "incoming": [
+              0.67,
+              0.3
+            ],
+            "outgoing": [
+              1.0,
+              0.3
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
