@@ -34,6 +34,10 @@ extension WSSEditorDocument {
         }
     }
     func performMaskAction(_ action: WSSMaskAction) async {
+        if !closed, !interactionLocked, finishInputInteractions() == .rejected {
+            await presentBlockedResourceAction?()
+            return
+        }
         do {
             if action == .replace {
                 await chooseMaskReplacement()

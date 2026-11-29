@@ -267,7 +267,9 @@ struct WSSCanvasView: NSViewRepresentable {
     func beginInteraction(_ event: NSEvent) {
         guard let document, !document.closed, !document.interactionLocked else { return }
         if window?.firstResponder !== self {
-            guard window?.makeFirstResponder(self) == true else { return }
+            guard document.acceptInput?() ?? true,
+                window?.makeFirstResponder(self) == true
+            else { return }
         }
         let interactionInProgress =
             pending != nil || panPoint != nil || document.canvasTransform != nil

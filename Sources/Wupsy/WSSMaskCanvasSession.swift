@@ -299,6 +299,10 @@ struct WSSMaskCanvasGeometry {
     }
     func setBrush(_ enabled: Bool) {
         guard !finalizing, !enabled || overlayAvailable else { return }
+        if enabled, document?.permitsDocumentChange() == false {
+            onChange?()
+            return
+        }
         if let target = document?.maskManagementTarget,
             target.slot == .rain || (target.slot == .fog && document?.selectedMaskTarget == nil)
         {

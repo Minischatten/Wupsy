@@ -76,6 +76,8 @@ struct WSSSlimeParameterControls: View {
                     selection: Binding(
                         get: { document.slimeLayer(layer)?.configuration.mode ?? .hangingThread },
                         set: { mode in
+                            // This choice removes fields: never drop a rejected draft.
+                            guard document.finishEditing() else { return }
                             do {
                                 try document.changeSlime(layer, name: WSSSlimeText.text("mode")) {
                                     $0.configuration.mode = mode
@@ -98,6 +100,8 @@ struct WSSSlimeParameterControls: View {
                             document.slimeLayer(layer)?.configuration.timing ?? .automaticCycle
                         },
                         set: { timing in
+                            // This choice removes fields: never drop a rejected draft.
+                            guard document.finishEditing() else { return }
                             do {
                                 try document.changeSlime(layer, name: WSSSlimeText.text("timing")) {
                                     $0.configuration.timing = timing
@@ -222,6 +226,8 @@ struct WSSSlimeParameterControls: View {
             selection: Binding(
                 get: { document.slimeLayer(layer)?.configuration.spawnRegion ?? .point },
                 set: { region in
+                    // This choice removes fields: never drop a rejected draft.
+                    guard document.finishEditing() else { return }
                     do {
                         try document.changeSlime(layer, name: WSSSlimeText.text("spawnRegion")) {
                             $0.configuration.spawnRegion = region

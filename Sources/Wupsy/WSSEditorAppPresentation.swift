@@ -176,6 +176,22 @@ import AppKit
         case .zoom(let command): _ = document.canvasZoomCommand?(command)
         }
     }
+    // A click on a visible delete or duplicate control is explicit. Unlike the
+    // keyboard commands it also applies while a text field has the focus.
+    func canPerformFromControl(_ action: Action) -> Bool {
+        guard permitsDocumentCommands else { return false }
+        switch action {
+        case .delete: return document.currentDeletableSelection != nil
+        case .duplicateLayer(let target): return document.duplicableLayer(target) != nil
+        default: return canPerform(action)
+        }
+    }
+    /// Commits a valid value and leaves its field before the action. An invalid one
+    /// refuses the action quietly and keeps the focus.
+    func performFromControl(_ action: Action) {
+        guard canPerformFromControl(action), document.finishEditing() else { return }
+        perform(action)
+    }
     static func inWindow(_ window: NSWindow?) -> Self? {
         guard let document = WSSEditorCoordinator.document(in: window) else { return nil }
         return Self(document: document, window: window)

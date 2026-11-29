@@ -9675,6 +9675,132 @@
         }
       }
     },
+    "editor.invalidInputTitle": {
+      "comment": "Editor basic interface: invalidInputTitle. Presentation only; never a persisted identity.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid input"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ungültige Eingaben vorhanden"
+          }
+        }
+      }
+    },
+    "editor.invalidInputHint": {
+      "comment": "Editor basic interface: invalidInputHint. Presentation only; never a persisted identity.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wallpaper contains invalid input and therefore can’t be saved.\n\nDo you want to close the editor and discard all unsaved changes?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Hintergrundbild enthält ungültige Eingaben und kann deshalb nicht gesichert werden.\n\nMöchtest du den Editor schließen und alle ungesicherten Änderungen verwerfen?"
+          }
+        }
+      }
+    },
+    "editor.closeWithoutSaving": {
+      "comment": "Editor basic interface: closeWithoutSaving. Presentation only; never a persisted identity.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close Without Saving"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Sichern schließen"
+          }
+        }
+      }
+    },
+    "editor.saveBlockedTitle": {
+      "comment": "Editor basic interface: saveBlockedTitle. Presentation only; never a persisted identity.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot Save"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichern nicht möglich"
+          }
+        }
+      }
+    },
+    "editor.saveBlockedHint": {
+      "comment": "Editor basic interface: saveBlockedHint. Presentation only; never a persisted identity.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wallpaper contains invalid input. Correct the marked values before you save the wallpaper."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Hintergrundbild enthält ungültige Eingaben. Bitte korrigiere die markierten Werte, bevor du das Hintergrundbild sicherst."
+          }
+        }
+      }
+    },
+    "editor.actionBlockedTitle": {
+      "comment": "Editor basic interface: actionBlockedTitle. Presentation only; never a persisted identity.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action Not Possible"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktion nicht möglich"
+          }
+        }
+      }
+    },
+    "editor.actionBlockedHint": {
+      "comment": "Editor basic interface: actionBlockedHint. Presentation only; never a persisted identity.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wallpaper contains invalid input. Correct the marked values first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Hintergrundbild enthält ungültige Eingaben. Bitte korrigiere zuerst die markierten Werte."
+          }
+        }
+      }
+    },
     "editor.dontSave": {
       "comment": "Editor basic interface: dontSave. Presentation only; never a persisted identity.",
       "extractionState": "manual",

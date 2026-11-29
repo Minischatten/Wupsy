@@ -204,9 +204,11 @@ struct WSSEditorView: View {
                     .tag(row.id)
                     .contextMenu {
                         Button(EditorText.duplicateLayer.text) {
-                            document.structureCommands.perform(.duplicateLayer(row.id))
+                            document.structureCommands.performFromControl(.duplicateLayer(row.id))
                         }
-                        .disabled(!document.structureCommands.canPerform(.duplicateLayer(row.id)))
+                        .disabled(
+                            !document.structureCommands.canPerformFromControl(
+                                .duplicateLayer(row.id)))
                     }
                 }
                 .onMove { sources, destination in
@@ -254,13 +256,13 @@ struct WSSEditorView: View {
                 .disabled(!document.canMoveSelection(by: 1))
                 Spacer()
                 Button {
-                    document.structureCommands.perform(.delete)
+                    document.structureCommands.performFromControl(.delete)
                 } label: {
                     Image(systemName: "trash")
                 }.help(document.deleteSelectionTitle).accessibilityLabel(
                     document.deleteSelectionTitle
                 )
-                .disabled(!document.structureCommands.canPerform(.delete))
+                .disabled(!document.structureCommands.canPerformFromControl(.delete))
             }.wupsyPadding(.all, 10).disabled(document.interactionLocked)
         }
     }

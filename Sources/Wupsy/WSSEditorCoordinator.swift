@@ -355,6 +355,15 @@ extension WSSEditorWindow {
     }
     func saveAs(document: WSSEditorDocument) async -> Bool {
         guard !maintenanceClosed, maintenance.allowsMutation else { return false }
+        // Before the name request and before saveAsBusy: nothing may be created, and
+        // a valid draft must reach the model while the controls still accept it.
+        if document.canSaveAs, !terminated, !quitting,
+            sessions[document.project.handle.id]?.document === document,
+            document.finishInputInteractions() == .rejected
+        {
+            await document.presentInvalidInput?()
+            return false
+        }
         return
             (try? await maintenance.withMutationAsync {
 
@@ -542,10 +551,19 @@ extension WSSEditorWindow {
                 document.interactionLocked = locked
             }
         }
-        guard documents.allSatisfy({ !$0.isResolvingClose && $0.finishEditing() }) else {
-            return false
+        var rejected: [WSSEditorDocument] = []
+        for document in documents {
+            guard !document.isResolvingClose else { return false }
+            switch document.finishInputInteractions() {
+            case .finished: break
+            case .rejected: rejected.append(document)
+            case .blocked: return false
+            }
         }
-        for document in documents { document.interactionLocked = true }
+        // Locking would disable a rejected draft's field before its dialog.
+        for document in documents where !rejected.contains(where: { $0 === document }) {
+            document.interactionLocked = true
+        }
         for document in documents {
             guard await document.resolveChanges() else { return false }
         }
@@ -556,7 +574,10 @@ extension WSSEditorWindow {
         guard !quitting, activeSaveAs == 0 else { return false }
         quitting = true
         defer { quitting = false }
-        return await resolveAllChanges()
+        let approved = await resolveAllChanges()
+        // Only now: a cancelled quit keeps every draft.
+        if approved { for session in sessions.values { session.document.discardInputDraft?() } }
+        return approved
     }
     func resolveAndCloseAllForMaintenance(
         beforeClosing: () -> Bool = { true }
@@ -565,7 +586,11 @@ extension WSSEditorWindow {
         quitting = true
         let initiallyOpen = sessions.values.map(\.document)
         let originalMaintenanceLocks = initiallyOpen.map(\.maintenanceInteractionLocked)
-        for document in initiallyOpen { document.maintenanceInteractionLocked = true }
+        // Commit valid drafts while they still can reach the model. A rejected one
+        // stays unlocked: disabling its field would end it before the dialog.
+        for document in initiallyOpen where document.finishInputInteractions() != .rejected {
+            document.maintenanceInteractionLocked = true
+        }
         defer {
             quitting = false
             for (document, locked) in zip(initiallyOpen, originalMaintenanceLocks) {
@@ -624,6 +649,7 @@ final class WSSEditorWindowController: NSWindowController, NSWindowDelegate, WSS
 {
     private(set) var editorDocument: WSSEditorDocument
     private var observation: AnyCancellable?
+    private var inputDraft = false
     private var appearanceObservation: AnyCancellable?
     let appearance: WupsyAppearance
     private var approvedClose = false
@@ -677,6 +703,10 @@ final class WSSEditorWindowController: NSWindowController, NSWindowDelegate, WSS
         NotificationCenter.default.addObserver(
             self, selector: #selector(screenParametersChanged(_:)),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        for name in [NSControl.textDidChangeNotification, NSControl.textDidEndEditingNotification] {
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(inputDraftChanged(_:)), name: name, object: nil)
+        }
         bindDocument(document)
     }
     /// Screen adjustments never write preferences or reload another editor's latest size.
@@ -744,6 +774,38 @@ final class WSSEditorWindowController: NSWindowController, NSWindowDelegate, WSS
     func windowDidFailToEnterFullScreen(_ window: NSWindow) { fullScreenTransition = false }
     func windowDidFailToExitFullScreen(_ window: NSWindow) { fullScreenTransition = false }
 
+    private var focusedParameterInput: (WSSParameterTextField.Coordinator, NSTextField)? {
+        guard let editor = window?.firstResponder as? NSTextView, editor.isFieldEditor,
+            let field = editor.delegate as? NSTextField,
+            let coordinator = field.delegate as? WSSParameterTextField.Coordinator
+        else { return nil }
+        return (coordinator, field)
+    }
+    // Typing publishes no model change, but it can enable Revert to Saved.
+    @objc private func inputDraftChanged(_ notification: Notification) {
+        guard let field = notification.object as? NSTextField, field.window === window else {
+            return
+        }
+        let draft = editorDocument.hasInputDraft?() == true
+        guard draft != inputDraft else { return }
+        inputDraft = draft
+        editorDocument.objectWillChange.send()
+        window?.toolbar?.validateVisibleItems()
+    }
+    /// A warning with a single OK button.
+    private func presentNotice(_ title: String, _ hint: String) async {
+        guard let window, window.attachedSheet == nil else { return }
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = title
+        alert.informativeText = hint
+        let keys = WSSDismissKeys(frame: .zero)
+        keys.button = alert.addButton(withTitle: ProductText.ok.text)
+        alert.accessoryView = keys
+        await withCheckedContinuation { continuation in
+            alert.beginSheetModal(for: window) { _ in continuation.resume() }
+        }
+    }
     private func bindDocument(_ document: WSSEditorDocument) {
         let window = self.window
         observation = document.$snapshot.sink { [weak window, weak document] snapshot in
@@ -758,6 +820,54 @@ final class WSSEditorWindowController: NSWindowController, NSWindowDelegate, WSS
             // text editor needs to resign (and validate); keep other focus intact.
             guard let text = window.firstResponder as? NSText, text.isEditable else { return true }
             return window.makeFirstResponder(nil)
+        }
+        inputDraft = false
+        document.hasInputDraft = { [weak self] in
+            guard let (coordinator, field) = self?.focusedParameterInput else { return false }
+            return coordinator.hasDraft(in: field)
+        }
+        document.discardInputDraft = { [weak self] in
+            guard let (coordinator, field) = self?.focusedParameterInput else { return }
+            coordinator.discardDraft(in: field)
+        }
+        document.hasRejectedDraft = { [weak self] in
+            guard let (coordinator, field) = self?.focusedParameterInput else { return false }
+            return coordinator.revealsRejectedDraft(in: field)
+        }
+        document.acceptInput = { [weak self] in
+            guard let (coordinator, field) = self?.focusedParameterInput else { return true }
+            return coordinator.accept(field)
+        }
+        document.presentInvalidInput = { [weak self] in
+            await self?.presentNotice(
+                EditorText.saveBlockedTitle.text, EditorText.saveBlockedHint.text)
+        }
+        document.presentBlockedResourceAction = { [weak self] in
+            await self?.presentNotice(
+                EditorText.actionBlockedTitle.text, EditorText.actionBlockedHint.text)
+        }
+        document.chooseDiscardInvalidInput = { [weak self] in
+            guard let window = self?.window else { return false }
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = EditorText.invalidInputTitle.text
+            alert.informativeText = EditorText.invalidInputHint.text
+            // The first button is the Return default; keep it harmless.
+            let cancel = alert.addButton(withTitle: ProductText.cancel.text)
+            alert.addButton(withTitle: EditorText.closeWithoutSaving.text).hasDestructiveAction =
+                true
+            // Return and Escape must both cancel, but a button has one key equivalent
+            // and AppKit moves it between the two depending on the localized title.
+            let keys = WSSDismissKeys(frame: .zero)
+            keys.button = cancel
+            alert.accessoryView = keys
+            return await withCheckedContinuation { continuation in
+                alert.beginSheetModal(for: window) {
+                    continuation.resume(returning: $0 == .alertSecondButtonReturn)
+                }
+                // Presentation lays the buttons out again; mark the default afterwards.
+                alert.window.defaultButtonCell = cancel.cell as? NSButtonCell
+            }
         }
         document.chooseFirstSaveName = { [weak self] proposedName in
             guard let window = self?.window else { return nil }
@@ -978,11 +1088,12 @@ final class WSSEditorWindowController: NSWindowController, NSWindowDelegate, WSS
     }
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         if approvedClose || editorDocument.closed { return true }
-        guard !closing, !editorDocument.saveAsBusy, !editorDocument.interactionLocked else {
-            return false
-        }
-        guard editorDocument.finishEditing() else { return false }
-        if !editorDocument.isDirty && !editorDocument.saving { return true }
+        guard !closing, !editorDocument.saveAsBusy, !editorDocument.interactionLocked,
+            !editorDocument.isResolvingClose
+        else { return false }
+        let input = editorDocument.finishInputInteractions()
+        guard input != .blocked else { return false }
+        if input == .finished && !editorDocument.isDirty && !editorDocument.saving { return true }
         closing = true
         Task { [weak self] in
             guard let self else { return }
@@ -995,8 +1106,8 @@ final class WSSEditorWindowController: NSWindowController, NSWindowDelegate, WSS
         return false
     }
     func windowWillClose(_ notification: Notification) {
-        NotificationCenter.default.removeObserver(
-            self, name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        editorDocument.discardInputDraft?()
+        NotificationCenter.default.removeObserver(self)
         let callback = onClose
         onClose = nil
         callback?()
@@ -1032,8 +1143,27 @@ final class WSSEditorNativeWindow: NSWindow {
         }
         return super.performKeyEquivalent(with: event)
     }
+    /// The layer list and the canvas take the focus on mouse down, which AppKit does
+    /// before any validation: a rejected draft would sound the alert, and the list
+    /// would move its highlight. Other input fields keep the standard behaviour.
+    private func wouldTakeFocusFromInput(_ event: NSEvent) -> Bool {
+        guard event.type == .leftMouseDown || event.type == .rightMouseDown,
+            let frameView = contentView?.superview,
+            var view = frameView.hitTest(event.locationInWindow)
+        else { return false }
+        while true {
+            if view is WSSCanvasScrollView || view is NSTableView { return true }
+            if (view as? NSScrollView)?.documentView is NSTableView { return true }
+            // Row buttons and scrollers do not take the focus.
+            if view is NSScroller || view is NSButton { return false }
+            if (view as? NSTextField)?.isEditable == true { return false }
+            guard let parent = view.superview else { return false }
+            view = parent
+        }
+    }
     override func sendEvent(_ event: NSEvent) {
         if handleCanvasZoom(event) { return }
+        if wouldTakeFocusFromInput(event), editorDocument?.acceptInput?() == false { return }
         if event.type == .keyDown, event.keyCode == 36, !event.isARepeat,
             event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
             firstResponder is NSOutlineView, let document = editorDocument,
@@ -1114,6 +1244,19 @@ final class WSSEditorNativeWindow: NSWindow {
                 && editorDocument?.undoManager.canRedo == true
         }
         return super.validateMenuItem(menuItem)
+    }
+}
+
+/// Return and Escape press the harmless button of a warning.
+private final class WSSDismissKeys: NSView {
+    weak var button: NSButton?
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        guard event.type == .keyDown, [36, 76, 53].contains(event.keyCode),
+            event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
+            let button
+        else { return super.performKeyEquivalent(with: event) }
+        button.performClick(nil)
+        return true
     }
 }
 

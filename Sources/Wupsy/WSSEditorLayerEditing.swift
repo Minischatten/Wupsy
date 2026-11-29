@@ -282,6 +282,7 @@ extension WSSEditorDocument {
         guard !closed, !interactionLocked,
             model != state.workingModel || (ids != nil && ids != identity)
         else { return }
+        guard permitsDocumentChange() else { return }
         _ = try model.scene()
         if undo { registerModelUndo(state.workingModel, name: name) }
         installMutation(model, ids: ids, selected: selected)

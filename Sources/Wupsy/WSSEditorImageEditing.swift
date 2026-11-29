@@ -2,6 +2,11 @@ import Foundation
 
 extension WSSEditorDocument {
     func chooseImage(replacing target: WSSLayerID? = nil) async {
+        // Before the file panel: the import could not be applied afterwards.
+        if !closed, !interactionLocked, !importingImage, finishInputInteractions() == .rejected {
+            await presentBlockedResourceAction?()
+            return
+        }
         try? await maintenance.withMutationAsync {
 
             guard !closed, !interactionLocked, !importingImage else { return }

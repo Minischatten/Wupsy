@@ -232,6 +232,16 @@ import SwiftUI
     private var closeTask: Task<Bool, Never>?
     @Published var renamingLayer: WSSLayerID?
     var finishInput: (() -> Bool)?
+    /// The focused numeric field holds text that has not reached the model.
+    var hasInputDraft: (() -> Bool)?
+    var discardInputDraft: (() -> Void)?
+    var hasRejectedDraft: (() -> Bool)?
+    /// Validates and commits the focused draft without asking its field to resign.
+    /// AppKit beeps whenever a field refuses to resign.
+    var acceptInput: (() -> Bool)?
+    var presentInvalidInput: (() async -> Void)?
+    var presentBlockedResourceAction: (() async -> Void)?
+    var chooseDiscardInvalidInput: (() async -> Bool)?
     var presentMessage: ((String, String) async -> Void)?
     private let saveService: Save?
     private let prepare: Prepare
@@ -385,6 +395,8 @@ import SwiftUI
     }
     func close() {
         guard !closed else { return }
+        // Removing a field with a rejected draft would make AppKit beep.
+        discardInputDraft?()
         endCanvasTransform()
         leaveMusicNotesPathEditing(restoreTransform: false)
         fogSpeedDrag = nil
@@ -422,6 +434,13 @@ import SwiftUI
         state.close()
         undoManager.removeAllActions()
         finishInput = nil
+        hasInputDraft = nil
+        discardInputDraft = nil
+        hasRejectedDraft = nil
+        acceptInput = nil
+        presentInvalidInput = nil
+        presentBlockedResourceAction = nil
+        chooseDiscardInvalidInput = nil
         chooseClose = nil
         chooseMaskFile = nil
         chooseImageFile = nil
@@ -444,7 +463,9 @@ import SwiftUI
     }
     var isUnpublished: Bool { project.handle.origin == .draft && draftPublicationReceipt == nil }
     var isDirty: Bool { project.handle.origin == .draft || state.isDirty }
-    var canRevert: Bool { project.handle.origin != .draft && isDirty && !saving }
+    var canRevert: Bool {
+        project.handle.origin != .draft && (isDirty || hasInputDraft?() == true) && !saving
+    }
     func closeAndDrainForMaintenance() async {
         close()
         await draftCleanupTask?.value
@@ -453,7 +474,8 @@ import SwiftUI
     var isResolvingClose: Bool { closeTask != nil }
     var canSave: Bool {
         !closed && !interactionLocked && !saving && !saveAsBusy && !hasActivePaintInteraction
-            && (isDirty || fogSpeedDrag.map { $0.original != $0.draft } == true
+            && (isDirty || hasInputDraft?() == true
+                || fogSpeedDrag.map { $0.original != $0.draft } == true
                 || musicNotesPathGesture.map { $0.start != $0.draft } == true)
     }
     var workingScene: WSSScene {
@@ -467,9 +489,37 @@ import SwiftUI
         previewRevision == state.workingRevision && preparationError == nil
     }
 
+    enum InputResult {
+        case finished
+        /// A text draft failed validation and stays in its field.
+        case rejected
+        /// Another interaction still owns the document.
+        case blocked
+    }
+    /// Reports a rejected draft quietly and leaves it focused: the field is never
+    /// asked to resign, which AppKit would answer with the alert sound.
+    func finishInputInteractions() -> InputResult {
+        guard finishParameterInteractions() else { return .blocked }
+        guard acceptInput?() ?? true else { return .rejected }
+        return finishInput?() ?? true ? .finished : .rejected
+    }
+    /// Before another document change. Lists, pickers and toggles may already show
+    /// the refused value, so a refusal publishes to bring them back.
     func finishEditing() -> Bool {
-        guard finishParameterInteractions() else { return false }
-        return finishInput?() ?? true
+        let result = finishInputInteractions()
+        if result == .rejected { restoreControlDisplays() }
+        return result == .finished
+    }
+    /// While a draft is invalid the document does not change. Every model write and
+    /// tool activation asks here; correcting the draft passes.
+    func permitsDocumentChange() -> Bool {
+        guard hasRejectedDraft?() == true else { return true }
+        restoreControlDisplays()
+        return false
+    }
+    // A refused control may already show the new value.
+    private func restoreControlDisplays() {
+        DispatchQueue.main.async { [weak self] in self?.objectWillChange.send() }
     }
     // A parameter commit can originate in textShouldEndEditing. Finish gestures
     // and coalesced Undo first, without asking that same field editor to resign.
@@ -514,6 +564,7 @@ import SwiftUI
     }
 
     func installFogDrift(_ layer: WSSFogLayer, at index: Int, undo: Bool) {
+        guard permitsDocumentChange() else { return }
         // A validated drift changes per-frame uniforms, never asset references or budgets.
         var model = state.workingModel
         model.layers[index].content = .fog(layer)
@@ -536,7 +587,7 @@ import SwiftUI
         _ model: WSSSceneDocumentV1,
         before: WSSSceneDocumentV1, title: String, registerUndo: Bool
     ) {
-        guard before != model else { return }
+        guard before != model, permitsDocumentChange() else { return }
         if registerUndo {
             endSlider()
             registerModelUndo(before, name: title)
@@ -601,7 +652,16 @@ import SwiftUI
         objectWillChange.send()
     }
     func revert() {
-        guard !closed, !interactionLocked, !saving, finishEditing(), canRevert else { return }
+        guard !closed, !interactionLocked, !saving, project.handle.origin != .draft else { return }
+        switch finishInputInteractions() {
+        case .finished: break
+        case .rejected:
+            // Reverting discards the draft anyway: never require a correction first.
+            discardInputDraft?()
+            guard finishEditing() else { return }
+        case .blocked: return
+        }
+        guard canRevert else { return }
         registerModelUndo(state.workingModel, name: EditorText.revert.text)
         var selected = selection
         if !savedIdentity.layers.contains(where: { $0.id == selected?.layer }) {
@@ -678,6 +738,13 @@ import SwiftUI
     }
     func save() async -> Bool {
         guard maintenance.allowsMutation else { return false }
+        // Check before anything is written, and outside the mutation while the notice is open.
+        if !closed, !saveAsBusy, !importingImage, saveTask == nil,
+            finishInputInteractions() == .rejected
+        {
+            await presentInvalidInput?()
+            return false
+        }
         return
             (try? await maintenance.withMutationAsync {
 
@@ -822,7 +889,21 @@ import SwiftUI
     func resolveChanges() async -> Bool {
         guard !saveAsBusy else { return false }
         if let closeTask { return await closeTask.value }
-        guard !closed, finishEditing() else { return false }
+        guard !closed else { return false }
+        let input = finishInputInteractions()
+        guard input != .blocked else { return false }
+        if input == .rejected {
+            // Nothing can be saved. Do not lock: disabling the controls would end
+            // the draft that Cancel has to preserve. The sheet blocks input.
+            let task = Task { [weak self] in
+                guard let self, await waitForSave(), !closed else { return false }
+                return await chooseDiscardInvalidInput?() ?? false
+            }
+            closeTask = task
+            let result = await task.value
+            closeTask = nil
+            return result
+        }
         let wasLocked = operationInteractionLocked
         interactionLocked = true
         let task = Task { [weak self] in

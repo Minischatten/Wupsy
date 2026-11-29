@@ -21,7 +21,7 @@ struct WSSEditorParameterControls: View {
         if let address,
             let seed = WSSEditorParameter.rippleSeed(in: document.state.workingModel, at: address)
         {
-            DisclosureGroup(EditorText.rippleAdvanced.text) {
+            WSSInputDisclosureGroup(title: EditorText.rippleAdvanced.text) {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(WSSEditorParameter.allCases.filter(\.isAdvancedRipple), id: \.self) {
                         parameter in
@@ -133,6 +133,52 @@ struct WSSParameterNumberPresentation {
     }
 }
 
+/// The numeric fields of a collapsible section. Collapsing would remove them and
+/// silently drop a rejected draft, which also lifted the refusal to save.
+@MainActor final class WSSInputScope {
+    private let fields = NSHashTable<WSSParameterTextField.Coordinator>.weakObjects()
+    func add(_ field: WSSParameterTextField.Coordinator) { fields.add(field) }
+    /// Commits valid drafts. A rejected one keeps the section open and takes the focus.
+    func permitsCollapse() -> Bool {
+        for coordinator in fields.allObjects {
+            guard let field = coordinator.field, let window = field.window,
+                coordinator.hasDraft(in: field), !coordinator.accept(field)
+            else { continue }
+            if field.currentEditor() == nil { window.makeFirstResponder(field) }
+            return false
+        }
+        return true
+    }
+}
+
+private struct WSSInputScopeKey: EnvironmentKey {
+    static let defaultValue: WSSInputScope? = nil
+}
+extension EnvironmentValues {
+    var wssInputScope: WSSInputScope? {
+        get { self[WSSInputScopeKey.self] }
+        set { self[WSSInputScopeKey.self] = newValue }
+    }
+}
+
+/// Use this instead of DisclosureGroup wherever the content can hold numeric fields.
+struct WSSInputDisclosureGroup<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: () -> Content
+    @State private var expanded = false
+    @State private var scope = WSSInputScope()
+    var body: some View {
+        DisclosureGroup(
+            title,
+            isExpanded: Binding(
+                get: { expanded },
+                set: { if $0 || scope.permitsCollapse() { expanded = $0 } })
+        ) {
+            content().environment(\.wssInputScope, scope)
+        }
+    }
+}
+
 struct WSSParameterTextField: NSViewRepresentable {
     @Environment(\.wupsyMetrics) private var metrics
     let value: Float
@@ -166,10 +212,18 @@ struct WSSParameterTextField: NSViewRepresentable {
         return stack
     }
     func updateNSView(_ view: NSStackView, context: Context) {
+        context.environment.wssInputScope?.add(context.coordinator)
         if let field = context.coordinator.field {
             context.coordinator.synchronize(self, in: field)
         }
-        context.coordinator.field?.isEnabled = context.environment.isEnabled
+        // Disabling ends editing without validation and would drop the draft, so a
+        // later save would silently use the old value. Sheets disable some inspectors.
+        if let field = context.coordinator.field,
+            context.environment.isEnabled || field.currentEditor() == nil
+                || !context.coordinator.hasDraft(in: field)
+        {
+            field.isEnabled = context.environment.isEnabled
+        }
         if let field = context.coordinator.field {
             field.controlSize = metrics.nativeControlSize
             field.font = .systemFont(ofSize: metrics.points(NSFont.systemFontSize))
@@ -186,6 +240,10 @@ struct WSSParameterTextField: NSViewRepresentable {
         private var unchangedText: String?
         private var unchangedExact: Double?
         private var unchangedValue: Float
+        /// Each refusal is audible; saving and discarding must not cause one.
+        private(set) var refusedEndEditing = 0
+        /// A value in range that the model refused when it was committed.
+        private var rejectedText: String?
         init(_ parent: WSSParameterTextField) {
             self.parent = parent
             unchangedValue = parent.value
@@ -199,7 +257,7 @@ struct WSSParameterTextField: NSViewRepresentable {
                 unchangedText = parent.presentation.display(parent.value)
             }
         }
-        private func hasDraft(in field: NSTextField) -> Bool {
+        func hasDraft(in field: NSTextField) -> Bool {
             field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
                 != unchangedText?.trimmingCharacters(in: .whitespacesAndNewlines)
         }
@@ -226,6 +284,11 @@ struct WSSParameterTextField: NSViewRepresentable {
             } else {
                 show(unchangedValue, in: field)
             }
+        }
+        /// Returns the field to the current model value without committing.
+        func discardDraft(in field: NSTextField) {
+            restore(in: field)
+            hint?.isHidden = true
         }
         func showExact(_ value: Double, in field: NSTextField) {
             let digits = parent.maximumFractionDigits ?? 16
@@ -265,54 +328,80 @@ struct WSSParameterTextField: NSViewRepresentable {
             editing = false
         }
 
+        private func number(_ text: String, in range: ClosedRange<Double>) -> Double? {
+            guard let value = Double(text.replacingOccurrences(of: ",", with: ".")),
+                value.isFinite, range.contains(value)
+            else { return nil }
+            return value
+        }
+        // Float's roundtrip spelling preserves untouched persisted values exactly.
+        private func number(_ text: String, in range: ClosedRange<Float>) -> Float? {
+            guard let value = Float(text.replacingOccurrences(of: ",", with: ".")),
+                value.isFinite, range.contains(value)
+            else { return nil }
+            return value
+        }
+        private func trimmed(_ field: NSTextField) -> String {
+            field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        private func showHint(_ message: String) {
+            hint?.stringValue = message
+            hint?.isHidden = false
+        }
+        /// Whether the field holds an invalid draft. Commits nothing; an unconfirmed
+        /// draft gets its hint.
+        func revealsRejectedDraft(in field: NSTextField) -> Bool {
+            guard hasDraft(in: field) else { return false }
+            let text = trimmed(field)
+            let inRange =
+                if parent.commitExact != nil, let range = parent.exactRange {
+                    number(text, in: range) != nil
+                } else {
+                    number(text, in: parent.range) != nil
+                }
+            guard !inRange || text == rejectedText else { return false }
+            if hint?.isHidden == true { showHint(EditorText.numberRange.text) }
+            return true
+        }
+
         func accept(_ field: NSTextField) -> Bool {
-            let text = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            let text = trimmed(field)
             if !hasDraft(in: field) {
                 restore(in: field)
                 hint?.isHidden = true
                 return true
             }
-            if let commit = parent.commitExact, let range = parent.exactRange {
-                guard let value = Double(text.replacingOccurrences(of: ",", with: ".")),
-                    value.isFinite, range.contains(value)
-                else {
-                    hint?.stringValue = EditorText.numberRange.text
-                    hint?.isHidden = false
-                    return false
-                }
-                do {
+            // Cleared before committing: the commit itself must pass the document check.
+            rejectedText = nil
+            do {
+                if let commit = parent.commitExact, let range = parent.exactRange {
+                    guard let value = number(text, in: range) else {
+                        showHint(EditorText.numberRange.text)
+                        return false
+                    }
                     if value != unchangedExact { try commit(value) }
                     showExact(value, in: field)
-                    hint?.isHidden = true
-                    return true
-                } catch {
-                    hint?.stringValue = EditorErrorPresentation.message(error)
-                    hint?.isHidden = false
-                    return false
+                } else {
+                    guard let value = number(text, in: parent.range) else {
+                        showHint(EditorText.numberRange.text)
+                        return false
+                    }
+                    if value != unchangedValue { try parent.commit(value) }
+                    show(value, in: field)
                 }
-            }
-            // Float's roundtrip spelling preserves untouched persisted values exactly.
-            guard let value = Float(text.replacingOccurrences(of: ",", with: ".")), value.isFinite,
-                parent.range.contains(value)
-            else {
-                hint?.stringValue = EditorText.numberRange.text
-                hint?.isHidden = false
-                return false
-            }
-            do {
-                if value != unchangedValue { try parent.commit(value) }
-                show(value, in: field)
                 hint?.isHidden = true
                 return true
             } catch {
-                hint?.stringValue = EditorErrorPresentation.message(error)
-                hint?.isHidden = false
+                rejectedText = text
+                showHint(EditorErrorPresentation.message(error))
                 return false
             }
         }
         func control(_ control: NSControl, textShouldEndEditing fieldEditor: NSText) -> Bool {
             guard let field = control as? NSTextField else { return true }
-            return accept(field)
+            let accepted = accept(field)
+            if !accepted { refusedEndEditing += 1 }
+            return accepted
         }
         func control(
             _ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector

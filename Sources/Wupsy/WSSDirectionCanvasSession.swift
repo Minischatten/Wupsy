@@ -365,6 +365,10 @@ private struct WSSDirectionPreviewRequest {
             return
         }
         if enabled {
+            guard document.permitsDocumentChange() else {
+                onChange?()
+                return
+            }
             guard document.directionAvailability != .unavailable else { return }
             guard geometry != nil else {
                 error = EditorText.directionLayerHidden.text
