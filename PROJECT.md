@@ -1437,6 +1437,109 @@ A final review of `isEditorFrameSettled` found no blocking wait, every acquired
 slot returned on all paths including a partial acquisition, and no lasting change
 of render state. The next GitHub CI run is still pending.
 
+### CI intermediate run on 2563af6
+
+The manually triggered run on `2563af61edd1c43434cbf6284e2f97f893e17eda` failed:
+1,723 test cases, 15 skipped, two failed cases with four failed assertions. The
+seven tests corrected before passed, as did format check, Release and debug
+builds, localization check and DMG creation. Analyses, in German:
+[both failures](docs/analysis/CI-Analyse-2563af6.md) and
+[failure A under macOS 26](docs/analysis/CI-Analyse-FehlerA-macOS26.md).
+
+**Failure A, `testControlsWorkAfterTheDraftIsCorrected`** (Ripple, Rain,
+CursorTrail). A faulty test assumption, proven by logging in the macOS 26 VM. The
+test sent two decrements directly one after the other. Under macOS 26 the second
+one still started from the slider value shown before the first and set the same
+target again, so increment and decrements cancelled out on these continuous
+sliders. Correction of the draft, document lock and single actions worked.
+
+**Failure B, `testSlots…BoundedRetries`** (8 instead of 7). A faulty test
+assumption: the third permitted draw attempt came after the fixed 200 ms wait.
+Slowing the retries reproduced the CI message exactly.
+
+**Corrections** (tests only, no product change):
+
+- A: checks that no rejected draft and no hint remain, performs one action per
+  effect (increment, or decrement at the maximum), waits within a bound for the
+  document change and reports effect, control, class and values. Returned flags
+  of accessibility actions are not used as evidence.
+- B: waits for `isEditorFrameSettled` instead of 200 ms and 160 ms, and flushes
+  pending redraws and waits for the settled state instead of 140 ms. The limit of
+  three attempts and the 130 ms silence check are unchanged. The attempts without
+  a drawable are now limited to three as well.
+
+**Stronger document lock test.** The sweep
+`testNoControlChangesTheDocumentWhileADraftIsRejected` had the same flaw: it
+checked only after all three actions, so unwanted changes could cancel out. It now
+checks after every single action. After cancelling the draft it repeats the
+actions with valid input: every switch, color well and slider direction (except an
+increment at the maximum) must change the document, and buttons, menus and radio
+buttons must do so at least once per kind. Each change is undone. The test takes
+about 2.5 minutes.
+
+**Verification** (Nov 29), classes `WSSEditorInvalidInputTests` and
+`WSSPreviewFrameStepTests`:
+
+- Mac Studio: 39 passed normally; the 14 frame-step tests passed with strict
+  presentation.
+- macOS 26 VM: 39 passed.
+- Counter-proofs in temporary copies: an ineffective draft lock fails the sweep
+  (Mac, all inspectors: 132 failures; VM, limited to Ripple, Rain and CursorTrail:
+  49), including their sliders. Retries slowed to 120 ms (Mac and VM) and 300 ms
+  (Mac) pass B. Retries that never end fail B.
+
+The full suite was not run. Whether the corrections pass on GitHub CI is unknown
+until the project lead triggers a run.
+
+### macOS 26 test VM
+
+A UTM virtual machine on the Mac Studio runs targeted tests under macOS 26.
+
+- Access: SSH alias `wupsy-vm`. Keys, passwords and the SSH configuration stay
+  outside the repository.
+- Separate working copy `~/WupsyVM/Wupsy`, with logs in `~/WupsyVM/logs`. The
+  host repository is only read.
+- Check the environment before a run: `sw_vers`, `xcodebuild -version`,
+  `swift --version`. On Nov 29: macOS 26.6.2, Xcode 26.6, Swift 6.3.3.
+- Synchronize the state under test from the repository root and compare the
+  checksums; both outputs must match:
+
+  ```bash
+  git ls-files -z | rsync -a --checksum --from0 --files-from=- ./ wupsy-vm:WupsyVM/Wupsy/
+  git ls-files -z | xargs -0 shasum | shasum
+  git ls-files -z | ssh wupsy-vm 'cd ~/WupsyVM/Wupsy && xargs -0 shasum | shasum'
+  ```
+
+  Only files known to Git are copied: add a new file to the index first. Files
+  deleted or renamed in the repository stay in the copy until removed there.
+- In `~/WupsyVM/Wupsy`: `swift build --build-tests --build-system swiftbuild
+  --jobs 4`, then `swift test --skip-build --build-system swiftbuild --filter …`.
+- Graphical AppKit, SwiftUI and Metal tests run directly over SSH while the user
+  is logged in and the screen unlocked. A run in the Aqua session gave the same
+  results.
+- The virtual GPU confirms no on-screen Metal presentation, as on GitHub CI.
+- Only the project lead starts and shuts down the VM.
+- Both software departments may use it, but never the same working copy at the
+  same time.
+
+**Workflow.** For CI failures or relevant macOS compatibility problems, use the
+VM for targeted reproduction and verification before another complete GitHub CI
+run. The VM complements the physical Mac and GitHub CI and replaces neither; the
+final complete CI run stays mandatory.
+
+**Acceptance.** The project lead accepted the corrections for both failures on
+Nov 29, based on the report and the verification on the Mac Studio and in the VM,
+without manual product testing. The next GitHub CI run is pending.
+
+**Open technical points**, documented only, nothing implemented:
+
+- Synchronizing the VM working copy can leave files behind that were deleted in
+  the repository. A reliable synchronization including deletions is to be
+  examined separately.
+- The longer document lock test reduces the time left within the 60-minute limit
+  of the GitHub CI job. The job on `2563af6` took about 50 minutes; the sweep took
+  59 seconds there and now takes about 2.5 minutes on the Mac Studio and the VM.
+
 ### Inspector units
 
 Use scene-image pixels for distances and sizes, seconds for time, degrees for

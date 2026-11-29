@@ -324,7 +324,12 @@ import os
             player.stop()
             window.close()
         }
-        try await Task.sleep(for: .milliseconds(140))
+        // The initial redraws must be done: the blocker needs both GPU slots free.
+        try await wait(
+            for: {
+                view.displayIfNeeded()
+                return !view.needsDisplay && player.isEditorFrameSettled
+            }, "Initial drawing did not finish", attempts: 250)
         var encoded: [Double] = []
         player.onFrameEncoded = { time, _, _ in encoded.append(time) }
 
@@ -346,7 +351,9 @@ import os
         view.omitPass = true
         let passBaseline = view.passRequests
         player.stepEditorFrame(to: 5, resetTrail: false)
-        try await Task.sleep(for: .milliseconds(200))
+        try await wait(
+            for: { player.isEditorFrameSettled }, "Attempts without a pass did not end",
+            attempts: 250)
         XCTAssertTrue((1...3).contains(view.passRequests - passBaseline))
         let exhausted = view.passRequests
         try await Task.sleep(for: .milliseconds(130))
@@ -356,8 +363,12 @@ import os
         view.omitPass = false
         view.omitDrawable = true
         player.setEditorSurfaceAvailable(false)
+        let drawableBaseline = view.passRequests
         player.setEditorSurfaceAvailable(true)
-        try await Task.sleep(for: .milliseconds(160))
+        try await wait(
+            for: { player.isEditorFrameSettled }, "Attempts without a drawable did not end",
+            attempts: 250)
+        XCTAssertTrue((1...3).contains(view.passRequests - drawableBaseline))
         XCTAssertFalse(encoded.contains(5))
         view.omitDrawable = false
         player.setEditorSurfaceAvailable(false)

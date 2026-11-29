@@ -1060,21 +1060,104 @@ import XCTest
             label.contains($0)
         }
     }
-    private func operate(_ control: Control) async throws {
-        switch control.role {
-        case "AXSlider":
-            _ = control.object.perform(Selector(("accessibilityPerformIncrement")))
-            try await idle()
-            _ = control.object.perform(Selector(("accessibilityPerformDecrement")))
-            _ = control.object.perform(Selector(("accessibilityPerformDecrement")))
-        case "AXPopUpButton":
+    /// Exactly one accessibility action. Opposite actions must never follow each other
+    /// directly: on macOS 26 the second one still starts from the old slider value,
+    /// so their changes can cancel out.
+    private func perform(_ action: String, on control: Control) async throws {
+        if control.role == "AXPopUpButton" {
             try await choose(control.object, item: 1)
-        default: _ = control.object.perform(Selector(("accessibilityPerformPress")))
+        } else {
+            // The returned flag is not evidence: it can be false after a real change.
+            _ = control.object.perform(Selector((action)))
         }
         try await idle()
+    }
+    private func actions(_ control: Control) -> [String] {
+        control.role == "AXSlider"
+            ? ["accessibilityPerformIncrement", "accessibilityPerformDecrement"]
+            : ["accessibilityPerformPress"]
+    }
+    private func number(_ object: NSObject, _ key: String) -> Double? {
+        object.responds(to: Selector((key)))
+            ? (object.value(forKey: key) as? NSNumber)?.doubleValue : nil
+    }
+    private func isAtMaximum(_ object: NSObject) -> Bool {
+        guard let value = number(object, "accessibilityValue"),
+            let maximum = number(object, "accessibilityMaxValue")
+        else { return false }
+        return value >= maximum
+    }
+    private func describe(_ control: Control) -> String {
+        func shown(_ key: String) -> String {
+            number(control.object, key).map { String($0) } ?? "-"
+        }
+        return "\(control.role) '\(control.label)' class=\(type(of: control.object)) "
+            + "value=\(shown("accessibilityValue")) min=\(shown("accessibilityMinValue")) "
+            + "max=\(shown("accessibilityMaxValue"))"
+    }
+    private func dismissNotice(_ context: String) async throws {
         if let notice = window.attachedSheet {
-            XCTAssertNil(button(ProductText.cancel.text, in: notice.contentView!), control.label)
+            XCTAssertNil(button(ProductText.cancel.text, in: notice.contentView!), context)
             try await press(ProductText.ok.text)
+        }
+    }
+    private func changeColor(_ well: NSColorWell) async throws {
+        well.color = NSColor(srgbRed: 0.9, green: 0.1, blue: 0.2, alpha: 1)
+        _ = well.sendAction(well.action, to: well.target)
+        try await idle()
+    }
+
+    /// The actions of the sweep with valid input: only an action that can change the
+    /// document proves something when it is refused. Every change is undone again.
+    private func verifyActionsTakeEffect(
+        _ name: String, effective: inout [String: Int]
+    ) async throws {
+        _ = window.makeFirstResponder(nil)
+        try await idle()
+        XCTAssertNotEqual(doc.hasRejectedDraft?(), true, name)
+        let selection = doc.selection
+        func restore(_ model: WSSSceneDocumentV1, _ context: String) async throws {
+            doc.undoManager.undo()
+            try await idle()
+            if doc.selection != selection, let selection {
+                doc.select(selection)
+                try await idle()
+            }
+            XCTAssertEqual(doc.state.workingModel, model, "undo after \(context)")
+        }
+        let count = controls().count
+        for index in 0..<count {
+            let current = controls()
+            guard index < current.count, !isDisplayOnly(current[index].label) else { continue }
+            for action in actions(current[index]) {
+                let control = try XCTUnwrap(
+                    controls().indices.contains(index) ? controls()[index] : nil, name)
+                let context = "\(name): \(action) on \(describe(control))"
+                let atBound =
+                    action == "accessibilityPerformIncrement" && isAtMaximum(control.object)
+                let model = doc.state.workingModel
+                try await perform(action, on: control)
+                try await dismissNotice(context)
+                let changed = doc.state.workingModel != model
+                // Every switch and slider direction must work; buttons, menus and
+                // radio buttons can be without effect in the current state.
+                if control.role == "AXCheckBox" || control.role == "AXSlider" && !atBound {
+                    XCTAssertTrue(changed, "No effect with valid input, \(context)")
+                }
+                if changed {
+                    effective[control.role == "AXSlider" ? action : control.role, default: 0] += 1
+                    try await restore(model, context)
+                }
+            }
+        }
+        for index in wells(window.contentView!).indices {
+            let model = doc.state.workingModel
+            try await changeColor(wells(window.contentView!)[index])
+            XCTAssertNotEqual(doc.state.workingModel, model, "\(name): color well \(index)")
+            if doc.state.workingModel != model {
+                effective["wells", default: 0] += 1
+                try await restore(model, "\(name): color well \(index)")
+            }
         }
     }
 
@@ -1082,13 +1165,14 @@ import XCTest
     func testNoControlChangesTheDocumentWhileADraftIsRejected() async throws {
         NSApp.accessibilitySetValue(
             true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
-        doc.chooseImageFile = {
-            XCTFail("File panel while a draft is rejected")
-            return nil
-        }
-        doc.chooseMaskFile = doc.chooseImageFile
         var operated: [String: Int] = [:]
+        var effective: [String: Int] = [:]
         for (name, add) in layerKinds {
+            doc.chooseImageFile = {
+                XCTFail("File panel while a draft is rejected")
+                return nil
+            }
+            doc.chooseMaskFile = doc.chooseImageFile
             _ = window.makeFirstResponder(nil)
             try add()
             try await idle()
@@ -1128,14 +1212,19 @@ import XCTest
             for index in 0..<count {
                 let current = controls()
                 guard index < current.count, !isDisplayOnly(current[index].label) else { continue }
-                try await operate(current[index])
+                // Checked after every single action, so no two can cancel out.
+                for action in actions(current[index]) {
+                    let control = try XCTUnwrap(
+                        controls().indices.contains(index) ? controls()[index] : nil, name)
+                    let context = "\(action) on \(control.role) \(control.label)"
+                    try await perform(action, on: control)
+                    try await dismissNotice(context)
+                    try verify(context)
+                }
                 operated[current[index].role, default: 0] += 1
-                try verify("\(current[index].role) \(current[index].label)")
             }
             for (index, well) in wells(window.contentView!).enumerated() {
-                well.color = NSColor(srgbRed: 0.9, green: 0.1, blue: 0.2, alpha: 1)
-                _ = well.sendAction(well.action, to: well.target)
-                try await idle()
+                try await changeColor(well)
                 operated["wells", default: 0] += 1
                 try verify("color well \(index)")
             }
@@ -1150,11 +1239,20 @@ import XCTest
             XCTAssertFalse(saved, name)
             editor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
             try await idle()
+            doc.chooseImageFile = { nil }
+            doc.chooseMaskFile = doc.chooseImageFile
+            try await verifyActionsTakeEffect(name, effective: &effective)
         }
         for role in [
             "AXSlider", "AXCheckBox", "AXPopUpButton", "AXRadioButton", "AXButton", "wells",
         ] {
             XCTAssertGreaterThan(operated[role] ?? 0, 0, role)
+        }
+        for role in [
+            "accessibilityPerformIncrement", "accessibilityPerformDecrement", "AXCheckBox",
+            "AXPopUpButton", "AXRadioButton", "AXButton", "wells",
+        ] {
+            XCTAssertGreaterThan(effective[role] ?? 0, 0, role)
         }
     }
 
@@ -1177,19 +1275,34 @@ import XCTest
             editor.insertText(valid, replacementRange: editor.selectedRange())
             confirm(editor)
             try await idle()
+            XCTAssertEqual(input.stringValue, valid, name)
+            XCTAssertTrue(try hint(of: input).isHidden, name)
+            XCTAssertNotEqual(doc.hasRejectedDraft?(), true, name)
             let model = doc.state.workingModel
-            if name == "slime" {
-                try await choose(popups[2], item: 1)
-            } else if let slider = controls().first(where: {
+            let slider = controls().first {
                 $0.role == "AXSlider" && !$0.label.contains("Pinsel")
                     && !$0.label.contains("rush")
-            }) {
-                try await operate(slider)
-            } else if let box = controls().filter({ $0.role == "AXCheckBox" }).last {
-                try await operate(box)
             }
-            try await idle()
-            XCTAssertNotEqual(doc.state.workingModel, model, name)
+            let used: String
+            if name == "slime" {
+                used = "popup 2"
+                try await choose(popups[2], item: 1)
+            } else if let slider {
+                let action =
+                    isAtMaximum(slider.object)
+                    ? "accessibilityPerformDecrement" : "accessibilityPerformIncrement"
+                used = "\(action) on \(describe(slider))"
+                try await perform(action, on: slider)
+            } else {
+                let box = try XCTUnwrap(controls().last { $0.role == "AXCheckBox" }, name)
+                used = "press on \(describe(box))"
+                try await perform("accessibilityPerformPress", on: box)
+            }
+            for _ in 0..<20 where doc.state.workingModel == model { try await idle() }
+            let after = controls().first { $0.object === slider?.object }
+            XCTAssertNotEqual(
+                doc.state.workingModel, model,
+                "\(name): no document change after \(used); now \(after.map(describe) ?? "-")")
         }
     }
 
