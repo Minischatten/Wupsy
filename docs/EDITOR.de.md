@@ -74,6 +74,34 @@ Zahlenfelder behalten ihre angezeigte Schreibweise, solange sie den Fokus haben.
 
 Eine gerundete Anzeige rundet nicht die gespeicherten Parameter. Ein Fokuswechsel ohne Textänderung erhält den ursprünglichen internen Wert, auch wenn die Anzeige gerundet ist. Aktualisierungen durch Regler oder Modell aktualisieren unveränderte Felder; ein bearbeiteter Entwurf bleibt editierbar, während der beim Abbrechen wiederherzustellende Ausgangswert dem neueren Modell folgt. Nur tatsächliche Modelländerungen werden in den Rückgängig-/Wiederholen-Verlauf des Dokuments aufgenommen. Sichern prüft noch ausstehende Eingaben vor der Übernahme der Daten.
 
+## Ungültige Eingaben
+
+Solange ein Zahlenfeld eine ungültige Eingabe enthält, wird das Dokument nicht
+verändert. Möglich sind die Korrektur, Textbearbeitung in diesem Feld und das
+Verwerfen der Änderungen. Wiedergabe, Einzelbildschritte, Vorschaugröße,
+Scrollen, Fenster- und Oberflächengröße sowie Pinselgröße und -deckkraft
+bleiben bedienbar.
+
+- Sichern und Sichern unter melden, dass nicht gesichert werden kann, und
+  schreiben nichts.
+- Beim Schließen (Schaltfläche, ⌘W, Beenden, Wiederherstellung) erscheint eine
+  Warnung mit Abbrechen und Schließen ohne Sichern. Return und Escape brechen
+  ab; Entwurf, Fokus und Änderungen bleiben erhalten.
+- „Zur gesicherten Version zurückkehren“ verwirft den Entwurf und stellt den
+  gesicherten Stand als widerrufbaren Schritt ohne Rückfrage wieder her.
+- Andere Ebenen-, Effekt-, Regler-, Auswahl- und Ressourcenaktionen werden
+  ohne Ton abgelehnt. Bild- und Maskenaktionen melden vor jedem Dateidialog,
+  dass sie nicht möglich sind. Tab und der Klick in ein anderes Eingabefeld
+  erzeugen den üblichen Warnton.
+- Bei gültigem Wert im fokussierten Feld übernehmen Papierkorb und Kontextmenü
+  der Ebene zuerst den Wert und löschen oder duplizieren dann.
+
+Unverändertes bekanntes Verhalten: ⌘D erzeugt im Textfeld den Warnton;
+Zahlenfelder haben kein eigenes Text-Undo; ein nie gesichertes Wallpaper hat
+keine gesicherte Version; ein noch nicht bestätigter Starfield- oder Storm-Name
+wird beim Löschen oder Duplizieren per Maus nicht übernommen (aus dem Code
+geschlossen, nicht praktisch geprüft).
+
 ## Arbeitsfläche und Vorschau
 
 Im pausierten Zustand verschieben **Einzelbild zurück** und **Einzelbild vor** die Szenenzeit um je einen Schritt der Zielbildrate. Bei 30 Ziel-FPS sind das 1/30 Sekunde. Die Buttons stehen in der normalen und der vergrößerten Live-Vorschau jeweils neben Wiedergabe. Am Szenenbeginn ist nur der Vorwärtsschritt verfügbar. Bei schnellen Klickfolgen zählt jeder Schritt, auch wenn die Vorschau einzelne Zwischenbilder überspringt. Beim ersten wirksamen Schritt wird jede CursorTrail-Spur geleert. Nach dem Fortsetzen entsteht sie aus neuen Zeigereingaben. Die Wiedergabe setzt an der gewählten Zeitposition ein.
@@ -91,17 +119,6 @@ Beim Schließen werden ungesicherte Änderungen geklärt. Eine native Sicherung 
 Verwaltete statische Bilder lassen sich über „Hintergrundbild bearbeiten …“ als unabhängige WSS-Entwürfe öffnen. Das erste Speichern bietet eine zusätzliche Szene (Voreinstellung) oder das Ersetzen des ursprünglichen Eintrags an. Erneutes Öffnen derselben Quelle fokussiert die vorhandene Editorsitzung. Akzeptiert werden nur Einzelbilder; mehrseitige TIFFs werden abgewiesen. Die Normalisierung verwendet acht Bit sRGB-PNG und erhält daher nicht den vollen HDR-/Wide-Gamut-Farbumfang. Die Herkunft bleibt Sitzungszustand und wird nicht im Szenen-JSON gespeichert.
 
 Beim Ersetzen bleiben Quell-UUID und aktuelle Mediathekposition erhalten; Favoriten und Playlist-Verweise bleiben gültig. Datensatz und Fingerprint der beim Öffnen gelesenen Bildbytes werden erneut geprüft. Erst nach unabhängiger Projektveröffentlichung wird library.json atomar ausgetauscht. Umbenennen, Entfernen, Ersetzen oder geänderte Bildbytes führen zu einem Konflikt; zusätzliches Speichern bleibt möglich. Gleiche Anzeigenamen bleiben erlaubt. Externe und alte verwaltete Bilddateien werden nicht gelöscht. Ersetzen ist während der Hintergrundbild- und Playlist-Wiedergabe möglich. Inaktive Einträge lösen keinen Desktopwechsel aus; die Playlist verwendet die Szene beim nächsten regulären Durchlauf. Aktive Einträge erhalten zunächst verdeckt gestartete Ersatzrenderer. Nur Renderer mit derselben UUID werden ausgetauscht; Pause, Playlist-Timer und Shuffle-Zustand bleiben erhalten. Neuere Aktionen haben Vorrang. Bei einem Fehler der Desktopaktualisierung bleibt die Szene gespeichert und eine Warnung erscheint; bei synchronem Startfehler bleibt der vorherige Renderer erhalten. Laufende Apply-Anfragen werden ohne zweiten Request auf den neuen Datensatz umgestellt. Displayänderungen können die automatische Übergabe verhindern; die nächste Aktivierung verwendet die gespeicherte Szene. Ein erfolgreicher Start garantiert noch keinen ersten sichtbaren GPU-Frame. Normales Erstellen und „Speichern unter …“ behalten ihren bisherigen Namensdialog.
-
-## Abgeschlossene Abnahme
-
-Der Maintainer hat die abschließende Abnahme der Bearbeitung und Ersetzung von Mediathek-Bildern am 14.11.2026 bestätigt:
-
-| System | Tests | Fehler | Skips | Praktische GUI-Prüfungen | Ersetzen des aktiven Playlist-Wallpapers |
-| --- | ---: | ---: | ---: | --- | --- |
-| macOS 26 | 1.250 | 0 | 11 | Erfolgreich | Erfolgreich |
-| macOS 27 | 1.250 | 0 | 11 | Erfolgreich | Erfolgreich |
-
-Die Ergebnisse gelten für die abgeschlossene Funktion aus Etappe 1–3 einschließlich zusätzlichem Speichern, Ersetzen mit erhaltener Identität und Sortierung sowie der Wiedergabeübergabe während einer laufenden Playlist.
 
 ## Ebene duplizieren
 
@@ -148,10 +165,3 @@ Die Tropfengrößenvariation (±%) gibt jedem Tropfen in beiden Modi und
 Zeitsteuerungen einen eigenen Durchmesser um die Tropfengröße. Der Inspector
 zeigt den tatsächlichen Bereich und dasselbe Seed-Feld. Fadenbreite und
 Tropfzeiten bleiben unverändert.
-
-Beim direkten Tropfen wählt Startregion zwischen Punkt und Rechteck. Im
-Rechteck beginnt jeder Tropfen an einer eigenen, vom Seed bestimmten Position
-mit eigenem Ansatz, der sanft ein- und ausblendet. Der Canvas zeigt die Region
-gestrichelt: ziehen verschiebt sie, die Eckgriffe ändern Breite und Höhe, der
-Drehgriff dreht Region und Ansatz. Die Ansatzgröße wird dann nur im Inspector
-eingestellt.

@@ -1,0 +1,604 @@
+# Slime development history, phases 1 to 3.4.1
+
+> Historical development reports and acceptance results, moved from PROJECT.md.
+> Statements such as "next" or "pending" describe the time of writing. The
+> current contract, product decisions and the approved plan are in the
+> [Slime contract](../effects/SLIME.md). `dist/` paths are local and unversioned.
+
+## Phase 1
+
+Phase 1 is complete and visually accepted, including the Phase 1.1 material
+refinement and the Phase 1.2 filament retraction. The accepted material uses
+analytic normals derived from the filament and drop shapes for softer, localized
+reflections. Quality control also visually accepted the post-release geometry,
+including transient thickening, a rounded tip and smooth deceleration into the
+anchor. This prototype is the basis for future phases.
+
+The isolated debug preview uses the existing playback clock and a bounded
+procedural draw. It includes a green-tinted material and a lighter translucent
+material on synthetic dark and light backgrounds. All four focused Slime tests
+for Phase 1.2 passed on a Mac Studio with Apple M4 Max, including fixed-time
+Metal pixel checks of the retracting tip. The debug window had already received
+Metal drawable presentation callbacks during Phase 1.1 on that Mac.
+
+From the repository root, run `swift run --jobs 2 Wupsy --slime-preview`.
+Space pauses or resumes, S toggles quarter speed, B changes the background and M
+changes the material. The 1, 2 and 3 keys pause 0.1 seconds before, at and 0.1
+seconds after pinch-off. The 4 and 5 keys pause 0.35 and 0.8 seconds after
+pinch-off for retraction inspection. Left and Right step by 1/60 second, R restarts and
+Escape closes the preview. The launcher bypasses regular app startup.
+
+### Phase 2
+
+Slime is a sortable WSS v1 layer with the shared Metal renderer, Canvas anchor
+placement, native SDR color selection and a German and English inspector. The
+existing save, undo and playback paths manage it. The editing Canvas shows the
+resting anchor and Live Preview shows the animated cycle. See the
+[Slime contract](../effects/SLIME.md).
+
+The targeted run on a Mac Studio with Apple M4 Max passed 51 tests with zero
+failures. One optional generated-project test was skipped because its fixture
+environment was absent. The two-layer Slime fixture completed Metal rendering
+and confirmed on-screen presentation. A final run of all ten Slime tests passed,
+including the updated Metal pixel and presentation checks. Formatting and Git
+diff checks passed.
+
+The signed ARM64 development Release app is at
+`dist/slime-phase-2/Wupsy.app`. Bundle metadata, ad-hoc signature, English and
+German localization, and the 14 Slime labels in each built language were
+verified. Quality control accepted the integrated editor and desktop workflow.
+
+### Phase 2.1
+
+Slime now has an independent native SDR reflection color below the material
+color. Omission in WSS retains the Phase 2 highlight RGB (0.87, 0.97, 0.93), and
+saving omits that default. Nondefault values round-trip and are rejected by
+older strict Slime readers. See the [Slime contract](../effects/SLIME.md).
+
+Five Metal frames of the synthetic two-layer scene matched Phase 2 byte for
+byte on the Mac Studio with Apple M4 Max. All 20 focused Slime and WSS codec
+tests passed, including on-screen Metal presentation, material color and alpha
+checks, the AppKit inspector color well, independent layer settings, undo/redo,
+and save/reopen. Formatting and Git diff checks passed. The verified ARM64
+development Release app is at `dist/slime-phase-2.1/Wupsy.app`, with valid
+ad-hoc signature and all 15 Slime labels in both languages. Quality control
+accepted both Phase 2 and Phase 2.1.
+
+### Phase 2.2
+
+The follow-up work is tracked in these sections:
+
+- **2.2 A** Diagnose and correct the editor Live Preview stall.
+- **2.2 B** Decouple Slime anchor rotation from gravity and refine filament geometry.
+- **2.2 C** Add an individual Slime cycle offset.
+- **2.2 D** Add general WSS layer duplication in the editor.
+- **2.2 E (accepted)** Extend the fall distance beyond 450.
+- **2.2 E.1 (accepted)** Use scene pixels for Slime fall distance and inventory inspector units.
+- **2.2 E.2 (accepted)** Unify Slime spatial parameters and measure the endpoint from the anchor.
+- **2.2 F (complete, manually accepted)** Add general forward and backward frame stepping for paused Editor Live Preview.
+- **2.2 F.1 (complete, manually accepted)** Keep the expanded preview playback button icon-only.
+
+Phase 2.2 A is complete and manually accepted. The reproduction trace showed
+that an animated Slime preview lost MetalKit draw callbacks after returning
+from the expanded preview window. The existing editor transfer renewal now
+includes animated Slime. It replaces the player and MTKView on a real window
+transfer during continuous playback and preserves prepared resources and
+the playhead. A manually paused transfer retains the paused player.
+
+The acceptance trace covered about eight minutes, with 53 window-transfer
+renewals, two resume renewals and four editor performance overlay on/off cycles.
+Quality control could not reproduce a sustained stall during intensive editing,
+window transfers, performance overlay toggles or pause and resume. The trace
+recorded zero GPU failures and zero missing drawables. An independent causal
+relationship with the performance overlay was not established.
+
+The temporary trace and its launch argument were removed after acceptance.
+The regular performance overlay and collector remain in place. Permanent
+regression tests cover Slime, Starfield and Music Notes transfers, paused
+Slime transfers, and Metal presentation through the regular collector.
+All 32 targeted tests passed on Apple M4 Max, including confirmed Metal
+presentation after both Slime window transfers. Formatting, Git diff, ARM64
+bundle metadata and the ad-hoc signature were verified. The final development
+Release app is at `dist/slime-phase-2.2A-final/Wupsy.app`.
+
+Phase 2.2 B separates the rotated attachment from scene-relative gravity.
+The analytic centerline blends the pad normal into the fall direction.
+The neck and hanging drop use the tip tangent, and the released drop
+continues from the release position. The synthetic alignment fixture covers
+horizontal, sloped and vertical surfaces, nonuniform scaling and a separate
+fall direction. The Slime-only direction semantics apply directly to internal
+test scenes. All 25 targeted tests passed, including Metal pixel checks,
+confirmed presentation on Apple M4 Max and the transfer regression tests.
+Formatting, Git diff, ARM64 bundle metadata, German and English labels,
+and the ad-hoc signature were verified. The development Release app is at
+`dist/slime-phase-2.2B/Wupsy.app`. Quality control visually accepted the new
+filament geometry and independent fall direction. Phase 2.2 B is complete.
+
+At quality control's request, Phase 2.2 D precedes Phase 2.2 C. Duplicate
+Layer is available in the editor layer-row context menu and through Command-D
+outside text editing. A copy is inserted immediately below its source in the
+visible list and selected. The list retains manifest order. The transaction
+assigns new editor layer and image-effect IDs, and a fresh persistent ID to
+a copied image depth target. A copied Music Notes layer retains its existing
+target and path. The candidate must pass manifest and native resource
+validation. Copies share immutable assets until edited. Undo and Redo
+restore the model, editor identities, selection and referenced generations.
+The final focused run passed 46 tests on Apple M4 Max, including confirmed
+Metal presentation of duplicated Slime layers and the Slime window transfer
+regression. Formatting, Git diff, ARM64 bundle metadata, the ad-hoc signature
+and both duplicate menu labels were verified. The development Release app
+is at `dist/slime-phase-2.2D/Wupsy.app`.
+
+Phase 2.2 D.1 moves the duplicate directly below its source in the layer list.
+It is drawn immediately after the source. Selection, Undo and Redo follow the
+duplicate, and other layers retain their order. The focused run passed 20 tests
+with two opt-in export tests skipped. The targeted Slime transfer test passed on
+its first run. A separate two-layer CursorTrail Metal test passed, checking shared
+pointer input, separate sample histories, additive output and frozen history.
+CursorTrail duplication remains available under the existing scene budget.
+Formatting, Git diff, ARM64 bundle metadata and the ad-hoc signature passed.
+The development Release app is at `dist/slime-phase-2.2D.1/Wupsy.app`.
+Quality control accepted Phases 2.2 D and D.1. Duplicates are independent and
+appear below the source. CursorTrail remains duplicable for its confirmed
+creative use. Extended practical wallpaper editing produced no further render
+stall.
+
+Phase 2.2 C adds a persisted Slime cycle offset and a percentage field in the
+inspector. New Slime layers use the midpoint of the largest circular phase gap,
+with deterministic tie-breaking. Duplication retains the source offset exactly.
+Zero speed still shows the resting anchor. The four-layer synthetic scene
+uses identical speeds and distinct offsets. All 38 targeted tests passed,
+including the real inspector field, prepared-resource reuse, duplicate and
+save semantics, Metal pixel checks and confirmed presentation on Apple M4 Max.
+Formatting, Git diff, ARM64 bundle metadata, the ad-hoc signature and both
+inspector labels were verified. The development Release app is at
+`dist/slime-phase-2.2C/Wupsy.app`. See the [Slime contract](../effects/SLIME.md).
+Quality control manually accepted Phase 2.2 C. The independent cycles meet
+the visual requirements.
+
+Phase 2.2 E expands Slime fall distance using the scene span along the fall
+axis and the longitudinal transform scale. Long falls extend the minimum
+cycle as needed and preserve the existing acceleration. Disjoint quads keep
+the gap between the attachment and the drop out of fragment work. See the
+[Slime contract](../effects/SLIME.md). All 32 focused tests passed, including
+long-fall Metal pixel checks and confirmed presentation of the synthetic tall
+scene on Apple M4 Max. Formatting, Git diff, ARM64 bundle metadata and the
+ad-hoc signature were verified. The development Release app is at
+`dist/slime-phase-2.2E/Wupsy.app`. Quality control accepted the extended fall
+distance, including long falls.
+The review found that local Slime units made it difficult to predict where
+drops would reach in the image.
+
+Phase 2.2 E.1 stores the fall distance in scene pixels and converts it to the
+local cap at render time. The existing acceleration, fade and cycle
+calculation still use local units. The Inspector's upper bound uses the
+canvas projection along the fall direction. See the [Slime contract](../effects/SLIME.md)
+and the [equal-distance fixture](../../Test-Wallpaper/WSS-Slime-Fall-Pixels-v1/scene.wss.json).
+All 32 targeted tests passed, including Metal pixel comparisons at two
+output resolutions and confirmed screen presentation on Apple M4 Max.
+Formatting, Git diff, ARM64 bundle metadata, the ad-hoc signature and both
+localized labels were verified. The development Release app is at
+`dist/slime-phase-2.2E.1/Wupsy.app`.
+Quality control manually accepted the scene-pixel distance in E.1.
+
+Phase 2.2 E.2 measures the projected drop endpoint from the anchor center
+and stores filament length, reference width and reference drop diameter in
+scene pixels. The pad transform sets the attachment dimensions separately.
+See the [Slime contract](../effects/SLIME.md) and the
+[800-pixel fixture](../../Test-Wallpaper/WSS-Slime-Spatial-v1/scene.wss.json).
+The 32 targeted tests passed, including Metal pixel checks and confirmed
+presentation on Apple M4 Max. The localized inspector labels, ARM64 bundle
+and ad-hoc signature were verified. The development Release app is at
+`dist/slime-phase-2.2E.2/Wupsy.app`. Quality control manually accepted Phase
+2.2 E.2, completing acceptance of Phase 2 through Phase 2.2 E.2.
+
+Earlier internal Slime test wallpapers are intentionally incompatible with
+the accepted spatial schema. The old filament-width and drop-size multipliers
+are now scene-pixel dimensions. Filament length is measured on the segmented
+centerline, and fall distance is measured from the anchor. No migration or
+legacy mode is provided for unpublished Slime scenes. Published WSS effects
+retain their existing format and semantics.
+
+Phase 2.2 F implements paused frame stepping in both editor preview sizes.
+Each click moves the scene clock by one interval of the editor target frame
+rate (currently 1/30 second). Rapid clicks
+all count while rendering can skip intermediate targets. The first effective
+step clears the editor’s transient CursorTrail history. Playback resumes at
+the selected time and subsequent pointer input builds new trails. Paused window
+transfers keep the player and prepared resources and renew only the MetalKit
+view to recover drawable presentation in the destination window. See the
+[editor documentation](../EDITOR.md).
+
+All 84 focused regression tests passed on Apple M4 Max, including confirmed
+Metal presentation in the normal and expanded preview, a pending backward
+step across a window transfer, pixel comparisons for all nine analytic
+effects, and desktop pause and Library preview coverage. Quality control
+manually accepted forward and backward stepping, Slime and Music Notes
+timing, transfers between preview windows, and resuming playback.
+
+Phase 2.2 F.1 keeps the playback button icon-only in both preview sizes.
+Both focused regression tests passed on Apple M4 Max, covering playback
+toggles, window transfers, localization and frame stepping. Quality control
+confirmed the corrected playback control in the final manual review.
+Phases 2.2 F and F.1 are complete. The development Release app used for
+acceptance is at `dist/slime-phase-2.2F.1/Wupsy.app`.
+
+### Phase 3
+
+- **3.1 (complete, manually accepted)** Add a direct drop at a point source.
+- **3.1.1 (complete, manually accepted)** Clarify inspector units, remove duplicate editor button labels and analyze mixed import results.
+- **3.1.2 (complete, manually accepted)** Group selected WSS components and report partial imports by item.
+- **3.2 (complete, manually accepted)** Allow overlapping falls and an independent drop interval.
+- **3.2.1 (complete, manually accepted)** Show the interval field and minimum only with fixed timing.
+- **3.3 A (complete, manually accepted)** Deterministic variation of the drop interval.
+- **3.3 B (complete, manually accepted)** Deterministic variation of the drop size.
+- **3.3 C (complete, manually accepted)** Rectangular start region for Direct Drop.
+- **3.3 D (complete, manually accepted)** Rectangular start region for hanging filaments.
+- **3.3 D.1 (complete, manually accepted)** No black image when resuming the editor preview.
+- **3.4 (complete, results accepted)** Joint performance measurement, see
+  [Phase 3.4](#phase-34-performance-measurement-complete).
+- **3.4.1 (complete, accepted)** Report review, reusable short benchmarks and
+  performance rules.
+- The Phase 3.4 results were accepted on Nov 28. The next regular intermediate CI run is due and is triggered by the project lead.
+
+Phase 3.1 adds the Direct Drop mode to the existing Slime layer. The default
+Hanging Thread keeps its accepted cycle. Both modes share the anchor, material,
+fall direction and anchor-relative endpoint. Direct Drop grows a short bulge at
+the pad, then evaluates one falling drop from scene time. The inspector hides
+the filament dimensions in this mode and preserves them for a later switch.
+
+The synthetic [Direct Drop fixture](../../Test-Wallpaper/WSS-Slime-Direct-Drop-v1/scene.wss.json)
+covers light and dark backgrounds, several fall directions and a Hanging
+Thread reference. On Apple M4 Max, 32 fixed-time Metal images matched the
+previous Hanging Thread renderer byte for byte. The final run passed all 40
+focused regressions, including confirmed Direct Drop presentation after frame
+steps in both editor preview sizes, window transfer and exact resume timing.
+The verified ARM64 development Release app is at
+`dist/slime-phase-3.1/Wupsy.app`.
+
+Quality control manually accepted the Direct Drop behavior in Phase 3.1.
+Phase 3.1.1 labels the anchor center and effective pad sizes in scene pixels.
+Opacity remains on the existing 0–1 scale. Gloss and cycle speed are factors.
+At enlarged interface scales the editor's custom Save, Save As and Revert
+buttons carry the visible title while the toolbar retains it as its palette
+label. The development Release app is at `dist/slime-phase-3.1.1/Wupsy.app`.
+
+The Direct Drop fixture contains `scene.wss.json` and `assets/panels.png`.
+Before the Phase 3.1.2 correction, the Library processed input URLs
+independently. The full folder or manifest imported one scene, while selecting
+the manifest and PNG imported a scene and a separate image. Selecting the
+manifest and the **assets directory** reproduced the reported mixed outcome.
+The scene was committed, while source resolution rejected the assets directory
+and reported the source-detection error as `storage / unsupported`.
+A genuinely missing PNG rejects the scene without a Library entry.
+Successful scenes retained byte-identical assets after a Library restart.
+The mixed import's scene reopened in the editor and was accepted for desktop
+playback. The test cases left no orphaned import directories. Ten focused
+tests passed. The original drop's exact URLs could not be established.
+
+Quality control manually accepted the Inspector units and the editor toolbar
+labels in Phase 3.1.1. Phase 3.1.2 groups explicitly selected WSS projects
+with selected paths they reference and with selected directories containing
+those paths. The Library publishes each project through the existing managed
+import transaction. If publication fails, the report identifies the project
+and the components left unimported. Partial results name imported wallpapers
+alongside the failed sources. Unsupported source detection has its own
+diagnostic category. WSS manifest and asset errors retain their specific
+messages. All 53 focused tests passed, including the extended import matrix,
+file URL drop providers, reopening and applying the managed WSS scene,
+localized diagnostics and injected rollback. The development Release app
+is at `dist/slime-phase-3.1.2/Wupsy.app`.
+
+Quality control manually accepted the Direct Drop mode, the Inspector units,
+the editor button labels, and dragging related WSS project components into
+Wupsy together without a misleading failure report. Phases 3.1 through 3.1.2
+are complete.
+
+Phase 3.2 adds optional fixed drop intervals to Hanging Thread and Direct Drop.
+The interval uses scene seconds. Cycle speed scales formation and retraction,
+while detached drops keep the same acceleration regardless of interval or
+cycle speed in fixed timing. Scene validation reserves at most eight concurrent
+falls per source and 64 per scene. The analytic renderer checks only nearby
+events and draws earlier drops using separate local quads. The automatic timing
+of existing scenes remains the default.
+
+The synthetic [overlap fixture](../../Test-Wallpaper/WSS-Slime-Overlapping-Drops-v1/scene.wss.json)
+contains both modes, multiple intervals, long falls and an automatic reference.
+On Apple M4 Max, 44 fixed-time Metal images matched the previous automatic
+renderer byte for byte. All 18 focused final tests passed, including separate
+rendered drop areas, deterministic stepping, confirmed presentation in both
+preview sizes, transfer and resume. The development Release app for manual
+acceptance is at `dist/slime-phase-3.2/Wupsy.app`.
+
+Phase 3.2.1 shows the interval field and minimum interval only with fixed
+timing in both Slime modes. Switching to Automatic Cycle retains the
+stored interval. Four focused Inspector, localization and animation tests
+passed. The development Release app used for manual acceptance is at
+`dist/slime-phase-3.2.1/Wupsy.app`.
+
+Quality control manually accepted the fixed interval and the livelier
+appearance from overlapping falls, the context-sensitive Inspector and
+the unchanged Automatic Cycle. Phases 3.2 and 3.2.1 are complete.
+Phase 3.3 follows. 3.3 A to 3.3 D.1 are complete.
+
+### Phase 3.3 planning
+
+Phase 3.3 is split into four tasks, with 3.3 D as a possible addition. Each is
+implemented only after the project lead approves it explicitly.
+
+- **3.3 A, deterministic time variation.** Optional variation of the gaps
+  between drop events for point sources in both Slime modes. Fixed Drop
+  Interval gets a percentage variation, with 0% retaining the current
+  timing exactly. Automatic Cycle gets an optional variable idle wait
+  without overlapping cycles. Formation, release, retraction, fall
+  acceleration, direction, distance, material and drop size stay unchanged.
+  The schedule is evaluated from scene time alone, without playback history
+  or a history that grows with the scene runtime. Existing minimum intervals
+  and the budgets of eight falls per source and 64 per scene hold at maximum
+  variation and are not raised. The project lead approved the jittered grid
+  model of the analysis report; see the decisions below.
+- **3.3 B, drop size variation.** Deterministic variation of the drop size
+  per event. Not implemented before 3.3 A is accepted.
+- **3.3 C, rectangular start region.** A rectangular start region for direct
+  drops. Not implemented before 3.3 B is accepted.
+- **3.3 D, rectangular start region for hanging filaments.** Approved on Nov 28,
+  see [below](#phase-33-d-rectangular-start-region-for-hanging-filaments-complete).
+- **3.4, joint performance measurement.** CPU, GPU and memory measurement of
+  the combined 3.3 features. It precedes the next regular intermediate CI run.
+
+Design constraint for all parts: a per-event attribute (time, size, start
+position) is a pure function of a persisted layer seed and the event index,
+so later parts reuse the event addressing introduced by 3.3 A.
+
+### Phase 3.3 A, deterministic time variation (complete)
+
+Final product decisions of the project lead:
+
+- Events use a seeded, jittered regular grid. Fixed Drop Interval offers
+  0…50% variation; Automatic Cycle offers a separate maximum extra wait in
+  scene seconds that only lengthens cycles. Both are stored independently and
+  0 keeps the previous code path.
+- Rejecting invalid combinations stays: validation uses the shortest spacing,
+  the budgets of 8 and 64 falls are unchanged, nothing is adjusted silently.
+- Event 0 may start before scene time zero; there are no negative indices.
+- One shared `variationSeed` per layer serves time now and size and start
+  position later, through separate hash streams. The hash is a persisted
+  contract in the [Slime contract](../effects/SLIME.md).
+
+Deviations from the analysis report: the seed is an editable Inspector field,
+shown while the selected timing varies, with the UInt32 range, default 1,
+label and exact integer entry of the other native seeds. Duplicating copies it
+exactly, and no action assigns a new seed. When 3.3 B or C add variations, the
+seed must also be visible while only those are active. Up to eleven indices
+are inspected per source and frame (the report estimated nine). Performance
+has not been measured; that remains Phase 3.4.
+
+Checks on Nov 28: 156 targeted Slime, preview transfer, frame step,
+localization, codec and numeric input tests passed. A temporary comparison
+against commit `0ce20b4` gave byte-identical results for 96 Metal images of the
+eight earlier Slime fixtures and 24 frame sweeps. The synthetic
+[time variation fixture](../../Test-Wallpaper/WSS-Slime-Time-Variation-v1/scene.wss.json)
+and the development Release app under `dist/slime-phase-3.3A/` were used for
+manual acceptance. The 156 tests include a Metal check that equal seeds give
+equal pixels and a changed seed does not. Formatting lint, `git diff --check`,
+the arm64 Release build of version 0.8.0 (4), bundle verification and the
+ad-hoc signature check passed. The complete test suite and GitHub CI were not
+run.
+
+Quality control manually accepted the deterministic time variation, both
+timings and the numeric seed on Nov 28, without further corrections. Phase
+3.3 A is complete.
+
+### Phase 3.3 B, deterministic size variation (complete)
+
+Implemented on `41d0d37`. Contract:
+[size variation](../effects/SLIME.md#size-variation). Time model, spatial
+semantics and the budgets of 8 and 64 falls are unchanged. With 0% variation the
+previous behavior is retained completely.
+
+Quality control manually accepted the deterministic size variation and the
+actual size range in the Inspector on Nov 28.
+
+Confirmed product decisions of the project lead (Nov 28):
+
+1. Actual diameters may leave the nominal 9.5…38 px range, provided the whole
+   resulting range is technically safe. Nothing is clamped or altered. The range
+   is 4.75…57 px; the analytic geometry and per-frame render bounds follow it,
+   and tests cover both extremes in both modes, including Metal rendering.
+2. With a short fall distance, one common and possibly slightly shorter
+   filament length for all events is accepted. Size variation causes no filament
+   length variation. A test compares the filament between seeds.
+3. The automatic period may be extended where the longest fall would otherwise
+   be cut off. The limit is relative: below 1.8% of the full cycle. This
+   replaces the earlier wording of less than 0.2 s, which holds at cycle speed 1
+   but not for slow cycles, since the extension scales with 1/speed. A
+   calculation over a replica of the period formula (pad sizes, filament length
+   and tilt, drop size, variation, fall distance) found at most 1.77% for
+   Hanging Thread (0.124 s at speed 1) and 1.62% for Direct Drop (0.039 s). It
+   is not part of the test suite. A test checks that no fall is cut off; it
+   fails without the extension. An automatic source keeps one event per period.
+
+Checks on Nov 28: 168 targeted Slime, preview transfer, frame step,
+localization, codec, duplication and numeric input tests passed with strict
+Metal presentation. A temporary comparison against `41d0d37` of the nine earlier
+Slime fixtures (Metal images and analytic frame sweeps) was byte-identical. The
+synthetic [size variation fixture](../../Test-Wallpaper/WSS-Slime-Size-Variation-v1/scene.wss.json)
+and the Release app under `dist/slime-phase-3.3B/` were used for manual
+acceptance. Formatting lint, `git diff --check`, the arm64 Release build of
+version 0.8.0 (4), bundle verification and the ad-hoc signature check passed.
+The complete test suite and GitHub CI were not run. Performance remains Phase
+3.4.
+
+### Phase 3.3 C, rectangular spawn region (complete)
+
+Implemented on `40ba335`. Contract:
+[spawn region](../effects/SLIME.md#spawn-region). Time model, budgets of 8 and
+64 falls and the renderer architecture are unchanged. Point is the default.
+
+The pre-implementation check found that the attachment pad is always drawn, so
+changing start positions would have made it jump. Canvas editing needed no
+larger rework. Confirmed product decisions of the project lead (Nov 28):
+
+1. In rectangle mode each event has its own pad at its seeded start position.
+   It fades in gently and out after the release: no position jumps, abrupt
+   transitions or permanently remaining pads. Overlapping events keep their own
+   positions. The point source is unchanged.
+2. In rectangle mode the canvas handles edit position, size and rotation of the
+   region. Pad size is set only in the inspector. Pad and region rotate
+   together; the scene fall direction is independent. Resizing the region
+   changes neither pad size nor drop size.
+
+Quality control accepted the rectangular start region functionally on Nov 28;
+it behaves and looks as intended in the manual test so far. Broader practical
+use follows when real wallpapers are built.
+
+Accepted implementation choices: region size 4…8192 px, default 120 × 24;
+pad fade 0.25 / 0.5 animation seconds; corner handles resize width and height
+freely; the region outline is dashed.
+
+Known limitations, accepted for now without follow-up work: single frames at
+scene time zero (thumbnails, static frames) can show nothing for a rectangle source; a region only a few pixels high is
+hard to grab for moving at low zoom (the anchor fields still work).
+
+Checks on Nov 28: 333 targeted tests (Slime, preview transfer, frame step,
+localization, codec, duplication, numeric input, canvas and transform filters)
+passed with strict Metal presentation. A temporary comparison against `40ba335`
+of the ten earlier Slime fixtures (120 Metal images and analytic frame sweeps)
+was byte-identical. The synthetic
+[spawn region fixture](../../Test-Wallpaper/WSS-Slime-Spawn-Region-v1/scene.wss.json)
+and the Release app under `dist/slime-phase-3.3C/` were used for manual
+acceptance. Formatting lint, `git diff --check`, the arm64 Release build of
+version 0.8.0 (4), bundle verification and the ad-hoc signature check passed.
+The complete test suite and GitHub CI were not run. Canvas dragging was tested
+through the gesture and document code, not by hand. Performance remains Phase
+3.4.
+
+### Phase 3.3 D, rectangular start region for hanging filaments (complete)
+
+Implemented on `b2500f4`. Quality control accepted it manually on
+Nov 28: the regions work and look as expected, including the fade of the pad over
+0.5 animation seconds after the filament has fully retracted. The known 3.3 C
+limitations stay accepted for now. The acceptance found the preview issue handled
+in [3.3 D.1](#phase-33-d1-black-image-on-resume-complete).
+Contract: [spawn region](../effects/SLIME.md#spawn-region), including the
+[lifetime of an event](../effects/SLIME.md#lifetime-of-an-event).
+
+The pre-implementation check found that time model, minimum intervals, renderer
+architecture and the budgets of 8 and 64 falls can stay unchanged. Positions
+use the existing `SLPX`/`SLPY` streams and seed; there are no new fields.
+
+Product decision of the project lead (Nov 28): a rectangle that a hanging layer
+had stored without effect now takes effect. Slime has only been in internal
+development builds, so the visible change of such test wallpapers is accepted,
+with no compatibility field, migration or special case. Point sources and
+Direct Drop rectangles are unchanged. Layer 11 of the 3.3 C fixture is such a
+case and now spawns in its region.
+
+Accepted implementation choice: the pad and the resting stub fade over 0.5
+animation seconds after the retraction completes (4.72 s). Per source at most one filament grows or retracts and at most two pads are visible;
+per scene at most 16 and 32.
+
+Known limitations of 3.3 C remain and apply to both modes: single frames at
+scene time zero can show nothing for a rectangle source, and very flat regions
+are hard to grab at low zoom.
+
+Checks on Nov 28: 372 targeted tests (Slime, preview transfer, frame step,
+localization, codec, duplication, numeric input, canvas and transform filters)
+passed with strict Metal presentation. A temporary comparison against `b2500f4`
+of all earlier Slime fixtures, leaving out the one deliberately changed layer
+above, was byte-identical in 132 Metal images and the analytic frame sweeps. The synthetic
+[hanging region fixture](../../Test-Wallpaper/WSS-Slime-Hanging-Region-v1/scene.wss.json)
+and the Release app under `dist/slime-phase-3.3D/` were used for manual
+acceptance.
+The complete test suite and GitHub CI were not run. Performance remains Phase
+3.4.
+
+### Phase 3.3 D.1, black image on resume (complete)
+
+Finding of the 3.3 D acceptance: resuming the paused editor Live Preview showed a
+short black image before playback continued correctly.
+
+Reproduced by sampling our own preview window through the window server: for
+about 25 to 50 ms after Play the preview area showed what lies behind it, black
+in the enlarged preview and the window background in the normal one. Seen with
+Slime point and rectangle sources, Starfield and Music Notes; the same code path
+serves Fog and Storm. `b2500f4` shows the same, so this predates 3.3 D.
+
+Cause: resuming after continuous playback renews the player and its MTKView (a
+deliberate workaround for stalled MetalKit timers). The old view was released and
+removed before the new one had presented a frame.
+
+Correction: the stopped view stays below the new one until the new player reports
+a presentation, see
+[preview architecture](../ARCHITECTURE.md#workspace-gestures-and-close).
+Player renewal, playhead handling and pause behavior are unchanged. Temporarily
+one extra view with its drawables exists. Replacements during a window transfer
+are unchanged.
+
+Quality control accepted the correction manually on Nov 28: the black image no
+longer appears on resume. The protection against preview stalls is kept.
+
+Checks on Nov 28: `WSSPreviewResumeImageTests` samples both preview sizes,
+repeated resumes, frame steps and resume after paused window transfers. Its
+version without the final transfer cases failed in all 12 resumes on `b2500f4`
+and passes with the correction, which reproduces the finding and shows the fix.
+`WSSPreviewResumeHandoverTests` covers the single
+covered view, its removal and the playhead. One Starfield assertion that required
+immediate removal of the old view now allows it until presentation. 430 targeted
+preview, effect, readiness and pause tests passed with strict Metal presentation.
+The final transfer cases of the image test were added after that selection; they
+passed in a following run of the two resume test classes.
+
+Open observation: the first run of the three Starfield authoring tests after the
+assertion change reported one failure whose message was not captured. 13 repeats
+of these tests and the following full selection passed without failure. The cause
+of that single failure is unknown and was not investigated further.
+
+The complete test suite and GitHub CI have not been run. The Release app used for
+acceptance is under `dist/slime-phase-3.3D.1/`.
+
+### Phase 3.4, performance measurement (complete)
+
+Measured on `b0f2524` on Nov 28 (Mac Studio M4 Max, macOS 27.2.1, ARM64
+Release, 30 FPS). Full conditions, scenes, tables and limits are in the German
+[Slime performance report](../SLIME-PERFORMANCE.md). It is the reference for
+later performance comparisons (Phases 4 to 7). No product code changed.
+
+- All 24 animated synthetic scenes held 30 presented FPS at the internal render
+  sizes of 2560 × 1440 (desktop, on a 3840 × 2160 display) and 640 × 360 (editor
+  preview surface), including near the limits of 16 layers, 8 falls per source
+  and 64 per scene. The 25th scene is static and draws no frames.
+- Desktop, Release app: complex scene about 3.6% of one core, 0.14 ms CPU
+  encoding and 0.25 ms GPU time per frame; worst limit scene 3.8%, 0.25 ms and
+  0.28 ms. The same 30 FPS loop without visible Slime: 3.4%, 0.09 ms, 0.24 ms.
+- Spawn region size had no measurable effect; variation calculations are not
+  measurable in frame times. Paused playback submitted nothing. A 20-minute run
+  showed constant Metal memory and a footprint drift no larger than in a control
+  run without Slime pixels.
+- The project lead accepted the results on Nov 28: no Slime optimization.
+
+Scenes come from
+`scripts/generate-wss-slime-performance-fixtures.py`. Preview, offscreen and
+long-run values used a temporary test harness that is not part of the
+repository. Raw data, harness, original tools and scenes are kept locally under
+`dist/slime-phase-3.4/` and in a backup outside the repository on the
+measurement Mac; neither is versioned. The full test suite and GitHub CI were
+not run.
+
+Phase 3.4.1 corrected the offscreen table of the report (two delta columns and
+the 640 × 360 column used a different statistic than the 2560 × 1440 column;
+recalculated from the raw data, no new measurement) and added
+`scripts/benchmark-slime.py` with the profiles quick (about 2 min), compare
+(about 13 min) and full (about 26 min), see
+[short benchmarks](../BENCHMARKS.md). No product code changed.
+
+The project lead accepted Phases 3.4 and 3.4.1 on Nov 28, including these
+limits:
+
+- The data shows no Slime-related need for optimization on the tested hardware.
+- The reusable benchmarks measure the desktop only.
+- The profile durations are estimates. No profile has been run in full.
+- A short function check (4 measurements) included an interruption and a resume.
+- The comparison function has only been checked with a series against itself.
+
+The next development phase is Phase 4, surfaces and Bézier paths.

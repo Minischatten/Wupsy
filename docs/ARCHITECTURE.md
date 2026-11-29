@@ -97,12 +97,19 @@ does not advance Trail. If a drawable is unavailable, the request waits for
 a later relevant event. A still-ordered window can attempt recovery even
 while covered. An ordinary occlusion or Spaces change only reconsiders an
 already pending request. Resume and Stop discard pending
-recovery. There is no retained screenshot or continuous paused loop. A surface
+recovery.
+
+The renderer keeps exactly one desktop-window occlusion observer from creation
+until stop. Ending a temporary transition observation must not remove it. It
+also draws a transition frame only while the still view is installed.
+
+Automatic fullscreen pause is deferred until a sufficiently reliable fullscreen
+signal is available.
+
+There is no retained screenshot or continuous paused loop. A surface
 loss without a relevant event is outside this detection path. Recovery frames
 count in diagnostics, including when a presentation confirmation is absent.
-Section 2 was accepted. AirPlay confirmed basic playback and global pause
-and resume on both displays, with noticeable latency. A complete wired
-multi-display topology check remains open.
+A complete wired multi-display topology check remains open.
 
 Each native player owns its Cursor Trail history. A pointer outside its
 display disconnects the sampling anchor. Existing samples continue to age
@@ -144,30 +151,14 @@ completes, which also prevents allocating a renderer for a transient display.
 
 One cancellable task finishes the transition after five seconds without a
 display configuration notification, bounded by fifteen seconds after wake
-when the session and surfaces are available. The observed HDMI trace
-contained topology changes over roughly seven seconds, with a final gap
-of about three seconds. During prolonged surface unavailability, parked slots
+when the session and surfaces are available. These limits allow for display
+topology changes that continue for several seconds after wake. During prolonged surface unavailability, parked slots
 are released after 30 seconds of awake time. At completion, still-missing slots are released
 and genuinely new targets follow regular startup. Stop, explicit Apply
 and internal playback replacement discard parked slots. Resource relief
 policies release parked slots immediately. Media playback that was running
 before sleep resumes after stabilization once all pause reasons clear.
 HTML playback and the library window lifecycle are unchanged.
-
-Section 3 passed manual acceptance. Physical HDMI verification confirmed both original GIF players retained
-their exact frame index and remaining frame time through stabilization
-and resumed on those same players. The library window was visible after
-wake in the retest. The earlier visibility issue remains unexplained.
-The cleaned ARM64 release passed a further sleep and wake check, and a
-wallpaper change kept coverage on both physical displays. The final manual
-check confirmed direct playlist activation during manual pause.
-
-The local activity probe counts new AVPlayerItemVideoOutput buffers and
-observed GIF image replacements, and samples CPU time for the test process.
-The CPU readings include test polling and other work in the process.
-VideoToolbox services, WindowServer, GPU utilization and hardware power
-are outside this measurement. The physical checks above cover visible
-frame retention separately.
 
 ### HTML wallpaper pause analysis
 
@@ -223,7 +214,13 @@ on-demand drawing or resuming after pausing continuous playback. This works
 around a stalled MetalKit draw timer, including when a hidden animated layer is
 shown again. Renewal reuses prepared resources and carries the playhead and
 pause state. The Starfield workaround also applies when transferring a running
-preview between windows, as do Slime and Music Notes.
+preview between windows, as do Slime and Music Notes. A manually paused
+transfer keeps the player and prepared resources and renews only the MetalKit
+view, so the destination window gets a drawable presentation.
+
+Paused frame stepping moves the scene clock by one interval of the editor's
+target frame rate. Every click counts although rendering may skip targets, and
+the first effective step clears the editor's transient CursorTrail history.
 
 A new Metal view has nothing to show until its first frame is presented. When a
 player is renewed within one window, the stopped view therefore stays in place
@@ -235,6 +232,16 @@ presentation keep the older image. Window transfers and shutdown remove it at
 once.
 
 Close routes share Save/Don't Save/Cancel, await in-flight Save and recheck later dirty work. Deferred AppKit termination resolves all sessions before desktop cleanup. Cancellation or save failure keeps sessions intact. Save/Save As/Revert/Close must not race an active/finalizing stroke; finish/cancel it first. Undo/Redo operates on immutable generations after the transaction ends.
+
+### Layer duplication
+
+Duplication is one document transaction. It assigns new editor layer and
+image-effect IDs, and a fresh persistent ID to a copied image depth target. A
+copied Music Notes layer keeps its existing target and path. The candidate must
+pass manifest and native resource validation. Copies share immutable assets
+until edited. Undo and Redo restore model, editor identities, selection and
+referenced generations. CursorTrail layers stay duplicable within the scene
+budget.
 
 ### Scalar mask transactions
 
@@ -278,7 +285,34 @@ What the user selects decides what is copied; page content never does.
 - Wallpapers imported by earlier versions keep their stored files, including any
   parent-folder content copied at that time. Wupsy does not clean them up.
 
-Web projects currently have no import size or file-count limit.
+Web projects currently have no import size or file-count limit. Proposed, not
+implemented: measure a web folder before copying and ask for confirmation above
+about 2,000 files or 1 GiB (estimates to be checked against real projects), and
+consider rejecting trees that a library backup cannot hold (more than 100,000
+files in a whole backup, or more than 29 path levels below the project root).
+
+AppKit stores the expanded open-panel size in the app preferences
+(`NSNavPanelExpandedSizeForOpenMode`), so a width once forced by a long message
+persists. The app does not migrate that value.
+
+## App settings, errors and interface size
+
+Settings opens from the menu bar extra or the Library's three-dot menu.
+Appearance holds interface sizing; Playback holds All Displays, Pause on Battery
+and Power Saving; Library opens backup and restore; General holds Launch at
+Login and automatic update checks. The menu bar extra shows playback status and
+offers Open Wupsy, pause or resume, desktop widget editing, Settings, a manual
+update check, About and Quit. Picture quality, scene resolution, frame rate and
+Stop stay in the Library window. Interface sizing (100%, 125%, 150%) is one
+live, UserDefaults-backed setting; canvas coordinates, zoom and wallpaper
+rendering keep their units, see [interface size](EDITOR.md#interface-size).
+Library arrow keys follow the visible grid and change selection and preview
+without applying.
+
+Import, playback preparation and editor opening share localized WSS failure
+messages with copyable technical details. Only a higher declared WSS version or
+an unknown field, effect or layer type may suggest a newer Wupsy version;
+invalid data, resource failures and storage errors keep separate guidance.
 
 ## Library order and metadata publication
 
@@ -341,6 +375,40 @@ Paths are descriptor-relative/no-follow where required. Reject symlink traversal
 ## Numeric editing
 
 Shared numeric controls keep a text draft separate from Float/Double bindings. Begin-edit must never overwrite the first deletion or expose a new unrounded spelling. Commit parses valid finite in-range data at Return/focus loss; unchanged text preserves original bits. Slider/Undo updates preserve modified drafts while advancing the restoration baseline. Escape restores the latest model; invalid drafts show an error without a model mutation. Only actual accepted changes register Undo. Locale formatting is presentation, not a storage conversion.
+
+Binding rule: while the editor holds at least one invalid input, the document
+does not change. The only exceptions are correcting that input, ordinary text
+editing inside its field, and discarding changes through the confirmed close and
+Revert to Saved actions. Playback, frame stepping, preview size, scrolling,
+window and interface size, and brush diameter and opacity stay usable. User
+behavior is described in the [editor guide](EDITOR.md#rejected-input).
+
+Implementation requirements for editor changes:
+
+- Write the model only through paths that call `permitsDocumentChange()` (it
+  guards `mutate`, parameter changes and fog drift before an undo step is
+  registered). Mask and direction brush activation call it too. A refusal is
+  quiet, shows the hint, keeps the focus and publishes so controls show the model
+  again. The check commits nothing.
+- Never ask a rejected field to resign: `NSTextField.textShouldEndEditing` sounds
+  the alert, and removing or disabling the field drops the draft silently.
+  `finishEditing()` and `finishInputInteractions()` validate first. Do not disable
+  a field with an active draft during saves or sheets, and drop a draft before
+  closing its window or document.
+- Wrap every collapsible section with numeric fields in `WSSInputDisclosureGroup`.
+- Controls that remove fields (such as the Slime mode, timing and spawn region
+  pickers) are refused while a draft is rejected.
+- The editor window checks input on mouse down over the layer list and canvas.
+- Image and mask actions check before any file panel or resource operation.
+- Explicit mouse actions (trash button, layer context menu) use
+  `performFromControl`: a valid value is committed first as its own undo step.
+  Keyboard commands stay with text editing.
+- The restore-from-backup close commits valid drafts before it locks editors.
+
+`WSSEditorInvalidInputTests` covers these paths, including a sweep over every
+inspector control that checks after each single action. Audible alerts, mouse
+slider dragging, disclosure triangle clicks and the native color panel are
+manual checks.
 
 ## Verification
 
@@ -449,10 +517,9 @@ visible frame or centers it on the fallback display. The selected display is
 independent of panel placement. While open, display identity retains the
 selection across a renderer replacement. Removing the selected display selects
 the first remaining renderer, if available. Non-WSS desktop renderers show
-the playback status with WSS frame measurements unavailable. Display
-selection and position recovery were tested with simulated topology changes.
-Physical multi-monitor configurations, including moving the panel between
-displays and disconnecting a display, remain unverified in practice.
+the playback status with WSS frame measurements unavailable. Physical multi-monitor
+configurations, including moving the panel between displays and disconnecting a
+display, remain unverified in practice.
 
 The Editor’s live preview has its own gauge button and a separately saved
 disclosure. Enlarging and returning the preview moves the same diagnosis view
@@ -505,103 +572,15 @@ were identified. System CPU and both GPU utilization scopes have no
 placeholder rows. The existing GPU render duration keeps its original
 meaning.
 
-### Stage 4 resource comparison
+### Diagnosis overhead and shutdown
 
-The local comparison runs the actual desktop renderer, diagnostic panel, and
-live preview host in an optimized XCTest process. It does not measure the
-standalone app's cold-start footprint. Both sources were exported to temporary
-directories. The historical comparison uses `af1cb94`, the last commit
-before the opt-in collector, with the same desktop fixture and sampler. The
-checks use synthetic wallpaper files and separate test preferences.
-
-An external process samples `proc_pid_rusage(RUSAGE_INFO_V2)` once per second
-for cumulative user and system CPU time, physical footprint, and interrupt
-wakeups. On the test Mac the CPU counters used Mach units (`125/3` ns per
-tick). A CPU-bound calibration matched process CPU time after conversion.
-CPU utilization divides the change in CPU time by actual monotonic elapsed
-time, with 100% equivalent to one logical CPU. Wakeups are whole-process
-counters and do not identify individual timers or callbacks.
-
-The comparison does not enable Wupsy's diagnostic counters for any off
-condition. GPU durations, Metal allocations, frame times, presentation rates,
-WindowServer cost, and energy are outside the comparable external data.
-The comparison supports no quantitative conclusion about GPU performance
-regressions.
-
-On macOS 27.2.1 (Apple M4 Max, AC power) the fixed fixture was `WSS-Clouds-v2`. The desktop renderer
-used one screen, Balanced, Standard resolution, a 2560 × 1440 drawable, and
-30 target FPS. The editor reference and active runs kept the same preview
-open with a 640 × 360 drawable and 30 target FPS; both detail sections were expanded in the active
-condition. The same renderer instances were used across state changes.
-Each condition had three 15-second windows after five seconds of settling,
-plus a 12-second initial warm-up. Desktop rounds put A first and E last,
-alternated the order of B and C in the second round, and measured the
-editor series separately with the second pair reversed. The D results
-below use a dedicated repeat after one readiness assertion in the first
-harness found the preview paused before the settling period. The repeat
-warmed the panel once before opening the preview and verified visibility,
-unpaused playback, playback-clock advance, and stable drawable size at
-the measurement boundaries.
-
-The table gives medians of the three window averages with their ranges.
-Deltas are medians of within-round differences versus A, or versus D-off
-for D. CPU deltas are in percentage points of one logical CPU. Footprints
-are for the entire measured process.
-
-| Condition | CPU % (range) | Footprint MiB (range) | Interrupt wakeups/s (range) | Paired Δ CPU / MiB |
-| --- | ---: | ---: | ---: | ---: |
-| Historical desktop | 4.05 (3.39–4.50) | 305.56 (305.56–305.56) | 125.5 (124.6–126.1) | — |
-| A · Desktop, diagnosis off | 4.49 (3.83–4.83) | 318.69 (305.92–319.05) | 125.9 (125.0–126.7) | reference |
-| B · Desktop, compact panel | 4.57 (4.23–5.64) | 319.63 (318.36–319.64) | 126.1 (125.1–126.6) | +0.40 / +0.94 |
-| C · Desktop, expanded panel | 4.98 (4.95–5.70) | 319.86 (319.28–319.97) | 125.1 (124.5–126.0) | +1.12 / +1.17 |
-| E · Desktop, diagnosis closed again | 5.16 (5.02–5.31) | 319.05 (318.69–319.11) | 124.6 (124.6–125.4) | +0.54 / +0.36 |
-| D-off · Desktop and editor, both off | 7.68 (6.75–8.45) | 344.70 (341.38–344.72) | 249.7 (249.5–251.1) | reference |
-| D · Desktop and editor, both expanded | 8.99 (6.98–9.10) | 346.09 (344.65–346.73) | 250.9 (250.3–251.8) | +0.54 / +2.01 |
-
-Fresh A was 3.83% CPU and 305.92 MiB, within the historical CPU range and
-0.36 MiB over the historical footprint. Only one A window preceded first
-use of the panel. Later A windows include a warmed UI process. The first
-panel opening added 12.43 MiB above fresh A; 12.77 MiB of added footprint
-was still present at the first E. The warm B and C windows added roughly
-0.6–1.2 MiB over their paired A windows. The comparison cannot assign exact
-bytes to the panel itself.
-
-B added 0.09–0.81 CPU points versus A and C added 0.15–1.22. E also ran
-0.48–1.33 points above its paired A windows, with fewer interrupt wakeups.
-Because E always came later, the desktop data cannot separate diagnosis
-cost from order effects and normal background variation. Paired D windows
-added 0.23–1.42 CPU points and 1.39–3.27 MiB with the same editor preview
-running in D-off.
-These are local observations from short windows and one fixture.
-
-For the lifecycle check, the desktop renderer and editor preview stayed
-allocated while the harness cycled both diagnoses 40 times through compact,
-expanded, and closed states. The 55-second trace during repeated interaction
-ranged from 358.80 to 362.28 MiB. The closed-state footprint immediately
-before the cycles ended at 358.55 MiB. In the 50-second closed-state
-follow-up it stayed at 358.69 MiB, with 7.24% mean CPU versus 7.37%
-before the cycle. All 40 panel objects were released, and
-neither player retained a collector after a close. No continuing footprint
-growth was observed during the measured interval. The source of the footprint
-still held above a fresh process was not fully determined. Slower growth
-under longer or different workloads remains untested.
-
-Closing cancels the diagnosis sampling task, removes the desktop
+Closing a view cancels the diagnosis sampling task, removes the desktop
 screen-change observation or editor player callback, and detaches the
-collector. In the off render path the optional collector remains absent, so
-no diagnostic clock reads, presentation handlers, GPU timestamp aggregation
-or resource queries are scheduled. This lifecycle check does not count
-individual callbacks in a system trace. It supports the shutdown behavior
-independently of the whole-process CPU and wakeup differences.
-
-The historical and repeated editor harnesses passed. The initial harness
-still completed every desktop window and lifecycle cycle despite the early
-editor readiness assertion. The stock local suite passed with 53 tests,
-zero failures, and one optional reference-fixture skip. Its strict Metal
-presentation probe confirmed presentation on the local Mac. The resource
-comparison did not cover macOS 26, VM, or physical multi-monitor setups.
-The measured CPU and memory overhead of active diagnostics was accepted
-without further optimization or functional changes.
+collector. In the off render path the optional collector stays absent, so no
+diagnostic clock reads, presentation handlers, GPU timestamp aggregation or
+resource queries are scheduled. The measured CPU and memory overhead of active
+diagnostics was accepted without further optimization; see the
+[resource comparison](DIAGNOSTICS-PERFORMANCE.md).
 
 ### CLI benchmark output
 
@@ -632,21 +611,12 @@ benchmark interval. A missing presentation rate is JSON `null` even when
 GPU completions are available.
 
 After writing the report, the benchmark schedules `NSApp.terminate(nil)`
-for the next main-run-loop pass in default mode and returns. In Wupsy 0.7.0,
-the direct call from the SwiftUI benchmark task entered AppKit's modal
-termination loop while the delegate's main-actor task was still waiting to
-run. Scheduling the request outside that task lets the existing delegate
-complete its normal cleanup and reply to AppKit. The scheduling applies only
-to the benchmark.
-
-Release-bundle verification on macOS 27.2.1 ran the synthetic
-`WSS-Starfield-Shooting-Stars-v1` scene three times. Each process wrote a valid
-JSON report with GPU and memory samples, confirmed pause and resume, and
-exited with status 0. A separate launch without benchmark arguments used
-isolated user data and exited with status 0 after a normal AppKit Quit request.
+for the next main-run-loop pass in default mode and returns. A direct call from
+the SwiftUI benchmark task would enter AppKit's modal termination loop while the
+delegate's main-actor task is still waiting to run. Scheduling the request
+outside that task lets the delegate complete its normal cleanup and reply to
+AppKit. The scheduling applies only to the benchmark.
 
 Virtualized GPU timings, allocations and dimensions describe the guest
-environment. The documented macOS 26 CI run did not confirm presentation,
-while the strict presentation test passed on a physical Mac with macOS 27.2.1.
-This measurement path uses data availability and applies the same checks to
-both OS versions.
+environment, and a virtual GPU may confirm no presentation. This measurement path
+uses data availability and applies the same checks on all OS versions.

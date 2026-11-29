@@ -2,8 +2,8 @@
 
 > Stand der Analyse vom 29. November 2026, vor jeder Korrektur. Der Text ist
 > unverändert; „nicht umgesetzt“ beschreibt den damaligen Stand. Die
-> Entscheidungen und die Umsetzung stehen in
-> [PROJECT.md](../../PROJECT.md#ci-intermediate-run-on-ecb07d8).
+> Entscheidungen und die Umsetzung stehen im
+> [Nachtrag](#nachtrag-umsetzung-und-abschluss).
 
 ## Ergebnis
 
@@ -94,3 +94,51 @@ Eine Änderung am Verhalten der App ist nicht nötig.
 - Die Abweichung beim hängenden Regionstest ist nur als Vermutung erklärt.
 - Ob die Korrekturen in CI greifen, zeigt erst ein von dir gestarteter Lauf.
 - `PROJECT.md` habe ich nicht geändert. Der Befund kann bei der Umsetzung dort nachgetragen werden.
+
+## Nachtrag: Umsetzung und Abschluss
+
+> Nach der Analyse ergänzt, aus PROJECT.md übernommen (englisch). „Pending“ beschreibt den damaligen Stand.
+
+**Decisions of the project lead** (Nov 29): product behavior stays unchanged,
+including the bounded retries, the unchanged scene time, the retained still,
+3.3 D.1 and A1. Only the tests are corrected, plus one read-only property.
+
+**Corrections.**
+
+- `WSSStaticPlayer.isEditorFrameSettled` is true when no editor draw is
+  scheduled, waiting for a slot or awaiting presentation, and both GPU slots are
+  free. It takes the two semaphore slots without waiting and returns them at once;
+  only the main actor takes slots. Draw scheduling and rendering are unchanged.
+  A request that used up its three attempts counts as settled although it stays
+  pending, and a later surface or size change can revive it. A plain AppKit
+  redraw that is requested but not yet encoded is not visible to the property.
+- The six frame-step tests wait for this state with a bounded timeout, require
+  one to three completed draws, then keep the 420 ms silence, scene time and
+  resume checks.
+- The transition test counts confirmed presentations through the existing
+  performance collector. With a confirmation, or in strict mode, only the player
+  view may remain. Without one, the only other view allowed is the visible still
+  directly below the player. The occlusion checks always run.
+
+**Verification** on the physical Mac: the 7 tests passed normally, with
+`WUPSY_REQUIRE_METAL_PRESENTATION=1`, and with missing confirmation simulated in
+a temporary copy (once with no editor callback, once with zero timestamps; all
+other presentation timestamps zero in both). Negative controls in that copy
+failed as intended: a still that is never removed, an unexpected extra view, and
+endless redraws. 51 tests of the frame-step, preview resume, desktop transition,
+renderer readiness and Starfield authoring classes passed normally (1 skipped, it
+needs strict presentation) and strictly (none skipped). Format and diff checks
+passed. The full suite was not run.
+
+**Remaining limits.** CI cannot check that the still is removed after a
+presented frame, or that a paused frame is confirmed. Other presentation checks
+are skipped or relaxed there too. Run the affected classes with
+`WUPSY_REQUIRE_METAL_PRESENTATION=1` on a physical Mac to cover them. Whether
+the corrections pass in CI is unknown until the project lead triggers a run.
+
+**Acceptance.** The project lead accepted the corrections on Nov 29, based on the
+test results and the three negative controls (still never removed, unexpected
+extra view, endless redraws), without further manual testing or a Release build.
+A final review of `isEditorFrameSettled` found no blocking wait, every acquired
+slot returned on all paths including a partial acquisition, and no lasting change
+of render state. The next GitHub CI run is still pending.

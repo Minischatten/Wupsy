@@ -6,6 +6,51 @@ one drop from the same kind of anchor without forming a long filament. Preview a
 the same analytic Metal renderer. The scene clock supplies time, so evaluating
 a frame does not depend on earlier frames or on the display refresh rate.
 
+## Plan and status
+
+Slime is planned as a sortable native WSS layer with its own Metal draw path.
+The approved sequence is:
+
+1. Prototype a hanging filament, pinch-off, retraction and bounded fall.
+2. Integrate the hanging mode into WSS and the editor.
+3. Add independent drops and source regions.
+4. Add surface flow guided by an open Bézier path.
+5. Add scalar masks for surface flow.
+6. Evaluate optional local background distortion.
+7. Explore an optional placed slime puddle or catch surface with temporary impact
+   deformation, slowly decaying waves, optional small splashes and bounded
+   transient spreading. Material accumulation must stay bounded. Evaluate
+   whether existing Ripple techniques fit when this phase is designed.
+
+Phases 1 to 3.4.1 are complete and accepted. Phase 4 waits for explicit
+approval, and phases 5 to 7 remain planned. The
+[Slime performance report](../SLIME-PERFORMANCE.md) is the reference for later
+performance comparisons (phases 4 to 7). Earlier reports are in the
+[development history](../history/SLIME-DEVELOPMENT.md).
+
+Product decisions that apply beyond the sections below:
+
+- The accepted Phase 1 material, with analytic normals for soft localized
+  reflections, and the accepted post-release geometry (transient thickening,
+  rounded tip, smooth deceleration into the anchor) are the visual basis.
+- A per-event attribute (time, size, start position) is a pure function of the
+  persisted layer seed and the event index. Later attributes reuse this.
+- Published WSS effects keep their format and semantics. Unpublished internal
+  Slime scenes get no migration or legacy mode.
+- The Phase 3.4 results were accepted without Slime optimization.
+
+Accepted known limitations: single frames at scene time zero (thumbnails, static
+frames) can show nothing for a rectangle source, and very flat regions are hard
+to grab for moving at low zoom (the anchor fields still work).
+
+## Development preview
+
+`swift run --jobs 2 Wupsy --slime-preview` opens an isolated debug preview and
+bypasses regular app startup. Space pauses or resumes, S toggles quarter speed,
+B changes the background, M the material. 1, 2 and 3 pause 0.1 s before, at and
+0.1 s after pinch-off, 4 and 5 pause 0.35 s and 0.8 s after it. Left and Right
+step by 1/60 s, R restarts and Escape closes.
+
 ## WSS v1
 
 A Slime layer has `type: "slime"`, a required `transform`, and a required

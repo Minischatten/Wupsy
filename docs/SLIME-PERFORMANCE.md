@@ -106,7 +106,7 @@ Gemessen als Prozess-CPU der Vorschau mit und ohne Messsammler, je vier
 Die Unterschiede liegen in der Streuung; ein Mehraufwand ist nicht nachweisbar.
 GPU- und Kodierzeiten gibt es nur mit Sammler, ihr Eigenanteil ist daher nicht
 getrennt messbar. Frühere Werte stehen in
-[ARCHITECTURE.md](ARCHITECTURE.md#stage-4-resource-comparison).
+[DIAGNOSTICS-PERFORMANCE.md](DIAGNOSTICS-PERFORMANCE.md).
 
 ## Testszenen
 

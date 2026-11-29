@@ -2,7 +2,9 @@
 
 > Stand der Untersuchung vom 29. November 2026 vor der Korrektur, unverändert.
 > „Noch nicht umgesetzt“ und „noch nicht eingefügt“ beschreiben den damaligen
-> Stand, siehe [PROJECT.md](../../PROJECT.md#ci-intermediate-run-on-2563af6).
+> Stand, siehe den
+> [Nachtrag zur CI-Analyse](CI-Analyse-2563af6.md#nachtrag-umsetzung-und-abschluss).
+> Die gültige VM-Anleitung steht in [CONTRIBUTING.md](../../CONTRIBUTING.md#macos-26-test-vm).
 
 ## Ergebnis
 

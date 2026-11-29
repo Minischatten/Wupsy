@@ -16,6 +16,50 @@ For focused changes, first run the relevant test filters. The complete suite inc
 
 Formatting is xcrun swift-format using .swift-format. The format script without --check edits source, tests and Swift scripts; run it deliberately. CI checks formatting/tests and builds a development DMG without signing secrets or automatic publication.
 
+## Test and CI notes
+
+The CI strategy is binding and summarized in
+[PROJECT.md](PROJECT.md#testing-and-github-ci). Virtual machines and the GitHub
+runner use a paravirtual GPU that confirms no on-screen Metal presentation, so CI
+cannot check that a transition still is removed after a presented frame or that
+a paused frame is confirmed; other presentation checks are skipped or relaxed
+there. Run affected classes with `WUPSY_REQUIRE_METAL_PRESENTATION=1` on a
+physical Mac. Tests must not assume a confirmation, a fixed delay for bounded
+retries (wait for `isEditorFrameSettled`), or that two directly consecutive
+accessibility actions add up.
+
+## macOS 26 test VM
+
+**Internal WirdSchonSoftware development and test environment.** It is not
+available to or required from outside contributors. A UTM virtual machine on the
+Mac Studio runs targeted tests under macOS 26. For CI failures or relevant macOS compatibility problems, reproduce and
+verify there before another complete GitHub CI run. It complements the physical
+Mac and CI and replaces neither.
+
+- Access: SSH alias `wupsy-vm`. Keys, passwords and the SSH configuration stay
+  outside the repository.
+- Separate working copy `~/WupsyVM/Wupsy`, logs in `~/WupsyVM/logs`. The host
+  repository is only read.
+- Check the environment first: `sw_vers`, `xcodebuild -version`,
+  `swift --version` (Nov 29: macOS 26.6.2, Xcode 26.6, Swift 6.3.3).
+- Synchronize from the repository root and compare checksums; both outputs must
+  match:
+
+  ```bash
+  git ls-files -z | rsync -a --checksum --from0 --files-from=- ./ wupsy-vm:WupsyVM/Wupsy/
+  git ls-files -z | xargs -0 shasum | shasum
+  git ls-files -z | ssh wupsy-vm 'cd ~/WupsyVM/Wupsy && xargs -0 shasum | shasum'
+  ```
+
+  Only files known to Git are copied: add a new file to the index first. Files
+  deleted or renamed in the repository stay in the copy until removed there.
+- In `~/WupsyVM/Wupsy`: `swift build --build-tests --build-system swiftbuild
+  --jobs 4`, then `swift test --skip-build --build-system swiftbuild --filter …`.
+- Graphical AppKit, SwiftUI and Metal tests run directly over SSH while the user
+  is logged in and the screen unlocked; an Aqua session run gave the same results.
+- Only the project lead starts and shuts down the VM. Both software departments
+  may use it, never the same working copy at the same time.
+
 ## Code and documentation map
 
 Start with [PROJECT.md](PROJECT.md) and read only the contracts needed for the current task.

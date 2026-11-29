@@ -133,6 +133,34 @@ Numeric fields keep their displayed spelling when focused. Empty/incomplete text
 
 Display rounding does not round persisted parameters. Focus without a text change preserves the original internal value even if the label is rounded. Slider/model updates refresh untouched fields; a modified draft remains editable while its cancellation baseline follows the newer model. Only real model changes enter document Undo/Redo. Save validates pending editing before publication.
 
+## Rejected input
+
+While a numeric field holds invalid input, the document does not change. You can
+correct the input, edit text inside that field, or discard changes. Playback,
+frame stepping, preview size, scrolling and window and interface size keep
+working, as do brush diameter and opacity.
+
+- Save and Save As show "Cannot Save" and write nothing.
+- Closing (button, Cmd+W, quit, restore) warns with Cancel and Close Without
+  Saving; Return and Escape cancel, and Cancel keeps draft, focus and changes.
+- Revert to Saved discards the draft and restores the saved version as one
+  undoable step, without confirmation.
+- Other layer, effect, control, picker and resource actions are refused quietly
+  and the hint stays. Image and mask actions show "Action Not Possible" before
+  any file panel. Tab and clicking another input field sound the standard alert.
+- With a valid value in a focused field, the trash button and layer context menu
+  first commit the value, then delete or duplicate.
+
+Known behavior, unchanged:
+
+- Cmd+D in a text field sounds the alert; Cmd+D and delete commands stay with
+  text editing.
+- Numeric fields have no text undo; Cmd+Z is the document command.
+- A never saved wallpaper has no saved version, so Revert to Saved and Save As
+  stay unavailable.
+- A typed but unconfirmed Starfield or Storm name is not applied by mouse delete
+  or duplicate (concluded from the code, not verified in practice).
+
 ## Canvas and preview
 
 While paused, **Previous frame** and **Next frame** move scene time by one interval of the preview’s target frame rate. At 30 target FPS, each step is 1/30 second. The buttons flank playback in both the normal and expanded Live Preview. At the start of the scene, only the forward step is available. Every rapid click counts even if the preview skips some intermediate images. The first step that changes the time clears all CursorTrail traces. Trails build again from new pointer input after playback resumes at the selected time.
@@ -150,17 +178,6 @@ Closing resolves unsaved changes. Native backup captures saved state, not dirty 
 Managed static images can be opened with “Edit Wallpaper…” as independent WSS drafts. First Save offers an additional scene (default) or replacement of the original entry. Reopening the same source focuses its existing editor session. Only single-image inputs are accepted; multipage TIFFs are rejected. Normalization uses eight-bit sRGB PNG, so HDR/wide-gamut fidelity is not preserved. Source provenance remains session-only and is not encoded in scene JSON.
 
 Image replacement keeps the source UUID and its current library position, so favorites and playlist references remain valid. It validates the opening receipt (record and source-byte fingerprint), publishes an independent project, then atomically replaces library.json. Source rename/removal/replacement/content changes are conflicts; the draft can still be saved additionally. Duplicate display names remain allowed. Neither external nor old managed image bytes are deleted. Replacing is supported during wallpaper and playlist playback. Inactive replacements do not switch the desktop; the playlist uses the scene on its next regular turn. Active replacements stage new renderer windows before exchanging only matching UUID slots, preserving pause, playlist timer and shuffle state. A newer action takes priority. A failed desktop update leaves the saved scene committed and reports a warning; the prior renderer is retained when synchronous startup fails. A pending Apply is retargeted without creating a second request. Display changes can defer automatic handoff; the next activation uses the saved scene. Startup is not a guarantee of a first visible GPU frame. Ordinary creation and Save As keep their existing naming flow.
-
-## Completed acceptance
-
-The maintainer reported final acceptance of managed-image editing and replacement on 2026-11-14:
-
-| System | Tests | Failures | Skips | Practical GUI checks | Active playlist wallpaper replacement |
-| --- | ---: | ---: | ---: | --- | --- |
-| macOS 26 | 1,250 | 0 | 11 | Passed | Passed |
-| macOS 27 | 1,250 | 0 | 11 | Passed | Passed |
-
-These results cover the completed three-stage feature, including saving an additional scene, replacement with retained identity and order, and playback handoff during playlist rotation.
 
 ## Storm
 

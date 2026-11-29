@@ -2,8 +2,8 @@
 
 > Stand der ersten Analyse vom 29. November 2026, unverändert. Die Vermutung zu
 > Fehler A wurde danach [in der macOS-26-VM geprüft](CI-Analyse-FehlerA-macOS26.md)
-> und dort teilweise berichtigt. Entscheidungen und Umsetzung stehen in
-> [PROJECT.md](../../PROJECT.md#ci-intermediate-run-on-2563af6).
+> und dort teilweise berichtigt. Entscheidungen und Umsetzung stehen im
+> [Nachtrag](#nachtrag-umsetzung-und-abschluss).
 
 ## Kurzfassung
 
@@ -85,3 +85,61 @@ Nach Durchsicht per Textsuche fand ich keine weitere Stelle, die ich als konkret
 - macOS 26 stand mir nicht zur Verfügung. Die Simulationen zeigen mögliche Mechanismen, nicht das Geschehen auf dem Runner.
 - Die Simulation fehlender Darstellungsbestätigungen habe ich nicht erneut verwendet, weil sie für beide Abläufe nicht einschlägig ist.
 - Repository unverändert (`2563af6`, sauber). Keine CI gestartet oder abgefragt.
+
+## Nachtrag: Umsetzung und Abschluss
+
+> Nach der Analyse ergänzt, aus PROJECT.md übernommen (englisch). „Pending“ beschreibt den damaligen Stand.
+
+The manually triggered run on `2563af61edd1c43434cbf6284e2f97f893e17eda` failed:
+1,723 test cases, 15 skipped, two failed cases with four failed assertions. The
+seven tests corrected before passed, as did format check, Release and debug
+builds, localization check and DMG creation. Analyses, in German:
+
+**Failure A, `testControlsWorkAfterTheDraftIsCorrected`** (Ripple, Rain,
+CursorTrail). A faulty test assumption, proven by logging in the macOS 26 VM. The
+test sent two decrements directly one after the other. Under macOS 26 the second
+one still started from the slider value shown before the first and set the same
+target again, so increment and decrements cancelled out on these continuous
+sliders. Correction of the draft, document lock and single actions worked.
+
+**Failure B, `testSlots…BoundedRetries`** (8 instead of 7). A faulty test
+assumption: the third permitted draw attempt came after the fixed 200 ms wait.
+Slowing the retries reproduced the CI message exactly.
+
+**Corrections** (tests only, no product change):
+
+- A: checks that no rejected draft and no hint remain, performs one action per
+  effect (increment, or decrement at the maximum), waits within a bound for the
+  document change and reports effect, control, class and values. Returned flags
+  of accessibility actions are not used as evidence.
+- B: waits for `isEditorFrameSettled` instead of 200 ms and 160 ms, and flushes
+  pending redraws and waits for the settled state instead of 140 ms. The limit of
+  three attempts and the 130 ms silence check are unchanged. The attempts without
+  a drawable are now limited to three as well.
+
+**Stronger document lock test.** The sweep
+`testNoControlChangesTheDocumentWhileADraftIsRejected` had the same flaw: it
+checked only after all three actions, so unwanted changes could cancel out. It now
+checks after every single action. After cancelling the draft it repeats the
+actions with valid input: every switch, color well and slider direction (except an
+increment at the maximum) must change the document, and buttons, menus and radio
+buttons must do so at least once per kind. Each change is undone. The test takes
+about 2.5 minutes.
+
+**Verification** (Nov 29), classes `WSSEditorInvalidInputTests` and
+`WSSPreviewFrameStepTests`:
+
+- Mac Studio: 39 passed normally; the 14 frame-step tests passed with strict
+  presentation.
+- macOS 26 VM: 39 passed.
+- Counter-proofs in temporary copies: an ineffective draft lock fails the sweep
+  (Mac, all inspectors: 132 failures; VM, limited to Ripple, Rain and CursorTrail:
+  49), including their sliders. Retries slowed to 120 ms (Mac and VM) and 300 ms
+  (Mac) pass B. Retries that never end fail B.
+
+The full suite was not run. Whether the corrections pass on GitHub CI is unknown
+until the project lead triggers a run.
+
+**Acceptance.** The project lead accepted the corrections for both failures on
+Nov 29, based on the report and the verification on the Mac Studio and in the VM,
+without manual product testing. The next GitHub CI run is pending.
