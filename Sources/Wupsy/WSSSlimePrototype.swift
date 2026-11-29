@@ -625,6 +625,9 @@ struct WSSSlimePrototypeRenderer {
             case .directDrop:
                 frame = WSSSlimePrototype.directDropFrame(
                     at: time, configuration: configuration, drawing: drawing)
+            case .surfaceFlow:
+                // Drawn by WSSSlimeFlowRenderer, never by this one.
+                return
             }
             draw(frame, detached: false)
         }

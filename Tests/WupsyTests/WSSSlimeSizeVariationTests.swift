@@ -111,7 +111,7 @@ final class WSSSlimeSizeVariationTests: XCTestCase {
     }
 
     func testZeroSizeVariationIgnoresSeed() throws {
-        for mode in Mode.allCases {
+        for mode in Mode.falling {
             for timing in Timing.allCases {
                 let plain = layer(mode, timing: timing, size: 0, seed: 1)
                 let seeded = layer(mode, timing: timing, size: 0, seed: 4_000_000_000)
@@ -128,7 +128,7 @@ final class WSSSlimeSizeVariationTests: XCTestCase {
     // Visibility before the release and the filament depend only on the event
     // age, so they show that size variation leaves all event times alone.
     func testSizeVariationDoesNotMoveEventTimes() throws {
-        for mode in Mode.allCases {
+        for mode in Mode.falling {
             for (timing, time, wait): (Timing, Float, Float) in [
                 (.fixedInterval, 0, 0), (.fixedInterval, 0.5, 0), (.automaticCycle, 0, 0),
                 (.automaticCycle, 0, 6),
@@ -160,7 +160,7 @@ final class WSSSlimeSizeVariationTests: XCTestCase {
     // One event keeps its size from formation to the fade, while its neighbours
     // have their own sizes.
     func testEveryEventKeepsOneSizeThroughItsWholeLife() throws {
-        for mode in Mode.allCases {
+        for mode in Mode.falling {
             for time: Float in [0, 0.5] {
                 let sized = layer(mode, time: time)
                 var plain = sized
@@ -190,7 +190,7 @@ final class WSSSlimeSizeVariationTests: XCTestCase {
 
     // No jump at formation, release or the fade: steps stay as small as unvaried.
     func testDropIsContinuousAndEndsAtTheConfiguredDistance() throws {
-        for mode in Mode.allCases {
+        for mode in Mode.falling {
             for nominal: Float in [9.5, 38] {
                 var sized = layer(mode, timing: .automaticCycle)
                 sized.configuration.dropSize = nominal
@@ -254,7 +254,7 @@ final class WSSSlimeSizeVariationTests: XCTestCase {
 
     // The automatic period only grows if a smaller drop would otherwise be cut off.
     func testAutomaticPeriodIsKeptAndLongestFallCompletes() throws {
-        for mode in Mode.allCases {
+        for mode in Mode.falling {
             for (height, distance): (Float, Float) in [
                 (16, 940), (4, 250), (4, 265), (4, 9159), (128, 9159),
             ] {
@@ -278,7 +278,7 @@ final class WSSSlimeSizeVariationTests: XCTestCase {
     }
 
     func testOverlappingDropsHaveTheirOwnSizesAndLimitsAreUnchanged() throws {
-        for mode in Mode.allCases {
+        for mode in Mode.falling {
             for time: Float in [0, 0.5] {
                 var sized = layer(mode, time: time)
                 sized.configuration.distance = 6000
@@ -308,7 +308,7 @@ final class WSSSlimeSizeVariationTests: XCTestCase {
     }
 
     func testFramesAreIndependentOfAccessOrderForBothTimings() throws {
-        for mode in Mode.allCases {
+        for mode in Mode.falling {
             for timing in Timing.allCases {
                 let source = layer(mode, timing: timing, time: 0.5, wait: 4)
                 var other = source
@@ -396,7 +396,7 @@ final class WSSSlimeSizeVariationTests: XCTestCase {
                 scene: scene, assets: WSSStaticTests.Assets(values: [:]), device: device)
             return try WSSCloudsTests().render(resources, time: 11.3, width: 320, height: 1200).0
         }
-        for mode in Mode.allCases {
+        for mode in Mode.falling {
             let first = try pixels(layer(mode, seed: 7))
             XCTAssertEqual(try pixels(layer(mode, seed: 7)), first)
             XCTAssertNotEqual(try pixels(layer(mode, seed: 8)), first)
@@ -449,7 +449,7 @@ final class WSSSlimeSizeVariationTests: XCTestCase {
                 try doc.changeSlime(id, name: "Change") { body(&$0.configuration) }
             }
 
-            for mode in Mode.allCases {
+            for mode in Mode.falling {
                 for timing in Timing.allCases {
                     try change {
                         $0.mode = mode

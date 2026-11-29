@@ -19,10 +19,63 @@ struct WSSSlimeLayer: Equatable {
     var transform: WSSSceneDocumentV1.Transform
     var configuration = WSSSlimeConfiguration()
     var visible = true
+    /// Surface flow: the movement rectangle and the open path inside it. Both are
+    /// created on the first switch to that mode and kept in the other modes.
+    var flowRegion: WSSSceneDocumentV1.Region? = nil
+    var path: WSSMusicNotesPath? = nil
+
+    var flows: Bool { configuration.mode == .surfaceFlow }
+
+    /// Creates the rectangle and a straight path where surface flow needs them.
+    mutating func prepareSurfaceFlow(canvas: WSSSceneDocumentV1.Canvas) {
+        if flowRegion == nil {
+            flowRegion = .init(
+                x: 0, y: 0, width: Float(canvas.width), height: Float(canvas.height))
+        }
+        if path == nil { path = .editorDefault }
+    }
+
+    /// Stored flow geometry is validated in every mode. Surface flow requires it.
+    func validateFlowGeometry() throws {
+        if flows, flowRegion == nil || path == nil {
+            throw WSSDocumentError.invalid("slime surface flow path")
+        }
+        if let path, path.closed || !path.enabled {
+            throw WSSDocumentError.invalid("slime.path")
+        }
+        do {
+            if let flowRegion { try WSSMusicNotesLayer.validateRegion(flowRegion) }
+            if let path, let flowRegion { _ = try path.prepare(in: flowRegion) }
+        } catch WSSSceneError.invalid(let detail) {
+            throw WSSSceneError.invalid(pathErrorDetail(detail))
+        }
+    }
+
+    /// The segment at a scene time. The cycle offset advances it by that fraction
+    /// of its own cycle.
+    func flow(canvasHeight: Float) throws -> WSSSlimeFlow {
+        guard let path, let flowRegion else {
+            throw WSSDocumentError.invalid("slime surface flow path")
+        }
+        return .init(
+            course: try .init(path: path, region: flowRegion, canvasHeight: canvasHeight),
+            parameters: .init(configuration))
+    }
+
+    func flowFrame(at time: Double, canvasHeight: Float) throws -> WSSSlimeFlow.Frame {
+        let flow = try flow(canvasHeight: canvasHeight)
+        return flow.frame(at: time + Double(configuration.cycleOffset) * flow.cycle)
+    }
 
     /// What the canvas handles edit: the spawn rectangle, or else the attachment pad.
     /// Both share the anchor as center and the layer rotation.
     var editingTransform: WSSSceneDocumentV1.Transform {
+        if flows, let flowRegion {
+            return .init(
+                center: [
+                    flowRegion.x + flowRegion.width / 2, flowRegion.y + flowRegion.height / 2,
+                ], size: [flowRegion.width, flowRegion.height])
+        }
         guard configuration.spawnsInRectangle else { return transform }
         var region = WSSSceneDocumentV1.Transform(
             center: transform.center,
@@ -34,6 +87,19 @@ struct WSSSlimeLayer: Equatable {
     /// Takes over a canvas edit of `editingTransform`. The spawn rectangle never
     /// changes the pad size, and an edit outside its limits is rejected.
     mutating func applyEditingTransform(_ edited: WSSSceneDocumentV1.Transform) throws {
+        if flows {
+            // The movement rectangle is axis-aligned. The pad stays as it is.
+            let width = edited.size[0] * edited.scale[0]
+            let height = edited.size[1] * edited.scale[1]
+            let region = WSSSceneDocumentV1.Region(
+                x: edited.center[0] - width / 2, y: edited.center[1] - height / 2,
+                width: width, height: height)
+            var candidate = self
+            candidate.flowRegion = region
+            try candidate.validateFlowGeometry()
+            flowRegion = region
+            return
+        }
         guard configuration.spawnsInRectangle else {
             transform = edited
             return
@@ -50,7 +116,10 @@ struct WSSSlimeLayer: Equatable {
         transform.rotation = edited.rotation
     }
 
-    var isAnimated: Bool { visible && configuration.opacity > 0 && configuration.speed > 0 }
+    var isAnimated: Bool {
+        visible && configuration.opacity > 0
+            && (flows ? configuration.flowSpeed : configuration.speed) > 0
+    }
 
     func fixedTiming(transform: WSSImageTransform) -> WSSSlimePrototype.FixedTiming {
         let drawing = WSSSlimePrototype.Placement(transform, direction: configuration.direction)
@@ -58,7 +127,7 @@ struct WSSSlimeLayer: Equatable {
     }
 
     func fallingCapacity(transform: WSSImageTransform) throws -> Int {
-        guard configuration.speed > 0 else { return 0 }
+        guard !flows, configuration.speed > 0 else { return 0 }
         guard configuration.timing == .fixedInterval else { return 1 }
         let timing = fixedTiming(transform: transform)
         guard configuration.dropInterval >= timing.minimumInterval else {
@@ -80,7 +149,7 @@ struct WSSSlimeLayer: Equatable {
 
 struct WSSSlimeConfiguration: Codable, Equatable {
     enum Mode: String, Codable, CaseIterable {
-        case hangingThread, directDrop
+        case hangingThread, directDrop, surfaceFlow
     }
 
     enum Timing: String, Codable, CaseIterable {
@@ -118,6 +187,44 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     var regionHeight = Self.defaultRegionHeight
     /// Shared by all per-event variations of this layer.
     var variationSeed = Self.defaultVariationSeed
+
+    /// Surface flow only. Lengths are scene pixels.
+    var flowSpeed: Float = 60
+    var flowWidth: Float = 24
+    var segmentLength: Float = 220
+    /// Head diameter as a factor of the width.
+    var headBulge: Float = 1.35
+    var tailTaper: Float = 0.6
+    var irregularity: Float = 0.25
+
+    /// The settings of surface flow. All are optional in a manifest.
+    enum FlowValue: String, CodingKey, CaseIterable {
+        case flowSpeed, flowWidth, segmentLength, headBulge, tailTaper, irregularity
+
+        var range: ClosedRange<Float> {
+            switch self {
+            case .flowSpeed: return 0...600
+            case .flowWidth: return 6...96
+            case .segmentLength: return 24...2000
+            case .headBulge: return 1...2
+            case .tailTaper, .irregularity: return 0...1
+            }
+        }
+
+        var keyPath: WritableKeyPath<WSSSlimeConfiguration, Float> {
+            switch self {
+            case .flowSpeed: return \.flowSpeed
+            case .flowWidth: return \.flowWidth
+            case .segmentLength: return \.segmentLength
+            case .headBulge: return \.headBulge
+            case .tailTaper: return \.tailTaper
+            case .irregularity: return \.irregularity
+            }
+        }
+    }
+
+    /// A moving segment needs at least this speed, so that its cycle stays bounded.
+    static let minimumFlowSpeed: Float = 1
 
     /// Removes Float noise, so that 20% means exactly 0.2 for timing and budgets.
     var variationFraction: Double { (Double(intervalVariation) * 1e6).rounded() / 1e6 }
@@ -231,9 +338,13 @@ struct WSSSlimeConfiguration: Codable, Equatable {
         return min(Float(midpoint.truncatingRemainder(dividingBy: 1)), Float(1).nextDown)
     }
 
+    /// The fall parameters of the two falling modes. Surface flow has its own.
     var inspectorParameters: [Value] {
-        mode == .hangingThread
-            ? Value.numeric : Value.numeric.filter { $0 != .width && $0 != .length }
+        switch mode {
+        case .hangingThread: return Value.numeric
+        case .directDrop: return Value.numeric.filter { $0 != .width && $0 != .length }
+        case .surfaceFlow: return []
+        }
     }
 
     private enum ModeKey: String, CodingKey, CaseIterable {
@@ -244,7 +355,13 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     init() {}
 
     init(from decoder: Decoder) throws {
-        try decoder.fields(Value.allCases.map(\.rawValue) + ModeKey.allCases.map(\.rawValue))
+        try decoder.fields(
+            Value.allCases.map(\.rawValue) + ModeKey.allCases.map(\.rawValue)
+                + FlowValue.allCases.map(\.rawValue))
+        let flows = try decoder.container(keyedBy: FlowValue.self)
+        for parameter in FlowValue.allCases where flows.contains(parameter) {
+            self[keyPath: parameter.keyPath] = try flows.decode(Float.self, forKey: parameter)
+        }
         let modes = try decoder.container(keyedBy: ModeKey.self)
         if modes.contains(.mode) { mode = try modes.decode(Mode.self, forKey: .mode) }
         if modes.contains(.timing) { timing = try modes.decode(Timing.self, forKey: .timing) }
@@ -315,6 +432,16 @@ struct WSSSlimeConfiguration: Codable, Equatable {
             }
             if storesSeed { try modes.encode(variationSeed, forKey: .variationSeed) }
         }
+        let defaults = Self()
+        let stored = FlowValue.allCases.filter {
+            self[keyPath: $0.keyPath] != defaults[keyPath: $0.keyPath]
+        }
+        if !stored.isEmpty {
+            var flows = encoder.container(keyedBy: FlowValue.self)
+            for parameter in stored {
+                try flows.encode(self[keyPath: parameter.keyPath], forKey: parameter)
+            }
+        }
         var c = encoder.container(keyedBy: Value.self)
         try c.encode(color, forKey: .color)
         try c.encode(cycleOffset, forKey: .cycleOffset)
@@ -327,6 +454,13 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     }
 
     func validate() throws {
+        for parameter in FlowValue.allCases
+        where !parameter.range.contains(self[keyPath: parameter.keyPath]) {
+            throw WSSDocumentError.invalid("slime." + parameter.rawValue)
+        }
+        guard flowSpeed == 0 || flowSpeed >= Self.minimumFlowSpeed else {
+            throw WSSSlimeTimingError.flowSpeed
+        }
         guard Self.intervalRange.contains(dropInterval) else {
             throw WSSDocumentError.invalid("slime.dropInterval")
         }
@@ -364,6 +498,7 @@ enum WSSSlimeTimingError: LocalizedError {
     case minimum(Float)
     case sceneCapacity
     case seed
+    case flowSpeed
 
     var errorDescription: String? { localized() }
 
@@ -382,6 +517,8 @@ enum WSSSlimeTimingError: LocalizedError {
             return Localization.string(key: "editor.slime.sceneDropLimit", language: language)
         case .seed:
             return Localization.string(key: "editor.slime.seedInvalid", language: language)
+        case .flowSpeed:
+            return Localization.string(key: "editor.slime.flowSpeedInvalid", language: language)
         }
     }
 }

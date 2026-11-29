@@ -492,12 +492,22 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             let name = try c.decodeIfPresent(String.self, forKey: .name)
             if let name { _ = try WallpaperTitle.normalized(name) }
             if type == "slime" {
-                try decoder.fields(["type", "name", "visible", "transform", "slime"])
-                let layer = WSSSlimeLayer(
+                try decoder.fields([
+                    "type", "name", "visible", "transform", "slime", "region", "path",
+                ])
+                var layer = WSSSlimeLayer(
                     transform: try c.decode(Transform.self, forKey: .transform),
                     configuration: try c.decode(WSSSlimeConfiguration.self, forKey: .slime),
                     visible: try c.decodeIfPresent(Bool.self, forKey: .visible) ?? true)
+                // Explicit null is invalid, as for every other optional object.
+                if c.contains(.region) {
+                    layer.flowRegion = try c.decode(Region.self, forKey: .region)
+                }
+                if c.contains(.path) {
+                    layer.path = try c.decode(WSSMusicNotesPath.self, forKey: .path)
+                }
                 _ = try layer.nativeTransform()
+                try layer.validateFlowGeometry()
                 content = .slime(layer)
             } else if type == "musicNotes" {
                 try decoder.fields([

@@ -1,0 +1,461 @@
+{
+  "format": "wss-scene",
+  "version": 1,
+  "title": "Slime Surface Flow",
+  "canvas": {
+    "width": 1280,
+    "height": 720
+  },
+  "background": [
+    0.055,
+    0.067,
+    0.081
+  ],
+  "layers": [
+    {
+      "type": "slime",
+      "name": "Gerade / Straight",
+      "visible": true,
+      "transform": {
+        "center": [
+          640.0,
+          605.0
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "mode": "surfaceFlow",
+        "color": {
+          "red": 0.13,
+          "green": 0.26,
+          "blue": 0.15
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 18,
+        "length": 97,
+        "speed": 1,
+        "cycleOffset": 0.5,
+        "dropSize": 19,
+        "direction": 180,
+        "distance": 258,
+        "flowSpeed": 120
+      },
+      "region": {
+        "x": 80,
+        "y": 540,
+        "width": 1120,
+        "height": 130
+      },
+      "path": {
+        "enabled": true,
+        "closed": false,
+        "direction": "forward",
+        "anchors": [
+          {
+            "position": [
+              0.03,
+              0.8
+            ],
+            "incoming": [
+              0.03,
+              0.8
+            ],
+            "outgoing": [
+              0.35,
+              0.62
+            ]
+          },
+          {
+            "position": [
+              0.97,
+              0.2
+            ],
+            "incoming": [
+              0.65,
+              0.38
+            ],
+            "outgoing": [
+              0.97,
+              0.2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "slime",
+      "name": "S-Kurve / S curve",
+      "visible": true,
+      "transform": {
+        "center": [
+          340.0,
+          375.0
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "mode": "surfaceFlow",
+        "color": {
+          "red": 0.1,
+          "green": 0.4,
+          "blue": 0.62
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 18,
+        "length": 97,
+        "speed": 1,
+        "cycleOffset": 0.25,
+        "dropSize": 19,
+        "direction": 180,
+        "distance": 258,
+        "flowSpeed": 90
+      },
+      "region": {
+        "x": 80,
+        "y": 250,
+        "width": 520,
+        "height": 250
+      },
+      "path": {
+        "enabled": true,
+        "closed": false,
+        "direction": "forward",
+        "anchors": [
+          {
+            "position": [
+              0.05,
+              0.9
+            ],
+            "incoming": [
+              0.05,
+              0.9
+            ],
+            "outgoing": [
+              0.65,
+              1.0
+            ]
+          },
+          {
+            "position": [
+              0.5,
+              0.5
+            ],
+            "incoming": [
+              0.85,
+              0.7
+            ],
+            "outgoing": [
+              0.15,
+              0.3
+            ]
+          },
+          {
+            "position": [
+              0.95,
+              0.1
+            ],
+            "incoming": [
+              0.35,
+              0.0
+            ],
+            "outgoing": [
+              0.95,
+              0.1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "slime",
+      "name": "Enge Kehre / Tight turn",
+      "visible": true,
+      "transform": {
+        "center": [
+          940.0,
+          360.0
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "mode": "surfaceFlow",
+        "color": {
+          "red": 0.38,
+          "green": 0.16,
+          "blue": 0.45
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 18,
+        "length": 97,
+        "speed": 1,
+        "cycleOffset": 0.75,
+        "dropSize": 19,
+        "direction": 180,
+        "distance": 258,
+        "flowSpeed": 90
+      },
+      "region": {
+        "x": 680,
+        "y": 250,
+        "width": 520,
+        "height": 220
+      },
+      "path": {
+        "enabled": true,
+        "closed": false,
+        "direction": "forward",
+        "anchors": [
+          {
+            "position": [
+              0.04,
+              0.8
+            ],
+            "incoming": [
+              0.04,
+              0.8
+            ],
+            "outgoing": [
+              0.35,
+              0.74
+            ]
+          },
+          {
+            "position": [
+              0.88,
+              0.55
+            ],
+            "incoming": [
+              0.65,
+              0.59
+            ],
+            "outgoing": [
+              0.915,
+              0.545
+            ]
+          },
+          {
+            "position": [
+              0.88,
+              0.46
+            ],
+            "incoming": [
+              0.915,
+              0.465
+            ],
+            "outgoing": [
+              0.65,
+              0.42
+            ]
+          },
+          {
+            "position": [
+              0.06,
+              0.1
+            ],
+            "incoming": [
+              0.4,
+              0.26
+            ],
+            "outgoing": [
+              0.06,
+              0.1
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "slime",
+      "name": "Kurzer Pfad / Short path",
+      "visible": true,
+      "transform": {
+        "center": [
+          340.0,
+          120.0
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "mode": "surfaceFlow",
+        "color": {
+          "red": 0.55,
+          "green": 0.36,
+          "blue": 0.05
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 18,
+        "length": 97,
+        "speed": 1,
+        "cycleOffset": 0.4,
+        "dropSize": 19,
+        "direction": 180,
+        "distance": 258,
+        "flowSpeed": 40,
+        "reflectionColor": {
+          "red": 1,
+          "green": 0.85,
+          "blue": 0.5
+        }
+      },
+      "region": {
+        "x": 240,
+        "y": 70,
+        "width": 200,
+        "height": 100
+      },
+      "path": {
+        "enabled": true,
+        "closed": false,
+        "direction": "forward",
+        "anchors": [
+          {
+            "position": [
+              0.1,
+              0.75
+            ],
+            "incoming": [
+              0.1,
+              0.75
+            ],
+            "outgoing": [
+              0.45,
+              0.95
+            ]
+          },
+          {
+            "position": [
+              0.9,
+              0.2
+            ],
+            "incoming": [
+              0.75,
+              0.6
+            ],
+            "outgoing": [
+              0.9,
+              0.2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "slime",
+      "name": "Rückwärts, breit / Reverse, wide",
+      "visible": true,
+      "transform": {
+        "center": [
+          920.0,
+          125.0
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "mode": "surfaceFlow",
+        "color": {
+          "red": 0.45,
+          "green": 0.1,
+          "blue": 0.12
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 18,
+        "length": 97,
+        "speed": 1,
+        "cycleOffset": 0.1,
+        "dropSize": 19,
+        "direction": 180,
+        "distance": 258,
+        "flowSpeed": 75,
+        "flowWidth": 40,
+        "segmentLength": 320,
+        "irregularity": 0.5
+      },
+      "region": {
+        "x": 640,
+        "y": 60,
+        "width": 560,
+        "height": 130
+      },
+      "path": {
+        "enabled": true,
+        "closed": false,
+        "direction": "reverse",
+        "anchors": [
+          {
+            "position": [
+              0.04,
+              0.3
+            ],
+            "incoming": [
+              0.04,
+              0.3
+            ],
+            "outgoing": [
+              0.35,
+              1.0
+            ]
+          },
+          {
+            "position": [
+              0.96,
+              0.7
+            ],
+            "incoming": [
+              0.65,
+              0.0
+            ],
+            "outgoing": [
+              0.96,
+              0.7
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

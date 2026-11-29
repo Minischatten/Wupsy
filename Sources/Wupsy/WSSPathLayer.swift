@@ -11,6 +11,8 @@ protocol WSSPathLayer {
     /// Whether the layer currently follows its path, so that it can be edited.
     var usesActivePath: Bool { get }
     var allowsClosedPath: Bool { get }
+    /// Whether the inspector may delete the path.
+    var allowsPathRemoval: Bool { get }
     /// Names the layer in technical path error identifiers and control identifiers.
     var pathSubject: String { get }
     /// The layer as scene content, for writing an edited path back.
@@ -50,14 +52,30 @@ extension WSSPathLayer {
 
 extension WSSMusicNotesLayer: WSSPathLayer {
     var allowsClosedPath: Bool { true }
+    var allowsPathRemoval: Bool { true }
     var pathSubject: String { "musicNotes" }
     var content: WSSSceneDocumentV1.Layer.Content { .musicNotes(self) }
 }
 
+/// Surface flow always follows an open path in its movement rectangle.
+extension WSSSlimeLayer: WSSPathLayer {
+    var region: WSSSceneDocumentV1.Region {
+        flowRegion ?? .init(x: 0, y: 0, width: 1, height: 1)
+    }
+    var usesActivePath: Bool { flows && path?.enabled == true && flowRegion != nil }
+    var allowsClosedPath: Bool { false }
+    var allowsPathRemoval: Bool { false }
+    var pathSubject: String { "slime" }
+    var content: WSSSceneDocumentV1.Layer.Content { .slime(self) }
+}
+
 extension WSSSceneDocumentV1.Layer.Content {
     var pathLayer: (any WSSPathLayer)? {
-        if case .musicNotes(let layer) = self { return layer }
-        return nil
+        switch self {
+        case .musicNotes(let layer): return layer
+        case .slime(let layer) where layer.flows: return layer
+        default: return nil
+        }
     }
 }
 

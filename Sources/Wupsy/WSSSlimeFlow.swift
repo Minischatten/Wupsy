@@ -1,12 +1,10 @@
 import Foundation
 import simd
 
-/// Phase 4.1 prototype of Slime surface flow: one material segment that follows
-/// an open Bézier path. Used by the debug preview only; it is neither part of the
-/// WSS format nor of the inspector. The frame follows from the time alone.
+/// Slime surface flow: one material segment that follows an open Bézier path.
+/// The frame follows from the time alone.
 struct WSSSlimeFlow {
-    /// Starting values for visual review, not an accepted contract. Lengths are
-    /// scene pixels, speed is scene pixels per second.
+    /// Lengths are scene pixels, speed is scene pixels per second.
     struct Parameters: Equatable {
         var width: Float = 24
         var length: Float = 220
@@ -17,6 +15,17 @@ struct WSSSlimeFlow {
         var tailTaper: Float = 0.6
         /// 0…1
         var irregularity: Float = 0.25
+
+        init() {}
+
+        init(_ configuration: WSSSlimeConfiguration) {
+            width = configuration.flowWidth
+            length = configuration.segmentLength
+            speed = configuration.flowSpeed
+            headBulge = configuration.headBulge
+            tailTaper = configuration.tailTaper
+            irregularity = configuration.irregularity
+        }
     }
 
     static let emergence = 0.8
@@ -86,18 +95,26 @@ struct WSSSlimeFlow {
     var collected: Double {
         Self.emergence + Double((course.length + parameters.length) / parameters.speed)
     }
-    /// One segment followed by a pause. The preview repeats it.
-    var cycle: Double { collected + Self.shrinking + Self.pause }
+    /// One segment followed by a pause, repeated without end. Zero at speed zero,
+    /// which shows one resting segment instead.
+    var cycle: Double {
+        parameters.speed > 0 ? collected + Self.shrinking + Self.pause : 0
+    }
 
     func frame(at time: Double) -> Frame {
         let moving = parameters.speed > 0
         var t = time.isFinite && time > 0 ? time : 0
-        if moving { t = t.truncatingRemainder(dividingBy: cycle) }
+        // At speed zero the time has no meaning: past any emergence.
+        t = moving ? t.truncatingRemainder(dividingBy: cycle) : 2 * Self.emergence
         let width = parameters.width
         let radius = width / 2
         let length = course.length
         // Virtual head position: constant speed along the arc, also past the end.
-        let travel = moving ? parameters.speed * Float(max(0, t - Self.emergence)) : 0
+        // At rest the segment sits in the middle of the path, or covers a short one.
+        let travel =
+            moving
+            ? parameters.speed * Float(max(0, t - Self.emergence))
+            : (length + min(parameters.length, length)) / 2
         let head = min(travel, length)
         let tail = min(max(travel - parameters.length, 0), length)
         let gathered = min(max(travel - length, 0), parameters.length)

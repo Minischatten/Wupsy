@@ -46,8 +46,14 @@ extension WSSEditorDocument {
         }
     }
 
+    /// Every setting of every mode is kept. Surface flow gets its movement
+    /// rectangle and a straight path on the first switch.
     func changeSlimeMode(_ id: WSSLayerID, to mode: WSSSlimeConfiguration.Mode) throws {
-        try changeSlime(id, name: WSSSlimeText.text("mode")) { $0.configuration.mode = mode }
+        let canvas = state.workingModel.canvas
+        try changeSlime(id, name: WSSSlimeText.text("mode")) {
+            $0.configuration.mode = mode
+            if mode == .surfaceFlow { $0.prepareSurfaceFlow(canvas: canvas) }
+        }
     }
 
     func changeSlime(_ id: WSSLayerID, name: String, change: (inout WSSSlimeLayer) -> Void) throws {
@@ -79,9 +85,7 @@ struct WSSSlimeParameterControls: View {
                             // This choice removes fields: never drop a rejected draft.
                             guard document.finishEditing() else { return }
                             do {
-                                try document.changeSlime(layer, name: WSSSlimeText.text("mode")) {
-                                    $0.configuration.mode = mode
-                                }
+                                try document.changeSlimeMode(layer, to: mode)
                                 editError = nil
                             } catch {
                                 editError = EditorErrorPresentation.message(error)
@@ -93,120 +97,11 @@ struct WSSSlimeParameterControls: View {
                         Text(WSSSlimeText.text(mode.rawValue)).tag(mode)
                     }
                 }
-                Picker(
-                    WSSSlimeText.text("timing"),
-                    selection: Binding(
-                        get: {
-                            document.slimeLayer(layer)?.configuration.timing ?? .automaticCycle
-                        },
-                        set: { timing in
-                            // This choice removes fields: never drop a rejected draft.
-                            guard document.finishEditing() else { return }
-                            do {
-                                try document.changeSlime(layer, name: WSSSlimeText.text("timing")) {
-                                    $0.configuration.timing = timing
-                                }
-                                editError = nil
-                            } catch {
-                                editError = EditorErrorPresentation.message(error)
-                            }
-                        }
-                    )
-                ) {
-                    ForEach(WSSSlimeConfiguration.Timing.allCases, id: \.self) { timing in
-                        Text(WSSSlimeText.text(timing.rawValue)).tag(timing)
-                    }
-                }
-                if slime.configuration.timing == .fixedInterval {
-                    field(
-                        "dropInterval", slime.configuration.dropInterval,
-                        WSSSlimeConfiguration.intervalRange
-                    ) {
-                        $0.configuration.dropInterval = $1
-                    }
-                    field(
-                        "intervalVariation", slime.configuration.intervalVariation * 100, 0...50
-                    ) {
-                        $0.configuration.intervalVariation = $1 / 100
-                    }
-                    if let transform = try? slime.nativeTransform() {
-                        Text(
-                            WSSSlimeTimingError.minimum(
-                                slime.fixedTiming(transform: transform).minimumInterval
-                            ).localized()
-                        )
-                        .wupsyFont(.caption)
-                        .foregroundStyle(.secondary)
-                    }
-                    if slime.configuration.variesTiming {
-                        let interval = Double(slime.configuration.dropInterval)
-                        let variation = slime.configuration.variationFraction
-                        caption(
-                            "spacing", interval * (1 - variation), interval * (1 + variation))
-                    }
+                if slime.flows {
+                    flowControls(slime)
                 } else {
-                    field(
-                        "extraWait", slime.configuration.extraWait,
-                        WSSSlimeConfiguration.extraWaitRange
-                    ) {
-                        $0.configuration.extraWait = $1
-                    }
-                    if slime.configuration.variesTiming {
-                        caption("extraWaitHelp", Double(slime.configuration.extraWait))
-                    }
+                    fallControls(slime)
                 }
-                spawnRegionControls(slime.configuration)
-                if slime.configuration.usesSeed {
-                    seedField(slime.configuration.variationSeed)
-                }
-                colorField("color", slime.configuration.color, property: \.color)
-                colorField(
-                    "reflectionColor", slime.configuration.reflectionColor,
-                    property: \.reflectionColor)
-                field("anchorX", slime.transform.center[0], -1_000_000...1_000_000) {
-                    $0.transform.center[0] = $1
-                }
-                field("anchorY", slime.transform.center[1], -1_000_000...1_000_000) {
-                    $0.transform.center[1] = $1
-                }
-                ForEach(0..<2, id: \.self) { axis in
-                    let size = slime.transform.size[axis] * slime.transform.scale[axis]
-                    field(axis == 0 ? "sizeX" : "sizeY", size, WSSSlimeLayer.sizeRange) {
-                        $0.transform.size[axis] = $1
-                        $0.transform.scale[axis] = 1
-                    }
-                }
-                ForEach(slime.configuration.inspectorParameters, id: \.self) { parameter in
-                    field(
-                        parameter.rawValue, slime.configuration[keyPath: parameter.keyPath],
-                        parameter == .distance
-                            ? parameter.range
-                                .lowerBound...slime.distanceInspectorLimit(
-                                    canvas: document.state.workingModel.canvas)
-                            : parameter.range
-                    ) {
-                        $0.configuration[keyPath: parameter.keyPath] = $1
-                    }
-                    if parameter == .dropSize {
-                        field(
-                            "sizeVariation", slime.configuration.sizeVariation * 100, 0...50
-                        ) {
-                            $0.configuration.sizeVariation = $1 / 100
-                        }
-                        if slime.configuration.variesSize {
-                            let sizes = slime.configuration.dropSizeBounds
-                            caption(
-                                "dropSizes", Double(sizes.lowerBound), Double(sizes.upperBound))
-                        }
-                    }
-                }
-                Text(
-                    WSSSlimeText.text(
-                        slime.configuration.mode == .directDrop
-                            ? "directSpatialHelp" : "spatialHelp")
-                )
-                .wupsyFont(.caption)
-                .foregroundStyle(.secondary)
                 field(
                     "cycleOffset", min(99, slime.configuration.cycleOffset * 100), 0...99, unit: "%"
                 ) {
@@ -216,6 +111,169 @@ struct WSSSlimeParameterControls: View {
             }
         }
         .disabled(!document.permitsStructureEditing)
+    }
+
+    @ViewBuilder private func flowControls(_ slime: WSSSlimeLayer) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            WSSPathControls(
+                document: document, layer: layer, value: slime,
+                perform: { action in
+                    do {
+                        try action()
+                        editError = nil
+                    } catch {
+                        editError = EditorErrorPresentation.message(error)
+                    }
+                }
+            ) { EmptyView() }
+        }
+        flowField(.flowSpeed, slime.configuration)
+        flowField(.flowWidth, slime.configuration)
+        flowField(.segmentLength, slime.configuration)
+        flowField(.headBulge, slime.configuration, percent: true)
+        flowField(.tailTaper, slime.configuration, percent: true)
+        flowField(.irregularity, slime.configuration, percent: true)
+        colorField("color", slime.configuration.color, property: \.color)
+        colorField(
+            "reflectionColor", slime.configuration.reflectionColor, property: \.reflectionColor)
+        ForEach([WSSSlimeConfiguration.Value.opacity, .gloss], id: \.self) { parameter in
+            field(
+                parameter.rawValue, slime.configuration[keyPath: parameter.keyPath], parameter.range
+            ) {
+                $0.configuration[keyPath: parameter.keyPath] = $1
+            }
+        }
+        caption("flowHelp")
+    }
+
+    private func flowField(
+        _ parameter: WSSSlimeConfiguration.FlowValue, _ configuration: WSSSlimeConfiguration,
+        percent: Bool = false
+    ) -> some View {
+        let factor: Float = percent ? 100 : 1
+        return field(
+            parameter.rawValue, configuration[keyPath: parameter.keyPath] * factor,
+            parameter.range.lowerBound * factor...parameter.range.upperBound * factor
+        ) {
+            $0.configuration[keyPath: parameter.keyPath] = $1 / factor
+        }
+    }
+
+    @ViewBuilder private func fallControls(_ slime: WSSSlimeLayer) -> some View {
+        Picker(
+            WSSSlimeText.text("timing"),
+            selection: Binding(
+                get: {
+                    document.slimeLayer(layer)?.configuration.timing ?? .automaticCycle
+                },
+                set: { timing in
+                    // This choice removes fields: never drop a rejected draft.
+                    guard document.finishEditing() else { return }
+                    do {
+                        try document.changeSlime(layer, name: WSSSlimeText.text("timing")) {
+                            $0.configuration.timing = timing
+                        }
+                        editError = nil
+                    } catch {
+                        editError = EditorErrorPresentation.message(error)
+                    }
+                }
+            )
+        ) {
+            ForEach(WSSSlimeConfiguration.Timing.allCases, id: \.self) { timing in
+                Text(WSSSlimeText.text(timing.rawValue)).tag(timing)
+            }
+        }
+        if slime.configuration.timing == .fixedInterval {
+            field(
+                "dropInterval", slime.configuration.dropInterval,
+                WSSSlimeConfiguration.intervalRange
+            ) {
+                $0.configuration.dropInterval = $1
+            }
+            field(
+                "intervalVariation", slime.configuration.intervalVariation * 100, 0...50
+            ) {
+                $0.configuration.intervalVariation = $1 / 100
+            }
+            if let transform = try? slime.nativeTransform() {
+                Text(
+                    WSSSlimeTimingError.minimum(
+                        slime.fixedTiming(transform: transform).minimumInterval
+                    ).localized()
+                )
+                .wupsyFont(.caption)
+                .foregroundStyle(.secondary)
+            }
+            if slime.configuration.variesTiming {
+                let interval = Double(slime.configuration.dropInterval)
+                let variation = slime.configuration.variationFraction
+                caption(
+                    "spacing", interval * (1 - variation), interval * (1 + variation))
+            }
+        } else {
+            field(
+                "extraWait", slime.configuration.extraWait,
+                WSSSlimeConfiguration.extraWaitRange
+            ) {
+                $0.configuration.extraWait = $1
+            }
+            if slime.configuration.variesTiming {
+                caption("extraWaitHelp", Double(slime.configuration.extraWait))
+            }
+        }
+        spawnRegionControls(slime.configuration)
+        if slime.configuration.usesSeed {
+            seedField(slime.configuration.variationSeed)
+        }
+        colorField("color", slime.configuration.color, property: \.color)
+        colorField(
+            "reflectionColor", slime.configuration.reflectionColor,
+            property: \.reflectionColor)
+        field("anchorX", slime.transform.center[0], -1_000_000...1_000_000) {
+            $0.transform.center[0] = $1
+        }
+        field("anchorY", slime.transform.center[1], -1_000_000...1_000_000) {
+            $0.transform.center[1] = $1
+        }
+        ForEach(0..<2, id: \.self) { axis in
+            let size = slime.transform.size[axis] * slime.transform.scale[axis]
+            field(axis == 0 ? "sizeX" : "sizeY", size, WSSSlimeLayer.sizeRange) {
+                $0.transform.size[axis] = $1
+                $0.transform.scale[axis] = 1
+            }
+        }
+        ForEach(slime.configuration.inspectorParameters, id: \.self) { parameter in
+            field(
+                parameter.rawValue, slime.configuration[keyPath: parameter.keyPath],
+                parameter == .distance
+                    ? parameter.range
+                        .lowerBound...slime.distanceInspectorLimit(
+                            canvas: document.state.workingModel.canvas)
+                    : parameter.range
+            ) {
+                $0.configuration[keyPath: parameter.keyPath] = $1
+            }
+            if parameter == .dropSize {
+                field(
+                    "sizeVariation", slime.configuration.sizeVariation * 100, 0...50
+                ) {
+                    $0.configuration.sizeVariation = $1 / 100
+                }
+                if slime.configuration.variesSize {
+                    let sizes = slime.configuration.dropSizeBounds
+                    caption(
+                        "dropSizes", Double(sizes.lowerBound), Double(sizes.upperBound))
+                }
+            }
+        }
+        Text(
+            WSSSlimeText.text(
+                slime.configuration.mode == .directDrop
+                    ? "directSpatialHelp" : "spatialHelp")
+        )
+        .wupsyFont(.caption)
+        .foregroundStyle(.secondary)
     }
 
     @ViewBuilder private func spawnRegionControls(_ configuration: WSSSlimeConfiguration)

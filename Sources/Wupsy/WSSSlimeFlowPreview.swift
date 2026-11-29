@@ -34,9 +34,12 @@ struct WSSSlimeFlowPreview {
     private func index(_ key: Character) -> Int { settings[key] ?? 0 }
 
     var look: WSSSlimeFlowRenderer.Look {
-        .init(
-            color: Self.colors[index("c")].1, reflection: Self.reflections[index("k")].1,
-            gloss: Self.glosses[index("g")], opacity: Self.opacities[index("o")])
+        var look = WSSSlimeFlowRenderer.Look()
+        look.color = Self.colors[index("c")].1
+        look.reflection = Self.reflections[index("k")].1
+        look.gloss = Self.glosses[index("g")]
+        look.opacity = Self.opacities[index("o")]
+        return look
     }
 
     /// Returns whether the key belongs to the flow view. `jump` is a new pause time.

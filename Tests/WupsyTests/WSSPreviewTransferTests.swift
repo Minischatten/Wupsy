@@ -12,6 +12,10 @@ import XCTest
         try await exerciseTransfer(effect: .slimeThread)
     }
 
+    func testSurfaceFlowTransferPreservesPlayheadPauseAndPresentation() async throws {
+        try await exerciseTransfer(effect: .surfaceFlow)
+    }
+
     func testStarfieldTransferStillRenewsPlayer() async throws {
         try await exerciseTransfer(effect: .starfield)
     }
@@ -21,7 +25,7 @@ import XCTest
     }
 
     private enum TransferEffect {
-        case slime, slimeThread, starfield, musicNotes
+        case slime, slimeThread, surfaceFlow, starfield, musicNotes
     }
 
     private func exerciseTransfer(effect: TransferEffect) async throws {
@@ -38,7 +42,7 @@ import XCTest
 
     private func exerciseTransfer(_ doc: WSSEditorDocument, effect: TransferEffect) async throws {
         switch effect {
-        case .slime, .slimeThread: try doc.addSlime()
+        case .slime, .slimeThread, .surfaceFlow: try doc.addSlime()
         case .starfield:
             try doc.addStarfield()
             let id = try XCTUnwrap(doc.selection?.layer)
@@ -66,8 +70,17 @@ import XCTest
 
         let original = try XCTUnwrap(host.surface.player)
         XCTAssertFalse(original.view.isPaused)
-        let slime = effect == .slime || effect == .slimeThread
-        if slime {
+        let slime = effect == .slime || effect == .slimeThread || effect == .surfaceFlow
+        if effect == .surfaceFlow {
+            // The first switch while playing keeps the player and its resources.
+            let layer = try XCTUnwrap(doc.selection?.layer)
+            try doc.changeSlimeMode(layer, to: .surfaceFlow)
+            await doc.waitForPreview()
+            host.update(doc)
+            XCTAssertTrue(host.surface.player === original)
+            XCTAssertTrue(doc.previewIsCurrent)
+            XCTAssertNotNil(original.resources.slimeFlow)
+        } else if slime {
             let layer = try XCTUnwrap(doc.selection?.layer)
             try doc.changeSlime(layer, name: "Gloss") {
                 $0.configuration.gloss = 0.6

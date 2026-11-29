@@ -165,3 +165,15 @@ Die Tropfengrößenvariation (±%) gibt jedem Tropfen in beiden Modi und
 Zeitsteuerungen einen eigenen Durchmesser um die Tropfengröße. Der Inspector
 zeigt den tatsächlichen Bereich und dasselbe Seed-Feld. Fadenbreite und
 Tropfzeiten bleiben unverändert.
+
+„Oberflächenfluss“, der dritte Modus, lässt einen Materialabschnitt einen Pfad
+entlanglaufen. Beim ersten Wechsel entsteht eine gerade Linie über das ganze
+Bild. Außerhalb der Pfadbearbeitung das Bewegungsrechteck durch Ziehen
+verschieben und an Ecken oder Kanten in der Größe ändern. Mit „Pfad bearbeiten“
+Anker und Griffe ziehen, per Doppelklick auf die Kurve einen Anker hinzufügen,
+mit Entf löschen oder „Anker glätten“ verwenden. Die Pfadrichtung legt fest, an
+welchem Ende das Material entsteht. Möglich sind nur offene Pfade.
+Flussgeschwindigkeit, Flussbreite, Abschnittslänge, Kopfverdickung, Verjüngung
+und Unregelmäßigkeit formen den Abschnitt. Bei Geschwindigkeit 0 ruht er in der
+Pfadmitte. Der Bearbeitungs-Canvas zeigt diesen ruhenden Abschnitt; die
+Bewegung ist in der Live-Vorschau zu sehen.

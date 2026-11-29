@@ -14,6 +14,8 @@ enum WSSStaticComposition {
             }
             if case .slime(var slime) = layer.content {
                 slime.configuration.speed = 0
+                // Surface flow shows its resting segment as the example pose.
+                if slime.flows { slime.configuration.flowSpeed = 0 }
                 var node = layer
                 node.content = .slime(slime)
                 return node

@@ -89,7 +89,7 @@ struct WSSPathControls<Hint: View>: View {
                 }
             }
         }
-        if path != nil {
+        if path != nil && value.allowsPathRemoval {
             Button(WSSMusicNotesText.text("deletePath")) {
                 perform {
                     try document.changeMusicNotesPath(

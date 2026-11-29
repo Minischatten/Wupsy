@@ -20,6 +20,7 @@ final class WSSStaticResources: @unchecked Sendable {
     let milkyWay: WSSMilkyWayRenderer?
     let starfield: WSSStarfieldRenderer?
     let slime: WSSSlimePrototypeRenderer?
+    let slimeFlow: WSSSlimeFlowRenderer?
     let fog: WSSFogRenderer?
     let fogMasks: WSSFogMasks
     let musicNotes: WSSMusicNotesRenderer?
@@ -201,6 +202,8 @@ final class WSSStaticResources: @unchecked Sendable {
                 if case .slime = $0 { return true }
                 return false
             } ? try WSSSlimePrototypeRenderer(device: device) : nil
+        slimeFlow =
+            scene.hasSlimeSurfaceFlow ? try WSSSlimeFlowRenderer(device: device) : nil
         fogMasks = try WSSFogMasks(scene: scene, assets: assets, device: device)
         fog =
             try scene.layers.contains {
@@ -310,7 +313,8 @@ final class WSSStaticResources: @unchecked Sendable {
         milkyWayOverride: WSSMilkyWayRenderer? = nil,
         musicNotesPaths: [Int: WSSMusicNotesRenderer.PreparedPath]? = nil,
         staffRenderer: WSSMusicNotesStaffRenderer? = nil,
-        staffs: [Int: WSSMusicNotesStaffRenderer.Prepared]? = nil
+        staffs: [Int: WSSMusicNotesStaffRenderer.Prepared]? = nil,
+        slimeFlowRenderer: WSSSlimeFlowRenderer? = nil
     ) {
         self.scene = scene
         let depthPlan = WSSMusicNotesDepth.plan(for: scene)
@@ -324,6 +328,7 @@ final class WSSStaticResources: @unchecked Sendable {
         milkyWay = milkyWayOverride ?? original.milkyWay
         starfield = original.starfield
         slime = original.slime
+        slimeFlow = slimeFlowRenderer ?? original.slimeFlow
         fog = original.fog
         fogMasks = original.fogMasks
         musicNotes = original.musicNotes
@@ -396,6 +401,19 @@ final class WSSStaticResources: @unchecked Sendable {
     }
     func sharesPreparedResources(with other: WSSStaticResources) -> Bool {
         family === other.family
+    }
+    /// The same resources with every surface flow resting at its example pose, for
+    /// a single frame. Playback starts with nothing on the path.
+    func restingSlimeFlow() -> WSSStaticResources {
+        guard scene.hasSlimeSurfaceFlow else { return self }
+        var resting = scene
+        for index in resting.layers.indices {
+            if case .slime(var layer) = resting.layers[index], layer.flows {
+                layer.configuration.flowSpeed = 0
+                resting.layers[index] = .slime(layer)
+            }
+        }
+        return WSSStaticResources(scene: resting, sharing: self)
     }
     func updatingFogDrift(_ layer: WSSFogLayer, at index: Int) -> WSSStaticResources? {
         guard fog != nil, scene.layers.indices.contains(index),
@@ -492,9 +510,14 @@ final class WSSStaticResources: @unchecked Sendable {
         let staffRenderer =
             staffs.isEmpty
             ? nil : try musicNotesStaffRenderer ?? WSSMusicNotesStaffRenderer(device: device)
+        // Only a first switch to surface flow needs its pipeline.
+        let flowRenderer =
+            updated.hasSlimeSurfaceFlow && slimeFlow == nil
+            ? try WSSSlimeFlowRenderer(device: device) : slimeFlow
         return WSSStaticResources(
             scene: updated, sharing: self, lightingOverride: lighting, milkyWayOverride: galaxy,
-            musicNotesPaths: paths, staffRenderer: staffRenderer, staffs: staffs)
+            musicNotesPaths: paths, staffRenderer: staffRenderer, staffs: staffs,
+            slimeFlowRenderer: flowRenderer)
     }
     private static func upload(_ asset: WSSImageAsset, device: MTLDevice, queue: MTLCommandQueue)
         throws -> MTLTexture
@@ -788,6 +811,23 @@ final class WSSStaticResources: @unchecked Sendable {
             if case .slime(let layer) = node {
                 let configuration = layer.configuration
                 guard configuration.opacity > 0 else { continue }
+                if layer.flows {
+                    do {
+                        guard let slimeFlow else {
+                            throw WSSSceneError.invalid("missing slime flow renderer")
+                        }
+                        let canvas = SIMD2(Float(scene.width), Float(scene.height))
+                        slimeFlow.encode(
+                            try layer.flowFrame(at: time, canvasHeight: canvas.y),
+                            look: .init(configuration), canvas: canvas, crop: crop,
+                            pixelSize: canvas.x * crop.x / max(1, Float(size.width)),
+                            encoder: encoder)
+                    } catch {
+                        encoder.endEncoding()
+                        throw error
+                    }
+                    continue
+                }
                 guard let slime, let transform = try? layer.nativeTransform() else {
                     encoder.endEncoding()
                     throw WSSSceneError.invalid("missing or invalid slime render resources")

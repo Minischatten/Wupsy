@@ -15,6 +15,7 @@ import simd
         var visible = true
         var usesActivePath: Bool { path?.enabled == true }
         var allowsClosedPath: Bool { false }
+        var allowsPathRemoval: Bool { false }
         var pathSubject: String { "slime" }
         var content: WSSSceneDocumentV1.Layer.Content {
             .musicNotes(.init(region: region, path: path))
@@ -74,7 +75,7 @@ import simd
         XCTAssertEqual(notes.path?.closed, true)
     }
 
-    func testOnlyMusicNotesContentHasAPathSoFar() {
+    func testOnlyMusicNotesAndSurfaceFlowContentHaveAPath() {
         let slime = WSSSceneDocumentV1.Layer.Content.slime(
             .init(transform: .init(center: [1, 1], size: [32, 32])))
         XCTAssertNil(slime.pathLayer)

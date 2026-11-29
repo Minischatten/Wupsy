@@ -341,6 +341,7 @@ struct WSSCanvasView: NSViewRepresentable {
                 index,
                 independent: document.musicNotesLayer(hit.layer) != nil
                     || document.slimeLayer(hit.layer)?.configuration.spawnsInRectangle == true
+                    || document.slimeLayer(hit.layer)?.flows == true
                     || event.modifierFlags.contains(.shift))
         case .edge(_, let index): kind = .scaleEdge(index)
         case .rotation: kind = .rotate

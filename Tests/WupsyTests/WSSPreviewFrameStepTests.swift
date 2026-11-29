@@ -92,6 +92,10 @@ import os
             "WSS-Slime-Direct-Drop-v1", release: WSSSlimePrototype.directRelease)
     }
 
+    func testSurfaceFlowStepsPresentInBothWindowsAndResumeAtSelectedTime() async throws {
+        try await exerciseSlimePresentation("WSS-Slime-Surface-Flow-v1", release: 3.1)
+    }
+
     func testOverlappingDropsPresentAcrossTransferAndResume() async throws {
         try await exerciseSlimePresentation("WSS-Slime-Overlapping-Drops-v1", release: 2.7)
     }

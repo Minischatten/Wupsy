@@ -22,6 +22,7 @@ extension WSSEditorDocument {
                 notes.placementMode == .freeSingle ? "freeDragHelp" : "regionHelp")
         }
         if let slime = slimeLayer(id) {
+            if slime.flows { return WSSSlimeText.text("flowTransformHelp") }
             return WSSSlimeText.text(
                 slime.configuration.spawnsInRectangle ? "regionTransformHelp" : "transformHelp")
         }

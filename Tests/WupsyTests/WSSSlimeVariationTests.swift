@@ -150,7 +150,7 @@ final class WSSSlimeVariationTests: XCTestCase {
     }
 
     func testFramesAreIndependentOfAccessOrderAndSeedSelectsPattern() throws {
-        for mode in WSSSlimeConfiguration.Mode.allCases {
+        for mode in WSSSlimeConfiguration.Mode.falling {
             let source = layer(mode)
             var copy = source
             var other = source
@@ -175,7 +175,7 @@ final class WSSSlimeVariationTests: XCTestCase {
     }
 
     func testZeroVariationIgnoresSeedAndMatchesUnvariedSchedule() throws {
-        for mode in WSSSlimeConfiguration.Mode.allCases {
+        for mode in WSSSlimeConfiguration.Mode.falling {
             var plain = layer(mode, variation: 0, seed: 1)
             plain.configuration.cycleOffset = 0.3
             var seeded = plain
@@ -199,7 +199,7 @@ final class WSSSlimeVariationTests: XCTestCase {
     }
 
     func testMinimumCapacityAndSceneBudgetUseShortestGap() throws {
-        for mode in WSSSlimeConfiguration.Mode.allCases {
+        for mode in WSSSlimeConfiguration.Mode.falling {
             for variation: Float in [0.01, 0.2, 0.5] {
                 var source = layer(mode, variation: variation)
                 var unvaried = source
@@ -250,7 +250,7 @@ final class WSSSlimeVariationTests: XCTestCase {
     }
 
     func testVisibleFallsStayWithinCapacityAndFilamentIsRetractedAtMaximumVariation() throws {
-        for mode in WSSSlimeConfiguration.Mode.allCases {
+        for mode in WSSSlimeConfiguration.Mode.falling {
             var source = layer(mode)
             source.configuration.distance = 6000
             let transform = try source.nativeTransform()
@@ -279,7 +279,7 @@ final class WSSSlimeVariationTests: XCTestCase {
     }
 
     func testVariedDropFallsExactlyLikeUnvariedDrop() throws {
-        for mode in WSSSlimeConfiguration.Mode.allCases {
+        for mode in WSSSlimeConfiguration.Mode.falling {
             let source = layer(mode)
             var unvaried = source
             unvaried.configuration.intervalVariation = 0
@@ -301,7 +301,7 @@ final class WSSSlimeVariationTests: XCTestCase {
     }
 
     func testAutomaticExtraWaitOnlyLengthensAndShowsRestPose() throws {
-        for mode in WSSSlimeConfiguration.Mode.allCases {
+        for mode in WSSSlimeConfiguration.Mode.falling {
             var source = layer(mode, timing: .automaticCycle, variation: 0, wait: 6)
             source.configuration.speed = 1
             var plain = source
@@ -639,4 +639,9 @@ final class WSSSlimeVariationTests: XCTestCase {
         }
         try await helper.tearDown()
     }
+}
+
+extension WSSSlimeConfiguration.Mode {
+    /// The modes with falling drops, which the schedule and fall tests cover.
+    static let falling: [Self] = [.hangingThread, .directDrop]
 }

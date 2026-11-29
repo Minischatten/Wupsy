@@ -75,6 +75,7 @@ extension WSSSceneDocumentV1.Layer {
 extension WSSSceneLayer {
     var allowsCanvasRotation: Bool {
         switch self {
+        case .slime(let layer): return !layer.flows
         case .starfield, .musicNotes: return false
         default: return true
         }
@@ -84,7 +85,7 @@ extension WSSSceneLayer {
         guard visible else { return nil }
         switch self {
         case .slime(let layer):
-            return layer.configuration.spawnsInRectangle
+            return layer.flows || layer.configuration.spawnsInRectangle
                 ? try? layer.editingTransform.native() : try? layer.nativeTransform()
         case .image(let image): return image.transform
         case .musicNotes(let layer): return try? layer.canvasTransform.native()

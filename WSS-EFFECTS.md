@@ -52,8 +52,8 @@ Procedural pointer-driven ribbon layer: [Trail contract](WSS-TRAIL.md), [curve m
 
 ## Slime
 
-See the [Slime contract](docs/effects/SLIME.md) for the hanging filament layer,
-material and cycle controls, and scene limits.
+See the [Slime contract](docs/effects/SLIME.md) for the hanging filament, direct
+drop and surface flow modes, material and cycle controls, and scene limits.
 
 ## Shared coordinates and validation
 

@@ -5,6 +5,15 @@ import simd
 /// capsules, evaluated once per pixel, so overlaps never add opacity.
 struct WSSSlimeFlowRenderer {
     struct Look {
+        init() {}
+
+        init(_ configuration: WSSSlimeConfiguration) {
+            color = configuration.color
+            reflection = configuration.reflectionColor
+            gloss = configuration.gloss
+            opacity = configuration.opacity
+        }
+
         var color = WSSSlimeConfiguration().color
         var reflection = WSSSlimeConfiguration.defaultReflectionColor
         /// Body alpha, as in the accepted Slime material.
@@ -34,33 +43,46 @@ struct WSSSlimeFlowRenderer {
 
     /// `pixelSize` is the length of one output pixel in scene pixels.
     func encode(
-        _ frame: WSSSlimeFlow.Frame, look: Look, canvas: SIMD2<Float>, pixelSize: Float = 1,
+        _ frame: WSSSlimeFlow.Frame, look: Look, canvas: SIMD2<Float>,
+        crop: SIMD2<Float> = SIMD2(repeating: 1), pixelSize: Float = 1,
         tileSize: Float = WSSSlimeFlow.tileSize, encoder: MTLRenderCommandEncoder
     ) {
         guard frame.visibility > 0, look.opacity > 0, !frame.capsules.isEmpty else { return }
         let margin = max(2, 1.5 * pixelSize)
         let bins = WSSSlimeFlow.tiles(frame.capsules, margin: margin, size: tileSize)
-        func buffer<T>(_ values: [T]) -> MTLBuffer? {
+        guard !bins.tiles.isEmpty else { return }
+        // One allocation per segment and frame holds all three lists.
+        func aligned(_ length: Int) -> Int { (length + 255) & ~255 }
+        let capsuleLength = frame.capsules.count * MemoryLayout<WSSSlimeFlow.Capsule>.stride
+        let indexLength = bins.indices.count * MemoryLayout<UInt32>.stride
+        let tileLength = bins.tiles.count * MemoryLayout<WSSSlimeFlow.Tiles.Tile>.stride
+        let indexOffset = aligned(capsuleLength)
+        let tileOffset = indexOffset + aligned(indexLength)
+        guard let lists = device.makeBuffer(length: tileOffset + tileLength) else { return }
+        func copy<T>(_ values: [T], to offset: Int) {
             values.withUnsafeBytes {
-                device.makeBuffer(bytes: $0.baseAddress!, length: $0.count)
+                lists.contents().advanced(by: offset).copyMemory(
+                    from: $0.baseAddress!, byteCount: $0.count)
             }
         }
-        guard !bins.tiles.isEmpty, let capsules = buffer(frame.capsules),
-            let indices = buffer(bins.indices), let tiles = buffer(bins.tiles)
-        else { return }
-        let projection = [SIMD4(canvas.x, canvas.y, tileSize, margin)]
+        copy(frame.capsules, to: 0)
+        copy(bins.indices, to: indexOffset)
+        copy(bins.tiles, to: tileOffset)
+        let projection = [
+            SIMD4(canvas.x, canvas.y, tileSize, margin), SIMD4(crop.x, crop.y, 0, 0),
+        ]
         let parameters = [
             SIMD4(look.color.red, look.color.green, look.color.blue, look.density),
             SIMD4(frame.visibility, look.gloss, look.opacity, 0),
             SIMD4(look.reflection.red, look.reflection.green, look.reflection.blue, margin),
         ]
         encoder.setRenderPipelineState(pipeline)
-        encoder.setVertexBuffer(tiles, offset: 0, index: 0)
+        encoder.setVertexBuffer(lists, offset: tileOffset, index: 0)
         projection.withUnsafeBytes {
             encoder.setVertexBytes($0.baseAddress!, length: $0.count, index: 1)
         }
-        encoder.setFragmentBuffer(capsules, offset: 0, index: 0)
-        encoder.setFragmentBuffer(indices, offset: 0, index: 1)
+        encoder.setFragmentBuffer(lists, offset: 0, index: 0)
+        encoder.setFragmentBuffer(lists, offset: indexOffset, index: 1)
         parameters.withUnsafeBytes {
             encoder.setFragmentBytes($0.baseAddress!, length: $0.count, index: 2)
         }
@@ -86,11 +108,12 @@ struct WSSSlimeFlowRenderer {
 
         vertex Raster slimeFlowVertex(
             uint id [[vertex_id]], uint instance [[instance_id]],
-            constant Tile *tiles [[buffer(0)]], constant float4 &projection [[buffer(1)]]
+            constant Tile *tiles [[buffer(0)]], constant float4 *projection [[buffer(1)]]
         ) {
             Tile tile = tiles[instance];
-            float2 p = tile.origin + float2(id & 1, id >> 1) * projection.z;
-            float2 clip = float2(p.x, projection.y - p.y) / projection.xy * 2 - 1;
+            float2 p = tile.origin + float2(id & 1, id >> 1) * projection[0].z;
+            float2 clip = (float2(p.x, projection[0].y - p.y) / projection[0].xy * 2 - 1)
+                / projection[1].xy;
             return { float4(clip, 0, 1), p, tile.first, tile.count };
         }
 

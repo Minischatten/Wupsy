@@ -511,6 +511,176 @@
         }
       }
     },
+    "editor.slime.surfaceFlow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surface Flow"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oberflächenfluss"
+          }
+        }
+      }
+    },
+    "editor.slime.flowSpeed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flow Speed (px/s)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flussgeschwindigkeit (px/s)"
+          }
+        }
+      }
+    },
+    "editor.slime.flowWidth": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flow Width (px)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flussbreite (px)"
+          }
+        }
+      }
+    },
+    "editor.slime.segmentLength": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segment Length (px)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abschnittslänge (px)"
+          }
+        }
+      }
+    },
+    "editor.slime.headBulge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Head Bulge (%)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopfverdickung (%)"
+          }
+        }
+      }
+    },
+    "editor.slime.tailTaper": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tail Taper (%)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verjüngung (%)"
+          }
+        }
+      }
+    },
+    "editor.slime.irregularity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Irregularity (%)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unregelmäßigkeit (%)"
+          }
+        }
+      }
+    },
+    "editor.slime.flowHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One material segment forms at the path start, flows along the path and collects at its end. At speed 0 a segment rests in the middle of the path."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Materialabschnitt entsteht am Pfadanfang, fließt den Pfad entlang und sammelt sich am Ende. Bei Geschwindigkeit 0 ruht ein Abschnitt in der Pfadmitte."
+          }
+        }
+      }
+    },
+    "editor.slime.flowSpeedInvalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The flow speed must be 0 or 1 to 600 px/s."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Flussgeschwindigkeit muss 0 oder 1 bis 600 px/s betragen."
+          }
+        }
+      }
+    },
+    "editor.slime.flowTransformHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag the movement rectangle to move it, and drag a corner or edge to resize it. The path follows the rectangle."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Bewegungsrechteck durch Ziehen verschieben und an Ecken oder Kanten in der Größe ändern. Der Pfad folgt dem Rechteck."
+          }
+        }
+      }
+    },
     "editor.slime.mode": {
       "extractionState": "manual",
       "localizations": {

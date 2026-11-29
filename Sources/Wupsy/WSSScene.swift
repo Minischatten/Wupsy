@@ -76,6 +76,13 @@ struct WSSScene {
             layers: layers.map(WSSSceneLayer.image))
     }
 
+    var hasSlimeSurfaceFlow: Bool {
+        layers.contains {
+            if case .slime(let layer) = $0 { return layer.flows }
+            return false
+        }
+    }
+
     var isAnimated: Bool { requiresAnimation(fogIsEmpty: { _ in false }) }
 
     func requiresAnimation(fogIsEmpty: (WSSFogLayer) -> Bool) -> Bool {
@@ -166,6 +173,7 @@ struct WSSScene {
             }
             try layer.configuration.validate()
             let transform = try layer.nativeTransform()
+            try layer.validateFlowGeometry()
             slimeFallingCapacity += try layer.fallingCapacity(transform: transform)
             guard slimeFallingCapacity <= WSSSlimeLayer.maxFallingPerScene else {
                 throw WSSSlimeTimingError.sceneCapacity

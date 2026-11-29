@@ -75,7 +75,7 @@ final class WSSSlimeFixedIntervalTests: XCTestCase {
     }
 
     func testDropPositionContinuesWhenNewCycleStarts() throws {
-        for mode in WSSSlimeConfiguration.Mode.allCases {
+        for mode in WSSSlimeConfiguration.Mode.falling {
             let source = layer(mode)
             let interval = Double(source.configuration.dropInterval)
             let before = try frames(source, interval - 0.00001).source
@@ -89,7 +89,7 @@ final class WSSSlimeFixedIntervalTests: XCTestCase {
     }
 
     func testFallIsIndependentOfIntervalAndGrowthSpeed() throws {
-        for mode in WSSSlimeConfiguration.Mode.allCases {
+        for mode in WSSSlimeConfiguration.Mode.falling {
             var source = layer(mode)
             let draw = try drawing(source)
             let fixed = WSSSlimePrototype.FixedTiming(
@@ -221,7 +221,7 @@ final class WSSSlimeFixedIntervalTests: XCTestCase {
             }
 
             _ = try await awaitField("anchorX", present: true)
-            for mode in WSSSlimeConfiguration.Mode.allCases {
+            for mode in WSSSlimeConfiguration.Mode.falling {
                 try doc.changeSlime(id, name: "Automatic") {
                     $0.configuration.mode = mode
                     $0.configuration.timing = .automaticCycle

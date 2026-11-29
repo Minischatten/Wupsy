@@ -85,6 +85,16 @@ and release diameter also use scene-image pixels and remain independent of
 the attachment size. Slime layers can be named, hidden, reordered, undone,
 and saved through the usual layer tools. See the [Slime contract](effects/SLIME.md).
 
+Surface Flow, the third mode, lets one material segment run along a path. The
+first switch creates a straight path over the whole image. Outside path editing,
+drag the movement rectangle to move it, and drag a corner or edge to resize it.
+Choose Edit Path to drag anchors and grips, double-click the curve to add an
+anchor, press Delete to remove one, or use Smooth Anchor. Path Direction sets at
+which end the material starts. Only open paths are possible. Flow Speed, Flow
+Width, Segment Length, Head Bulge, Tail Taper and Irregularity shape the
+segment. At speed 0 it rests in the middle of the path. The editing Canvas shows
+that resting segment; use Live Preview to watch it flow.
+
 For a less regular rhythm, set Interval Variation (±%) with Fixed Drop
 Interval, or Extra Wait, max. (s) with Automatic Cycle. The inspector shows the
 required minimum and the actual spacing. A Seed field appears while the timing

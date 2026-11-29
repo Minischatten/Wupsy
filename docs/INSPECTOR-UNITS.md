@@ -191,3 +191,9 @@ werden im Canvas gezogen. Dabei bleiben ihre Koordinaten Szenenwerte.
 | Tropfengrößenvariation (±%) / Drop Size Variation (±%) | 0…50 % | N Anteil an der Tropfengröße; Anzeige des Bereichs in Szenen-px | A Prozent |
 | Fallrichtung im Bild (°) / Scene fall direction (°) | 0…360° | S Fallrichtung ab oben im Uhrzeigersinn, unabhängig von Ansatzrotation | A Grad |
 | Fallstrecke ab Ansatz (px) / Fall Distance from Anchor (px) | 24…9159, UI dynamisch | S Projektion vom Ansatzmittelpunkt zum endgültigen Tropfenmittelpunkt | C seit E.1 Szenen-px, seit E.2 Bezug am Ansatz |
+| Flussgeschwindigkeit (px/s) / Flow Speed (px/s) | 0 oder 1…600 | S Geschwindigkeit entlang der Bogenlänge, 0 ruht | C Szenen-px je Sekunde |
+| Flussbreite (px) / Flow Width (px) | 6…96 | S Durchmesser des Körpers | C Szenen-px |
+| Abschnittslänge (px) / Segment Length (px) | 24…2000 | S Materiallänge | C Szenen-px |
+| Kopfverdickung (%) / Head Bulge (%) | 100…200 % | N Kopfdurchmesser im Verhältnis zur Breite | A Prozent |
+| Verjüngung (%) / Tail Taper (%) | 0…100 % | N Anteil der Verjüngung am Ende | A Prozent |
+| Unregelmäßigkeit (%) / Irregularity (%) | 0…100 % | N Stärke der Formabweichungen | A Prozent |

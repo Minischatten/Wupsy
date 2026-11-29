@@ -686,3 +686,44 @@ saving, running and paused Live Preview, and single frame steps in both
 directions. No visible regression was found. The tests were not repeated for
 the commit because no product code changed after them. Open for 4.3: the Slime
 movement rectangle transform.
+
+## Phase 4.3, surface flow integration
+
+Built on `0de1b25` on Nov 29. Surface flow became the third Slime mode with the
+shared path editing, the movement rectangle transform, WSS keys, inspector,
+resting pose for Canvas and thumbnails and the
+`WSS-Slime-Surface-Flow-v1` fixture. The prototype's visual behaviour was taken
+over; speed 0 now shows a resting segment instead of the start bead, and speeds
+between 0 and 1 px/s are rejected. The renderer now uses one buffer per segment
+and frame instead of three, and honours the output crop.
+
+Checks (Mac Studio M4 Max, debug build, macOS 27.2):
+
+- One-time comparison against `0de1b25`, byte-identical: for eleven falling-mode
+  Slime fixtures and the Music Notes path fixture the encoded manifest, six
+  playback frames, the static Canvas frame and the thumbnail, plus five Slime
+  inspector snapshots.
+- Broad targeted run of 496 tests (Slime, Music Notes, shared path editing,
+  editor input, preview, canvas, localization, duplication, scene) with
+  `WUPSY_REQUIRE_METAL_PRESENTATION=1`. Only schedule and fall tests in three
+  Slime files failed, because they iterated over all modes. They now iterate
+  over the two falling modes. The following run of all 116 tests matching
+  `Slime` passed.
+- New tests cover format and strict validation, mode switching, path editing,
+  rectangle transform with save and reopen, duplication, determinism, speed 0,
+  rendering, resource reuse and real Metal presentation, window transfer and
+  frame steps.
+- Playback, thumbnail and inspector images were inspected. No manual operation
+  of the app, no full test suite, no performance measurement, no GitHub CI.
+
+Quality control manually accepted phase 4.3 on Nov 29, including the handling of
+invalid input and the resulting save restrictions. The deviations and product
+decisions of the report were accepted.
+
+Test clarification before the commit: no test failure remains open. The 18
+restricted loops are in the fixed interval, size variation and time variation
+tests, and each checks falling drops, their schedule, capacity, variation or the
+inspector controls of those settings. No general Slime test was narrowed, and
+the format round trip of the surface flow tests covers all three modes. The 496
+tests were not repeated; that run had no failure outside these three files, and
+no product code changed after it.

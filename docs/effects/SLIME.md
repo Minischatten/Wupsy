@@ -2,8 +2,9 @@
 
 Slime is a sortable native WSS layer. The hanging filament stretches, releases
 one drop per cycle, and retracts to its anchor. Direct Drop grows and releases
-one drop from the same kind of anchor without forming a long filament. Preview and desktop playback use
-the same analytic Metal renderer. The scene clock supplies time, so evaluating
+one drop from the same kind of anchor without forming a long filament.
+[Surface Flow](#surface-flow) moves a material segment along an open Bézier path.
+Preview and desktop playback use the same analytic Metal renderers. The scene clock supplies time, so evaluating
 a frame does not depend on earlier frames or on the display refresh rate.
 
 ## Plan and status
@@ -22,8 +23,8 @@ The approved sequence is:
    transient spreading. Material accumulation must stay bounded. Evaluate
    whether existing Ripple techniques fit when this phase is designed.
 
-Phases 1 to 3.4.1 and the phase 4 steps 4.1 to 4.2 are complete and accepted.
-Step 4.3 is next and not yet approved. Each later step needs its own approval,
+Phases 1 to 3.4.1 and the phase 4 steps 4.1 to 4.3 are complete and accepted.
+Step 4.4 is next and not yet approved. Each later step needs its own approval,
 and phases 5 to 7 remain planned. The
 [Slime performance report](../SLIME-PERFORMANCE.md) is the reference for later
 performance comparisons (phases 4 to 7). Earlier reports are in the
@@ -36,12 +37,12 @@ performance comparisons (phases 4 to 7). Earlier reports are in the
 2. 4.2 [Shared path editing](MUSIC-NOTES.md#shared-path-editing) with Music
    Notes, without a visible change. Complete and accepted.
 3. 4.3 Integration into WSS, inspector, Live Preview and desktop, one segment
-   at a time. Next, not yet approved. Moving and resizing the movement
-   rectangle is not part of the shared path editing: the Slime canvas
-   transform still has to be connected to it.
+   at a time. Complete and accepted.
 4. 4.4 Several segments, fixed interval, variations, seed and limits.
 5. 4.5 Optional falling drop at the path end. Firmly planned.
-6. 4.6 Targeted measurement against the reference and documentation.
+6. 4.6 Targeted measurement against the reference and documentation. It
+   includes the one GPU buffer that surface flow allocates per visible segment
+   and frame.
 
 ### Surface flow decisions
 
@@ -53,28 +54,12 @@ performance comparisons (phases 4 to 7). Earlier reports are in the
 - At the path end the material first collects and contracts. The falling drop
   follows in 4.5.
 - A continuous stream is deferred.
+- Speed 0 shows a resting segment in the middle of the path; Canvas and Library
+  thumbnails always show this pose. Speeds between 0 and 1 px/s are rejected.
+- Slime offers no path deletion, and the straight line is its only open path
+  template.
 - The round material is binding for surface flow. A flatter variant is not
   pursued, and there is no material control for it.
-
-### Surface flow prototype (4.1)
-
-Not yet part of the WSS format or the inspector; the values below are
-starting points, not a contract. `WSSSlimeFlow` computes one segment from the
-time alone, on the arc length table of the shared Bézier path type. Starting
-values: width 24 px, length 220 px, speed 60 px/s, head 135% of the width,
-tail taper 60%, irregularity 25%. A bead swells for 0.8 s at the start, the
-head moves at the set speed, material collects at the end and contracts for
-1.2 s. The preview repeats this after a 0.5 s pause.
-
-The segment is a chain of at most 128 tapered pieces plus one bead at the start
-and one at the end. It is drawn in non-overlapping 32 px tiles that list the
-pieces in reach, so coverage is evaluated once per pixel: overlaps add no
-opacity, and a self-crossing merges. The material shading function is the
-accepted one, shared with the other modes. Where opposing flanks meet in a
-crease, such as in a turn tighter than half the width or at a crossing, the
-crease reflects nothing: blending the flanks would otherwise show a surface
-facing the viewer as a fine bright line. The test is how much the cross-slopes
-of the blended pieces disagree, so gloss elsewhere is unchanged.
 
 Product decisions that apply beyond the sections below:
 
@@ -115,7 +100,7 @@ Defaults apply when adding Slime in the editor.
 
 | Key | Default | Range and meaning |
 |---|---:|---|
-| `mode` | `hangingThread` | Optional. `hangingThread` or `directDrop`. The encoder omits the default. |
+| `mode` | `hangingThread` | Optional. `hangingThread`, `directDrop` or `surfaceFlow`. The encoder omits the default. |
 | `timing` | `automaticCycle` | Optional. Also accepts `fixedInterval`. |
 | `dropInterval` | 7 | Optional. 0.1…3600 scene seconds. Used with fixed timing and preserved when switching to automatic. |
 | `intervalVariation` | 0 | Optional. 0…0.5, a fraction of `dropInterval`. Fixed timing only. The inspector edits 0…50%. |
@@ -522,3 +507,85 @@ reject the unknown layer type. Published effects keep their previous meaning. In
 legacy path for the former width/drop multipliers or the release-relative
 distance. See the [synthetic
 two-layer fixture](../../Test-Wallpaper/WSS-Slime-v1/scene.wss.json).
+
+## Surface flow
+
+`mode: "surfaceFlow"` moves one material segment along an open Bézier path. A
+bead swells for 0.8 s at the path start, the head moves at a constant speed
+along the arc length, material collects at the end and contracts for 1.2 s.
+After a 0.5 s pause the next segment starts. Several segments, a fixed interval,
+variations and a falling drop are not part of this mode yet.
+
+### Data
+
+The layer has two further optional keys beside `transform` and `slime`:
+
+- `region`: the movement rectangle, with the same limits as the
+  [Music Notes region](MUSIC-NOTES.md#shared-path-editing).
+- `path`: the [Music Notes path object](MUSIC-NOTES.md#stage-21-path-data-and-geometry),
+  normalized to that rectangle. `closed` must be false and `enabled` true.
+  `direction` `reverse` lets the material start at the last anchor.
+
+Both are required in surface flow. In the other modes they are optional, still
+validated and kept. `transform` stays required and keeps the attachment pad of
+the falling modes.
+
+Optional keys of the `slime` object, omitted at their defaults:
+
+| Key | Default | Range and meaning |
+|---|---:|---|
+| `flowSpeed` | 60 | 0, or 1…600 scene px per second along the arc length |
+| `flowWidth` | 24 | 6…96 scene px, body diameter |
+| `segmentLength` | 220 | 24…2000 scene px of material |
+| `headBulge` | 1.35 | 1…2, head diameter as a factor of the width. Inspector 100…200% |
+| `tailTaper` | 0.6 | 0…1. At 1 the tail ends in a point. Inspector 0…100% |
+| `irregularity` | 0.25 | 0…1. Inspector 0…100% |
+
+`color`, `reflectionColor`, `opacity`, `gloss` and `cycleOffset` are shared with
+the other modes. All other Slime settings have no effect in surface flow and are
+hidden but kept. The numeric ones remain required in JSON.
+
+### Time
+
+The segment follows from the scene time alone. With path length `L`, segment
+length `S` and speed `v`, one cycle lasts `0.8 + (L + S) / v + 1.2 + 0.5`
+scene seconds. `cycleOffset` advances the schedule by that fraction of the
+cycle, so a layer with offset 0 shows nothing at scene time zero.
+
+Speed 0 is a still picture: one complete segment rests in the middle of the
+path, or covers a path shorter than itself. Time and cycle offset have no effect
+and the layer does not animate. Speeds between 0 and 1 are rejected, because
+they would make a cycle practically endless.
+
+The static editing Canvas and Library thumbnails show this resting segment for
+every surface flow layer, whatever its speed. Other single frames at scene time zero
+can show nothing for surface flow; this is an accepted limitation.
+
+### Editing
+
+The first switch to surface flow creates a movement rectangle over the whole
+canvas and a straight path with two anchors. Switching modes keeps every
+setting, the rectangle and the path. Path editing is the
+[shared path editing](MUSIC-NOTES.md#shared-path-editing), without closed paths,
+the closed template and path deletion. Outside path editing, the Canvas handles
+move and resize the axis-aligned rectangle; corners and edges resize each side
+independently, without rotation.
+
+### Rendering and resources
+
+`WSSSlimeFlow` computes the segment on the CPU from the shared arc length table:
+a chain of at most 128 tapered pieces plus one bead at the start and one at the
+end. `WSSSlimeFlowRenderer` draws it in non-overlapping 32 px tiles that list the
+pieces in reach, so coverage is evaluated once per pixel: overlaps add no
+opacity and a self-crossing merges. The material shading function is the
+accepted one of the other modes. Where opposing flanks meet in a crease, such as
+in a turn tighter than half the width, the crease reflects nothing, which avoids
+a fine bright line.
+
+A scene with surface flow adds one pipeline. Parameter, path and rectangle
+changes reuse all prepared resources; the first switch to surface flow only adds
+that pipeline. Each visible segment uses one small shared buffer per frame and
+one instanced draw. The limit of 16 Slime layers also bounds surface flow.
+Manifests that use this mode or its keys are rejected by older strict readers.
+The [surface flow fixture](../../Test-Wallpaper/WSS-Slime-Surface-Flow-v1/scene.wss.json)
+shows straight, curved, tight, short and reversed paths.
