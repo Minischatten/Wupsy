@@ -85,6 +85,10 @@ struct WSSSlimeFlow {
         var tail: Float
         /// Length of material that has arrived at the end of the path.
         var gathered: Float
+        /// Material coordinate of the head, from which each piece's own follows.
+        var travel: Float = 0
+        /// A forming or falling drop with what stays behind.
+        var dropped = false
     }
 
     /// A prepared open path, placed in top-left scene pixels.
@@ -103,6 +107,22 @@ struct WSSSlimeFlow {
             warp = perspective.flatMap {
                 $0.isNeutral ? nil : .init($0, pathLength: pathLength, reversed: reversed)
             }
+        }
+
+        /// Geometric arc length, which a perspective does not change.
+        var geometricLength: Float { pathLength }
+
+        /// The distance along the course of a progress 0…1 on the authored path.
+        func material(atAuthored progress: Float) -> Float {
+            let along = (reversed ? 1 - progress : progress) * pathLength
+            return warp.map { Float($0.material(atPath: Double(along))) } ?? along
+        }
+
+        /// Progress 0…1 along the authored path of a distance along the course.
+        func authoredProgress(atMaterial distance: Float) -> Float {
+            let along = warp.map { Float($0.path(atMaterial: Double(distance))) } ?? distance
+            let fraction = min(1, max(0, along / pathLength))
+            return reversed ? 1 - fraction : fraction
         }
 
         /// Local size factor, one without a perspective.
@@ -301,7 +321,7 @@ struct WSSSlimeFlow {
         }
         return Frame(
             capsules: capsules, visibility: visibility, head: head, tail: tail,
-            gathered: gathered)
+            gathered: gathered, travel: travel)
     }
 
     /// Material look and merge width of a piece with this size factor.
@@ -395,7 +415,8 @@ struct WSSSlimeFlow {
         }
         return Frame(
             capsules: capsules, visibility: visibility, head: course.length,
-            tail: course.length, gathered: parameters.length)
+            tail: course.length, gathered: parameters.length, travel: course.length,
+            dropped: true)
     }
 
     /// Non-overlapping local squares, each listing the capsules that can reach it.

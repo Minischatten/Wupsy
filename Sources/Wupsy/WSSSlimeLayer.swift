@@ -25,6 +25,9 @@ struct WSSSlimeLayer: Equatable {
     var path: WSSMusicNotesPath? = nil
     /// Size along the path in surface flow, kept in the other modes.
     var perspective: WSSPathPerspective? = nil
+    /// Sections of the surface flow path behind or in front of an image, with the
+    /// Music Notes data, kept in the other modes.
+    var depth: WSSMusicNotesDepth? = nil
     /// Set on the static editing Canvas only, never stored: a flow with an active
     /// perspective then rests in several example poses.
     var showsExamplePoses = false
@@ -42,6 +45,11 @@ struct WSSSlimeLayer: Equatable {
 
     /// Stored flow geometry is validated in every mode. Surface flow requires it.
     func validateFlowGeometry() throws {
+        // Staff lines belong to Music Notes alone.
+        guard depth?.includesStaff == nil else { throw WSSDocumentError.invalid("slime.depth") }
+        do { try depth?.validate() } catch WSSSceneError.invalid(let detail) {
+            throw WSSSceneError.invalid(pathErrorDetail(detail))
+        }
         do { try perspective?.validate() } catch WSSSceneError.invalid(let detail) {
             throw WSSSceneError.invalid(pathErrorDetail(detail))
         }
@@ -79,6 +87,37 @@ struct WSSSlimeLayer: Equatable {
         return 0.3 * configuration.flowWidth * largest
     }
 
+    /// Widens the resting poses so that the static Canvas shows every depth
+    /// change inside one of them. Poses that come close become one.
+    private func posesAtDepthChanges(
+        _ flow: WSSSlimeFlow, beside poses: [WSSSlimeFlow.Frame]
+    ) -> [WSSSlimeFlow.Frame] {
+        guard let depth, depth.enabled, !depth.changes.isEmpty else { return poses }
+        let width = flow.parameters.width
+        let length = flow.course.length
+        let spans =
+            poses.map { ($0.tail, $0.head) }
+            + depth.changes.map { change in
+                let at = flow.course.material(atAuthored: change.position / 100)
+                return (max(0, at - 2 * width), min(length, at + 2 * width))
+            }
+        var merged: [(low: Float, high: Float)] = []
+        for span in spans.sorted(by: { $0.0 < $1.0 }) {
+            if let last = merged.last, span.0 < last.high + 1.5 * width {
+                merged[merged.count - 1].high = max(last.high, span.1)
+            } else {
+                merged.append(span)
+            }
+        }
+        return merged.map { span in
+            var pose = flow
+            pose.parameters.speed = 0
+            pose.parameters.length = span.high - span.low
+            pose.restingHead = span.high
+            return pose.frame(at: 0)
+        }
+    }
+
     /// Resting segments at the start, middle and end of the path that show how the
     /// size develops. Shorter ones or fewer of them where a path is too short, so
     /// that they do not run into each other.
@@ -106,8 +145,9 @@ struct WSSSlimeLayer: Equatable {
         let configuration = configuration
         // At speed zero one resting segment of nominal width.
         guard configuration.flowSpeed > 0 else {
-            return showsExamplePoses && flow.course.warp != nil
-                ? examplePoses(flow) : [flow.frame(at: 0)]
+            guard showsExamplePoses else { return [flow.frame(at: 0)] }
+            return posesAtDepthChanges(
+                flow, beside: flow.course.warp != nil ? examplePoses(flow) : [flow.frame(at: 0)])
         }
         let time = time.isFinite && time > 0 ? time : 0
 

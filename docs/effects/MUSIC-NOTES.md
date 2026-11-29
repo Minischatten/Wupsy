@@ -461,6 +461,9 @@ directions look the same.
 
 ## Depth changes
 
+The depth data, image references and inspector controls are shared with
+[Slime surface flow](SLIME.md#depth-control), without the staff option.
+
 Enable Path in the animated placement mode and choose a source-over image
 in the Depth Changes section. Set the starting side and up to eight change
 points. Each point starts a new section at its authored percent and has its

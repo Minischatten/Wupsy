@@ -1,31 +1,51 @@
 import SwiftUI
 
 extension WSSEditorDocument {
-    func setMusicNotesDepthTarget(_ target: WSSLayerID, for source: WSSLayerID) throws {
+    /// Gives the image its depth identifier where it has none and lets the Music
+    /// Notes or surface flow layer refer to it, as one Undo step.
+    func setDepthTarget(_ target: WSSLayerID, for source: WSSLayerID) throws {
         guard permitsStructureEditing, finishEditing(),
             let sourceIndex = identity.layers.firstIndex(where: { $0.id == source }),
-            let targetIndex = identity.layers.firstIndex(where: { $0.id == target }),
-            var notes = musicNotesLayer(source)
+            let targetIndex = identity.layers.firstIndex(where: { $0.id == target })
         else { return }
         var model = state.workingModel
         guard case .image(var image) = model.layers[targetIndex].content,
             image.composition == "sourceOver"
         else { return }
         let id = image.depthID ?? UUID()
+        func updated(_ depth: WSSMusicNotesDepth?) -> WSSMusicNotesDepth {
+            var result = depth ?? .init(target: id)
+            result.target = id
+            return result
+        }
+        switch model.layers[sourceIndex].content {
+        case .musicNotes(var notes):
+            notes.depth = updated(notes.depth)
+            model.layers[sourceIndex].content = .musicNotes(notes)
+        case .slime(var slime):
+            slime.depth = updated(slime.depth)
+            model.layers[sourceIndex].content = .slime(slime)
+        default: return
+        }
         image.depthID = id
         model.layers[targetIndex].content = .image(image)
-        var depth = notes.depth ?? .init(target: id)
-        depth.target = id
-        notes.depth = depth
-        model.layers[sourceIndex].content = .musicNotes(notes)
         try mutate(model, name: WSSMusicNotesText.text("depthTarget"))
     }
 }
 
-struct WSSMusicNotesDepthControls: View {
+/// The depth change controls shared by Music Notes and surface flow. The texts
+/// are stored under the Music Notes keys.
+struct WSSDepthControls<Extra: View>: View {
     @ObservedObject var document: WSSEditorDocument
     let layer: WSSLayerID
     let depth: WSSMusicNotesDepth?
+    /// Applies one change of the layer's depth under this undo name.
+    let change: (_ name: String, _ change: (inout WSSMusicNotesDepth) -> Void) throws -> Void
+    /// Effect specific controls, shown while depth changes are enabled. They get
+    /// the available targets.
+    @ViewBuilder var extra:
+        (_ targets: [(id: WSSLayerID, visible: Bool)], _ target: WSSLayerID?)
+            -> Extra
     @State private var error: String?
 
     private var targets: [(id: WSSLayerID, depthID: UUID?, title: String, visible: Bool)] {
@@ -51,7 +71,7 @@ struct WSSMusicNotesDepthControls: View {
                     get: { target },
                     set: { id in
                         perform {
-                            if let id { try document.setMusicNotesDepthTarget(id, for: layer) }
+                            if let id { try document.setDepthTarget(id, for: layer) }
                         }
                     })
             ) {
@@ -68,20 +88,7 @@ struct WSSMusicNotesDepthControls: View {
                         get: { depth.enabled },
                         set: { value in edit("depthEnabled") { $0.enabled = value } }))
                 if depth.enabled {
-                    Picker(
-                        WSSMusicNotesText.text("depthAppliesTo"),
-                        selection: Binding(
-                            get: { depth.includesStaff == true },
-                            set: { enabled in
-                                edit("depthAppliesTo") { $0.includesStaff = enabled ? true : nil }
-                            })
-                    ) {
-                        Text(WSSMusicNotesText.text("depthNotesOnly")).tag(false)
-                        Text(WSSMusicNotesText.text("depthNotesAndStaff")).tag(true)
-                    }
-                    .disabled(
-                        document.musicNotesLayer(layer)?.staff?.enabled != true
-                            || !options.contains { $0.id == target && $0.visible })
+                    extra(options.map { ($0.id, $0.visible) }, target)
                     if target == nil {
                         Text(WSSMusicNotesText.text("depthUnavailable")).wupsyFont(.caption)
                             .foregroundStyle(.secondary)
@@ -131,25 +138,23 @@ struct WSSMusicNotesDepthControls: View {
         }
     }
 
-    private func changeRow(_ change: WSSMusicNotesDepth.Change, index: Int) -> some View {
+    private func changeRow(_ point: WSSMusicNotesDepth.Change, index: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(WSSMusicNotesText.text("depthPosition")).wupsyFont(.caption)
                 Spacer()
                 WSSParameterTextField(
-                    value: change.position, range: 0...100,
+                    value: point.position, range: 0...100,
                     title: WSSMusicNotesText.text("depthPosition"),
                     maximumFractionDigits: 3
                 ) { position in
-                    try document.changeMusicNotesPlacement(
-                        layer, name: WSSMusicNotesText.text("depthPosition")
-                    ) {
-                        guard $0.depth?.changes.indices.contains(index) == true else { return }
-                        $0.depth?.changes[index].position = position
+                    try change(WSSMusicNotesText.text("depthPosition")) {
+                        guard $0.changes.indices.contains(index) else { return }
+                        $0.changes[index].position = position
                     }
                 }.wupsyControlFrame(width: 76)
             }
-            sidePicker("depthSection", value: change.side) { side in
+            sidePicker("depthSection", value: point.side) { side in
                 edit("depthSection") {
                     if $0.changes.indices.contains(index) { $0.changes[index].side = side }
                 }
@@ -162,14 +167,10 @@ struct WSSMusicNotesDepthControls: View {
         }
     }
 
-    private func edit(_ key: String, _ change: (inout WSSMusicNotesDepth) -> Void) {
+    private func edit(_ key: String, _ update: (inout WSSMusicNotesDepth) -> Void) {
         perform {
             guard document.finishEditing() else { return }
-            try document.changeMusicNotesPlacement(layer, name: WSSMusicNotesText.text(key)) {
-                guard var depth = $0.depth else { return }
-                change(&depth)
-                $0.depth = depth
-            }
+            try change(WSSMusicNotesText.text(key), update)
         }
     }
 

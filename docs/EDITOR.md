@@ -103,6 +103,11 @@ so does the drop. Attenuate Material by Size lets small parts become more
 transparent and less glossy; switch it off to keep them as at 100%. The editing
 Canvas shows example segments along the path.
 
+Depth Changes works as for Music Notes: choose a foreground image layer, the side
+at the path start and up to eight change points, and the flow passes behind and in
+front of the image. On the editing Canvas, numbered ticks mark the change points
+of the selected layer.
+
 End Behavior sets what happens at the end of the path. Shrink lets the material
 contract and vanish. Drip forms a falling drop from it, set by Drop Size, fall
 direction and Fall Distance from Path End. With Width Variation the drop varies

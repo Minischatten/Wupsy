@@ -16,18 +16,21 @@ The approved sequence is:
 2. Integrate the hanging mode into WSS and the editor.
 3. Add independent drops and source regions.
 4. Add surface flow guided by an open Bézier path, in the steps below.
-5. Add scalar masks for surface flow.
-6. Evaluate optional local background distortion.
-7. Explore an optional placed slime puddle or catch surface with temporary impact
-   deformation, slowly decaying waves, optional small splashes and bounded
-   transient spreading. Material accumulation must stay bounded. Evaluate
-   whether existing Ripple techniques fit when this phase is designed.
+5. Reactive slime puddles: an optional placed puddle or catch surface with
+   temporary impact deformation, slowly decaying waves, optional small splashes
+   and bounded transient spreading. Material accumulation must stay bounded.
+   Evaluate whether existing Ripple techniques fit. Next, not started.
+6. Final targeted performance measurement of Slime (step 4.6 below).
 
-Phases 1 to 3.4.1 and the phase 4 steps 4.1 to 4.5.2 are complete and accepted.
-Steps 4.5.3 and 4.6 have not been started. Each later step needs
-its own approval, and phases 5 to 7 remain planned. The
+Optional later extensions, deferred and not required for the first complete
+Slime version: scalar masks for surface flow, and local background distortion
+(light refraction).
+
+Phases 1 to 3.4.1 and the phase 4 steps 4.1 to 4.5.3 are complete and accepted.
+The puddles are analyzed and developed next, after separate approval; the final
+measurement 4.6 follows them. Each later step needs its own approval. The
 [Slime performance report](../SLIME-PERFORMANCE.md) is the reference for later
-performance comparisons (phases 4 to 7). Earlier reports are in the
+performance comparisons. Earlier reports are in the
 [development history](../history/SLIME-DEVELOPMENT.md).
 
 ### Phase 4 steps
@@ -50,21 +53,24 @@ performance comparisons (phases 4 to 7). Earlier reports are in the
    [Music Notes](MUSIC-NOTES.md#depth-changes), continuous transitions, self
    crossings and merging, with a comparison of merging across depth sides,
    perspective, and drops that keep the depth side of the actual exit anchor.
-8. 4.5.3 B Regular depth integration with image selection and controls shared
-   with Music Notes, only after the prototype is accepted.
-9. 4.6 Targeted measurement against the reference and documentation. Points to
-   measure: the additional cost of merging overlaps, the effect of up to 128
-   geometric pieces per segment, one GPU buffer per visible surface flow layer
-   and frame, and with drip the up to 38 closely overlapping pieces of a forming
-   drop and up to 16 events merged per layer. With perspective also: the cost of
-   the coordinate mapping, the changed local render areas, the local merge width,
-   both material variants, and how changed event durations affect the number of
-   segments visible at once. With depth control also: additional draw calls and
-   pixel cost, larger geometry buffers, and possible savings from skipping tiles
-   that belong to one side only.
+   Complete and accepted; each side merges for itself.
+8. 4.5.3 B Regular [depth control](#depth-control) with image selection and
+   controls shared with Music Notes. Complete and accepted.
+9. 4.6 Targeted measurement against the reference and documentation, run after
+   the puddles of phase 5. Points to measure: the additional cost of merging
+   overlaps, the effect of up to 128 geometric pieces per segment, one GPU
+   buffer per visible surface flow layer and frame, and with drip the up to 38
+   closely overlapping pieces of a forming drop and up to 16 events merged per
+   layer. With perspective also: the cost of the coordinate mapping, the
+   changed local render areas, the local merge width, both material variants,
+   and how changed event durations affect the number of segments visible at
+   once. With depth control also: additional draw calls and pixel cost, larger
+   geometry buffers, the cost of the per pixel split and of the separate
+   merging, possible savings from skipping tiles that belong to one side only,
+   and perspective combined with depth.
 
-After 4.6 the sporadically unconfirmed Metal presentations are examined, then
-phase 5 (masks) follows.
+After the final measurement the sporadically unconfirmed Metal presentations
+are examined; this is binding.
 
 ### Surface flow decisions
 
@@ -81,6 +87,8 @@ phase 5 (masks) follows.
 - A continuous stream is deferred.
 - Speed 0 shows a resting segment in the middle of the path; Canvas and Library
   thumbnails always show this pose. Speeds between 0 and 1 px/s are rejected.
+- Depth control belongs to surface flow alone. Each side merges for itself;
+  where two bodies of different sides overlap, their opacity adds.
 - Slime paths are open only; closed paths are deliberately deferred. It offers
   no path deletion; its templates are the straight line and the open arc.
 - Perspective scales width, length and speed together along the path. Both
@@ -578,8 +586,8 @@ Optional keys of the `slime` object, omitted at their defaults:
 | `flowEnd` | `shrink` | `shrink` or `drip`, what happens at the path end |
 | `perspectiveAttenuation` | true | Material of small [perspective](#perspective) sizes: attenuated by size, or kept |
 
-The layer additionally takes the optional object `perspective` beside `region`
-and `path`.
+The layer additionally takes the optional objects `perspective` and `depth`
+beside `region` and `path`.
 
 With `drip`, the falling modes' `dropSize`, `direction` and `distance` apply:
 drop diameter, fall direction and fall distance from the path end. They are
@@ -706,6 +714,49 @@ segments at the start, middle and end of the path, shortened where needed to kee
 1.5 flow widths apart; paths too short for that show two or one. The Library
 thumbnail and playback at speed 0 keep the single centered segment.
 
+### Depth control
+
+An optional routing of parts of a surface flow behind or in front of one image
+layer, only for surface flow including its drip.
+
+**Data.** `depth` has the
+[Music Notes form](MUSIC-NOTES.md#depth-changes): `enabled`, `target` (the
+image's `depthID`), `start` and up to eight `changes` with `position` in percent
+and `side`, strictly increasing within 0…100 exclusive. `includesStaff` is
+rejected. It is validated also while disabled and kept in the other modes. Older
+strict readers reject files with it.
+
+**Reference.** As for Music Notes: the target is a visible source-over image.
+Renaming and reordering keep it; a duplicated image gets a new identifier and
+replacing the image file keeps it. With a hidden, removed or ineligible target,
+or a disabled depth, the layer draws as without depth, and the settings stay.
+
+**Order.** Behind parts are drawn right before the target image and front parts
+right after it, in the same render pass; the image's own alpha covers. As for
+Music Notes, layers between the flow and its target can then cover it or be
+covered by it. Several routed layers of one target keep their layer order.
+A change point placed on the target image shows as a straight edge there.
+
+**Split.** Positions are percentages of the geometric arc length of the authored
+path, independent of direction and perspective. Each pixel belongs to the side of
+the path stretch it lies deepest in, which cuts a continuous body straight across.
+Where another stretch, more than 2.5 radii plus 6 px further along the path,
+covers the same pixel, the front one wins within a side. Both draws share the
+coverage so that, without anything between them, they equal one draw.
+
+**Merging.** Each side draws and merges only its own pieces, plus those within a
+margin of a change, so that a continuous body stays whole. Segments of different
+sides are not joined; where they overlap, they are two bodies and their opacity
+adds.
+
+**Drip.** Thread, remainder and drop keep the side of the exit anchor while they
+fall. Depth changes no size, speed or timing.
+
+**Static Canvas and thumbnail.** The Canvas widens its resting segments so that
+each change lies inside one, and the selected layer's path shows numbered ticks at
+the change points, which Music Notes does not have. The Library thumbnail routes
+its single resting segment the same way.
+
 ### Limits
 
 At most 8 segments per layer and 32 per scene can be under way. Emission
@@ -771,7 +822,7 @@ junctions are accepted. The contour rounding does not weaken with a segment's
 fading; segments fade only while they are small, and births and ends within
 tested overlaps showed no jump.
 
-A scene with surface flow adds two pipelines. Parameter, path and rectangle
+A scene with surface flow adds two pipelines, one with routed depth two more. Parameter, path and rectangle
 changes reuse all prepared resources; the first switch to surface flow only adds
 those pipelines. Each visible layer uses one small shared buffer per frame and
 one instanced draw, without offscreen textures or extra passes. The limit of 16
@@ -784,4 +835,6 @@ The [drip fixture](../../Test-Wallpaper/WSS-Slime-Surface-Flow-Drip-v1/scene.wss
 compares both end behaviors and shows slanted, reversed, repeated and varied
 drops. The
 [perspective fixture](../../Test-Wallpaper/WSS-Slime-Surface-Flow-Perspective-v1/scene.wss.json)
-compares size gradients, both materials, reverse travel, overlap and drip.
+compares size gradients, both materials, reverse travel, overlap and drip. The
+[depth fixture](../../Test-Wallpaper/WSS-Slime-Surface-Flow-Depth-v1/scene.wss.json)
+routes flows around synthetic images.

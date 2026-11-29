@@ -6,6 +6,9 @@ import simd
     var region: WSSSceneDocumentV1.Region?
     var selected: Int?
     var isEditing = false
+    /// Depth change points in percent of the path length, shown as numbered ticks
+    /// for surface flow.
+    var depthMarks: [Float] = []
     var metrics = WupsyMetrics()
     private var hitRadiusSquared: Double {
         let radius = Double(metrics.target(8))
@@ -191,6 +194,57 @@ import simd
         return result
     }
 
+    /// The points on screen where the numbered depth ticks cross the path.
+    func depthMarkPoints(_ path: WSSMusicNotesPath) -> [(point: CGPoint, normal: CGVector)] {
+        guard !depthMarks.isEmpty, let region, let table = try? path.prepare(in: region) else {
+            return []
+        }
+        return depthMarks.map { mark in
+            let index = min(1, max(0, mark / 100)) * Float(table.samples.count - 1)
+            let lower = min(table.samples.count - 2, Int(index))
+            let a = table.samples[lower]
+            let b = table.samples[lower + 1]
+            let position = a.position + (b.position - a.position) * (index - Float(lower))
+            let center = viewport(
+                regionPoint: table.origin + SIMD2(Double(position.x), Double(position.y)))
+            // The view is flipped, the region is not.
+            return (
+                CGPoint(x: center.x, y: center.y),
+                CGVector(dx: CGFloat(a.tangent.y), dy: CGFloat(a.tangent.x))
+            )
+        }
+    }
+
+    private func drawDepthMarks(_ path: WSSMusicNotesPath) {
+        for (number, mark) in depthMarkPoints(path).enumerated() {
+            let reach = metrics.target(9)
+            let tick = NSBezierPath()
+            tick.move(
+                to: CGPoint(
+                    x: mark.point.x - mark.normal.dx * reach,
+                    y: mark.point.y - mark.normal.dy * reach))
+            tick.line(
+                to: CGPoint(
+                    x: mark.point.x + mark.normal.dx * reach,
+                    y: mark.point.y + mark.normal.dy * reach))
+            NSColor.black.withAlphaComponent(0.7).setStroke()
+            tick.lineWidth = 5
+            tick.stroke()
+            NSColor.systemYellow.setStroke()
+            tick.lineWidth = 2
+            tick.stroke()
+            ("\(number + 1)" as NSString).draw(
+                at: CGPoint(
+                    x: mark.point.x + mark.normal.dx * (reach + 4) - 3,
+                    y: mark.point.y + mark.normal.dy * (reach + 4) - 7),
+                withAttributes: [
+                    .font: NSFont.boldSystemFont(ofSize: 11),
+                    .foregroundColor: NSColor.systemYellow,
+                    .strokeColor: NSColor.black, .strokeWidth: -3,
+                ])
+        }
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         drawStaff()
         guard let path, let first = path.anchors.first else { return }
@@ -210,6 +264,7 @@ import simd
         NSColor.systemTeal.withAlphaComponent(isEditing ? 1 : 0.75).setStroke()
         curve.lineWidth = isEditing ? 2 : 1.25
         curve.stroke()
+        drawDepthMarks(path)
         guard isEditing else { return }
 
         let segment = path.editorSegment(path.direction == .forward ? 0 : path.segmentCount - 1)

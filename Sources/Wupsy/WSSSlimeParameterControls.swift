@@ -130,6 +130,18 @@ struct WSSSlimeParameterControls: View {
             ) { EmptyView() }
         }
         perspectiveControls(slime)
+        WSSDepthControls(
+            document: document, layer: layer, depth: slime.depth,
+            change: { name, change in
+                try document.changeSlime(layer, name: name) {
+                    guard var depth = $0.depth else { return }
+                    change(&depth)
+                    $0.depth = depth
+                }
+            },
+            extra: { _, _ in EmptyView() }
+        )
+        .id(layer)
         flowField(.flowSpeed, slime.configuration)
         flowField(.flowWidth, slime.configuration)
         field("widthVariation", slime.configuration.sizeVariation * 100, 0...50) {

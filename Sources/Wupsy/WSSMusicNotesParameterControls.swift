@@ -151,10 +151,8 @@ struct WSSMusicNotesParameterControls: View {
                     pathControls(value)
                     perspectiveControls(value)
                     if value.usesActivePath {
-                        WSSMusicNotesDepthControls(
-                            document: document, layer: layer, depth: value.depth
-                        )
-                        .id(layer)
+                        depthControls(value)
+                            .id(layer)
                     }
                     WSSMusicNotesStaffControls(document: document, layer: layer, value: value)
                         .id(layer)
@@ -249,6 +247,41 @@ struct WSSMusicNotesParameterControls: View {
             }
         }
         .disabled(!document.permitsStructureEditing)
+    }
+
+    private func depthControls(_ value: WSSMusicNotesLayer) -> some View {
+        WSSDepthControls(
+            document: document, layer: layer, depth: value.depth,
+            change: { name, change in
+                try document.changeMusicNotesPlacement(layer, name: name) {
+                    guard var depth = $0.depth else { return }
+                    change(&depth)
+                    $0.depth = depth
+                }
+            },
+            extra: { targets, target in
+                if let depth = value.depth {
+                    Picker(
+                        WSSMusicNotesText.text("depthAppliesTo"),
+                        selection: Binding(
+                            get: { depth.includesStaff == true },
+                            set: { enabled in
+                                perform {
+                                    guard document.finishEditing() else { return }
+                                    try document.changeMusicNotesPlacement(
+                                        layer, name: WSSMusicNotesText.text("depthAppliesTo")
+                                    ) { $0.depth?.includesStaff = enabled ? true : nil }
+                                }
+                            })
+                    ) {
+                        Text(WSSMusicNotesText.text("depthNotesOnly")).tag(false)
+                        Text(WSSMusicNotesText.text("depthNotesAndStaff")).tag(true)
+                    }
+                    .disabled(
+                        document.musicNotesLayer(layer)?.staff?.enabled != true
+                            || !targets.contains { $0.id == target && $0.visible })
+                }
+            })
     }
 
     private func perspectiveControls(_ value: WSSMusicNotesLayer) -> some View {

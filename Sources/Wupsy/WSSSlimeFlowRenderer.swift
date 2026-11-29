@@ -27,9 +27,28 @@ struct WSSSlimeFlowRenderer {
     private let pipeline: MTLRenderPipelineState
     private let severalPipeline: MTLRenderPipelineState
 
-    init(device: MTLDevice) throws {
+    /// Draws only the part of the surface behind or in front of a depth target.
+    struct Depth {
+        struct Route {
+            var depth: WSSMusicNotesDepth.Uniforms
+            /// X is the geometric path length in scene pixels.
+            var scale: SIMD4<Float>
+        }
+
+        /// Per frame and capsule: path progress 0…1 at both ends.
+        var progress: [[SIMD4<Float>]]
+        var route: Route
+    }
+
+    init(device: MTLDevice, depth: Bool = false) throws {
         self.device = device
-        let library = try device.makeLibrary(source: Self.shader, options: nil)
+        var options: MTLCompileOptions?
+        if depth {
+            let variant = MTLCompileOptions()
+            variant.preprocessorMacros = ["SLIME_DEPTH": NSNumber(value: 1)]
+            options = variant
+        }
+        let library = try device.makeLibrary(source: Self.shader, options: options)
         // One segment keeps its own function, so that it renders exactly as a lone
         // segment always has.
         func state(_ fragment: String) throws -> MTLRenderPipelineState {
@@ -63,9 +82,13 @@ struct WSSSlimeFlowRenderer {
     func encode(
         _ frames: [WSSSlimeFlow.Frame], look: Look, canvas: SIMD2<Float>, blend: Float = 7,
         crop: SIMD2<Float> = SIMD2(repeating: 1), pixelSize: Float = 1,
-        tileSize: Float = WSSSlimeFlow.tileSize, encoder: MTLRenderCommandEncoder
+        tileSize: Float = WSSSlimeFlow.tileSize, depth: Depth? = nil,
+        encoder: MTLRenderCommandEncoder
     ) {
-        let visible = frames.filter { $0.visibility > 0 && !$0.capsules.isEmpty }
+        let shown = frames.indices.filter {
+            frames[$0].visibility > 0 && !frames[$0].capsules.isEmpty
+        }
+        let visible = shown.map { frames[$0] }
         guard look.opacity > 0, let first = visible.first else { return }
         // One segment fades as a whole. Several carry their visibility per capsule.
         let single = visible.count == 1
@@ -119,6 +142,16 @@ struct WSSSlimeFlowRenderer {
         encoder.setFragmentBuffer(lists, offset: indexOffset, index: 1)
         parameters.withUnsafeBytes {
             encoder.setFragmentBytes($0.baseAddress!, length: $0.count, index: 2)
+        }
+        if let depth {
+            let progress = shown.flatMap { depth.progress[$0] }
+            guard progress.count == pieces.count,
+                let buffer = device.makeBuffer(
+                    bytes: progress, length: progress.count * MemoryLayout<SIMD4<Float>>.stride)
+            else { return }
+            encoder.setFragmentBuffer(buffer, offset: 0, index: 3)
+            var route = depth.route
+            encoder.setFragmentBytes(&route, length: MemoryLayout<Depth.Route>.stride, index: 4)
         }
         encoder.drawPrimitives(
             type: .triangleStrip, vertexStart: 0, vertexCount: 4,
@@ -185,9 +218,75 @@ struct WSSSlimeFlowRenderer {
             };
         }
 
+        #ifdef SLIME_DEPTH
+        // The fields of the Music Notes depth uniforms: change points, the sides
+        // as bits, and in section.z the side drawn now (2 in front, 1 behind).
+        struct DepthRoute { float4 first; float4 second; uint4 section; float4 scale; };
+
+        float depthFront(constant DepthRoute &route, float progress, float soft) {
+            float amount = float(route.section.y & 1);
+            for (uint j = 0; j < route.section.x; ++j) {
+                float change = j < 4 ? route.first[j] : route.second[j - 4];
+                float side = float((route.section.y >> (j + 1)) & 1);
+                amount = mix(amount, side, smoothstep(-soft, soft, progress - change));
+            }
+            return amount;
+        }
+
+        // Splits the shaded surface of one pixel between the two draws, so that
+        // together, without anything between them, they equal one draw.
+        float4 depthSplit(
+            float4 color, float2 p, uint first, uint count, constant Capsule *capsules,
+            constant uint *indices, constant float4 *progress, constant DepthRoute &route
+        ) {
+            float aa = max(length(dfdx(p)) + length(dfdy(p)), 0.001) * 0.5;
+            float soft = aa / route.scale.x;
+            // The piece the pixel lies deepest in decides along its own stretch
+            // of path, which cuts a continuous body straight across.
+            float nearest = INFINITY;
+            float own = 0;
+            float radius = 0;
+            for (uint i = 0; i < count; ++i) {
+                uint index = indices[first + i];
+                Capsule c = capsules[index];
+                float distance = flowPiece(p, c).distance;
+                if (distance < nearest) {
+                    float2 axis = c.b.xy - c.a.xy;
+                    float t = clamp(
+                        dot(p - c.a.xy, axis) / max(dot(axis, axis), 0.00001f), 0.0, 1.0);
+                    nearest = distance;
+                    own = mix(progress[index].x, progress[index].y, t);
+                    radius = mix(c.a.z, c.b.z, t);
+                }
+            }
+            float front = depthFront(route, own, soft);
+            // Where another stretch of path covers the pixel too, as at a
+            // crossing, the front one wins.
+            float strand = (2.5 * radius + 6) / route.scale.x;
+            for (uint i = 0; i < count; ++i) {
+                uint index = indices[first + i];
+                Capsule c = capsules[index];
+                float distance = flowPiece(p, c).distance;
+                if (distance >= aa) continue;
+                float2 axis = c.b.xy - c.a.xy;
+                float t = clamp(
+                    dot(p - c.a.xy, axis) / max(dot(axis, axis), 0.00001f), 0.0, 1.0);
+                float other = mix(progress[index].x, progress[index].y, t);
+                if (abs(other - own) <= strand) continue;
+                float covers = 1 - smoothstep(-aa, aa, distance);
+                front = max(front, depthFront(route, other, soft) * covers);
+            }
+            if (route.section.z == 2) return color * front;
+            return color * ((1 - front) / max(0.0001f, 1 - color.a * front));
+        }
+        #endif
+
         fragment float4 slimeFlowFragment(
             Raster in [[stage_in]], constant Capsule *capsules [[buffer(0)]],
             constant uint *indices [[buffer(1)]], constant float4 *params [[buffer(2)]]
+        #ifdef SLIME_DEPTH
+            , constant float4 *progress [[buffer(3)]], constant DepthRoute &route [[buffer(4)]]
+        #endif
         ) {
             float2 p = in.p;
             float margin = params[2].w;
@@ -239,9 +338,14 @@ struct WSSSlimeFlowRenderer {
                 * params[1].x;
             Surface surface = { nearest, radius, slope };
             float thickness = smoothstep(0.0, 9.0, nominal / total);
-            return shadeMaterial(
+            float4 result = shadeMaterial(
                 surface, params[0], coverage, thickness, params[1].y * reflectivity, params[2].rgb)
                 * params[1].z;
+        #ifdef SLIME_DEPTH
+            result = depthSplit(
+                result, p, in.first, in.count, capsules, indices, progress, route);
+        #endif
+            return result;
         }
 
         // Several segments of one layer as one merged surface. Each is first shaded
@@ -271,6 +375,9 @@ struct WSSSlimeFlowRenderer {
         fragment float4 slimeFlowSeveralFragment(
             Raster in [[stage_in]], constant Capsule *capsules [[buffer(0)]],
             constant uint *indices [[buffer(1)]], constant float4 *params [[buffer(2)]]
+        #ifdef SLIME_DEPTH
+            , constant float4 *progress [[buffer(3)]], constant DepthRoute &route [[buffer(4)]]
+        #endif
         ) {
             float2 p = in.p;
             float margin = params[2].w;
@@ -436,9 +543,14 @@ struct WSSSlimeFlowRenderer {
                 * smoothstep(0.0f, aa, radius) * params[1].x;
             Surface surface = { distance, radius, slope };
             float thickness = smoothstep(0.0, 9.0, nominal / total);
-            return shadeMaterial(
+            float4 result = shadeMaterial(
                 surface, params[0], coverage, thickness, params[1].y * reflectivity, params[2].rgb)
                 * params[1].z;
+        #ifdef SLIME_DEPTH
+            result = depthSplit(
+                result, p, in.first, in.count, capsules, indices, progress, route);
+        #endif
+            return result;
         }
         """
 }

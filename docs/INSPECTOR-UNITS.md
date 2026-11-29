@@ -200,6 +200,7 @@ werden im Canvas gezogen. Dabei bleiben ihre Koordinaten Szenenwerte.
 | Perspektive / Perspective | aus, an | N Auswahl im Oberflächenfluss | — |
 | Größe am Anfang, am Ende (%) / Size at path start, end (%) | 10…200 % | N Faktor an erstem und letztem Pfadanker | A Prozent |
 | Material größenabhängig abschwächen / Attenuate Material by Size | aus, an | N Materialwirkung kleiner perspektivischer Größen | — |
+| Tiefenwechsel (Ziel, Seite, bis 8 Punkte) / Depth Changes | Pfadposition (%) | N Anteil an der Bogenlänge des gezeichneten Pfades, wie Music Notes | A Prozent |
 | Verhalten am Pfadende / End Behavior | Schrumpfen, Tropfen | N Auswahl im Oberflächenfluss | — |
 | Fallstrecke ab Pfadende (px) / Fall Distance from Path End (px) | 24…9159, UI dynamisch | S Projektion vom Pfadende zum endgültigen Tropfenmittelpunkt (nur Tropfen; Tropfengröße und Fallrichtung wie oben) | C Szenen-px |
 | Emissionsintervall (s) / Emission Interval (s) | 0,1…3600 | F Nennabstand neuer Flussabschnitte | A Szenensekunden |

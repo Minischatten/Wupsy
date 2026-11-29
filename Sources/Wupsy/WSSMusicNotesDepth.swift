@@ -92,6 +92,7 @@ struct WSSMusicNotesDepth: Codable, Equatable {
     }
 
     // Built once per resources snapshot, only for eligible visible targets.
+    // The sources are Music Notes and surface flow layers.
     static func plan(for scene: WSSScene) -> [Int: [Int]] {
         var targets: [UUID: Int] = [:]
         for (index, node) in scene.layers.enumerated() {
@@ -103,10 +104,16 @@ struct WSSMusicNotesDepth: Codable, Equatable {
         }
         var result: [Int: [Int]] = [:]
         for (index, node) in scene.layers.enumerated() {
+            var depth: WSSMusicNotesDepth?
             if case .musicNotes(let layer) = node, layer.visible,
-                layer.placementMode == .animatedPath, layer.usesActivePath,
-                let depth = layer.depth, depth.enabled, let target = targets[depth.target]
+                layer.placementMode == .animatedPath, layer.usesActivePath
             {
+                depth = layer.depth
+            }
+            if case .slime(let layer) = node, layer.visible, layer.usesActivePath {
+                depth = layer.depth
+            }
+            if let depth, depth.enabled, let target = targets[depth.target] {
                 result[target, default: []].append(index)
             }
         }

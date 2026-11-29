@@ -76,6 +76,14 @@ struct WSSScene {
             layers: layers.map(WSSSceneLayer.image))
     }
 
+    /// A surface flow layer that is drawn around an image.
+    var hasSlimeDepth: Bool {
+        WSSMusicNotesDepth.plan(for: self).values.joined().contains {
+            if case .slime = layers[$0] { return true }
+            return false
+        }
+    }
+
     var hasSlimeSurfaceFlow: Bool {
         layers.contains {
             if case .slime(let layer) = $0 { return layer.flows }

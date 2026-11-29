@@ -186,6 +186,11 @@ abschwächen“ werden kleine Teile durchsichtiger und matter; ausgeschaltet
 bleiben sie wie bei 100 %. Der Bearbeitungs-Canvas zeigt Beispielabschnitte
 entlang des Pfades.
 
+„Tiefenwechsel“ funktioniert wie bei Music Notes: Vordergrund-Layer, Seite am
+Pfadanfang und bis zu acht Wechselpunkte wählen, und der Schleim läuft hinter und
+vor dem Bild entlang. Auf dem Bearbeitungs-Canvas markieren nummerierte Striche
+die Wechselpunkte der ausgewählten Ebene.
+
 „Verhalten am Pfadende“ legt fest, was dort geschieht. Bei „Schrumpfen“ zieht
 sich das Material zusammen und verschwindet. Bei „Tropfen“ entsteht daraus ein
 fallender Tropfen, einstellbar über Tropfengröße, Fallrichtung und „Fallstrecke

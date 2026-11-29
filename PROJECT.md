@@ -210,11 +210,13 @@ published 2026-11-26, ARM64, ad-hoc signed. See the
 On `main`, not yet released (version still 0.8.0, build 4):
 
 - **Slime**, a new native effect ([contract and plan](docs/effects/SLIME.md)):
-  phases 1 to 4.5.1 are complete and accepted; surface flow is the third Slime
+  phases 1 to 4.5.3 are complete and accepted; surface flow is the third Slime
   mode, with several segments that merge visually and an optional falling drop
   at the path end. 4.5.2 added surface flow
-  [perspective](docs/effects/SLIME.md#perspective) and an open arc template.
-  Steps 4.5.3 and 4.6 and phases 5 to 7 remain planned.
+  [perspective](docs/effects/SLIME.md#perspective) and an open arc template,
+  4.5.3 [depth control](docs/effects/SLIME.md#depth-control) shared with Music
+  Notes. Reactive puddles are next, then the final performance measurement.
+  Masks and light refraction are deferred, optional extensions.
 - Editor: layer duplication, paused frame stepping, no black image on preview
   resume, and consistent handling of invalid input.
 - Import: grouped WSS sources with partial-result reports; a single HTML file is
@@ -246,11 +248,12 @@ guides stay separate):
 
 Next development step:
 
-- **Slime 4.5.3 A**, visual prototype of depth control; not yet approved.
-- Then 4.5.3 B (integration with image selection and controls shared with Music
-  Notes), 4.6 (performance, including perspective and depth), the investigation
-  of the Metal presentations below, and phase 5 (masks). Each needs approval.
-  Closed Slime paths are deferred, not planned.
+- **Slime reactive puddles**: analysis and development; waits for a separate
+  order.
+- Then the final Slime performance measurement (4.6, including merging, drip,
+  perspective and depth), followed bindingly by the investigation of the Metal
+  presentations below. Each step needs approval. Closed Slime paths, masks and
+  light refraction are deferred, not required.
 
 Open investigations:
 
@@ -263,8 +266,9 @@ Open investigations:
   readings, and an earlier library window visibility issue after wake.
 - Window transfer tests sporadically report no confirmed Metal presentation
   after a transfer, for falling and surface flow Slime; repetitions passed.
-  Cause unknown; covered test windows are only an assumption. To be examined
-  separately after Slime step 4.6 and before phase 5.
+  The 4.5.3 run with presentation required passed completely, which does not
+  resolve it. Cause unknown; covered test windows are only an assumption. To be
+  examined separately after the final Slime performance measurement.
 - A running 30 FPS frame loop uses about 212 MiB more physical footprint than a
   static scene (about 315 against 103 MiB), also without visible Slime. Cause
   unknown.
@@ -290,6 +294,14 @@ Optional improvements, not started:
   visible whether or not the layer is selected, like the resting pose of Slime
   surface flow. Playback and Live Preview stay unchanged.
 
+- **Easier Bézier path editing** (quality control, Nov 29, not binding):
+  drawing nicely curved paths is rather laborious for Music Notes and Slime. To
+  examine later: smoothing a whole path, coupled grips, freehand drawing with
+  curve fitting, and parametric path generators for spatial movement, such as an
+  open spiral around an arm or another elongated object (start and end, width at
+  both, number and sense of turns, generated anchors and depth changes), then
+  editable with the existing tools, possibly shared by Slime and Music Notes and
+  within the anchor and depth change limits.
 - **Web wallpaper thumbnails.** Imported HTML wallpapers have no regular Library
   preview. To examine: static previews for single files and projects via public
   WebKit snapshot APIs, the existing preview/cache architecture, bounded load

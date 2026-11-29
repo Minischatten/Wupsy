@@ -75,7 +75,7 @@ import XCTest
         targetImage.composition = "sourceOver"
         depthModel.layers[0].content = .image(targetImage)
         try doc.mutate(depthModel, name: "Depth target composition")
-        try doc.setMusicNotesDepthTarget(image, for: notes)
+        try doc.setDepthTarget(image, for: notes)
         try doc.addSlime()
         let slime = try XCTUnwrap(doc.selection?.layer)
         try doc.changeSlime(slime, name: "Test settings") {

@@ -808,7 +808,7 @@ import simd
         let image = try await WSSEditorImageEditingTests().generation()
         try await doc.installImage(image)
         let target = try XCTUnwrap(doc.selection?.layer)
-        try doc.setMusicNotesDepthTarget(target, for: id)
+        try doc.setDepthTarget(target, for: id)
         try doc.changeMusicNotesPlacement(id, name: "Perspective and depth") {
             var perspective = WSSMusicNotesPerspective()
             perspective.enabled = true

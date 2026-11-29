@@ -21,6 +21,8 @@ final class WSSStaticResources: @unchecked Sendable {
     let starfield: WSSStarfieldRenderer?
     let slime: WSSSlimePrototypeRenderer?
     let slimeFlow: WSSSlimeFlowRenderer?
+    /// Prepared only where surface flow goes behind or in front of an image.
+    let slimeDepth: WSSSlimeFlowRenderer?
     let fog: WSSFogRenderer?
     let fogMasks: WSSFogMasks
     let musicNotes: WSSMusicNotesRenderer?
@@ -204,6 +206,8 @@ final class WSSStaticResources: @unchecked Sendable {
             } ? try WSSSlimePrototypeRenderer(device: device) : nil
         slimeFlow =
             scene.hasSlimeSurfaceFlow ? try WSSSlimeFlowRenderer(device: device) : nil
+        slimeDepth =
+            scene.hasSlimeDepth ? try WSSSlimeFlowRenderer(device: device, depth: true) : nil
         fogMasks = try WSSFogMasks(scene: scene, assets: assets, device: device)
         fog =
             try scene.layers.contains {
@@ -314,7 +318,8 @@ final class WSSStaticResources: @unchecked Sendable {
         musicNotesPaths: [Int: WSSMusicNotesRenderer.PreparedPath]? = nil,
         staffRenderer: WSSMusicNotesStaffRenderer? = nil,
         staffs: [Int: WSSMusicNotesStaffRenderer.Prepared]? = nil,
-        slimeFlowRenderer: WSSSlimeFlowRenderer? = nil
+        slimeFlowRenderer: WSSSlimeFlowRenderer? = nil,
+        slimeDepthRenderer: WSSSlimeFlowRenderer? = nil
     ) {
         self.scene = scene
         let depthPlan = WSSMusicNotesDepth.plan(for: scene)
@@ -329,6 +334,7 @@ final class WSSStaticResources: @unchecked Sendable {
         starfield = original.starfield
         slime = original.slime
         slimeFlow = slimeFlowRenderer ?? original.slimeFlow
+        slimeDepth = slimeDepthRenderer ?? original.slimeDepth
         fog = original.fog
         fogMasks = original.fogMasks
         musicNotes = original.musicNotes
@@ -514,11 +520,39 @@ final class WSSStaticResources: @unchecked Sendable {
         let flowRenderer =
             updated.hasSlimeSurfaceFlow && slimeFlow == nil
             ? try WSSSlimeFlowRenderer(device: device) : slimeFlow
+        let depthRenderer =
+            updated.hasSlimeDepth && slimeDepth == nil
+            ? try WSSSlimeFlowRenderer(device: device, depth: true) : slimeDepth
         return WSSStaticResources(
             scene: updated, sharing: self, lightingOverride: lighting, milkyWayOverride: galaxy,
             musicNotesPaths: paths, staffRenderer: staffRenderer, staffs: staffs,
-            slimeFlowRenderer: flowRenderer)
+            slimeFlowRenderer: flowRenderer, slimeDepthRenderer: depthRenderer)
     }
+    private func encodeSlimeDepth(
+        _ layer: WSSSlimeLayer, side: WSSMusicNotesDepth.Side, time: Double,
+        canvas: SIMD2<Float>, crop: SIMD2<Float>, outputWidth: Float,
+        encoder: MTLRenderCommandEncoder
+    ) throws {
+        guard layer.configuration.opacity > 0, let depth = layer.depth else { return }
+        guard let slimeDepth else { throw WSSSceneError.invalid("missing slime depth renderer") }
+        let course = try layer.flow(canvasHeight: canvas.y).course
+        let frames = try layer.flowFrames(at: time, canvasHeight: canvas.y)
+        let drawn = WSSSlimeDepth.pieces(
+            front: side == .inFront, frames: frames,
+            progress: frames.map { WSSSlimeDepth.progress(of: $0, course: course) },
+            depth: depth, pathLength: course.geometricLength)
+        slimeDepth.encode(
+            drawn.frames, look: .init(layer.configuration), canvas: canvas,
+            blend: layer.flowBlend, crop: crop,
+            pixelSize: canvas.x * crop.x / max(1, outputWidth),
+            depth: .init(
+                progress: drawn.progress,
+                route: .init(
+                    depth: .init(depth, side: side, closed: false),
+                    scale: SIMD4(course.geometricLength, 0, 0, 0))),
+            encoder: encoder)
+    }
+
     private static func upload(_ asset: WSSImageAsset, device: MTLDevice, queue: MTLCommandQueue)
         throws -> MTLTexture
     {
@@ -778,8 +812,15 @@ final class WSSStaticResources: @unchecked Sendable {
         }
         encoder.setCullMode(.none)
         let storms = stormContext ?? WSSStormRenderContext()
-        func drawDepthNotes(_ sources: [Int], side: WSSMusicNotesDepth.Side) {
+        // Sources drawn around their target image: behind it and in front of it.
+        func drawDepthSources(_ sources: [Int], side: WSSMusicNotesDepth.Side) throws {
             for source in sources {
+                if case .slime(let layer) = scene.layers[source] {
+                    try encodeSlimeDepth(
+                        layer, side: side, time: time, canvas: canvas, crop: crop,
+                        outputWidth: Float(size.width), encoder: encoder)
+                    continue
+                }
                 guard case .musicNotes(let layer) = scene.layers[source] else { continue }
                 if layer.depth?.includesStaff == true,
                     let mask = staffMasks[source], let staff = layer.staff
@@ -810,7 +851,9 @@ final class WSSStaticResources: @unchecked Sendable {
             }
             if case .slime(let layer) = node {
                 let configuration = layer.configuration
-                guard configuration.opacity > 0 else { continue }
+                // Drawn at its depth target.
+                guard configuration.opacity > 0, !musicNotesDepthSources.contains(index)
+                else { continue }
                 if layer.flows {
                     do {
                         guard let slimeFlow else {
@@ -928,13 +971,13 @@ final class WSSStaticResources: @unchecked Sendable {
                     input = image
                 }
                 if let sources = musicNotesDepthPlan[index] {
-                    drawDepthNotes(sources, side: .behind)
+                    try drawDepthSources(sources, side: .behind)
                 }
                 try encodeImageStage(
                     plan.activeStages.last, input: input, layer: layer,
                     mode: .composition(crop: crop), time: time, encoder: encoder)
                 if let sources = musicNotesDepthPlan[index] {
-                    drawDepthNotes(sources, side: .inFront)
+                    try drawDepthSources(sources, side: .inFront)
                 }
             } catch {
                 encoder.endEncoding()

@@ -707,6 +707,9 @@ struct WSSCanvasView: NSViewRepresentable {
         musicNotesPathOverlay.updateStaff(layer as? WSSMusicNotesLayer, draft: draft)
         musicNotesPathOverlay.region = layer?.region
         musicNotesPathOverlay.selected = editing ? document.musicNotesPathAnchor : nil
+        let depth = (layer as? WSSSlimeLayer)?.depth
+        musicNotesPathOverlay.depthMarks =
+            depth?.enabled == true ? depth?.changes.map(\.position) ?? [] : []
         musicNotesPathOverlay.needsDisplay = true
     }
 

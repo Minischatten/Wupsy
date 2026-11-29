@@ -40,7 +40,7 @@ final class WSSMusicNotesDepthTests: XCTestCase {
         try doc.addMusicNotes()
         let notes = try XCTUnwrap(doc.selection?.layer)
         try doc.setMusicNotesPathEnabled(true, layer: notes)
-        try doc.setMusicNotesDepthTarget(image, for: notes)
+        try doc.setDepthTarget(image, for: notes)
         let depth = try XCTUnwrap(doc.musicNotesLayer(notes)?.depth)
         XCTAssertEqual(WSSMusicNotesDepth.plan(for: doc.workingScene), [1: [2]])
         try doc.changeMusicNotesPlacement(notes, name: "Staff scope") {
@@ -87,7 +87,7 @@ final class WSSMusicNotesDepthTests: XCTestCase {
         try doc.addMusicNotes()
         let notes = try XCTUnwrap(doc.selection?.layer)
         try doc.setMusicNotesPathEnabled(true, layer: notes)
-        try doc.setMusicNotesDepthTarget(image, for: notes)
+        try doc.setDepthTarget(image, for: notes)
         let original = doc.state.workingModel
         let ids = doc.identity
         let depth = try XCTUnwrap(doc.musicNotesLayer(notes)?.depth)

@@ -963,3 +963,68 @@ both materials, the open arc template and the corrected keyboard hints, that is
 all of 4.5.2 A, B, B.1 and B.2. The window transfer tests that reported no
 confirmed Metal presentation, and their later passing repetitions on both the
 earlier and the new state, remain unexplained.
+
+## Phase 4.5.3 A, depth control prototype
+
+Approved on Nov 29 from `86c161f`, as a visual prototype in the debug preview.
+Surface flow is split per pixel by path position into a draw behind and one in
+front of a synthetic image, so that without an image both equal one draw. Two
+merge variants across sides are offered: one shared surface (A), or one surface
+per side whose pieces reach a margin past each change (B).
+
+Checks (same Mac, debug build):
+
+- Eleven playback times and the thumbnail of every Slime and Music Notes fixture
+  are byte-identical to `86c161f`.
+- 7 prototype tests: split without image against one draw (translucent, all
+  scenes and settings), whole bodies with separate merging, variants differing
+  only at crossings of different sides, covering by opaque and translucent
+  images, drop sides, geometric progress with perspective and reverse, and
+  determinism and keys.
+- 90 tests matching `WSSSlimeDepth`, `WSSSlimeFlow`, `WSSSlimeSurfaceFlow`,
+  `WSSSlimeOpenArc`, `WSSMusicNotesDepth`, flow frame steps and the surface flow
+  window transfer passed with `WUPSY_REQUIRE_METAL_PRESENTATION=1`; no missing
+  presentation occurred.
+- Rendered stills were inspected, and the preview was started once and presented
+  its first frames. No manual operation, no full test suite, no performance
+  measurement, no GitHub CI.
+
+Quality control accepted the prototype on Nov 29 with the separate merging (B),
+including the added opacity where different sides overlap.
+
+## Phase 4.5.3 B, depth control
+
+Variant B moved into the regular surface flow; the prototype, its preview keys and
+variant A were removed. The Music Notes depth data and inspector controls are
+shared; the contract is in the [Slime document](../effects/SLIME.md#depth-control).
+Music Notes has no change markers on the Canvas, so numbered ticks were added for
+Slime only.
+
+Checks (same Mac, debug build):
+
+- Eleven playback times and the thumbnail of every earlier Slime and Music Notes
+  fixture are byte-identical to `86c161f`.
+- New tests: strict storage, routing only for active surface flow, an unchanged
+  surface under a transparent image (with perspective, reverse, drip, several
+  segments and tight turns), covering by opaque and translucent images, separate
+  merging at a crossing, geometric progress and drop side, Canvas poses and
+  ticks, editor reference handling, the shared inspector, the fixture thumbnail,
+  Metal presentation and a depth frame step and window transfer test.
+- 378 tests matching `Slime`, `SurfaceFlow`, `SeveralFlow`, `MusicNotes`,
+  `Localization`, `Inspector`, `WSSPreview` or `LayerDuplication` passed with
+  `WUPSY_REQUIRE_METAL_PRESENTATION=1`; no presentation was missing this time.
+- Rendered playback and Canvas images of the fixture were inspected. No manual
+  operation of the app, no full test suite, no performance measurement (4.6), no
+  GitHub CI.
+
+### Acceptance of 4.5.3
+
+Quality control manually checked and visually accepted on Nov 29 the regular
+depth control, that is all of 4.5.3 A and B, including the numbered ticks and the
+widened resting segments on the Canvas.
+
+The plan changed: reactive puddles come before the final performance measurement
+4.6; masks and light refraction are deferred as optional extensions that the
+first complete Slime version does not need. The investigation of the missing
+Metal presentations follows the final measurement and stays open although the
+last run passed completely.

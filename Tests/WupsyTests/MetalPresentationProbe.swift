@@ -88,9 +88,10 @@ import os
         }
     }
 
-    static func run(on screen: NSScreen, scene: WSSScene? = nil, sceneTime: Double = 3) async
-        -> Result
-    {
+    static func run(
+        on screen: NSScreen, scene: WSSScene? = nil, sceneTime: Double = 3,
+        assets: (any WSSImageAssetSource)? = nil
+    ) async -> Result {
         guard let device = MTLCreateSystemDefaultDevice() else {
             return .failed("No Metal device")
         }
@@ -101,7 +102,7 @@ import os
         do {
             resources = try scene.map {
                 try WSSStaticResources(
-                    scene: $0, assets: WSSStaticTests.Assets(values: [:]), device: device)
+                    scene: $0, assets: assets ?? WSSStaticTests.Assets(values: [:]), device: device)
             }
         } catch { return .failed("Could not prepare presentation scene: \(error)") }
         let visible = screen.visibleFrame

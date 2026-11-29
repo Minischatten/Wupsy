@@ -100,6 +100,10 @@ import os
         try await exerciseSlimePresentation("WSS-Slime-Surface-Flow-Multi-v1", release: 20)
     }
 
+    func testFlowDepthStepsPresentInBothWindowsAndResume() async throws {
+        try await exerciseSlimePresentation("WSS-Slime-Surface-Flow-Depth-v1", release: 6)
+    }
+
     func testFlowPerspectiveStepsPresentInBothWindowsAndResume() async throws {
         try await exerciseSlimePresentation("WSS-Slime-Surface-Flow-Perspective-v1", release: 6)
     }
