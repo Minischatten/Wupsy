@@ -197,3 +197,5 @@ werden im Canvas gezogen. Dabei bleiben ihre Koordinaten Szenenwerte.
 | Kopfverdickung (%) / Head Bulge (%) | 100…200 % | N Kopfdurchmesser im Verhältnis zur Breite | A Prozent |
 | Verjüngung (%) / Tail Taper (%) | 0…100 % | N Anteil der Verjüngung am Ende | A Prozent |
 | Unregelmäßigkeit (%) / Irregularity (%) | 0…100 % | N Stärke der Formabweichungen | A Prozent |
+| Emissionsintervall (s) / Emission Interval (s) | 0,1…3600 | F Nennabstand neuer Flussabschnitte | A Szenensekunden |
+| Breitenvariation (±%) / Width Variation (±%) | 0…50 % | N Anteil an der Flussbreite | A Prozent |

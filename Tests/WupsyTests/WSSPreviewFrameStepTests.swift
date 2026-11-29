@@ -96,6 +96,10 @@ import os
         try await exerciseSlimePresentation("WSS-Slime-Surface-Flow-v1", release: 3.1)
     }
 
+    func testSeveralFlowSegmentsStepPresentInBothWindowsAndResume() async throws {
+        try await exerciseSlimePresentation("WSS-Slime-Surface-Flow-Multi-v1", release: 20)
+    }
+
     func testOverlappingDropsPresentAcrossTransferAndResume() async throws {
         try await exerciseSlimePresentation("WSS-Slime-Overlapping-Drops-v1", release: 2.7)
     }

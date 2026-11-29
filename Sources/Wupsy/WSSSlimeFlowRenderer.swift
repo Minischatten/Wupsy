@@ -1,8 +1,9 @@
 import Metal
 import simd
 
-/// Draws one surface flow segment in local tiles. Coverage is the union of all
-/// capsules, evaluated once per pixel, so overlaps never add opacity.
+/// Draws the surface flow segments of one layer together in local tiles.
+/// Coverage is the union of all capsules, evaluated once per pixel, so overlaps
+/// within a segment and between segments never add opacity or reflection.
 struct WSSSlimeFlowRenderer {
     struct Look {
         init() {}
@@ -24,21 +25,28 @@ struct WSSSlimeFlowRenderer {
 
     private let device: MTLDevice
     private let pipeline: MTLRenderPipelineState
+    private let severalPipeline: MTLRenderPipelineState
 
     init(device: MTLDevice) throws {
         self.device = device
         let library = try device.makeLibrary(source: Self.shader, options: nil)
-        let descriptor = MTLRenderPipelineDescriptor()
-        descriptor.vertexFunction = library.makeFunction(name: "slimeFlowVertex")
-        descriptor.fragmentFunction = library.makeFunction(name: "slimeFlowFragment")
-        let attachment = descriptor.colorAttachments[0]!
-        attachment.pixelFormat = .bgra8Unorm
-        attachment.isBlendingEnabled = true
-        attachment.sourceRGBBlendFactor = .one
-        attachment.sourceAlphaBlendFactor = .one
-        attachment.destinationRGBBlendFactor = .oneMinusSourceAlpha
-        attachment.destinationAlphaBlendFactor = .oneMinusSourceAlpha
-        pipeline = try device.makeRenderPipelineState(descriptor: descriptor)
+        // One segment keeps its own function, so that it renders exactly as a lone
+        // segment always has.
+        func state(_ fragment: String) throws -> MTLRenderPipelineState {
+            let descriptor = MTLRenderPipelineDescriptor()
+            descriptor.vertexFunction = library.makeFunction(name: "slimeFlowVertex")
+            descriptor.fragmentFunction = library.makeFunction(name: fragment)
+            let attachment = descriptor.colorAttachments[0]!
+            attachment.pixelFormat = .bgra8Unorm
+            attachment.isBlendingEnabled = true
+            attachment.sourceRGBBlendFactor = .one
+            attachment.sourceAlphaBlendFactor = .one
+            attachment.destinationRGBBlendFactor = .oneMinusSourceAlpha
+            attachment.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+            return try device.makeRenderPipelineState(descriptor: descriptor)
+        }
+        pipeline = try state("slimeFlowFragment")
+        severalPipeline = try state("slimeFlowSeveralFragment")
     }
 
     /// `pixelSize` is the length of one output pixel in scene pixels.
@@ -47,13 +55,38 @@ struct WSSSlimeFlowRenderer {
         crop: SIMD2<Float> = SIMD2(repeating: 1), pixelSize: Float = 1,
         tileSize: Float = WSSSlimeFlow.tileSize, encoder: MTLRenderCommandEncoder
     ) {
-        guard frame.visibility > 0, look.opacity > 0, !frame.capsules.isEmpty else { return }
+        encode(
+            [frame], look: look, canvas: canvas, crop: crop, pixelSize: pixelSize,
+            tileSize: tileSize, encoder: encoder)
+    }
+
+    func encode(
+        _ frames: [WSSSlimeFlow.Frame], look: Look, canvas: SIMD2<Float>, blend: Float = 7,
+        crop: SIMD2<Float> = SIMD2(repeating: 1), pixelSize: Float = 1,
+        tileSize: Float = WSSSlimeFlow.tileSize, encoder: MTLRenderCommandEncoder
+    ) {
+        let visible = frames.filter { $0.visibility > 0 && !$0.capsules.isEmpty }
+        guard look.opacity > 0, let first = visible.first else { return }
+        // One segment fades as a whole. Several carry their visibility per capsule.
+        let single = visible.count == 1
+        let pieces =
+            single
+            ? first.capsules
+            : visible.enumerated().flatMap { index, frame in
+                frame.capsules.map {
+                    var capsule = $0
+                    capsule.fade = SIMD4(frame.visibility, Float(index), 0, 0)
+                    return capsule
+                }
+            }
         let margin = max(2, 1.5 * pixelSize)
-        let bins = WSSSlimeFlow.tiles(frame.capsules, margin: margin, size: tileSize)
+        // Merging looks further, to round contours that are about to meet.
+        let reach = single ? margin : margin + 2 * max(2, blend)
+        let bins = WSSSlimeFlow.tiles(pieces, margin: reach, size: tileSize)
         guard !bins.tiles.isEmpty else { return }
         // One allocation per segment and frame holds all three lists.
         func aligned(_ length: Int) -> Int { (length + 255) & ~255 }
-        let capsuleLength = frame.capsules.count * MemoryLayout<WSSSlimeFlow.Capsule>.stride
+        let capsuleLength = pieces.count * MemoryLayout<WSSSlimeFlow.Capsule>.stride
         let indexLength = bins.indices.count * MemoryLayout<UInt32>.stride
         let tileLength = bins.tiles.count * MemoryLayout<WSSSlimeFlow.Tiles.Tile>.stride
         let indexOffset = aligned(capsuleLength)
@@ -65,7 +98,7 @@ struct WSSSlimeFlowRenderer {
                     from: $0.baseAddress!, byteCount: $0.count)
             }
         }
-        copy(frame.capsules, to: 0)
+        copy(pieces, to: 0)
         copy(bins.indices, to: indexOffset)
         copy(bins.tiles, to: tileOffset)
         let projection = [
@@ -73,10 +106,10 @@ struct WSSSlimeFlowRenderer {
         ]
         let parameters = [
             SIMD4(look.color.red, look.color.green, look.color.blue, look.density),
-            SIMD4(frame.visibility, look.gloss, look.opacity, 0),
+            SIMD4(single ? first.visibility : 1, look.gloss, look.opacity, max(2, blend)),
             SIMD4(look.reflection.red, look.reflection.green, look.reflection.blue, margin),
         ]
-        encoder.setRenderPipelineState(pipeline)
+        encoder.setRenderPipelineState(single ? pipeline : severalPipeline)
         encoder.setVertexBuffer(lists, offset: tileOffset, index: 0)
         projection.withUnsafeBytes {
             encoder.setVertexBytes($0.baseAddress!, length: $0.count, index: 1)
@@ -98,7 +131,7 @@ struct WSSSlimeFlowRenderer {
         \(WSSSlimePrototypeRenderer.materialSource)
 
         struct Tile { float2 origin; uint first; uint count; };
-        struct Capsule { float4 a; float4 b; };
+        struct Capsule { float4 a; float4 b; float4 fade; };
         struct Raster {
             float4 position [[position]];
             float2 p;
@@ -202,6 +235,187 @@ struct WSSSlimeFlowRenderer {
             float coverage = (1 - smoothstep(-aa, aa, nearest)) * smoothstep(0.0f, aa, radius)
                 * params[1].x;
             Surface surface = { nearest, radius, slope };
+            float thickness = smoothstep(0.0, 9.0, radius);
+            return shadeMaterial(
+                surface, params[0], coverage, thickness, params[1].y * reflectivity, params[2].rgb)
+                * params[1].z;
+        }
+
+        // Several segments of one layer as one merged surface. Each is first shaded
+        // like a lone one; the union of their contours rounds concave corners, and
+        // where they overlap they read as one body. Their events stay independent.
+
+        // Unit direction away from a piece at p.
+        float2 flowOutward(float2 p, Capsule c) {
+            float2 axis = c.b.xy - c.a.xy;
+            float t = clamp(dot(p - c.a.xy, axis) / max(dot(axis, axis), 0.00001f), 0.0, 1.0);
+            float2 delta = p - mix(c.a.xy, c.b.xy, t);
+            return delta * rsqrt(max(dot(delta, delta), 0.00001f));
+        }
+
+        struct Body {
+            float2 slope;
+            // The slope without the rounding of an end.
+            float2 across;
+            float radius;
+            float reflectivity;
+            float depth;
+            float fade;
+        };
+
+        fragment float4 slimeFlowSeveralFragment(
+            Raster in [[stage_in]], constant Capsule *capsules [[buffer(0)]],
+            constant uint *indices [[buffer(1)]], constant float4 *params [[buffer(2)]]
+        ) {
+            float2 p = in.p;
+            float margin = params[2].w;
+            // Contours round into each other over this distance.
+            float fillet = params[1].w;
+            // The contour rounds over twice that, only where contours meet at an angle.
+            float round = 2 * fillet;
+            float reach = margin + round;
+            float aa = max(length(dfdx(p)) + length(dfdy(p)), 0.001) * 0.5;
+
+            // The union of the contours, filled in where two meet at an angle.
+            float distance = reach;
+            float2 outward = float2(0);
+            float distanceFade = 0;
+            float covered = 0;
+            float separate = reach;
+            float inside = 0;
+
+            Body bodies[\(WSSSlimeFlow.maximumPerSource)];
+            uint count = 0;
+            uint end = 0;
+            for (uint start = 0; start < in.count; start = end) {
+                float id = capsules[indices[in.first + start]].fade.y;
+                float fade = 0;
+                float nearest = reach;
+                float2 away = float2(0);
+                float height = 0;
+                float inner = margin;
+                for (end = start; end < in.count; ++end) {
+                    Capsule capsule = capsules[indices[in.first + end]];
+                    if (capsule.fade.y != id) break;
+                    fade = capsule.fade.x;
+                    Hit hit = flowPiece(p, capsule);
+                    nearest = min(nearest, hit.distance);
+                    if (hit.distance < margin) {
+                        inner = min(inner, hit.distance);
+                        height = max(height, hit.height);
+                    }
+                }
+                if (nearest >= reach || fade <= 0) continue;
+                // The contour direction, averaged so that it turns without steps
+                // from one piece to the next.
+                for (uint i = start; i < end; ++i) {
+                    Capsule capsule = capsules[indices[in.first + i]];
+                    float d = flowPiece(p, capsule).distance;
+                    away += flowOutward(p, capsule) * exp((nearest - d) / 1.5f);
+                }
+                away *= rsqrt(max(dot(away, away), 0.00001f));
+
+                // Parallel contours stay as they are, so that nothing swells where
+                // segments run along each other.
+                float h = max(0.0f, round - abs(distance - nearest)) / round;
+                // Corners only. Contours facing each other across a gap stay apart.
+                float facing = dot(outward, away);
+                float bend = saturate(1 - facing * facing) * step(0.5f, dot(outward, outward));
+                float joined = min(distance, nearest) - h * h * round * 0.25f * bend;
+                float share = saturate(0.5f + 0.5f * (distance - nearest) / round);
+                outward = mix(outward, away, share);
+                outward *= rsqrt(max(dot(outward, outward), 0.00001f));
+                // The contour keeps the visibility of whichever body forms it.
+                float forming = nearest < distance ? fade : distanceFade;
+                distanceFade = distanceFade == 0 ? fade
+                    : mix(forming, min(distanceFade, fade), h);
+                distance = joined;
+                separate = min(separate, nearest);
+                inside = max(inside, -nearest);
+                covered = max(covered, (1 - smoothstep(-aa, aa, nearest)) * fade);
+
+                if (inner >= margin || count >= \(WSSSlimeFlow.maximumPerSource)) continue;
+                Body body = {};
+                float2 across = float2(0);
+                float squared = 0;
+                float directed = 0;
+                float weights = 0;
+                for (uint i = start; i < end; ++i) {
+                    Hit hit = flowPiece(p, capsules[indices[in.first + i]]);
+                    if (hit.distance < margin) {
+                        float weight = exp((hit.height - height) / 1.5f)
+                            * (1 - smoothstep(0.0f, margin, hit.distance));
+                        body.slope += hit.slope * weight;
+                        body.radius += hit.radius * weight;
+                        across += hit.across * weight;
+                        squared += dot(hit.across, hit.across) * weight;
+                        directed += hit.directed * weight;
+                        weights += weight;
+                    }
+                }
+                if (weights <= 0) continue;
+                body.slope /= weights;
+                body.radius /= weights;
+                float2 mean = across / max(directed, 0.00001f);
+                float disagreement =
+                    max(0.0f, squared / max(directed, 0.00001f) - dot(mean, mean));
+                body.reflectivity = 1 - smoothstep(0.035f, 0.2f, disagreement);
+                body.across = directed > 0 ? mean : body.slope;
+                body.depth = max(0.0f, -inner);
+                body.fade = fade;
+                bodies[count++] = body;
+            }
+            if (count == 0 || distance >= aa) return float4(0);
+
+            float2 slope = float2(0);
+            float radius = 0;
+            float reflectivity = 0;
+            float total = 0;
+            float2 meanSlope = float2(0);
+            float squaredSlope = 0;
+            for (uint i = 0; i < count; ++i) {
+                Body body = bodies[i];
+                // How far another body goes on beneath this pixel.
+                float beneath = 0;
+                for (uint j = 0; j < count; ++j) {
+                    if (j != i) beneath = max(beneath, bodies[j].depth * bodies[j].fade);
+                }
+                // Where one does, an end is no longer an end: only the flanks round.
+                float deeper = beneath - body.depth * body.fade;
+                float2 own = mix(
+                    body.slope, body.across,
+                    smoothstep(-fillet, fillet, deeper) * smoothstep(0.0f, fillet, beneath));
+                // A body counts by how deep the pixel lies inside it, and not at all
+                // towards its own contour: no contour remains inside the union.
+                // A fading body counts as shallower and so lets go gradually.
+                float depth = body.depth * body.fade + 0.05f;
+                float weight = count == 1 ? 1.0f : depth * depth * body.fade;
+                slope += own * weight;
+                radius += body.radius * weight;
+                reflectivity += body.reflectivity * weight;
+                float2 bounded = own * rsqrt(max(1.0f, dot(own, own)));
+                meanSlope += bounded * weight;
+                squaredSlope += dot(bounded, bounded) * weight;
+                total += weight;
+            }
+            if (total <= 0) return float4(0);
+            slope /= total;
+            radius /= total;
+            reflectivity /= total;
+            // Strongly opposed flanks of two bodies form a crease as well.
+            meanSlope /= total;
+            float opposed = max(0.0f, squaredSlope / total - dot(meanSlope, meanSlope));
+            reflectivity *= 1 - smoothstep(0.2f, 0.5f, opposed);
+            // What rounding adds between two contours belongs to neither body. It
+            // takes the direction of the merged contour, never a flat top that
+            // would catch the lights.
+            float added = saturate(separate - distance) * (1 - smoothstep(0.0f, 3.0f, inside))
+                * distanceFade;
+            float2 rim = outward * saturate(1 + distance / max(radius, 1.0f));
+            slope = mix(slope, rim, added);
+            float coverage = max(covered, (1 - smoothstep(-aa, aa, distance)) * distanceFade)
+                * smoothstep(0.0f, aa, radius) * params[1].x;
+            Surface surface = { distance, radius, slope };
             float thickness = smoothstep(0.0, 9.0, radius);
             return shadeMaterial(
                 surface, params[0], coverage, thickness, params[1].y * reflectivity, params[2].rgb)

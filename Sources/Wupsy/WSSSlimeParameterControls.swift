@@ -72,6 +72,7 @@ struct WSSSlimeParameterControls: View {
     @ObservedObject var document: WSSEditorDocument
     let layer: WSSLayerID
     @State private var editError: String?
+    @State private var revealsInterval = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -98,6 +99,7 @@ struct WSSSlimeParameterControls: View {
                     }
                 }
                 if slime.flows {
+                    flowTimingControls(slime)
                     flowControls(slime)
                 } else {
                     fallControls(slime)
@@ -129,6 +131,17 @@ struct WSSSlimeParameterControls: View {
         }
         flowField(.flowSpeed, slime.configuration)
         flowField(.flowWidth, slime.configuration)
+        field("widthVariation", slime.configuration.sizeVariation * 100, 0...50) {
+            $0.configuration.sizeVariation = $1 / 100
+        }
+        if slime.configuration.variesSize {
+            let width = Double(slime.configuration.flowWidth)
+            let variation = slime.configuration.sizeFraction
+            caption("flowWidths", width * (1 - variation), width * (1 + variation))
+        }
+        if slime.configuration.variesTiming || slime.configuration.variesSize {
+            seedField(slime.configuration.variationSeed)
+        }
         flowField(.segmentLength, slime.configuration)
         flowField(.headBulge, slime.configuration, percent: true)
         flowField(.tailTaper, slime.configuration, percent: true)
@@ -144,6 +157,75 @@ struct WSSSlimeParameterControls: View {
             }
         }
         caption("flowHelp")
+    }
+
+    // The same settings as for the falling modes, with the limits of surface flow.
+    @ViewBuilder private func flowTimingControls(_ slime: WSSSlimeLayer) -> some View {
+        Picker(
+            WSSSlimeText.text("timing"),
+            selection: Binding(
+                get: { document.slimeLayer(layer)?.configuration.timing ?? .automaticCycle },
+                set: { timing in
+                    // This choice removes fields: never drop a rejected draft.
+                    guard document.finishEditing() else { return }
+                    do {
+                        try document.changeSlime(layer, name: WSSSlimeText.text("timing")) {
+                            $0.configuration.timing = timing
+                        }
+                        editError = nil
+                        revealsInterval = false
+                    } catch {
+                        editError = EditorErrorPresentation.message(error)
+                        // The interval has to be editable to get out of this.
+                        revealsInterval = timing == .fixedInterval
+                    }
+                }
+            )
+        ) {
+            Text(WSSSlimeText.text("automaticCycle")).tag(
+                WSSSlimeConfiguration.Timing.automaticCycle)
+            Text(WSSSlimeText.text("fixedFlowInterval")).tag(
+                WSSSlimeConfiguration.Timing.fixedInterval)
+        }
+        let fixed = slime.configuration.timing == .fixedInterval
+        if fixed || revealsInterval {
+            field(
+                "emissionInterval", slime.configuration.dropInterval,
+                WSSSlimeConfiguration.intervalRange
+            ) {
+                $0.configuration.dropInterval = $1
+            }
+            if let lifetime = try? slime.flow(canvasHeight: 0).lifetime,
+                slime.configuration.flowSpeed > 0
+            {
+                Text(
+                    WSSSlimeTimingError.flowMinimum(
+                        slime.minimumFlowInterval(lifetime: lifetime)
+                    ).localized()
+                )
+                .wupsyFont(.caption)
+                .foregroundStyle(.secondary)
+            }
+        }
+        if fixed {
+            field("intervalVariation", slime.configuration.intervalVariation * 100, 0...50) {
+                $0.configuration.intervalVariation = $1 / 100
+            }
+            if slime.configuration.variesTiming {
+                let interval = Double(slime.configuration.dropInterval)
+                let variation = slime.configuration.variationFraction
+                caption("spacing", interval * (1 - variation), interval * (1 + variation))
+            }
+        } else {
+            field(
+                "extraWait", slime.configuration.extraWait, WSSSlimeConfiguration.extraWaitRange
+            ) {
+                $0.configuration.extraWait = $1
+            }
+            if slime.configuration.variesTiming {
+                caption("extraWaitHelp", Double(slime.configuration.extraWait))
+            }
+        }
     }
 
     private func flowField(

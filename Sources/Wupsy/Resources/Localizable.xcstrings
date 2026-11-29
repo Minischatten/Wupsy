@@ -636,13 +636,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "One material segment forms at the path start, flows along the path and collects at its end. At speed 0 a segment rests in the middle of the path."
+            "value": "Each material segment forms at the path start, flows along the path and collects at its end. At speed 0 a segment rests in the middle of the path."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Materialabschnitt entsteht am Pfadanfang, fließt den Pfad entlang und sammelt sich am Ende. Bei Geschwindigkeit 0 ruht ein Abschnitt in der Pfadmitte."
+            "value": "Jeder Materialabschnitt entsteht am Pfadanfang, fließt den Pfad entlang und sammelt sich am Ende. Bei Geschwindigkeit 0 ruht ein Abschnitt in der Pfadmitte."
           }
         }
       }
@@ -677,6 +677,125 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das Bewegungsrechteck durch Ziehen verschieben und an Ecken oder Kanten in der Größe ändern. Der Pfad folgt dem Rechteck."
+          }
+        }
+      }
+    },
+    "editor.slime.fixedFlowInterval": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixed Interval"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Festes Intervall"
+          }
+        }
+      }
+    },
+    "editor.slime.emissionInterval": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emission Interval (s)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emissionsintervall (s)"
+          }
+        }
+      }
+    },
+    "editor.slime.widthVariation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Width Variation (±%)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breitenvariation (±%)"
+          }
+        }
+      }
+    },
+    "editor.slime.flowWidths": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actual flow width: %.1f–%.1f px"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tatsächliche Flussbreite: %.1f–%.1f px"
+          }
+        }
+      }
+    },
+    "editor.slime.flowIntervalMinimum": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With these settings the surface flow emission interval needs at least %.3f s."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit diesen Einstellungen muss das Emissionsintervall des Oberflächenflusses mindestens %.3f s betragen."
+          }
+        }
+      }
+    },
+    "editor.slime.flowIntervalUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This path is too long at this flow speed for a fixed interval of up to 3600 s. Increase the speed, shorten the path or use Automatic Cycle."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Pfad ist bei dieser Flussgeschwindigkeit zu lang für ein festes Intervall bis 3600 s. Erhöhe die Geschwindigkeit, verkürze den Pfad oder verwende den automatischen Zyklus."
+          }
+        }
+      }
+    },
+    "editor.slime.flowSceneLimit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These intervals can keep more than 32 flow segments under way in the scene. Increase one or more intervals."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit diesen Intervallen können mehr als 32 Flussabschnitte gleichzeitig in der Szene unterwegs sein. Verlängere mindestens ein Intervall."
           }
         }
       }

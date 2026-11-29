@@ -34,12 +34,17 @@ struct WSSSlimeFlow {
     static let maximumSegments = 128
     /// Segments plus the source and the collected material at the end.
     static let maximumCapsules = maximumSegments + 2
+    /// Material segments that can be under way at once, per layer and per scene.
+    static let maximumPerSource = 8
+    static let maximumPerScene = 32
 
     /// A round-ended, tapered piece. XY center in top-left scene pixels, Z radius,
     /// W material coordinate (arc length behind the head of the material).
     struct Capsule: Equatable {
         var a: SIMD4<Float>
         var b: SIMD4<Float>
+        /// X is the visibility where several segments are drawn together.
+        var fade = SIMD4<Float>(1, 0, 0, 0)
     }
 
     struct Frame: Equatable {
@@ -95,6 +100,8 @@ struct WSSSlimeFlow {
     var collected: Double {
         Self.emergence + Double((course.length + parameters.length) / parameters.speed)
     }
+    /// Animation second after which nothing of a segment is left.
+    var lifetime: Double { collected + Self.shrinking }
     /// One segment followed by a pause, repeated without end. Zero at speed zero,
     /// which shows one resting segment instead.
     var cycle: Double {

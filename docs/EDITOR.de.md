@@ -177,3 +177,10 @@ Flussgeschwindigkeit, Flussbreite, Abschnittslänge, Kopfverdickung, Verjüngung
 und Unregelmäßigkeit formen den Abschnitt. Bei Geschwindigkeit 0 ruht er in der
 Pfadmitte. Der Bearbeitungs-Canvas zeigt diesen ruhenden Abschnitt; die
 Bewegung ist in der Live-Vorschau zu sehen.
+
+Die Zeitsteuerung arbeitet wie bei den fallenden Modi. Der automatische Zyklus
+zeigt einen Abschnitt zur Zeit, auf Wunsch mit zusätzlicher Wartezeit. Beim
+festen Intervall beginnt nach jedem Emissionsintervall ein neuer Abschnitt, so
+laufen mehrere den Pfad entlang. Der Inspector zeigt das Mindestintervall für
+den aktuellen Pfad und das Tempo. Intervallvariation, Breitenvariation und Seed
+machen Rhythmus und Breiten unregelmäßiger.

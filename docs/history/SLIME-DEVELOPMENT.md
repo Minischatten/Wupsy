@@ -727,3 +727,90 @@ inspector controls of those settings. No general Slime test was narrowed, and
 the format round trip of the surface flow tests covers all three modes. The 496
 tests were not repeated; that run had no failure outside these three files, and
 no product code changed after it.
+
+## Phase 4.4, several surface flow segments
+
+Built on `5a9d449` on Nov 29. Surface flow gained the automatic cycle with extra
+wait, a fixed interval with variation, width variation with the shared seed, the
+limits of 8 segments per layer and 32 per scene, joint drawing of the segments
+of a layer and the `WSS-Slime-Surface-Flow-Multi-v1` fixture. The piece limit
+stayed at 128 instead of 48.
+
+Overlaps: drawing the segments as pieces of one shape added no opacity but
+left hard edges where the front of a segment lay on another. They are now
+blended per segment. A synthetic measure of the largest neighbor step at such a
+front fell only from 29 to 23 of 255; in the fixture the outlines are visibly
+softer. A soft contour remains and is left to visual acceptance.
+
+Checks (Mac Studio M4 Max, debug build, macOS 27.2):
+
+- One-time comparison against `5a9d449`, byte-identical: for the surface flow
+  fixture, eleven falling-mode Slime fixtures and the Music Notes path fixture
+  the encoded manifest, playback frames, the static Canvas frame and the
+  thumbnail; for surface flow also four size, speed and offset variants.
+- Broad targeted run: 513 tests passed with
+  `WUPSY_REQUIRE_METAL_PRESENTATION=1`, before the blending of segments was
+  changed.
+- After that change all 137 tests matching `Slime`, `SurfaceFlow` or
+  `SeveralFlow` passed with the same setting. In one earlier run of this set,
+  and once more repeated alone, the three window transfer tests reported no
+  confirmed Metal presentation, including the two for falling modes; they passed
+  in the final run without a code change in their paths. The Mac was in use.
+- Playback and inspector images were inspected. No manual operation of the app,
+  no full test suite, no performance measurement, no GitHub CI.
+
+## Phase 4.4.1, merged overlap
+
+Quality control accepted the function of 4.4 on Nov 29 but not yet the look of
+overlaps, which could read as several bodies on top of each other. A merged
+rendering was added beside the existing one for comparison, with a temporary
+keyboard switch.
+
+Checks (same Mac, debug build):
+
+- The existing rendering is byte-identical to a reference taken before the
+  trial: nine playback times and the thumbnail of every Slime and Music Notes
+  fixture.
+- New tests: no difference without overlap, only small added coverage and no
+  added opacity, no tile seams, gradual begin and end of an overlap, eight
+  segments, the switch and its redraw of a paused preview. While writing them a
+  fading segment was found to change visibility abruptly in the merged
+  rendering, and a later change altered segments without overlap; both fixed.
+- A run of 296 tests matching `Slime`, `SurfaceFlow`, `SeveralFlow`,
+  `MusicNotes` or `Localization` with `WUPSY_REQUIRE_METAL_PRESENTATION=1`,
+  before the last shader corrections, had three window transfer tests with no
+  confirmed Metal presentation, two of them for falling modes. The immediate
+  repetition of the 21 transfer and frame step tests passed. This is the same
+  unexplained observation as in 4.4; covered test windows remain only an
+  assumption. The final run of all 144 tests matching `Slime`, `SurfaceFlow` or
+  `SeveralFlow` passed with the same setting.
+- Comparison images for separate, touching, slightly and strongly overlapping,
+  differently wide, tightly curved, translucent, matte and glossy segments and
+  layer 4 of the fixture were inspected. Small kinks in the contour remain at
+  some junctions of the merged rendering.
+- No full test suite, no performance measurement (4.6), no GitHub CI.
+
+### Decision and acceptance
+
+Quality control compared both renderings on Nov 29, chose the merged one (B)
+and accepted phases 4.4 and 4.4.1, including the occasional small contour kinks.
+The previous overlap rendering, the keyboard switch, its notice and its strings
+were removed; the path for single segments was kept. No further visual change
+was made.
+
+Checks after the removal:
+
+- The output is byte-identical to the merged rendering before the removal: eleven
+  playback times and the thumbnail of every Slime and Music Notes fixture.
+- 295 tests matching `Slime`, `SurfaceFlow`, `SeveralFlow`, `MusicNotes` or
+  `Localization` ran with `WUPSY_REQUIRE_METAL_PRESENTATION=1`. Four failed.
+  Three assertions in two older overlap tests described the removed rendering:
+  two identical segments on top of each other no longer look like one, and a
+  large, nearly invisible synthetic segment already rounds the contour of a
+  visible one. Real segments never coincide and fade only while small. The tests
+  now check opacity and area, and births and ends within real overlaps frame by
+  frame.
+- The fourth was one window transfer test of a falling mode with no confirmed
+  Metal presentation. The following run of the 27 flow overlap, schedule and
+  transfer tests passed. This observation remains unexplained.
+- No full test suite, no performance measurement, no Release app, no GitHub CI.

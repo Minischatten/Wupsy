@@ -62,9 +62,85 @@ struct WSSSlimeLayer: Equatable {
             parameters: .init(configuration))
     }
 
-    func flowFrame(at time: Double, canvasHeight: Float) throws -> WSSSlimeFlow.Frame {
+    /// Every visible segment at a scene time, oldest first. The work does not
+    /// grow with the scene time.
+    func flowFrames(at time: Double, canvasHeight: Float) throws -> [WSSSlimeFlow.Frame] {
         let flow = try flow(canvasHeight: canvasHeight)
-        return flow.frame(at: time + Double(configuration.cycleOffset) * flow.cycle)
+        let configuration = configuration
+        // At speed zero one resting segment of nominal width.
+        guard configuration.flowSpeed > 0 else { return [flow.frame(at: 0)] }
+        let time = time.isFinite && time > 0 ? time : 0
+
+        // One event keeps its width from formation to the end.
+        func segment(age: Double, index: UInt64) -> WSSSlimeFlow.Frame {
+            var event = flow
+            if configuration.variesSize {
+                let sample = WSSSlimeSchedule.sample(
+                    seed: configuration.variationSeed, stream: .size, index: index)
+                event.parameters.width = Float(
+                    Double(configuration.flowWidth)
+                        * (1 + configuration.sizeFraction * (2 * sample - 1)))
+            }
+            return event.frame(at: age)
+        }
+
+        if configuration.timing == .fixedInterval {
+            let interval = Double(configuration.dropInterval)
+            let schedule = WSSSlimeSchedule(
+                period: interval, offset: Double(configuration.cycleOffset),
+                amplitude: configuration.variationFraction * interval / 2,
+                seed: configuration.variationSeed)
+            var frames: [WSSSlimeFlow.Frame] = []
+            // Newest first, so that ages only increase.
+            for event in schedule.events(at: time) {
+                if event.age >= flow.lifetime { break }
+                let frame = segment(age: event.age, index: event.index)
+                if frame.visibility > 0 { frames.append(frame) }
+                // Validation keeps the number below this bound.
+                if frames.count == WSSSlimeFlow.maximumPerSource { break }
+            }
+            return frames.reversed()
+        }
+
+        let wait = Double(configuration.extraWait)
+        guard wait > 0 || configuration.variesSize else {
+            // The unvaried automatic cycle.
+            let frame = flow.frame(at: time + Double(configuration.cycleOffset) * flow.cycle)
+            return frame.visibility > 0 ? [frame] : []
+        }
+        // Cycles start `cycle … cycle + extraWait` seconds apart and never overlap.
+        let schedule = WSSSlimeSchedule(
+            period: flow.cycle + wait / 2, offset: Double(configuration.cycleOffset),
+            amplitude: wait / 4, seed: configuration.variationSeed)
+        guard let event = schedule.events(at: time).first(where: { _ in true }),
+            event.age < flow.lifetime
+        else { return [] }
+        let frame = segment(age: event.age, index: event.index)
+        return frame.visibility > 0 ? [frame] : []
+    }
+
+    /// Segments this layer reserves in the scene budget, none unless it flows.
+    /// Rejects an interval whose segments would exceed the limit per layer.
+    func flowCapacity() throws -> Int {
+        guard flows else { return 0 }
+        // A resting segment and the automatic cycle show one.
+        guard configuration.flowSpeed > 0, configuration.timing == .fixedInterval else {
+            return 1
+        }
+        let lifetime = try flow(canvasHeight: 0).lifetime
+        let minimum = minimumFlowInterval(lifetime: lifetime)
+        guard configuration.dropInterval >= minimum else {
+            throw WSSSlimeTimingError.flowMinimum(minimum)
+        }
+        // The shortest actual gap decides; size variation does not change times.
+        let gap = Double(configuration.dropInterval) * (1 - configuration.variationFraction)
+        return Int(ceil(lifetime / gap - 1e-6))
+    }
+
+    func minimumFlowInterval(lifetime: Double) -> Float {
+        WSSSlimeSchedule.minimumInterval(
+            shortestGap: lifetime / Double(WSSSlimeFlow.maximumPerSource),
+            variation: configuration.variationFraction)
     }
 
     /// What the canvas handles edit: the spawn rectangle, or else the attachment pad.
@@ -499,6 +575,8 @@ enum WSSSlimeTimingError: LocalizedError {
     case sceneCapacity
     case seed
     case flowSpeed
+    case flowMinimum(Float)
+    case flowSceneCapacity
 
     var errorDescription: String? { localized() }
 
@@ -519,6 +597,18 @@ enum WSSSlimeTimingError: LocalizedError {
             return Localization.string(key: "editor.slime.seedInvalid", language: language)
         case .flowSpeed:
             return Localization.string(key: "editor.slime.flowSpeedInvalid", language: language)
+        case .flowMinimum(let seconds):
+            if seconds > WSSSlimeConfiguration.intervalRange.upperBound {
+                return Localization.string(
+                    key: "editor.slime.flowIntervalUnavailable", language: language)
+            }
+            let label = Localization.string(
+                key: "editor.slime.flowIntervalMinimum", language: language)
+            return String(
+                format: label, locale: language.map(Locale.init(identifier:)) ?? .current,
+                arguments: [Double(seconds)])
+        case .flowSceneCapacity:
+            return Localization.string(key: "editor.slime.flowSceneLimit", language: language)
         }
     }
 }

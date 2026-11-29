@@ -1,3 +1,5 @@
+import Foundation
+
 /// Deterministic event times for varied Slime timing, independent of rendering.
 ///
 /// Event k (k ≥ 0) starts at `(k − offset) · period + shift(k)`, with a shift in
@@ -35,6 +37,23 @@ struct WSSSlimeSchedule {
     static func sample(seed: UInt32, stream: Stream, index: UInt64) -> Double {
         let state = UInt64(seed) << 32 | UInt64(stream.rawValue)
         return WSSStormRandom.unit(state &+ index &* 0x9E37_79B9_7F4A_7C15)
+    }
+
+    /// Smallest nominal interval, rounded up to milliseconds, whose shortest
+    /// actual gap under this variation still reaches `shortestGap`.
+    static func minimumInterval(shortestGap: Double, variation: Double) -> Float {
+        let lower = WSSSlimeConfiguration.intervalRange.lowerBound
+        var bound = shortestGap
+        var tolerance = 0.0
+        if variation > 0 {
+            bound = max(bound, Double(lower)) / (1 - variation)
+            // Keeps exact millisecond results such as 4 s / 0.8 from rounding up.
+            tolerance = 1e-9
+        }
+        let rounded = ceil((bound - tolerance) * 1000) / 1000
+        let seconds = Float(rounded)
+        return max(
+            lower, Double(seconds) < bound - tolerance ? Float(rounded + 0.001) : seconds)
     }
 
     func shift(_ index: UInt64) -> Double {

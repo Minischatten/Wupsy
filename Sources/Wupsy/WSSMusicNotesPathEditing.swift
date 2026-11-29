@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import simd
 
@@ -332,6 +333,8 @@ extension WSSEditorDocument {
         layer.path = path
         var model = state.workingModel
         model.layers[index].content = layer.content
+        // A curve beyond a limit keeps the last valid one.
+        if layer.validatesDraftsInScene, (try? model.scene()) == nil { return }
         installMutation(model, ids: nil, selected: nil)
     }
 
@@ -348,6 +351,12 @@ extension WSSEditorDocument {
         } else {
             if (try? gesture.draft.prepare(in: gesture.region)) != nil {
                 installMusicNotesPathDraft(gesture.draft, layer: gesture.layer)
+                // The released curve was rejected by a limit.
+                if let layer = pathLayer(gesture.layer), layer.validatesDraftsInScene,
+                    layer.path != gesture.draft
+                {
+                    NSSound.beep()
+                }
             }
             if gesture.original != state.workingModel {
                 registerModelUndo(gesture.original, name: WSSMusicNotesText.text("editPath"))

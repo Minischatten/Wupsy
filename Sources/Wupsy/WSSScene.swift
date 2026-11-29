@@ -166,6 +166,7 @@ struct WSSScene {
         }
         var slimeCount = 0
         var slimeFallingCapacity = 0
+        var slimeFlowCapacity = 0
         for case .slime(let layer) in layers {
             slimeCount += 1
             guard slimeCount <= WSSSlimeLayer.maximumLayers else {
@@ -174,6 +175,10 @@ struct WSSScene {
             try layer.configuration.validate()
             let transform = try layer.nativeTransform()
             try layer.validateFlowGeometry()
+            slimeFlowCapacity += try layer.flowCapacity()
+            guard slimeFlowCapacity <= WSSSlimeFlow.maximumPerScene else {
+                throw WSSSlimeTimingError.flowSceneCapacity
+            }
             slimeFallingCapacity += try layer.fallingCapacity(transform: transform)
             guard slimeFallingCapacity <= WSSSlimeLayer.maxFallingPerScene else {
                 throw WSSSlimeTimingError.sceneCapacity

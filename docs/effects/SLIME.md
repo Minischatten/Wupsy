@@ -23,9 +23,10 @@ The approved sequence is:
    transient spreading. Material accumulation must stay bounded. Evaluate
    whether existing Ripple techniques fit when this phase is designed.
 
-Phases 1 to 3.4.1 and the phase 4 steps 4.1 to 4.3 are complete and accepted.
-Step 4.4 is next and not yet approved. Each later step needs its own approval,
-and phases 5 to 7 remain planned. The
+Phases 1 to 3.4.1 and the phase 4 steps 4.1 to 4.4.1 are complete and accepted.
+Steps 4.4 and 4.4.1 are complete and accepted.
+Step 4.5 is next and not yet approved. Each later step needs
+its own approval, and phases 5 to 7 remain planned. The
 [Slime performance report](../SLIME-PERFORMANCE.md) is the reference for later
 performance comparisons (phases 4 to 7). Earlier reports are in the
 [development history](../history/SLIME-DEVELOPMENT.md).
@@ -38,16 +39,21 @@ performance comparisons (phases 4 to 7). Earlier reports are in the
    Notes, without a visible change. Complete and accepted.
 3. 4.3 Integration into WSS, inspector, Live Preview and desktop, one segment
    at a time. Complete and accepted.
-4. 4.4 Several segments, fixed interval, variations, seed and limits.
+4. 4.4 Several segments, fixed interval, variations, seed and limits, with the
+   organically merged overlaps of 4.4.1. Complete and accepted.
 5. 4.5 Optional falling drop at the path end. Firmly planned.
-6. 4.6 Targeted measurement against the reference and documentation. It
-   includes the one GPU buffer that surface flow allocates per visible segment
-   and frame.
+6. 4.6 Targeted measurement against the reference and documentation. Points to
+   measure: the additional cost of merging overlaps, the effect of up to 128
+   geometric pieces per segment, and the GPU buffer, today one per visible flow
+   layer and frame and formerly one per segment.
 
 ### Surface flow decisions
 
 - Surface flow is a third mode of the existing Slime layer.
 - Path editing is shared with Music Notes as completely as possible.
+- Segments of one layer merge visually into one organic surface; their
+  deterministic lives stay independent. At most 8 segments per layer, 32 per
+  scene and 128 geometric pieces per segment.
 - Single material segments with a thickened head, a tapered tail and organic
   irregularities. Material always forms at the path start.
 - Constant speed along the arc length. No lasting trail.
@@ -513,8 +519,9 @@ two-layer fixture](../../Test-Wallpaper/WSS-Slime-v1/scene.wss.json).
 `mode: "surfaceFlow"` moves one material segment along an open Bézier path. A
 bead swells for 0.8 s at the path start, the head moves at a constant speed
 along the arc length, material collects at the end and contracts for 1.2 s.
-After a 0.5 s pause the next segment starts. Several segments, a fixed interval,
-variations and a falling drop are not part of this mode yet.
+In the automatic cycle the next segment starts after a further 0.5 s; with a
+fixed interval several segments follow each other on the path. A falling drop
+at the end is not part of this mode yet.
 
 ### Data
 
@@ -541,25 +548,68 @@ Optional keys of the `slime` object, omitted at their defaults:
 | `tailTaper` | 0.6 | 0…1. At 1 the tail ends in a point. Inspector 0…100% |
 | `irregularity` | 0.25 | 0…1. Inspector 0…100% |
 
-`color`, `reflectionColor`, `opacity`, `gloss` and `cycleOffset` are shared with
-the other modes. All other Slime settings have no effect in surface flow and are
+`color`, `reflectionColor`, `opacity`, `gloss`, `cycleOffset`, `timing`,
+`dropInterval` (here the emission interval), `intervalVariation`, `extraWait`,
+`sizeVariation` (here of the flow width) and `variationSeed` are shared with the
+other modes. All other Slime settings have no effect in surface flow and are
 hidden but kept. The numeric ones remain required in JSON.
+
+Surface flow files saved in step 4.3 can carry timing or variation settings
+that were hidden then. They take effect now, as an unpublished internal format
+gets no migration; a stored fixed interval below the limit is rejected.
 
 ### Time
 
-The segment follows from the scene time alone. With path length `L`, segment
-length `S` and speed `v`, one cycle lasts `0.8 + (L + S) / v + 1.2 + 0.5`
-scene seconds. `cycleOffset` advances the schedule by that fraction of the
-cycle, so a layer with offset 0 shows nothing at scene time zero.
+Every segment follows from the scene time alone. With path length `L`, segment
+length `S` and speed `v`, a segment lives `0.8 + (L + S) / v + 1.2` scene
+seconds. Speed and emission times are independent.
 
-Speed 0 is a still picture: one complete segment rests in the middle of the
-path, or covers a path shorter than itself. Time and cycle offset have no effect
-and the layer does not animate. Speeds between 0 and 1 are rejected, because
-they would make a cycle practically endless.
+**Automatic cycle.** At most one segment per layer. Without extra wait and width
+variation one cycle lasts the lifetime plus 0.5 s, and `cycleOffset` advances
+the schedule by that fraction. With `extraWait` `W`, starts are `cycle … cycle +
+W` apart, using the grid and shift of the
+[time variation](#time-variation) with period `cycle + W/2` and amplitude `W/4`.
+
+**Fixed interval.** A segment starts every `dropInterval` seconds, whether or
+not earlier ones have ended. `intervalVariation` `p` gives gaps of
+`I·(1−p) … I·(1+p)`. `cycleOffset` advances the schedule by that fraction of one
+interval. A new segment never changes the course of an earlier one.
+
+**Width variation.** Segment `k` has the width `flowWidth · (1 + sizeVariation ·
+(2·u(seed, size, k) − 1))` for its whole life; head, taper and irregularity
+follow that width. Length and speed do not vary. Times use the time stream and
+widths the size stream of the
+[seeded sample](#seeded-sample-persisted-contract), so neither changes the
+other. The seed is never changed automatically.
+
+There are no events with a negative index, so a layer with offset 0 shows
+nothing at scene time zero and fills its path during the first lifetime. Only
+the newest events are inspected; work does not grow with the scene time.
+
+Speed 0 is a still picture: one complete segment of the nominal width rests in
+the middle of the path, or covers a path shorter than itself. Timing, variations
+and cycle offset have no effect and the layer does not animate. Speeds between 0
+and 1 are rejected, because they would make a cycle practically endless.
 
 The static editing Canvas and Library thumbnails show this resting segment for
-every surface flow layer, whatever its speed. Other single frames at scene time zero
-can show nothing for surface flow; this is an accepted limitation.
+every surface flow layer, whatever its speed. Other single frames at scene time
+zero can show nothing for surface flow; this is an accepted limitation.
+
+### Limits
+
+At most 8 segments per layer and 32 per scene can be under way. A fixed
+interval reserves `ceil(lifetime / (I·(1−p)))` segments, an automatic or resting
+layer one; hidden layers count the same. The minimum interval is
+`max(lifetime / 8, 0.1 s) / (1 − p)`, rounded up to milliseconds. Width
+variation does not change times or the budget. These budgets are separate from
+the 64 falling drops. A setting, path or rectangle that breaks a limit is
+rejected before playback or save; a path drag keeps the last valid curve. No
+visible segment is culled to fit.
+
+The path length decides the lifetime, so a longer path, a lower speed or a
+longer segment raises the minimum interval. The inspector shows it. If fixed
+timing cannot be selected because the stored interval is too short, the
+inspector then shows the interval field so that it can be raised.
 
 ### Editing
 
@@ -573,19 +623,39 @@ independently, without rotation.
 
 ### Rendering and resources
 
-`WSSSlimeFlow` computes the segment on the CPU from the shared arc length table:
-a chain of at most 128 tapered pieces plus one bead at the start and one at the
-end. `WSSSlimeFlowRenderer` draws it in non-overlapping 32 px tiles that list the
-pieces in reach, so coverage is evaluated once per pixel: overlaps add no
-opacity and a self-crossing merges. The material shading function is the
-accepted one of the other modes. Where opposing flanks meet in a crease, such as
-in a turn tighter than half the width, the crease reflects nothing, which avoids
-a fine bright line.
+`WSSSlimeFlow` computes each segment on the CPU from the shared arc length
+table: a chain of at most 128 tapered pieces plus one bead at the start and one
+at the end. The step 4.4 starting value of 48 pieces was not adopted: it would
+change the accepted 4.3 picture and sample long segments coarsely.
 
-A scene with surface flow adds one pipeline. Parameter, path and rectangle
+`WSSSlimeFlowRenderer` draws all segments of a layer together in
+non-overlapping 32 px tiles that list the pieces in reach, so coverage is
+evaluated once per pixel. Overlaps within and between segments add no opacity
+and no second reflection. The material shading function is the accepted one of
+the other modes. Where opposing flanks meet in a crease, such as in a turn
+tighter than half the width, the crease reflects nothing, which avoids a fine
+bright line.
+
+A single visible segment uses its own fragment function and looks as it always
+has; so does a segment with no other near it. Several segments of one layer are
+drawn as one organically merged surface: each is first shaded like a lone one,
+the union of their contours rounds concave corners over up to 60% of the flow
+width, overlapping segments count by how deep a pixel lies inside each, and an
+end loses its rounding where another segment goes on beneath it. Contours facing
+each other across a gap are not bridged. Coverage is the union, so overlaps add
+no opacity. The merging is purely visual: every segment keeps its own
+deterministic life, size and motion. Layers still blend over each other in layer
+order. There is no user setting for it. Occasional small kinks in the contour at
+junctions are accepted. The contour rounding does not weaken with a segment's
+fading; segments fade only while they are small, and births and ends within
+tested overlaps showed no jump.
+
+A scene with surface flow adds two pipelines. Parameter, path and rectangle
 changes reuse all prepared resources; the first switch to surface flow only adds
-that pipeline. Each visible segment uses one small shared buffer per frame and
-one instanced draw. The limit of 16 Slime layers also bounds surface flow.
-Manifests that use this mode or its keys are rejected by older strict readers.
+those pipelines. Each visible layer uses one small shared buffer per frame and
+one instanced draw, without offscreen textures or extra passes. The limit of 16
+Slime layers also applies. Manifests that use this mode or its keys are rejected by older strict readers.
 The [surface flow fixture](../../Test-Wallpaper/WSS-Slime-Surface-Flow-v1/scene.wss.json)
 shows straight, curved, tight, short and reversed paths.
+The [several segments fixture](../../Test-Wallpaper/WSS-Slime-Surface-Flow-Multi-v1/scene.wss.json)
+shows even, varied, overlapping and seeded emissions beside the falling modes.

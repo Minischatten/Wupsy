@@ -95,6 +95,12 @@ Width, Segment Length, Head Bulge, Tail Taper and Irregularity shape the
 segment. At speed 0 it rests in the middle of the path. The editing Canvas shows
 that resting segment; use Live Preview to watch it flow.
 
+Timing works as for the falling modes. Automatic Cycle shows one segment at a
+time, with an optional extra wait. Fixed Interval starts a new segment every
+Emission Interval, so several run along the path; the inspector shows the
+minimum for the current path and speed. Interval Variation, Width Variation and
+the Seed make the rhythm and widths less regular.
+
 For a less regular rhythm, set Interval Variation (±%) with Fixed Drop
 Interval, or Extra Wait, max. (s) with Automatic Cycle. The inspector shows the
 required minimum and the actual spacing. A Seed field appears while the timing

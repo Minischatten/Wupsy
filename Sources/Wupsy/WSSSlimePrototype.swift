@@ -232,20 +232,10 @@ struct WSSSlimePrototype {
 
         /// Smallest nominal interval whose shortest actual gap is still valid.
         var minimumInterval: Float {
-            var bound = max(readyTime, fallDuration / Double(WSSSlimeLayer.maxFallingPerSource))
-            var tolerance = 0.0
-            if variation > 0 {
-                bound =
-                    max(bound, Double(WSSSlimeConfiguration.intervalRange.lowerBound))
-                    / (1 - variation)
-                // Keeps exact millisecond results such as 4 s / 0.8 from rounding up.
-                tolerance = 1e-9
-            }
-            let rounded = ceil((bound - tolerance) * 1000) / 1000
-            let seconds = Float(rounded)
-            return max(
-                WSSSlimeConfiguration.intervalRange.lowerBound,
-                Double(seconds) < bound - tolerance ? Float(rounded + 0.001) : seconds)
+            WSSSlimeSchedule.minimumInterval(
+                shortestGap: max(
+                    readyTime, fallDuration / Double(WSSSlimeLayer.maxFallingPerSource)),
+                variation: variation)
         }
 
         func capacity(interval: Double) -> Int {

@@ -818,8 +818,9 @@ final class WSSStaticResources: @unchecked Sendable {
                         }
                         let canvas = SIMD2(Float(scene.width), Float(scene.height))
                         slimeFlow.encode(
-                            try layer.flowFrame(at: time, canvasHeight: canvas.y),
-                            look: .init(configuration), canvas: canvas, crop: crop,
+                            try layer.flowFrames(at: time, canvasHeight: canvas.y),
+                            look: .init(configuration), canvas: canvas,
+                            blend: 0.3 * configuration.flowWidth, crop: crop,
                             pixelSize: canvas.x * crop.x / max(1, Float(size.width)),
                             encoder: encoder)
                     } catch {

@@ -170,6 +170,14 @@ import simd
 
     // MARK: Time
 
+    /// The only visible segment, or nothing visible.
+    private func single(_ layer: WSSSlimeLayer, _ time: Double) throws -> WSSSlimeFlow.Frame {
+        let frames = try layer.flowFrames(at: time, canvasHeight: 360)
+        XCTAssertLessThanOrEqual(frames.count, 1)
+        return frames.first
+            ?? .init(capsules: [], visibility: 0, head: 0, tail: 0, gathered: 0)
+    }
+
     func testMotionFollowsSceneTimeAndStaysBounded() throws {
         var value = layer()
         let flow = try value.flow(canvasHeight: 360)
@@ -177,26 +185,25 @@ import simd
             flow.cycle,
             WSSSlimeFlow.emergence + Double((flow.course.length + 220) / 60)
                 + WSSSlimeFlow.shrinking + WSSSlimeFlow.pause, accuracy: 0.001)
-        XCTAssertEqual(try value.flowFrame(at: 0, canvasHeight: 360).visibility, 0)
-        let moving = try value.flowFrame(at: 3, canvasHeight: 360)
+        XCTAssertEqual(try single(value, 0).visibility, 0)
+        let moving = try single(value, 3)
         XCTAssertEqual(moving.head, 60 * 2.2, accuracy: 0.001)
-        XCTAssertEqual(try value.flowFrame(at: 3, canvasHeight: 360), moving)
+        XCTAssertEqual(try single(value, 3), moving)
         value.configuration.cycleOffset = 0.5
         // The offset advances the schedule by that fraction of the flow cycle.
         XCTAssertEqual(
-            try value.flowFrame(at: 0, canvasHeight: 360),
+            try single(value, 0),
             flow.frame(at: flow.cycle / 2))
         XCTAssertEqual(
-            try value.flowFrame(at: 3 + flow.cycle / 2, canvasHeight: 360).head, moving.head,
+            try single(value, 3 + flow.cycle / 2).head, moving.head,
             accuracy: 0.001)
-        // The falling-drop schedule settings do not reach surface flow.
+        // The settings of the falling shapes do not reach surface flow.
         value.configuration.cycleOffset = 0
         value.configuration.speed = 0
-        value.configuration.timing = .fixedInterval
-        value.configuration.dropInterval = 0.1
-        value.configuration.sizeVariation = 0.5
         value.configuration.spawnRegion = .rectangle
-        XCTAssertEqual(try value.flowFrame(at: 3, canvasHeight: 360), moving)
+        value.configuration.distance = 4000
+        value.configuration.dropSize = 38
+        XCTAssertEqual(try single(value, 3), moving)
         XCTAssertTrue(value.isAnimated)
         XCTAssertEqual(try value.fallingCapacity(transform: value.nativeTransform()), 0)
 
@@ -210,8 +217,8 @@ import simd
         value.configuration.flowSpeed = 0
         value.configuration.cycleOffset = 0.7
         XCTAssertFalse(value.isAnimated)
-        let rest = try value.flowFrame(at: 0, canvasHeight: 360)
-        XCTAssertEqual(try value.flowFrame(at: 12345.6, canvasHeight: 360), rest)
+        let rest = try single(value, 0)
+        XCTAssertEqual(try single(value, 12345.6), rest)
         XCTAssertEqual(rest.visibility, 1)
         XCTAssertEqual(rest.gathered, 0)
         let length = try value.flow(canvasHeight: 360).course.length
@@ -219,7 +226,7 @@ import simd
         XCTAssertEqual(rest.head - rest.tail, 220, accuracy: 0.001)
         // A segment longer than the path covers it.
         value.configuration.segmentLength = 2000
-        let covered = try value.flowFrame(at: 0, canvasHeight: 360)
+        let covered = try single(value, 0)
         XCTAssertEqual(covered.tail, 0)
         XCTAssertEqual(covered.head, length)
         XCTAssertTrue(

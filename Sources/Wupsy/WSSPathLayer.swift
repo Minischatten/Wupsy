@@ -13,6 +13,8 @@ protocol WSSPathLayer {
     var allowsClosedPath: Bool { get }
     /// Whether the inspector may delete the path.
     var allowsPathRemoval: Bool { get }
+    /// Whether a dragged curve also has to keep the whole scene valid.
+    var validatesDraftsInScene: Bool { get }
     /// Names the layer in technical path error identifiers and control identifiers.
     var pathSubject: String { get }
     /// The layer as scene content, for writing an edited path back.
@@ -20,6 +22,8 @@ protocol WSSPathLayer {
 }
 
 extension WSSPathLayer {
+    var validatesDraftsInScene: Bool { false }
+
     var pathTemplates: [WSSMusicNotesPath.EditorTemplate] {
         WSSMusicNotesPath.EditorTemplate.allCases.filter {
             allowsClosedPath || !$0.makePath(direction: .forward).closed
@@ -65,6 +69,8 @@ extension WSSSlimeLayer: WSSPathLayer {
     var usesActivePath: Bool { flows && path?.enabled == true && flowRegion != nil }
     var allowsClosedPath: Bool { false }
     var allowsPathRemoval: Bool { false }
+    // The path length decides how many segments a fixed interval keeps under way.
+    var validatesDraftsInScene: Bool { true }
     var pathSubject: String { "slime" }
     var content: WSSSceneDocumentV1.Layer.Content { .slime(self) }
 }

@@ -1,0 +1,712 @@
+{
+  "format": "wss-scene",
+  "version": 1,
+  "title": "Slime Surface Flow Multi",
+  "canvas": {
+    "width": 1280,
+    "height": 720
+  },
+  "background": [
+    0.055,
+    0.067,
+    0.081
+  ],
+  "layers": [
+    {
+      "type": "slime",
+      "name": "1 Gleichmäßig / Even",
+      "visible": true,
+      "transform": {
+        "center": [
+          640.0,
+          645.0
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "color": {
+          "red": 0.13,
+          "green": 0.3,
+          "blue": 0.16
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 18,
+        "length": 97,
+        "speed": 1,
+        "cycleOffset": 0,
+        "dropSize": 19,
+        "direction": 180,
+        "distance": 258,
+        "mode": "surfaceFlow",
+        "flowSpeed": 160,
+        "flowWidth": 22,
+        "segmentLength": 120,
+        "timing": "fixedInterval",
+        "dropInterval": 2.2
+      },
+      "region": {
+        "x": 40,
+        "y": 600,
+        "width": 1200,
+        "height": 90
+      },
+      "path": {
+        "enabled": true,
+        "closed": false,
+        "direction": "forward",
+        "anchors": [
+          {
+            "position": [
+              0.0,
+              0.8
+            ],
+            "incoming": [
+              0.0,
+              0.8
+            ],
+            "outgoing": [
+              0.2,
+              1.0
+            ]
+          },
+          {
+            "position": [
+              0.5,
+              0.5
+            ],
+            "incoming": [
+              0.3,
+              0.1
+            ],
+            "outgoing": [
+              0.7,
+              0.9
+            ]
+          },
+          {
+            "position": [
+              1.0,
+              0.2
+            ],
+            "incoming": [
+              0.8,
+              0.0
+            ],
+            "outgoing": [
+              1.0,
+              0.2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "slime",
+      "name": "2 Zeitstreuung / Time variation",
+      "visible": true,
+      "transform": {
+        "center": [
+          330.0,
+          535.0
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "color": {
+          "red": 0.1,
+          "green": 0.4,
+          "blue": 0.62
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 18,
+        "length": 97,
+        "speed": 1,
+        "cycleOffset": 0,
+        "dropSize": 19,
+        "direction": 180,
+        "distance": 258,
+        "mode": "surfaceFlow",
+        "flowSpeed": 110,
+        "flowWidth": 20,
+        "segmentLength": 70,
+        "timing": "fixedInterval",
+        "dropInterval": 3.5,
+        "intervalVariation": 0.5,
+        "variationSeed": 11
+      },
+      "region": {
+        "x": 40,
+        "y": 505,
+        "width": 580,
+        "height": 60
+      },
+      "path": {
+        "enabled": true,
+        "closed": false,
+        "direction": "forward",
+        "anchors": [
+          {
+            "position": [
+              0.0,
+              0.5
+            ],
+            "incoming": [
+              0.0,
+              0.5
+            ],
+            "outgoing": [
+              0.33,
+              0.5
+            ]
+          },
+          {
+            "position": [
+              1.0,
+              0.5
+            ],
+            "incoming": [
+              0.67,
+              0.5
+            ],
+            "outgoing": [
+              1.0,
+              0.5
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "slime",
+      "name": "3 Größenstreuung / Size variation",
+      "visible": true,
+      "transform": {
+        "center": [
+          950.0,
+          535.0
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "color": {
+          "red": 0.06,
+          "green": 0.4,
+          "blue": 0.38
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 18,
+        "length": 97,
+        "speed": 1,
+        "cycleOffset": 0,
+        "dropSize": 19,
+        "direction": 180,
+        "distance": 258,
+        "mode": "surfaceFlow",
+        "flowSpeed": 110,
+        "flowWidth": 28,
+        "segmentLength": 70,
+        "timing": "fixedInterval",
+        "dropInterval": 2,
+        "sizeVariation": 0.5,
+        "variationSeed": 23
+      },
+      "region": {
+        "x": 660,
+        "y": 505,
+        "width": 580,
+        "height": 60
+      },
+      "path": {
+        "enabled": true,
+        "closed": false,
+        "direction": "forward",
+        "anchors": [
+          {
+            "position": [
+              0.0,
+              0.5
+            ],
+            "incoming": [
+              0.0,
+              0.5
+            ],
+            "outgoing": [
+              0.33,
+              0.5
+            ]
+          },
+          {
+            "position": [
+              1.0,
+              0.5
+            ],
+            "incoming": [
+              0.67,
+              0.5
+            ],
+            "outgoing": [
+              1.0,
+              0.5
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "slime",
+      "name": "4 Überlappend / Overlapping",
+      "visible": true,
+      "transform": {
+        "center": [
+          330.0,
+          425.0
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "color": {
+          "red": 0.4,
+          "green": 0.16,
+          "blue": 0.48
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 18,
+        "length": 97,
+        "speed": 1,
+        "cycleOffset": 0,
+        "dropSize": 19,
+        "direction": 180,
+        "distance": 258,
+        "mode": "surfaceFlow",
+        "flowSpeed": 70,
+        "flowWidth": 30,
+        "segmentLength": 260,
+        "timing": "fixedInterval",
+        "dropInterval": 1.8,
+        "irregularity": 0.4
+      },
+      "region": {
+        "x": 40,
+        "y": 380,
+        "width": 580,
+        "height": 90
+      },
+      "path": {
+        "enabled": true,
+        "closed": false,
+        "direction": "forward",
+        "anchors": [
+          {
+            "position": [
+              0.0,
+              0.8
+            ],
+            "incoming": [
+              0.0,
+              0.8
+            ],
+            "outgoing": [
+              0.2,
+              1.0
+            ]
+          },
+          {
+            "position": [
+              0.5,
+              0.5
+            ],
+            "incoming": [
+              0.3,
+              0.1
+            ],
+            "outgoing": [
+              0.7,
+              0.9
+            ]
+          },
+          {
+            "position": [
+              1.0,
+              0.2
+            ],
+            "incoming": [
+              0.8,
+              0.0
+            ],
+            "outgoing": [
+              1.0,
+              0.2
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "slime",
+      "name": "5 Seed A",
+      "visible": true,
+      "transform": {
+        "center": [
+          950.0,
+          450.0
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "color": {
+          "red": 0.55,
+          "green": 0.36,
+          "blue": 0.05
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 18,
+        "length": 97,
+        "speed": 1,
+        "cycleOffset": 0,
+        "dropSize": 19,
+        "direction": 180,
+        "distance": 258,
+        "mode": "surfaceFlow",
+        "flowSpeed": 120,
+        "segmentLength": 90,
+        "timing": "fixedInterval",
+        "dropInterval": 3.2,
+        "intervalVariation": 0.4,
+        "sizeVariation": 0.3,
+        "variationSeed": 1
+      },
+      "region": {
+        "x": 660,
+        "y": 430,
+        "width": 580,
+        "height": 40
+      },
+      "path": {
+        "enabled": true,
+        "closed": false,
+        "direction": "forward",
+        "anchors": [
+          {
+            "position": [
+              0.0,
+              0.5
+            ],
+            "incoming": [
+              0.0,
+              0.5
+            ],
+            "outgoing": [
+              0.33,
+              0.5
+            ]
+          },
+          {
+            "position": [
+              1.0,
+              0.5
+            ],
+            "incoming": [
+              0.67,
+              0.5
+            ],
+            "outgoing": [
+              1.0,
+              0.5
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "slime",
+      "name": "6 Seed B",
+      "visible": true,
+      "transform": {
+        "center": [
+          950.0,
+          390.0
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "color": {
+          "red": 0.55,
+          "green": 0.36,
+          "blue": 0.05
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 18,
+        "length": 97,
+        "speed": 1,
+        "cycleOffset": 0,
+        "dropSize": 19,
+        "direction": 180,
+        "distance": 258,
+        "mode": "surfaceFlow",
+        "flowSpeed": 120,
+        "segmentLength": 90,
+        "timing": "fixedInterval",
+        "dropInterval": 3.2,
+        "intervalVariation": 0.4,
+        "sizeVariation": 0.3,
+        "variationSeed": 2
+      },
+      "region": {
+        "x": 660,
+        "y": 370,
+        "width": 580,
+        "height": 40
+      },
+      "path": {
+        "enabled": true,
+        "closed": false,
+        "direction": "forward",
+        "anchors": [
+          {
+            "position": [
+              0.0,
+              0.5
+            ],
+            "incoming": [
+              0.0,
+              0.5
+            ],
+            "outgoing": [
+              0.33,
+              0.5
+            ]
+          },
+          {
+            "position": [
+              1.0,
+              0.5
+            ],
+            "incoming": [
+              0.67,
+              0.5
+            ],
+            "outgoing": [
+              1.0,
+              0.5
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "slime",
+      "name": "7 Automatisch mit Wartezeit / Automatic with wait",
+      "visible": true,
+      "transform": {
+        "center": [
+          330.0,
+          300.0
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "color": {
+          "red": 0.48,
+          "green": 0.11,
+          "blue": 0.12
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 18,
+        "length": 97,
+        "speed": 1,
+        "cycleOffset": 0,
+        "dropSize": 19,
+        "direction": 180,
+        "distance": 258,
+        "mode": "surfaceFlow",
+        "flowSpeed": 160,
+        "extraWait": 6,
+        "sizeVariation": 0.3,
+        "variationSeed": 5
+      },
+      "region": {
+        "x": 40,
+        "y": 270,
+        "width": 580,
+        "height": 60
+      },
+      "path": {
+        "enabled": true,
+        "closed": false,
+        "direction": "forward",
+        "anchors": [
+          {
+            "position": [
+              0.0,
+              0.2
+            ],
+            "incoming": [
+              0.0,
+              0.2
+            ],
+            "outgoing": [
+              0.33,
+              0.2
+            ]
+          },
+          {
+            "position": [
+              1.0,
+              0.8
+            ],
+            "incoming": [
+              0.67,
+              0.8
+            ],
+            "outgoing": [
+              1.0,
+              0.8
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "slime",
+      "name": "8 Hängender Faden / Hanging Thread",
+      "visible": true,
+      "transform": {
+        "center": [
+          820,
+          300
+        ],
+        "size": [
+          48,
+          24
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "color": {
+          "red": 0.13,
+          "green": 0.3,
+          "blue": 0.16
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 18,
+        "length": 97,
+        "speed": 1,
+        "cycleOffset": 0,
+        "dropSize": 19,
+        "direction": 180,
+        "distance": 260,
+        "timing": "fixedInterval",
+        "dropInterval": 5
+      }
+    },
+    {
+      "type": "slime",
+      "name": "9 Direkter Tropfen / Direct Drop",
+      "visible": true,
+      "transform": {
+        "center": [
+          1060,
+          300
+        ],
+        "size": [
+          48,
+          24
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "color": {
+          "red": 0.1,
+          "green": 0.4,
+          "blue": 0.62
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 18,
+        "length": 97,
+        "speed": 1,
+        "cycleOffset": 0,
+        "dropSize": 19,
+        "direction": 180,
+        "distance": 260,
+        "mode": "directDrop",
+        "timing": "fixedInterval",
+        "dropInterval": 1.5,
+        "sizeVariation": 0.3,
+        "variationSeed": 9
+      }
+    }
+  ]
+}
