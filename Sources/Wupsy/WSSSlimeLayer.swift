@@ -23,6 +23,11 @@ struct WSSSlimeLayer: Equatable {
     /// created on the first switch to that mode and kept in the other modes.
     var flowRegion: WSSSceneDocumentV1.Region? = nil
     var path: WSSMusicNotesPath? = nil
+    /// Size along the path in surface flow, kept in the other modes.
+    var perspective: WSSPathPerspective? = nil
+    /// Set on the static editing Canvas only, never stored: a flow with an active
+    /// perspective then rests in several example poses.
+    var showsExamplePoses = false
 
     var flows: Bool { configuration.mode == .surfaceFlow }
 
@@ -37,6 +42,9 @@ struct WSSSlimeLayer: Equatable {
 
     /// Stored flow geometry is validated in every mode. Surface flow requires it.
     func validateFlowGeometry() throws {
+        do { try perspective?.validate() } catch WSSSceneError.invalid(let detail) {
+            throw WSSSceneError.invalid(pathErrorDetail(detail))
+        }
         if flows, flowRegion == nil || path == nil {
             throw WSSDocumentError.invalid("slime surface flow path")
         }
@@ -57,9 +65,38 @@ struct WSSSlimeLayer: Equatable {
         guard let path, let flowRegion else {
             throw WSSDocumentError.invalid("slime surface flow path")
         }
-        return .init(
-            course: try .init(path: path, region: flowRegion, canvasHeight: canvasHeight),
-            parameters: .init(configuration))
+        var course = try WSSSlimeFlow.Course(
+            path: path, region: flowRegion, canvasHeight: canvasHeight)
+        course.apply(perspective)
+        return .init(course: course, parameters: .init(configuration))
+    }
+
+    /// The merge width of overlapping segments, at the largest size factor. Local
+    /// shares of it travel with the pieces.
+    var flowBlend: Float {
+        let largest =
+            perspective.map { $0.isNeutral ? 1 : max($0.factors.x, $0.factors.y) } ?? 1
+        return 0.3 * configuration.flowWidth * largest
+    }
+
+    /// Resting segments at the start, middle and end of the path that show how the
+    /// size develops. Shorter ones or fewer of them where a path is too short, so
+    /// that they do not run into each other.
+    private func examplePoses(_ flow: WSSSlimeFlow) -> [WSSSlimeFlow.Frame] {
+        let length = flow.course.length
+        let width = flow.parameters.width
+        let gap = 1.5 * width
+        let count = [3, 2].first { (length - Float($0 - 1) * gap) / Float($0) >= 2 * width } ?? 1
+        var pose = flow
+        pose.parameters.speed = 0
+        guard count > 1 else { return [pose.frame(at: 0)] }
+        let segment = min(
+            flow.parameters.length, (length - Float(count - 1) * gap) / Float(count))
+        pose.parameters.length = segment
+        return (0..<count).map { index in
+            pose.restingHead = segment + (length - segment) * Float(index) / Float(count - 1)
+            return pose.frame(at: 0)
+        }
     }
 
     /// Every visible segment at a scene time, oldest first. The work does not
@@ -68,7 +105,10 @@ struct WSSSlimeLayer: Equatable {
         let flow = try flow(canvasHeight: canvasHeight)
         let configuration = configuration
         // At speed zero one resting segment of nominal width.
-        guard configuration.flowSpeed > 0 else { return [flow.frame(at: 0)] }
+        guard configuration.flowSpeed > 0 else {
+            return showsExamplePoses && flow.course.warp != nil
+                ? examplePoses(flow) : [flow.frame(at: 0)]
+        }
         let time = time.isFinite && time > 0 ? time : 0
 
         // One event keeps its width from formation to the end.
@@ -296,6 +336,8 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     var irregularity: Float = 0.25
     /// A drip uses `dropSize`, `direction` and `distance` from the path end.
     var flowEnd: FlowEnd = .shrink
+    /// Surface flow with perspective: attenuate the material by its size.
+    var perspectiveAttenuation = true
 
     /// The settings of surface flow. All are optional in a manifest.
     enum FlowValue: String, CodingKey, CaseIterable {
@@ -449,7 +491,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
 
     private enum ModeKey: String, CodingKey, CaseIterable {
         case mode, timing, dropInterval, intervalVariation, extraWait, sizeVariation, variationSeed
-        case spawnRegion, regionWidth, regionHeight, flowEnd
+        case spawnRegion, regionWidth, regionHeight, flowEnd, perspectiveAttenuation
     }
 
     init() {}
@@ -466,6 +508,9 @@ struct WSSSlimeConfiguration: Codable, Equatable {
         if modes.contains(.mode) { mode = try modes.decode(Mode.self, forKey: .mode) }
         if modes.contains(.flowEnd) {
             flowEnd = try modes.decode(FlowEnd.self, forKey: .flowEnd)
+        }
+        if modes.contains(.perspectiveAttenuation) {
+            perspectiveAttenuation = try modes.decode(Bool.self, forKey: .perspectiveAttenuation)
         }
         if modes.contains(.timing) { timing = try modes.decode(Timing.self, forKey: .timing) }
         if modes.contains(.dropInterval) {
@@ -514,11 +559,14 @@ struct WSSSlimeConfiguration: Codable, Equatable {
             || regionHeight != Self.defaultRegionHeight
         if mode != .hangingThread || timing != .automaticCycle
             || dropInterval != Self.defaultInterval || storesSeed || storesRegion
-            || flowEnd != .shrink
+            || flowEnd != .shrink || !perspectiveAttenuation
         {
             var modes = encoder.container(keyedBy: ModeKey.self)
             if mode != .hangingThread { try modes.encode(mode, forKey: .mode) }
             if flowEnd != .shrink { try modes.encode(flowEnd, forKey: .flowEnd) }
+            if !perspectiveAttenuation {
+                try modes.encode(perspectiveAttenuation, forKey: .perspectiveAttenuation)
+            }
             if timing != .automaticCycle { try modes.encode(timing, forKey: .timing) }
             if dropInterval != Self.defaultInterval {
                 try modes.encode(dropInterval, forKey: .dropInterval)

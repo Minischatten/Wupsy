@@ -212,9 +212,9 @@ On `main`, not yet released (version still 0.8.0, build 4):
 - **Slime**, a new native effect ([contract and plan](docs/effects/SLIME.md)):
   phases 1 to 4.5.1 are complete and accepted; surface flow is the third Slime
   mode, with several segments that merge visually and an optional falling drop
-  at the path end. **Phase 4.5.2** (perspective control for Slime, analysis
-  first) is the next step and is not yet approved. Step 4.6 and phases 5 to 7
-  remain planned.
+  at the path end. 4.5.2 added surface flow
+  [perspective](docs/effects/SLIME.md#perspective) and an open arc template.
+  Steps 4.5.3 and 4.6 and phases 5 to 7 remain planned.
 - Editor: layer duplication, paused frame stepping, no black image on preview
   resume, and consistent handling of invalid input.
 - Import: grouped WSS sources with partial-result reports; a single HTML file is
@@ -246,9 +246,11 @@ guides stay separate):
 
 Next development step:
 
-- **Slime 4.5.2, perspective control.** Only analyze first how far the
-  perspective control of Music Notes can sensibly be reused for Slime. Scope and
-  implementation are decided after that analysis.
+- **Slime 4.5.3 A**, visual prototype of depth control; not yet approved.
+- Then 4.5.3 B (integration with image selection and controls shared with Music
+  Notes), 4.6 (performance, including perspective and depth), the investigation
+  of the Metal presentations below, and phase 5 (masks). Each needs approval.
+  Closed Slime paths are deferred, not planned.
 
 Open investigations:
 

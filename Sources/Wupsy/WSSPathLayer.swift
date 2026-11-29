@@ -19,13 +19,16 @@ protocol WSSPathLayer {
     var pathSubject: String { get }
     /// The layer as scene content, for writing an edited path back.
     var content: WSSSceneDocumentV1.Layer.Content { get }
+    /// The templates the path menu offers.
+    var pathTemplates: [WSSMusicNotesPath.EditorTemplate] { get }
 }
 
 extension WSSPathLayer {
     var validatesDraftsInScene: Bool { false }
 
+    /// Straight line and ellipse, without closed shapes where they are not supported.
     var pathTemplates: [WSSMusicNotesPath.EditorTemplate] {
-        WSSMusicNotesPath.EditorTemplate.allCases.filter {
+        [WSSMusicNotesPath.EditorTemplate.straightPath, .ellipsePath].filter {
             allowsClosedPath || !$0.makePath(direction: .forward).closed
         }
     }
@@ -69,6 +72,7 @@ extension WSSSlimeLayer: WSSPathLayer {
     var usesActivePath: Bool { flows && path?.enabled == true && flowRegion != nil }
     var allowsClosedPath: Bool { false }
     var allowsPathRemoval: Bool { false }
+    var pathTemplates: [WSSMusicNotesPath.EditorTemplate] { [.straightPath, .openArc] }
     // The path length decides how many segments a fixed interval keeps under way.
     var validatesDraftsInScene: Bool { true }
     var pathSubject: String { "slime" }

@@ -4,9 +4,12 @@ import simd
 
 extension WSSMusicNotesPath {
     enum EditorTemplate: String, CaseIterable {
-        case straightPath, ellipsePath
+        case straightPath, ellipsePath, openArc
 
-        func makePath(direction: Direction) -> WSSMusicNotesPath {
+        /// `size` is the movement rectangle, where the shape depends on it.
+        func makePath(
+            direction: Direction, in size: SIMD2<Double> = SIMD2(repeating: 1)
+        ) -> WSSMusicNotesPath {
             switch self {
             case .straightPath:
                 return .init(
@@ -20,18 +23,31 @@ extension WSSMusicNotesPath {
                             outgoing: .init(0.85, 0.5)),
                     ])
             case .ellipsePath:
-                let k = 4 * (sqrt(2.0) - 1) / 3
-                let directions: [SIMD2<Double>] = [
-                    .init(1, 0), .init(0, 1), .init(-1, 0), .init(0, -1),
-                ]
-                let radii = SIMD2(0.35, 0.32)
-                let anchors: [Anchor] = directions.map { radial in
-                    let point = SIMD2<Double>(repeating: 0.5) + radial * radii
-                    let tangent = SIMD2(-radial.y, radial.x) * radii * k
-                    return .init(
-                        position: point, incoming: point - tangent, outgoing: point + tangent)
-                }
-                return .init(enabled: true, closed: true, direction: direction, anchors: anchors)
+                return .init(
+                    enabled: true, closed: true, direction: direction,
+                    anchors: Self.quarters(radii: SIMD2(0.35, 0.32)))
+            case .openArc:
+                // Three quarters of a circle in the rectangle as it is now:
+                // from the right over the top and the left to the bottom.
+                let radius = 0.4 * min(size.x, size.y)
+                var anchors = Self.quarters(radii: SIMD2(radius, radius) / size)
+                anchors[0].incoming = anchors[0].position
+                anchors[3].outgoing = anchors[3].position
+                return .init(enabled: true, closed: false, direction: direction, anchors: anchors)
+            }
+        }
+
+        /// Four anchors around the center, one per quarter turn.
+        private static func quarters(radii: SIMD2<Double>) -> [Anchor] {
+            let k = 4 * (sqrt(2.0) - 1) / 3
+            let directions: [SIMD2<Double>] = [
+                .init(1, 0), .init(0, 1), .init(-1, 0), .init(0, -1),
+            ]
+            return directions.map { radial in
+                let point = SIMD2<Double>(repeating: 0.5) + radial * radii
+                let tangent = SIMD2(-radial.y, radial.x) * radii * k
+                return .init(
+                    position: point, incoming: point - tangent, outgoing: point + tangent)
             }
         }
     }
@@ -242,8 +258,11 @@ extension WSSEditorDocument {
     func applyMusicNotesPathTemplate(
         _ template: WSSMusicNotesPath.EditorTemplate, layer id: WSSLayerID
     ) throws {
+        guard let region = pathLayer(id)?.region else { return }
         try changeMusicNotesPath(id, name: WSSMusicNotesText.text(template.rawValue)) {
-            $0 = template.makePath(direction: $0?.direction ?? .forward)
+            $0 = template.makePath(
+                direction: $0?.direction ?? .forward,
+                in: SIMD2(Double(region.width), Double(region.height)))
         }
         if musicNotesPathEditLayer == id { musicNotesPathAnchor = nil }
     }

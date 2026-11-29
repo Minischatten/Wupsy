@@ -75,7 +75,8 @@ struct WSSSlimeFlowRenderer {
             : visible.enumerated().flatMap { index, frame in
                 frame.capsules.map {
                     var capsule = $0
-                    capsule.fade = SIMD4(frame.visibility, Float(index), 0, 0)
+                    capsule.fade = SIMD4(
+                        frame.visibility, Float(index), capsule.fade.z, capsule.fade.w)
                     return capsule
                 }
             }
@@ -209,11 +210,13 @@ struct WSSSlimeFlowRenderer {
             float2 across = float2(0);
             float squared = 0;
             float directed = 0;
+            float nominal = 0;
             for (uint i = 0; i < in.count; ++i) {
                 Hit hit = flowPiece(p, capsules[indices[in.first + i]]);
                 if (hit.distance < margin) {
                     float weight = exp((hit.height - highest) / 1.5f)
                         * (1 - smoothstep(0.0f, margin, hit.distance));
+                    nominal += hit.radius * capsules[indices[in.first + i]].fade.z * weight;
                     slope += hit.slope * weight;
                     radius += hit.radius * weight;
                     across += hit.across * weight;
@@ -235,7 +238,7 @@ struct WSSSlimeFlowRenderer {
             float coverage = (1 - smoothstep(-aa, aa, nearest)) * smoothstep(0.0f, aa, radius)
                 * params[1].x;
             Surface surface = { nearest, radius, slope };
-            float thickness = smoothstep(0.0, 9.0, radius);
+            float thickness = smoothstep(0.0, 9.0, nominal / total);
             return shadeMaterial(
                 surface, params[0], coverage, thickness, params[1].y * reflectivity, params[2].rgb)
                 * params[1].z;
@@ -261,6 +264,8 @@ struct WSSSlimeFlowRenderer {
             float reflectivity;
             float depth;
             float fade;
+            float nominal;
+            float merge;
         };
 
         fragment float4 slimeFlowSeveralFragment(
@@ -283,6 +288,7 @@ struct WSSSlimeFlowRenderer {
             float covered = 0;
             float separate = reach;
             float inside = 0;
+            float distanceMerge = 1;
 
             Body bodies[\(WSSSlimeFlow.maximumEvents)];
             uint count = 0;
@@ -294,11 +300,14 @@ struct WSSSlimeFlowRenderer {
                 float2 away = float2(0);
                 float height = 0;
                 float inner = margin;
+                // The merge width of the piece nearest to the pixel.
+                float merge = 1;
                 for (end = start; end < in.count; ++end) {
                     Capsule capsule = capsules[indices[in.first + end]];
                     if (capsule.fade.y != id) break;
                     fade = capsule.fade.x;
                     Hit hit = flowPiece(p, capsule);
+                    if (hit.distance < nearest) merge = capsule.fade.w;
                     nearest = min(nearest, hit.distance);
                     if (hit.distance < margin) {
                         inner = min(inner, hit.distance);
@@ -317,12 +326,15 @@ struct WSSSlimeFlowRenderer {
 
                 // Parallel contours stay as they are, so that nothing swells where
                 // segments run along each other.
-                float h = max(0.0f, round - abs(distance - nearest)) / round;
+                // Two bodies round over the width of the smaller one.
+                float local = max(0.001f, round * min(merge, distanceMerge));
+                float h = max(0.0f, local - abs(distance - nearest)) / local;
                 // Corners only. Contours facing each other across a gap stay apart.
                 float facing = dot(outward, away);
                 float bend = saturate(1 - facing * facing) * step(0.5f, dot(outward, outward));
-                float joined = min(distance, nearest) - h * h * round * 0.25f * bend;
-                float share = saturate(0.5f + 0.5f * (distance - nearest) / round);
+                float joined = min(distance, nearest) - h * h * local * 0.25f * bend;
+                float share = saturate(0.5f + 0.5f * (distance - nearest) / local);
+                if (nearest < distance) distanceMerge = merge;
                 outward = mix(outward, away, share);
                 outward *= rsqrt(max(dot(outward, outward), 0.00001f));
                 // The contour keeps the visibility of whichever body forms it.
@@ -345,6 +357,8 @@ struct WSSSlimeFlowRenderer {
                     if (hit.distance < margin) {
                         float weight = exp((hit.height - height) / 1.5f)
                             * (1 - smoothstep(0.0f, margin, hit.distance));
+                        body.nominal +=
+                            hit.radius * capsules[indices[in.first + i]].fade.z * weight;
                         body.slope += hit.slope * weight;
                         body.radius += hit.radius * weight;
                         across += hit.across * weight;
@@ -356,6 +370,8 @@ struct WSSSlimeFlowRenderer {
                 if (weights <= 0) continue;
                 body.slope /= weights;
                 body.radius /= weights;
+                body.nominal /= weights;
+                body.merge = merge;
                 float2 mean = across / max(directed, 0.00001f);
                 float disagreement =
                     max(0.0f, squared / max(directed, 0.00001f) - dot(mean, mean));
@@ -373,8 +389,10 @@ struct WSSSlimeFlowRenderer {
             float total = 0;
             float2 meanSlope = float2(0);
             float squaredSlope = 0;
+            float nominal = 0;
             for (uint i = 0; i < count; ++i) {
                 Body body = bodies[i];
+                float soften = max(0.001f, fillet * body.merge);
                 // How far another body goes on beneath this pixel.
                 float beneath = 0;
                 for (uint j = 0; j < count; ++j) {
@@ -384,7 +402,7 @@ struct WSSSlimeFlowRenderer {
                 float deeper = beneath - body.depth * body.fade;
                 float2 own = mix(
                     body.slope, body.across,
-                    smoothstep(-fillet, fillet, deeper) * smoothstep(0.0f, fillet, beneath));
+                    smoothstep(-soften, soften, deeper) * smoothstep(0.0f, soften, beneath));
                 // A body counts by how deep the pixel lies inside it, and not at all
                 // towards its own contour: no contour remains inside the union.
                 // A fading body counts as shallower and so lets go gradually.
@@ -392,6 +410,7 @@ struct WSSSlimeFlowRenderer {
                 float weight = count == 1 ? 1.0f : depth * depth * body.fade;
                 slope += own * weight;
                 radius += body.radius * weight;
+                nominal += body.nominal * weight;
                 reflectivity += body.reflectivity * weight;
                 float2 bounded = own * rsqrt(max(1.0f, dot(own, own)));
                 meanSlope += bounded * weight;
@@ -416,7 +435,7 @@ struct WSSSlimeFlowRenderer {
             float coverage = max(covered, (1 - smoothstep(-aa, aa, distance)) * distanceFade)
                 * smoothstep(0.0f, aa, radius) * params[1].x;
             Surface surface = { distance, radius, slope };
-            float thickness = smoothstep(0.0, 9.0, radius);
+            float thickness = smoothstep(0.0, 9.0, nominal / total);
             return shadeMaterial(
                 surface, params[0], coverage, thickness, params[1].y * reflectivity, params[2].rgb)
                 * params[1].z;

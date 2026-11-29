@@ -210,7 +210,8 @@ shows direction. Drag an anchor to move it and its two grips within the
 rectangle. Drag a grip to adjust its side independently. Very short or
 collapsed grips have a screen-space handle so they remain reachable when zoomed
 out. Double-click a segment to split it with de Casteljau subdivision, which
-preserves the cubic shape. Delete or Backspace removes the selected anchor
+preserves the cubic shape. ⌫ (Delete, key code 51) or ⌦ (Forward Delete,
+117) removes the selected anchor
 within the path limits. Open/Closed only adds or removes the closing segment
 and preserves every anchor and grip, including on a two-anchor path that
 retraces itself. The Path Templates menu explicitly replaces the curve with
@@ -540,7 +541,9 @@ single-symbol placement also suspends the effect. Reset clears the settings.
 
 The optional layer object `perspective` takes `enabled`, `start` and `end`.
 All fields are required when present and validated even while disabled.
-Omitted, disabled and enabled 100%/100% settings use the original geometry
+The value type and its inspector controls are shared with
+[Slime surface flow](SLIME.md#perspective), which has its own settings beside
+them. Omitted, disabled and enabled 100%/100% settings use the original geometry
 and renderer behavior. Older strict readers reject this optional field.
 
 The Metal path shader multiplies the usual drawn symbol size by the local

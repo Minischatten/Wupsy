@@ -32,7 +32,7 @@ An **anchor** is a point the curve passes through. The **grips** on the selected
 1. Choose **Path**, then **Edit Path**. The curve and its anchors appear on the **Edit Canvas**. On an open path, the square, orange dot, and arrow show the start, end, and direction of travel.
 2. Double-click the curve to add an anchor at that spot. The curve keeps its shape until you move something. Try dragging the new anchor upward to turn a straight line into a bend.
 3. Select an anchor and drag its grips to smooth the curve into the next segment. Drag the anchor itself to move the whole point. Anchors and grips stay within the movement frame.
-4. Select an anchor you no longer need and press **Delete**. Keep at least two anchors. Press **Escape** to cancel a drag in progress.
+4. Select an anchor you no longer need and press **⌫** or **⌦**. Keep at least two anchors. Press **Escape** to cancel a drag in progress.
 5. Click **Finish Path Editing** to return to the movement frame. Drag inside the frame to move it. Drag a side to resize one dimension or a corner to resize both. This lets you reposition or resize the entire curve in the image.
 
 > **Screenshot placeholder – Editing a curve.** Show an open curve with a middle anchor selected and both grips visible. Label the anchor, grips, start, end, and direction arrow. Keep **Finish Path Editing** visible in the inspector.

@@ -772,13 +772,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This path is too long at this flow speed for an emission interval of up to 3600 s. Increase the speed, shorten the path or use Automatic Cycle."
+            "value": "This path is too long at this flow speed and perspective for an emission interval of up to 3600 s. Increase the speed, shorten the path or use Automatic Cycle."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Pfad ist bei dieser Flussgeschwindigkeit zu lang für ein Emissionsintervall bis 3600 s. Erhöhe die Geschwindigkeit, verkürze den Pfad oder verwende den automatischen Zyklus."
+            "value": "Dieser Pfad ist bei dieser Flussgeschwindigkeit und Perspektive zu lang für ein Emissionsintervall bis 3600 s. Erhöhe die Geschwindigkeit, verkürze den Pfad oder verwende den automatischen Zyklus."
           }
         }
       }
@@ -881,6 +881,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das Material sammelt sich am Pfadende, bildet einen Tropfen und löst sich ab. Fallrichtung und Fallstrecke gelten ab dem Pfadende, unabhängig vom Pfadverlauf."
+          }
+        }
+      }
+    },
+    "editor.slime.perspectiveAttenuation": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Material größenabhängig abschwächen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attenuate Material by Size"
+          }
+        }
+      }
+    },
+    "editor.slime.perspectiveAttenuationHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein: Kleine, ferne Teile werden durchsichtiger und matter. Aus: Deckkraft und Glanz bleiben wie bei 100 %%."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On: small, distant parts become more transparent and less glossy. Off: opacity and gloss stay as at 100%%."
+          }
+        }
+      }
+    },
+    "editor.slime.perspectiveHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breite, Abschnittslänge, Fließgeschwindigkeit und Tropfengröße gelten bei 100 %%. Kleinere Größen verlängern die Zeit auf dem Pfad. Die Arbeitsfläche zeigt Beispielabschnitte am Anfang, in der Mitte und am Ende."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Width, segment length, flow speed and drop size apply at 100%%. Smaller sizes lengthen the time on the path. The Canvas shows example segments at the start, middle and end."
           }
         }
       }
@@ -3383,19 +3434,36 @@
         }
       }
     },
+    "editor.musicNotes.openArc": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offener Bogen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open arc"
+          }
+        }
+      }
+    },
     "editor.musicNotes.pathHelp": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drag anchors or grips. Double-click the curve to add an anchor. Delete removes the selected anchor. Escape cancels a drag."
+            "value": "Drag anchors or grips. Double-click the curve to add an anchor. ⌫ or ⌦ removes the selected anchor. Escape cancels a drag."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ziehe Anker oder Griffe. Ein Doppelklick auf die Kurve fügt einen Anker hinzu. Entf löscht den ausgewählten Anker. Escape bricht das Ziehen ab."
+            "value": "Ziehe Anker oder Griffe. Ein Doppelklick auf die Kurve fügt einen Anker hinzu. ⌫ oder ⌦ löscht den ausgewählten Anker. Escape bricht das Ziehen ab."
           }
         }
       }

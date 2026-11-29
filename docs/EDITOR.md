@@ -89,11 +89,19 @@ Surface Flow, the third mode, lets one material segment run along a path. The
 first switch creates a straight path over the whole image. Outside path
 editing, drag the movement rectangle to move it, and drag a corner or edge to
 resize it. Choose Edit Path to drag anchors and grips, double-click the curve
-to add an anchor, press Delete to remove one, or use Smooth Anchor. Path
+to add an anchor, press ⌫ or ⌦ to remove one, or use Smooth Anchor. Path
 Direction sets at which end the material starts. Only open paths are possible.
-Flow Speed, Flow Width, Segment Length, Head Bulge, Tail Taper and Irregularity
-shape the segment. At speed 0 it rests in the middle of the path. The editing
-Canvas shows that resting segment; use Live Preview to watch it flow.
+Path Templates offers a straight line and an open arc, three quarters of a
+circle. Flow Speed, Flow Width, Segment Length, Head Bulge, Tail Taper and
+Irregularity shape the segment. At speed 0 it rests in the middle of the path.
+The editing Canvas shows that resting segment; use Live Preview to watch it
+flow.
+
+Perspective, below the path controls, changes the size from the start to the end
+of the path. Width, segment length and flow speed shrink or grow together, and
+so does the drop. Attenuate Material by Size lets small parts become more
+transparent and less glossy; switch it off to keep them as at 100%. The editing
+Canvas shows example segments along the path.
 
 End Behavior sets what happens at the end of the path. Shrink lets the material
 contract and vanish. Drip forms a falling drop from it, set by Drop Size, fall

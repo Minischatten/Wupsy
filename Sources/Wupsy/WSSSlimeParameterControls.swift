@@ -129,6 +129,7 @@ struct WSSSlimeParameterControls: View {
                 }
             ) { EmptyView() }
         }
+        perspectiveControls(slime)
         flowField(.flowSpeed, slime.configuration)
         flowField(.flowWidth, slime.configuration)
         field("widthVariation", slime.configuration.sizeVariation * 100, 0...50) {
@@ -158,6 +159,53 @@ struct WSSSlimeParameterControls: View {
             }
         }
         caption("flowHelp")
+    }
+
+    private func perspectiveControls(_ slime: WSSSlimeLayer) -> some View {
+        WSSPerspectiveControls(
+            document: document, perspective: slime.perspective ?? .init(),
+            identifier: "wss.slime.perspective",
+            perform: { action in
+                do {
+                    try action()
+                    editError = nil
+                } catch {
+                    editError = EditorErrorPresentation.message(error)
+                }
+            },
+            change: { name, change in
+                try document.changeSlime(layer, name: name) {
+                    var perspective = $0.perspective ?? .init()
+                    change(&perspective)
+                    $0.perspective = perspective
+                }
+            },
+            extra: {
+                Toggle(
+                    WSSSlimeText.text("perspectiveAttenuation"),
+                    isOn: Binding(
+                        get: {
+                            document.slimeLayer(layer)?.configuration.perspectiveAttenuation ?? true
+                        },
+                        set: { attenuates in
+                            guard document.finishEditing() else { return }
+                            do {
+                                try document.changeSlime(
+                                    layer, name: WSSSlimeText.text("perspectiveAttenuation")
+                                ) {
+                                    $0.configuration.perspectiveAttenuation = attenuates
+                                }
+                                editError = nil
+                            } catch {
+                                editError = EditorErrorPresentation.message(error)
+                            }
+                        }
+                    )
+                )
+                .accessibilityIdentifier("wss.slime.perspective.attenuation")
+                caption("perspectiveAttenuationHelp")
+                caption("perspectiveHelp")
+            })
     }
 
     // The drop settings are the stored ones of the falling modes.

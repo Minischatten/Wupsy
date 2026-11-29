@@ -871,3 +871,95 @@ the surface flow to the falling drop, all wording changes including "Emission
 Interval (s)" in all three modes, and the reverse direction fix with its render
 regression test. A step 4.5.2, perspective control for Slime, was added before
 4.6.
+
+## Phase 4.5.2, perspective
+
+An analysis on Nov 29, without any change to the repository, recommended sharing
+values, format and controls with Music Notes, scaling width, length and speed of
+surface flow locally, and leaving the falling modes alone. Quality control
+accepted these recommendations provisionally and approved a prototype.
+
+### 4.5.2 A, visual prototype
+
+Added to the debug preview only. The flow geometry and renderer got hooks that
+are inactive without a perspective; the material and local merge width live in a
+separate compile variant of the shader. The WSS format and inspector are
+unchanged.
+
+Checks (same Mac, debug build):
+
+- Eleven playback times and the thumbnail of every Slime and Music Notes fixture
+  are byte-identical to `f267e52`.
+- New tests for neutral, equal and nearly equal factors, the closed form against
+  numeric integration, running times, local scaling, reverse direction, the drop
+  transition, determinism, the shader variant with neutral values, material
+  compensation and local merge width.
+- 72 tests matching `WSSSlimeFlow`, `WSSSlimeSurfaceFlow`, the flow frame step
+  tests and the two Music Notes perspective tests passed with
+  `WUPSY_REQUIRE_METAL_PRESENTATION=1`.
+- Rendered comparison images were inspected, and the preview was started once
+  and presented its first frames. No manual operation, no full test suite, no
+  performance measurement, no GitHub CI.
+
+Quality control accepted the prototype on Nov 29: width, length and speed (C),
+no width-only option, no artificial minimum size, and both materials as a user
+switch, attenuation being the default.
+
+### 4.5.2 B, integration
+
+The prototype math and shader values moved into the regular surface flow; the
+comparison variants and preview keys were removed. The shader variant of the
+prototype became part of the one shader. The contract is in the
+[Slime document](../effects/SLIME.md#perspective).
+
+Checks (same Mac, debug build):
+
+- Eleven playback times and the thumbnail of every earlier Slime and Music Notes
+  fixture are byte-identical to `f267e52`.
+- New tests cover format, numerics, direction, materials, local merge, drip,
+  timing and budgets, Canvas poses, editor and inspector, and a perspective
+  frame step and window transfer test.
+- 359 tests matching `Slime`, `SurfaceFlow`, `SeveralFlow`, `MusicNotes`,
+  `Localization`, `Inspector` or `WSSPreview` ran with
+  `WUPSY_REQUIRE_METAL_PRESENTATION=1`; three window transfer tests reported no
+  confirmed Metal presentation (hanging region, filament and surface flow), as
+  did an immediate repetition. Later the five transfer tests passed on a copy of
+  `f267e52` and twice on the new state, without any code change. The cause
+  remains unknown. No test waits were changed.
+- Rendered playback, Canvas, thumbnail and inspector images were inspected. No
+  manual operation of the app, no full test suite, no performance measurement
+  (4.6), no GitHub CI.
+
+Quality control accepted 4.5.2 B on Nov 29, functionally and visually, with no
+visible flicker even at 100% → 10%.
+
+### 4.5.2 B.1, keyboard hints
+
+The path editing removes the selected anchor with key codes 51 (⌫) and 117 (⌦).
+The hint shared by Music Notes and Slime and the guides now name exactly these;
+the keyboard handling is unchanged. 117 tests matching `WSSMusicNotesPath`,
+`Localization` or the shared Slime path editing passed, including a new check of
+Forward Delete. Closed paths, an open arc template and depth control were only
+analyzed. The unconfirmed Metal presentations of 4.5.2 B and their passing
+repetitions stay documented above, with no known cause.
+
+### 4.5.2 B.2, open arc template
+
+Quality control accepted the analysis largely: no closed Slime paths for now, an
+open three quarter circle for Slime only, and depth control next as a separate
+visual prototype. The arc is built from the ellipse anchors as a circle in the
+movement rectangle, so no format change was needed.
+
+Checks: 187 tests matching `WSSSlimeOpenArc`, `WSSSharedPathEditing`,
+`WSSMusicNotes`, `WSSSlimeSurfaceFlow`, `WSSSlimeFlowPerspective` or
+`Localization` passed. Eleven playback times and the thumbnail of every earlier
+Slime and Music Notes fixture are byte-identical to `f267e52`. No full test
+suite, no performance measurement, no GitHub CI.
+
+### Acceptance of 4.5.2
+
+Quality control manually checked and accepted on Nov 29 the perspective control,
+both materials, the open arc template and the corrected keyboard hints, that is
+all of 4.5.2 A, B, B.1 and B.2. The window transfer tests that reported no
+confirmed Metal presentation, and their later passing repetitions on both the
+earlier and the new state, remain unexplained.

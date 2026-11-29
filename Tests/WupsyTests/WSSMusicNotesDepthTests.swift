@@ -161,7 +161,7 @@ final class WSSMusicNotesDepthTests: XCTestCase {
             Int(image[((127 - y) * 256 + x) * 4 + 2])
         }
 
-        for template in WSSMusicNotesPath.EditorTemplate.allCases {
+        for template: WSSMusicNotesPath.EditorTemplate in [.straightPath, .ellipsePath] {
             notes.path = template.makePath(direction: .forward)
             notes.depth?.includesStaff = nil
             let reference = try frame(alpha: 0)

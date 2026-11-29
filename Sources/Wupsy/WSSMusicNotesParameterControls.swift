@@ -251,65 +251,23 @@ struct WSSMusicNotesParameterControls: View {
         .disabled(!document.permitsStructureEditing)
     }
 
-    @ViewBuilder private func perspectiveControls(_ value: WSSMusicNotesLayer) -> some View {
-        let perspective = value.perspective ?? .init()
-        let title = WSSMusicNotesText.text("perspectiveTitle")
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title).wupsyFont(.headline)
-            if value.supportsPerspective {
-                Toggle(
-                    title,
-                    isOn: Binding(
-                        get: { perspective.enabled },
-                        set: { enabled in
-                            perform {
-                                guard document.finishEditing() else { return }
-                                try changePerspective("perspectiveTitle") { $0.enabled = enabled }
-                            }
-                        })
-                )
-                .accessibilityIdentifier("wss.musicNotes.perspective.enabled")
-                if perspective.enabled {
-                    singleField(
-                        "perspectiveStart", value: perspective.start,
-                        range: WSSMusicNotesPerspective.percentRange
-                    ) { next in
-                        try changePerspective("perspectiveStart") { $0.start = next }
-                    }
-                    singleField(
-                        "perspectiveEnd", value: perspective.end,
-                        range: WSSMusicNotesPerspective.percentRange
-                    ) { next in
-                        try changePerspective("perspectiveEnd") { $0.end = next }
-                    }
-                    Button(WSSMusicNotesText.text("perspectiveSwap")) {
-                        perform {
-                            guard document.finishEditing() else { return }
-                            try changePerspective("perspectiveSwap") {
-                                ($0.start, $0.end) = ($0.end, $0.start)
-                            }
-                        }
-                    }
+    private func perspectiveControls(_ value: WSSMusicNotesLayer) -> some View {
+        WSSPerspectiveControls(
+            document: document, perspective: value.perspective ?? .init(),
+            unavailable: value.supportsPerspective
+                ? nil
+                : WSSMusicNotesText.text(
+                    value.usesActivePath ? "perspectiveClosed" : "perspectiveNeedsPath"),
+            identifier: "wss.musicNotes.perspective", perform: perform,
+            change: { name, change in
+                try document.changeMusicNotesPlacement(layer, name: name) { layer in
+                    var perspective = layer.perspective ?? .init()
+                    change(&perspective)
+                    layer.perspective = perspective
                 }
-            } else {
-                Text(
-                    WSSMusicNotesText.text(
-                        value.usesActivePath ? "perspectiveClosed" : "perspectiveNeedsPath")
-                )
-                .wupsyFont(.caption).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private func changePerspective(
-        _ key: String, change: (inout WSSMusicNotesPerspective) -> Void
-    ) throws {
-        try document.changeMusicNotesPlacement(layer, name: WSSMusicNotesText.text(key)) { layer in
-            var perspective = layer.perspective ?? .init()
-            change(&perspective)
-            layer.perspective = perspective
-        }
+            },
+            extra: { EmptyView() }
+        )
     }
 
     private func placementPicker(_ value: WSSMusicNotesLayer) -> some View {

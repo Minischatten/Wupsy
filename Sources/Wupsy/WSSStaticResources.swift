@@ -820,7 +820,7 @@ final class WSSStaticResources: @unchecked Sendable {
                         slimeFlow.encode(
                             try layer.flowFrames(at: time, canvasHeight: canvas.y),
                             look: .init(configuration), canvas: canvas,
-                            blend: 0.3 * configuration.flowWidth, crop: crop,
+                            blend: layer.flowBlend, crop: crop,
                             pixelSize: canvas.x * crop.x / max(1, Float(size.width)),
                             encoder: encoder)
                     } catch {

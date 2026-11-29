@@ -120,6 +120,26 @@ import simd
         canvas.keyDown(with: delete)
         XCTAssertEqual(doc.musicNotesLayer(first)?.path?.anchors.count, path.anchors.count)
 
+        // Forward Delete removes the selected anchor as well.
+        doc.undoManager.undo()
+        canvas.update(doc, zoom: nil)
+        canvas.beginInteraction(try mouse(.leftMouseDown, at: start))
+        canvas.endInteraction(try mouse(.leftMouseUp, at: start))
+        XCTAssertEqual(doc.musicNotesLayer(first)?.path?.anchors.count, path.anchors.count + 1)
+        let forward = try XCTUnwrap(
+            NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                windowNumber: window.windowNumber, context: nil, characters: "\u{f728}",
+                charactersIgnoringModifiers: "\u{f728}", isARepeat: false, keyCode: 117))
+        canvas.keyDown(with: forward)
+        XCTAssertEqual(doc.musicNotesLayer(first)?.path?.anchors.count, path.anchors.count)
+        // Both languages name exactly these two keys.
+        for language in ["de", "en"] {
+            let hint = Localization.string(key: "editor.musicNotes.pathHelp", language: language)
+            XCTAssertTrue(hint.contains("⌫") && hint.contains("⌦"), hint)
+            XCTAssertFalse(hint.contains("Entf") || hint.contains("Delete"), hint)
+        }
+
         doc.select(.layer(second))
         canvas.update(doc, zoom: nil)
         XCTAssertTrue(canvas.surface.showsMusicNotesPath)

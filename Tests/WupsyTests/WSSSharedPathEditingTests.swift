@@ -61,7 +61,8 @@ import simd
         var other = OpenOnly()
         var notes = WSSMusicNotesLayer(region: other.region, path: .editorDefault)
         XCTAssertTrue(notes.allowsClosedPath)
-        XCTAssertEqual(notes.pathTemplates, Path.EditorTemplate.allCases)
+        // The open arc belongs to Slime alone.
+        XCTAssertEqual(notes.pathTemplates, [.straightPath, .ellipsePath])
         let invalid: (inout Path?) throws -> Void = { _ = try $0?.insertAnchor(in: 9, at: 0.5) }
         XCTAssertEqual(
             detail { try other.changePath(invalid) }, "slime path anchor insertion")

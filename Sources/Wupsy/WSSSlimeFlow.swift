@@ -17,6 +17,8 @@ struct WSSSlimeFlow {
         var irregularity: Float = 0.25
         /// A drop that forms at the path end instead of the material contracting.
         var drip: Drip?
+        /// With a perspective, small parts lose opacity and gloss like small flows.
+        var attenuatesMaterial = true
 
         init() {}
 
@@ -27,6 +29,7 @@ struct WSSSlimeFlow {
             headBulge = configuration.headBulge
             tailTaper = configuration.tailTaper
             irregularity = configuration.irregularity
+            attenuatesMaterial = configuration.perspectiveAttenuation
             if configuration.flowEnd == .drip {
                 let down = WSSSlimePrototype.fallAxis(direction: configuration.direction)
                 drip = Drip(
@@ -68,8 +71,10 @@ struct WSSSlimeFlow {
     struct Capsule: Equatable {
         var a: SIMD4<Float>
         var b: SIMD4<Float>
-        /// X is the visibility where several segments are drawn together.
-        var fade = SIMD4<Float>(1, 0, 0, 0)
+        /// X is the visibility where several segments are drawn together. With a
+        /// perspective, Z compensates the material for the local size (one keeps
+        /// the radius dependent look) and W is the local share of the merge width.
+        var fade = SIMD4<Float>(1, 0, 1, 1)
     }
 
     struct Frame: Equatable {
@@ -88,7 +93,22 @@ struct WSSSlimeFlow {
         private let origin: SIMD2<Double>
         /// Material starts at the last anchor. Distances count from the start.
         private let reversed: Bool
-        let length: Float
+        private let pathLength: Float
+        private(set) var warp: Warp?
+        /// Distances along the course count in material coordinates: path arc
+        /// length, or with a perspective pixels at 100 %.
+        var length: Float { warp.map { Float($0.length) } ?? pathLength }
+
+        mutating func apply(_ perspective: WSSPathPerspective?) {
+            warp = perspective.flatMap {
+                $0.isNeutral ? nil : .init($0, pathLength: pathLength, reversed: reversed)
+            }
+        }
+
+        /// Local size factor, one without a perspective.
+        func scale(at distance: Float) -> Float {
+            warp?.factor(atMaterial: Double(distance)) ?? 1
+        }
 
         init(path: WSSMusicNotesPath, region: WSSSceneDocumentV1.Region, canvasHeight: Float) throws
         {
@@ -98,13 +118,14 @@ struct WSSSlimeFlow {
             origin = SIMD2(
                 Double(region.x) + table.origin.x,
                 Double(canvasHeight) - Double(region.y) - table.origin.y)
-            length = Float(table.length)
+            pathLength = Float(table.length)
         }
 
         /// Position and unit tangent at an arc length, clamped to the path.
         func sample(at distance: Float) -> (position: SIMD2<Float>, tangent: SIMD2<Float>) {
             let last = table.samples.count - 1
-            let along = min(1, max(0, distance / length))
+            let onPath = warp.map { Float($0.path(atMaterial: Double(distance))) } ?? distance
+            let along = min(1, max(0, onPath / pathLength))
             let index = (reversed ? 1 - along : along) * Float(last)
             let lower = min(last - 1, Int(index))
             let fraction = index - Float(lower)
@@ -121,7 +142,9 @@ struct WSSSlimeFlow {
         }
     }
 
-    let course: Course
+    var course: Course
+    /// Material coordinate of the head of a resting segment, by default centered.
+    var restingHead: Float?
     var parameters = Parameters()
 
     /// Animation second at which the head reaches the end of the path.
@@ -166,7 +189,7 @@ struct WSSSlimeFlow {
         let travel =
             moving
             ? parameters.speed * Float(max(0, t - Self.emergence))
-            : (length + min(parameters.length, length)) / 2
+            : restingHead ?? (length + min(parameters.length, length)) / 2
         let head = min(travel, length)
         let tail = min(max(travel - parameters.length, 0), length)
         let gathered = min(max(travel - length, 0), parameters.length)
@@ -178,10 +201,20 @@ struct WSSSlimeFlow {
         let visible = head - tail
 
         if moving, let drip, t >= collected {
-            return dripFrame(
-                after: t - collected, drip: drip,
+            // The drop keeps the size factor of the end it leaves.
+            let scale = course.scale(at: length)
+            var local = drip
+            local.diameter *= scale
+            var frame = dripFrame(
+                after: t - collected, drip: local,
                 collected: radius * parameters.headBulge
-                    * (1 + 0.6 * WSSSlimePrototype.ramp(parameters.length / (6 * width))))
+                    * (1 + 0.6 * WSSSlimePrototype.ramp(parameters.length / (6 * width))) * scale)
+            if let warp = course.warp {
+                for index in frame.capsules.indices {
+                    apply(scale, of: warp, to: &frame.capsules[index])
+                }
+            }
+            return frame
         }
 
         // The swelling at the start and the collection at the end are part of the
@@ -228,8 +261,10 @@ struct WSSSlimeFlow {
                 r *= contract
             }
             let point = course.sample(at: s)
-            let position = point.position + SIMD2(-point.tangent.y, point.tangent.x) * sway
-            return SIMD4(position.x, position.y, max(0, r), material)
+            let scale = course.scale(at: s)
+            let position =
+                point.position + SIMD2(-point.tangent.y, point.tangent.x) * (sway * scale)
+            return SIMD4(position.x, position.y, max(0, r) * scale, material)
         }
 
         var capsules: [Capsule] = []
@@ -247,18 +282,32 @@ struct WSSSlimeFlow {
         // The bead swells at the start and drains into the tail of the body.
         if tail == 0 && travel < reach {
             var start = body(0)
-            if visible <= 0.001 { start.z = beadSize }
+            if visible <= 0.001 { start.z = beadSize * course.scale(at: 0) }
             capsules.append(.init(a: start, b: start))
         }
         // Variant B: material collects at the end, then contracts.
         if gathered > 0 {
             var end = body(length)
-            if visible <= 0.001 { end.z = collectionSize }
+            if visible <= 0.001 { end.z = collectionSize * course.scale(at: length) }
             capsules.append(.init(a: end, b: end))
+        }
+        if let warp = course.warp {
+            for index in capsules.indices {
+                let c = capsules[index]
+                apply(
+                    (course.scale(at: travel - c.a.w) + course.scale(at: travel - c.b.w)) / 2,
+                    of: warp, to: &capsules[index])
+            }
         }
         return Frame(
             capsules: capsules, visibility: visibility, head: head, tail: tail,
             gathered: gathered)
+    }
+
+    /// Material look and merge width of a piece with this size factor.
+    private func apply(_ factor: Float, of warp: Warp, to capsule: inout Capsule) {
+        capsule.fade.z = parameters.attenuatesMaterial ? 1 : 1 / factor
+        capsule.fade.w = factor / warp.largest
     }
 
     /// The collected material turns into a drop that falls. Everything of one

@@ -494,6 +494,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             if type == "slime" {
                 try decoder.fields([
                     "type", "name", "visible", "transform", "slime", "region", "path",
+                    "perspective",
                 ])
                 var layer = WSSSlimeLayer(
                     transform: try c.decode(Transform.self, forKey: .transform),
@@ -505,6 +506,14 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 }
                 if c.contains(.path) {
                     layer.path = try c.decode(WSSMusicNotesPath.self, forKey: .path)
+                }
+                if c.contains(.perspective) {
+                    do {
+                        layer.perspective = try c.decode(
+                            WSSPathPerspective.self, forKey: .perspective)
+                    } catch WSSSceneError.invalid(let detail) {
+                        throw WSSSceneError.invalid(layer.pathErrorDetail(detail))
+                    }
                 }
                 _ = try layer.nativeTransform()
                 try layer.validateFlowGeometry()

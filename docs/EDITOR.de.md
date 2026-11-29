@@ -171,12 +171,20 @@ entlanglaufen. Beim ersten Wechsel entsteht eine gerade Linie über das ganze
 Bild. Außerhalb der Pfadbearbeitung das Bewegungsrechteck durch Ziehen
 verschieben und an Ecken oder Kanten in der Größe ändern. Mit „Pfad bearbeiten“
 Anker und Griffe ziehen, per Doppelklick auf die Kurve einen Anker hinzufügen,
-mit Entf löschen oder „Anker glätten“ verwenden. Die Pfadrichtung legt fest, an
-welchem Ende das Material entsteht. Möglich sind nur offene Pfade.
-Flussgeschwindigkeit, Flussbreite, Abschnittslänge, Kopfverdickung, Verjüngung
-und Unregelmäßigkeit formen den Abschnitt. Bei Geschwindigkeit 0 ruht er in der
-Pfadmitte. Der Bearbeitungs-Canvas zeigt diesen ruhenden Abschnitt; die
-Bewegung ist in der Live-Vorschau zu sehen.
+mit ⌫ oder ⌦ löschen oder „Anker glätten“ verwenden. Die Pfadrichtung legt
+fest, an welchem Ende das Material entsteht. Möglich sind nur offene Pfade.
+„Pfadvorlagen“ bietet eine gerade Linie und einen offenen Bogen, einen
+Dreiviertelkreis. Flussgeschwindigkeit, Flussbreite, Abschnittslänge,
+Kopfverdickung, Verjüngung und Unregelmäßigkeit formen den Abschnitt. Bei
+Geschwindigkeit 0 ruht er in der Pfadmitte. Der Bearbeitungs-Canvas zeigt
+diesen ruhenden Abschnitt; die Bewegung ist in der Live-Vorschau zu sehen.
+
+„Perspektive“ unter den Pfadbedienelementen verändert die Größe vom Anfang bis
+zum Ende des Pfades. Breite, Abschnittslänge und Fließgeschwindigkeit werden
+gemeinsam kleiner oder größer, ebenso der Tropfen. Mit „Material größenabhängig
+abschwächen“ werden kleine Teile durchsichtiger und matter; ausgeschaltet
+bleiben sie wie bei 100 %. Der Bearbeitungs-Canvas zeigt Beispielabschnitte
+entlang des Pfades.
 
 „Verhalten am Pfadende“ legt fest, was dort geschieht. Bei „Schrumpfen“ zieht
 sich das Material zusammen und verschwindet. Bei „Tropfen“ entsteht daraus ein

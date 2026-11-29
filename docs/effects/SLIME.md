@@ -23,8 +23,8 @@ The approved sequence is:
    transient spreading. Material accumulation must stay bounded. Evaluate
    whether existing Ripple techniques fit when this phase is designed.
 
-Phases 1 to 3.4.1 and the phase 4 steps 4.1 to 4.5.1 are complete and accepted.
-Step 4.5.2 is next, then 4.6; neither has been started. Each later step needs
+Phases 1 to 3.4.1 and the phase 4 steps 4.1 to 4.5.2 are complete and accepted.
+Steps 4.5.3 and 4.6 have not been started. Each later step needs
 its own approval, and phases 5 to 7 remain planned. The
 [Slime performance report](../SLIME-PERFORMANCE.md) is the reference for later
 performance comparisons (phases 4 to 7). Earlier reports are in the
@@ -42,15 +42,29 @@ performance comparisons (phases 4 to 7). Earlier reports are in the
    organically merged overlaps of 4.4.1. Complete and accepted.
 5. 4.5 [Optional falling drop](#drip-at-the-path-end) at the path end, with the
    timing label "Emission Interval" (4.5.1). Complete and accepted.
-6. 4.5.2 Perspective control for Slime. First only an analysis of how far the
-   [Music Notes perspective control](MUSIC-NOTES.md#perspective-along-the-path)
-   can sensibly be reused. Scope and implementation are decided after that
-   analysis. Not started.
-7. 4.6 Targeted measurement against the reference and documentation. Points to
+6. 4.5.2 [Perspective](#perspective) for surface flow, with its visual
+   prototype (A), integration (B), path keyboard hints (B.1) and the
+   [open arc template](#editing) (B.2). Complete and accepted.
+7. 4.5.3 A Depth control, visual prototype: pixel exact split of continuous
+   segments, behind and in front as in
+   [Music Notes](MUSIC-NOTES.md#depth-changes), continuous transitions, self
+   crossings and merging, with a comparison of merging across depth sides,
+   perspective, and drops that keep the depth side of the actual exit anchor.
+8. 4.5.3 B Regular depth integration with image selection and controls shared
+   with Music Notes, only after the prototype is accepted.
+9. 4.6 Targeted measurement against the reference and documentation. Points to
    measure: the additional cost of merging overlaps, the effect of up to 128
    geometric pieces per segment, one GPU buffer per visible surface flow layer
    and frame, and with drip the up to 38 closely overlapping pieces of a forming
-   drop and up to 16 events merged per layer.
+   drop and up to 16 events merged per layer. With perspective also: the cost of
+   the coordinate mapping, the changed local render areas, the local merge width,
+   both material variants, and how changed event durations affect the number of
+   segments visible at once. With depth control also: additional draw calls and
+   pixel cost, larger geometry buffers, and possible savings from skipping tiles
+   that belong to one side only.
+
+After 4.6 the sporadically unconfirmed Metal presentations are examined, then
+phase 5 (masks) follows.
 
 ### Surface flow decisions
 
@@ -67,8 +81,12 @@ performance comparisons (phases 4 to 7). Earlier reports are in the
 - A continuous stream is deferred.
 - Speed 0 shows a resting segment in the middle of the path; Canvas and Library
   thumbnails always show this pose. Speeds between 0 and 1 px/s are rejected.
-- Slime offers no path deletion, and the straight line is its only open path
-  template.
+- Slime paths are open only; closed paths are deliberately deferred. It offers
+  no path deletion; its templates are the straight line and the open arc.
+- Perspective scales width, length and speed together along the path. Both
+  materials are offered, attenuation by size being the default. With an active
+  perspective the editing Canvas shows example segments.
+- The path keyboard hints name ⌫ and ⌦, alike for Music Notes and Slime.
 - The round material is binding for surface flow. A flatter variant is not
   pursued, and there is no material control for it.
 
@@ -558,6 +576,10 @@ Optional keys of the `slime` object, omitted at their defaults:
 | `tailTaper` | 0.6 | 0…1. At 1 the tail ends in a point. Inspector 0…100% |
 | `irregularity` | 0.25 | 0…1. Inspector 0…100% |
 | `flowEnd` | `shrink` | `shrink` or `drip`, what happens at the path end |
+| `perspectiveAttenuation` | true | Material of small [perspective](#perspective) sizes: attenuated by size, or kept |
+
+The layer additionally takes the optional object `perspective` beside `region`
+and `path`.
 
 With `drip`, the falling modes' `dropSize`, `direction` and `distance` apply:
 drop diameter, fall direction and fall distance from the path end. They are
@@ -636,6 +658,54 @@ automatic cycle waits for that whole event, then 0.5 s. With Emission Interval r
 path end merge visually like any others and release their own drops. Speed 0
 shows the resting segment and no drop.
 
+### Perspective
+
+An optional size gradient along the path, only for surface flow including its
+drip. Hanging thread and direct drop have none.
+
+**Data.** `perspective` has the
+[Music Notes form](MUSIC-NOTES.md#perspective-along-the-path): `enabled`,
+`start`, `end`, all required when present, 10…200%, validated also while
+disabled. Defaults when enabled are 100% → 30%. Both types share one value type;
+`perspectiveAttenuation` is a Slime setting in the `slime` object, so the Music
+Notes format is unchanged. Both are kept in the other modes. Older strict readers
+reject files with these keys. Disabled, absent or 100%/100% takes the unchanged
+path and picture; 50%/50% is a uniform scale.
+
+**Gradient.** The factor `f` changes linearly with the arc length of the authored
+path. "Start" belongs to the first anchor and "end" to the last, whatever the
+direction.
+
+**Width, length and speed** scale locally together. Lengths along the path are
+measured in material coordinates `u = ∫ ds / f(s)`, pixels at 100%. Flow width,
+segment length, flow speed and drop size are values at 100%, and the whole
+segment geometry (head, taper, irregularity, sway, collection) is built in `u`
+and then scaled by the local factor. With path length `L` and end factors `a`, `b`
+along the course, the path in `u` is `U = L·ln(b/a)/(b−a)` (`L/a` for equal
+factors) and the inverse is `s = L·a·(e^((b−a)·u/L) − 1)/(b−a)`, both evaluated
+with `log1p` and `expm1`. There is no artificial minimum size.
+
+**Time and limits.** `U` replaces `L` in all running times. Cycle, waiting,
+minimum emission interval and segment budget follow; fall times do not change. A
+perspective that would make a stored interval too short is rejected like any
+other invalid setting.
+
+**Material.** With attenuation, the default, small parts become more transparent
+and less glossy, as small flows do. Without it, the material is shaded as at
+100%. The material structure travels in `u`.
+
+**Merging.** The merge width follows the local factor; two segments round over
+the width of the smaller one, so that distant ones are not joined.
+
+**Drip.** The drop, its thread and remainder take the factor of the exit anchor,
+in addition to width variation, and keep it while falling. Forming time, fall
+distance, direction and acceleration do not change.
+
+**Static Canvas.** With an active perspective, the editing Canvas shows resting
+segments at the start, middle and end of the path, shortened where needed to keep
+1.5 flow widths apart; paths too short for that show two or one. The Library
+thumbnail and playback at speed 0 keep the single centered segment.
+
 ### Limits
 
 At most 8 segments per layer and 32 per scene can be under way. Emission
@@ -661,7 +731,12 @@ short, the inspector then shows the interval field so that it can be raised.
 
 The first switch to surface flow creates a movement rectangle over the whole
 canvas and a straight path with two anchors. Switching modes keeps every
-setting, the rectangle and the path. Path editing is the
+setting, the rectangle and the path. The path templates are **Straight line**,
+which is also the one created automatically, and **Open arc**: three quarters of
+a circle in the current rectangle, from the right over the top and the left to
+the bottom, as an ordinary open path of four anchors. Music Notes does not offer
+it. Closed paths are not supported; they are a deliberately deferred extension,
+not a planned step. Path editing is the
 [shared path editing](MUSIC-NOTES.md#shared-path-editing), without closed paths,
 the closed template and path deletion. Outside path editing, the Canvas handles
 move and resize the axis-aligned rectangle; corners and edges resize each side
@@ -707,4 +782,6 @@ The [several segments fixture](../../Test-Wallpaper/WSS-Slime-Surface-Flow-Multi
 shows even, varied, overlapping and seeded emissions beside the falling modes.
 The [drip fixture](../../Test-Wallpaper/WSS-Slime-Surface-Flow-Drip-v1/scene.wss.json)
 compares both end behaviors and shows slanted, reversed, repeated and varied
-drops.
+drops. The
+[perspective fixture](../../Test-Wallpaper/WSS-Slime-Surface-Flow-Perspective-v1/scene.wss.json)
+compares size gradients, both materials, reverse travel, overlap and drip.

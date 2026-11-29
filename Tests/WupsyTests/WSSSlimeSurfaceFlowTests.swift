@@ -402,7 +402,7 @@ import simd
         try await withDocument { document, id, _ in
             let original = try XCTUnwrap(document.slimeLayer(id))
             let path = try XCTUnwrap(original.path)
-            XCTAssertEqual(document.pathLayer(id)?.pathTemplates, [.straightPath])
+            XCTAssertEqual(document.pathLayer(id)?.pathTemplates, [.straightPath, .openArc])
             XCTAssertThrowsError(
                 try document.changeMusicNotesPath(id, name: "Closed") {
                     try $0?.setClosed(true, in: original.region)

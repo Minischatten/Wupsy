@@ -32,7 +32,7 @@ Ein **Anker** ist ein Punkt, durch den die Kurve verläuft. Die **Griffe** am au
 1. Wähle **Pfad** und dann **Pfad bearbeiten**. Die Kurve mit ihren Ankern erscheint auf der **Arbeitsfläche**. Bei einem offenen Pfad helfen das Quadrat, der orangefarbene Punkt und der Richtungspfeil, Start, Ende und Laufrichtung zu erkennen.
 2. Doppelklicke auf die Kurve, um dort einen Anker einzufügen. Die Form bleibt zunächst gleich. Ziehe den neuen Anker zum Beispiel nach oben, um aus der geraden Linie einen Bogen zu machen.
 3. Klicke einen Anker an und ziehe seine Griffe, bis die Kurve weich in die nächste Strecke übergeht. Zum Verschieben des ganzen Punkts ziehst du den Anker selbst. Anker und Griffe bleiben im Bewegungsrahmen.
-4. Wähle einen überflüssigen Anker aus und drücke die **Löschtaste**. Mindestens zwei Anker müssen erhalten bleiben. **Escape** bricht ein laufendes Ziehen ab.
+4. Wähle einen überflüssigen Anker aus und drücke **⌫** oder **⌦**. Mindestens zwei Anker müssen erhalten bleiben. **Escape** bricht ein laufendes Ziehen ab.
 5. Klicke auf **Pfadbearbeitung beenden**, um wieder den Bewegungsrahmen zu bearbeiten. Ziehe in den Rahmen, um ihn zu verschieben. Seiten ändern jeweils eine Abmessung, Ecken beide. So kannst du die Kurve als Ganzes im Bild ausrichten.
 
 > **Screenshot-Platzhalter – Kurve bearbeiten.** Zeige eine offene Kurve mit einem ausgewählten mittleren Anker und zwei sichtbaren Griffen. Beschrifte Anker, Griffe, Start, Ende und Richtungspfeil. Im Inspektor soll **Pfadbearbeitung beenden** sichtbar sein.

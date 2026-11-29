@@ -192,6 +192,7 @@ extension WSSSceneDocumentV1.Layer {
             try layer.validateFlowGeometry()
             try c.encodeIfPresent(layer.flowRegion, forKey: .region)
             try c.encodeIfPresent(layer.path, forKey: .path)
+            try c.encodeIfPresent(layer.perspective, forKey: .perspective)
         case .fog(let layer):
             try c.encode("fog", forKey: .type)
             try c.encode(layer.visible, forKey: .visible)
