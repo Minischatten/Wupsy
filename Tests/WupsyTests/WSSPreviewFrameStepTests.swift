@@ -61,14 +61,14 @@ import os
     }
 
     private func wait(
-        for predicate: () -> Bool, _ message: String,
+        for predicate: () -> Bool, _ message: @autoclosure () -> String, attempts: Int = 120,
         file: StaticString = #filePath, line: UInt = #line
     ) async throws {
-        for _ in 0..<120 {
+        for _ in 0..<attempts {
             if predicate() { return }
             try await Task.sleep(for: .milliseconds(20))
         }
-        XCTAssertTrue(predicate(), message, file: file, line: line)
+        XCTAssertTrue(predicate(), message(), file: file, line: line)
     }
 
     private func requirePresentation(
@@ -173,8 +173,16 @@ import os
         XCTAssertTrue(player.view.isPaused)
         let target = player.elapsed
         _ = player.startMeasuring()
-        try await Task.sleep(for: .milliseconds(500))
+        // Without a confirmed presentation the paused frame is redrawn up to three
+        // times. Wait for that request to end before requiring silence.
+        try await wait(
+            for: { player.isEditorFrameSettled },
+            "Paused frame did not settle: pending=\(player.hasPendingEditorFrame) "
+                + "completions=\(player.performanceSnapshot()?.completions.frames ?? -1) "
+                + "status=\(player.rendererStatus)",
+            attempts: 250)
         let count = try XCTUnwrap(player.performanceSnapshot()).completions.frames
+        XCTAssertTrue((1...3).contains(count), "Paused frame used \(count) draws")
         try await Task.sleep(for: .milliseconds(420))
         XCTAssertEqual(player.performanceSnapshot()?.completions.frames, count)
         XCTAssertEqual(player.elapsed, target)

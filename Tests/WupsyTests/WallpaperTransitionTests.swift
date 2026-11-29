@@ -125,6 +125,7 @@ import XCTest
             CGRect(x: origin.x + 30, y: origin.y + 40, width: 300, height: 220), display: true)
         renderer.window.orderFrontRegardless()
 
+        let strict = ProcessInfo.processInfo.environment["WUPSY_REQUIRE_METAL_PRESENTATION"] == "1"
         // The first pass follows the transition still, the second a release and reload.
         for pass in ["transition", "reload"] {
             if pass == "reload" {
@@ -138,18 +139,39 @@ import XCTest
                 renderer.window.orderFrontRegardless()
             }
             let player = try XCTUnwrap(renderer.scene as? WSSStaticPlayer, pass)
-            // The first presented frame removes the transition still.
-            for _ in 0..<150
-            where renderer.window.contentView !== player.view
-                && player.view.superview?.subviews.count != 1
-            {
+            let metrics = try XCTUnwrap(player.startMeasuring())
+            // The first presented frame removes the transition still. Virtual
+            // displays confirm none, so count the confirmations that do arrive.
+            var confirmed = 0
+            for _ in 0..<150 {
+                confirmed +=
+                    player.performanceSnapshot()?.frameWindow?.confirmedPresentations ?? 0
+                let covered =
+                    renderer.window.contentView !== player.view
+                    && player.view.superview?.subviews.count != 1
+                if !covered, !strict || pass != "transition" || confirmed > 0 { break }
                 try await Task.sleep(for: .milliseconds(20))
             }
             if pass == "transition" {
                 XCTAssertFalse(renderer.window.contentView === player.view)
-                XCTAssertEqual(player.view.superview?.subviews.count, 1)
+                let container = try XCTUnwrap(player.view.superview)
+                XCTAssertTrue(container === renderer.window.contentView)
+                let views = container.subviews
+                XCTAssertTrue(views.last === player.view)
+                if strict {
+                    XCTAssertGreaterThan(confirmed, 0, "No confirmed Metal presentation")
+                }
+                if strict || confirmed > 0 {
+                    XCTAssertEqual(views.count, 1)
+                } else if views.count != 1 {
+                    // Only the still may remain, directly below the player.
+                    XCTAssertEqual(views.count, 2)
+                    let still = try XCTUnwrap(views.first as? NSImageView)
+                    XCTAssertNotNil(still.image)
+                    XCTAssertFalse(still.isHidden)
+                    XCTAssertEqual(still.frame, container.bounds)
+                }
             }
-            let metrics = try XCTUnwrap(player.startMeasuring())
             for _ in 0..<150 where metrics.snapshot().frames == 0 {
                 try await Task.sleep(for: .milliseconds(20))
             }

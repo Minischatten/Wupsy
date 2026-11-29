@@ -1367,6 +1367,76 @@ Decision of the project lead, which replaces the earlier open question:
 - The next regular intermediate CI run takes place after Phase 3.3 is
   complete, including the joint performance measurement of Phase 3.4.
 
+### CI intermediate run on ecb07d8
+
+The manually triggered run on `ecb07d84d822f32d933ee3f3ca9e6ca46714e73f`
+(macOS 26.7.2, arm64, Swift 6.3.3) failed: 1,698 tests, 1,676 passed, 15
+skipped, 7 failed, none unexpected. Format check, Release and debug builds, app
+verification and DMG creation succeeded. The full analysis, in German, is the
+[CI failure analysis](docs/analysis/CI-Analyse-ecb07d8.md).
+
+**Common cause.** The runner uses an `Apple Paravirtual device` that confirms no
+on-screen Metal presentation. Both test groups assumed a confirmation. A physical
+Mac confirms it. Neither Phase 3.3 D.1 nor the A1 product change is the cause.
+
+- Six tests in `WSSPreviewFrameStepTests` required silence 500 ms after
+  restoring a paused preview. Without confirmation the player draws the paused
+  frame up to three times, about 380 ms apart, so the third draw arrived later.
+- `testDesktopOcclusionReachesFrozenPlayerAfterTransitionAndReload` required the
+  transition still to be gone. The still stays until a frame is confirmed. The
+  occlusion assertions of that test passed in CI.
+
+**Local reproduction** (macOS 27.2.1, Swift 6.4.2) on a copy of `ecb07d8`: all 7
+passed unchanged and with strict presentation, and all 7 failed at the same
+assertions with simulated missing confirmation. Six values matched CI exactly.
+The hanging region test showed 3 instead of 2 draws, CI 2 instead of 1. The cause
+of this difference is not established; an unavailable drawable or a late first
+attempt are guesses.
+
+**Decisions of the project lead** (Nov 29): product behavior stays unchanged,
+including the bounded retries, the unchanged scene time, the retained still,
+3.3 D.1 and A1. Only the tests are corrected, plus one read-only property.
+
+**Corrections.**
+
+- `WSSStaticPlayer.isEditorFrameSettled` is true when no editor draw is
+  scheduled, waiting for a slot or awaiting presentation, and both GPU slots are
+  free. It takes the two semaphore slots without waiting and returns them at once;
+  only the main actor takes slots. Draw scheduling and rendering are unchanged.
+  A request that used up its three attempts counts as settled although it stays
+  pending, and a later surface or size change can revive it. A plain AppKit
+  redraw that is requested but not yet encoded is not visible to the property.
+- The six frame-step tests wait for this state with a bounded timeout, require
+  one to three completed draws, then keep the 420 ms silence, scene time and
+  resume checks.
+- The transition test counts confirmed presentations through the existing
+  performance collector. With a confirmation, or in strict mode, only the player
+  view may remain. Without one, the only other view allowed is the visible still
+  directly below the player. The occlusion checks always run.
+
+**Verification** on the physical Mac: the 7 tests passed normally, with
+`WUPSY_REQUIRE_METAL_PRESENTATION=1`, and with missing confirmation simulated in
+a temporary copy (once with no editor callback, once with zero timestamps; all
+other presentation timestamps zero in both). Negative controls in that copy
+failed as intended: a still that is never removed, an unexpected extra view, and
+endless redraws. 51 tests of the frame-step, preview resume, desktop transition,
+renderer readiness and Starfield authoring classes passed normally (1 skipped, it
+needs strict presentation) and strictly (none skipped). Format and diff checks
+passed. The full suite was not run.
+
+**Remaining limits.** CI cannot check that the still is removed after a
+presented frame, or that a paused frame is confirmed. Other presentation checks
+are skipped or relaxed there too. Run the affected classes with
+`WUPSY_REQUIRE_METAL_PRESENTATION=1` on a physical Mac to cover them. Whether
+the corrections pass in CI is unknown until the project lead triggers a run.
+
+**Acceptance.** The project lead accepted the corrections on Nov 29, based on the
+test results and the three negative controls (still never removed, unexpected
+extra view, endless redraws), without further manual testing or a Release build.
+A final review of `isEditorFrameSettled` found no blocking wait, every acquired
+slot returned on all paths including a partial acquisition, and no lasting change
+of render state. The next GitHub CI run is still pending.
+
 ### Inspector units
 
 Use scene-image pixels for distances and sizes, seconds for time, degrees for

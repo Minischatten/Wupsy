@@ -73,6 +73,24 @@ import os
     }
     private var editorFrameRequest: EditorFrameRequest?
     var hasPendingEditorFrame: Bool { editorFrameRequest != nil }
+    /// Read by tests. True when no draw attempt is scheduled, waiting for a slot,
+    /// awaiting presentation or running on the GPU. A request that used up its
+    /// attempts without confirmation counts as settled although it stays pending.
+    var isEditorFrameSettled: Bool {
+        guard editorDrawTask == nil else { return false }
+        if let request = editorFrameRequest {
+            guard request.attemptsRemaining <= 0, request.submission == nil,
+                !request.waitingForSlot
+            else { return false }
+        }
+        // Both GPU slots are free. Taken without waiting and returned at once; only
+        // the main actor takes slots, so drawing cannot observe this probe.
+        guard inFlight.wait(timeout: .now()) == .success else { return false }
+        defer { inFlight.signal() }
+        guard inFlight.wait(timeout: .now()) == .success else { return false }
+        inFlight.signal()
+        return true
+    }
     private var hasEditorStep = false
     // Captures the encoded time and optionally reads back the drawable in integration tests.
     var onFrameEncoded: ((Double, MTLCommandBuffer, MTLTexture) -> Void)?
