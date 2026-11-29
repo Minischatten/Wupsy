@@ -602,3 +602,59 @@ limits:
 - The comparison function has only been checked with a series against itself.
 
 The next development phase is Phase 4, surfaces and Bézier paths.
+
+## Phase 4.1, surface flow prototype
+
+Built on `f4f2ef9` on Nov 29 after the Phase 4 analysis was accepted. The debug
+preview gained surface flow with five synthetic paths (straight, S curve, tight
+turn, short path, self-crossing). The mode is not part of WSS or the inspector.
+
+Checks on a Mac Studio with Apple M4 Max (debug build, macOS 27.2):
+
+- All 101 tests matching `Slime` passed, among them 8 new flow tests:
+  determinism, speed along the arc length, short path, continuity, bounded
+  geometry, tiled against single-tile pixels, opacity at overlaps and
+  independent material settings.
+- A one-time comparison rendered both existing modes (automatic, fixed interval
+  with size variation, spawn rectangle; nine times, two materials) before and
+  after sharing the shading function: the output was byte-identical.
+- The preview launched with surface flow and reported presented Metal
+  drawables. Offscreen frames of all paths were inspected; keyboard control and
+  the path guide were not operated by hand.
+- No performance measurement, no full test suite, no GitHub CI.
+
+Observed limits: turns tighter than half the width merge on the inner side and
+can show a fine highlight line there; path parts closer than the width merge;
+very long thin segments are sampled coarsely (128 pieces); the prototype
+allocates its GPU buffers every frame.
+
+## Phase 4.1.1, material correction
+
+The round material was chosen on Nov 29. The flat trial and its preview key
+were removed.
+
+Cause of the fine bright line in tight turns: a rendering artifact, not a
+natural reflection. In the crease between two flanks the shader blended
+opposing slopes. The result seemed to face the viewer and caught both lights
+in a transition about as wide as the blend softness, independent of the
+material width. It disappeared at gloss 0. The fix removes reflection only
+where the cross-slopes of the blended pieces disagree.
+
+Checks (same Mac, debug build):
+
+- One-time comparison with and without the fix: of 25 preview poses (five paths,
+  five moments, 640 x 480) only the mid-path pose of the tight turn changed
+  (156 of 5,271 covered pixels). At four times that scale, gloss 0 output was
+  identical, and changes stayed at the creases of the tight turn and the
+  crossing, with a faint change on the outer side of the turn.
+- All 102 tests matching `Slime` passed, among them a new crease test. The
+  renderer of the existing modes was not touched in this step.
+- The preview launched and reported presented drawables.
+- No performance measurement, no full test suite, no Release app, no GitHub CI.
+
+### Acceptance
+
+Quality control visually accepted phases 4.1 and 4.1.1 on Nov 29, including the
+round material and the corrected reflection in tight turns. The limits listed
+for 4.1 remain, except the highlight line fixed in 4.1.1. The tests were not
+repeated for the commit because no product code changed after the 102 tests.

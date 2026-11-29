@@ -210,8 +210,9 @@ published 2026-11-26, ARM64, ad-hoc signed. See the
 On `main`, not yet released (version still 0.8.0, build 4):
 
 - **Slime**, a new native effect ([contract and plan](docs/effects/SLIME.md)):
-  phases 1 to 3.4.1 are complete and accepted. **Phase 4** (surfaces and Bézier
-  paths) waits for explicit approval. Phases 5 to 7 remain planned.
+  phases 1 to 4.1.1 are complete and accepted. Surface flow exists only in the
+  debug preview. **Phase 4.2** (shared path editing) is the next step and is not
+  yet approved. Steps 4.3 to 4.6 and phases 5 to 7 remain planned.
 - Editor: layer duplication, paused frame stepping, no black image on preview
   resume, and consistent handling of invalid input.
 - Import: grouped WSS sources with partial-result reports; a single HTML file is

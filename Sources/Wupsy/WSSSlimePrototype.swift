@@ -700,6 +700,34 @@ struct WSSSlimePrototypeRenderer {
         SIMD4(drop.x - drop.z - 2, drop.y - drop.w - 2, drop.x + drop.z + 2, drop.y + drop.w + 2)
     }
 
+    /// Surface description and material shading, shared with surface flow.
+    static let materialSource = """
+        struct Surface {
+            float distance;
+            float radius;
+            float2 slope;
+        };
+
+        float4 shadeMaterial(
+            Surface surface, float4 material, float coverage, float thickness, float intensity,
+            float3 reflection
+        ) {
+            float2 slope = surface.slope * rsqrt(max(1.0f, dot(surface.slope, surface.slope)));
+            float3 normal = float3(slope, sqrt(max(0.0f, 1 - dot(slope, slope))));
+            // Two broad reflections with different orientations over a tinted body.
+            float diffuse = saturate(dot(normal, float3(-0.49, -0.39, 0.78)));
+            float key = smoothstep(0.64f, 1.0f, dot(normal, float3(-0.42, -0.38, 0.824)));
+            float fill = smoothstep(0.60f, 1.0f, dot(normal, float3(0.60, 0.35, 0.72)));
+            float rim = 1 - normal.z;
+            float gloss = intensity * (0.38f * key * key + 0.13f * fill) * mix(0.35f, 1.0f, thickness);
+            float alpha = coverage * saturate(
+                material.a * mix(0.45f, 1.0f, thickness) + 0.22f * gloss + 0.06f * rim);
+            float3 body = material.rgb * mix(0.54f, 1.02f, diffuse);
+            float3 color = mix(body, reflection, gloss);
+            return float4(color * alpha, alpha);
+        }
+        """
+
     private static let shader = """
         #include <metal_stdlib>
         using namespace metal;
@@ -718,11 +746,7 @@ struct WSSSlimePrototypeRenderer {
             return { float4(clip, 0, 1), p };
         }
 
-        struct Surface {
-            float distance;
-            float radius;
-            float2 slope;
-        };
+        \(materialSource)
 
         Surface ellipse(float2 p, float4 shape) {
             float2 q = (p - shape.xy) / shape.zw;
@@ -748,25 +772,6 @@ struct WSSSlimePrototypeRenderer {
         }
 
         Surface nearest(Surface a, Surface b) { return a.distance <= b.distance ? a : b; }
-
-        float4 shadeMaterial(
-            Surface surface, float4 material, float coverage, float thickness, float intensity,
-            float3 reflection
-        ) {
-            float2 slope = surface.slope * rsqrt(max(1.0f, dot(surface.slope, surface.slope)));
-            float3 normal = float3(slope, sqrt(max(0.0f, 1 - dot(slope, slope))));
-            // Two broad reflections with different orientations over a tinted body.
-            float diffuse = saturate(dot(normal, float3(-0.49, -0.39, 0.78)));
-            float key = smoothstep(0.64f, 1.0f, dot(normal, float3(-0.42, -0.38, 0.824)));
-            float fill = smoothstep(0.60f, 1.0f, dot(normal, float3(0.60, 0.35, 0.72)));
-            float rim = 1 - normal.z;
-            float gloss = intensity * (0.38f * key * key + 0.13f * fill) * mix(0.35f, 1.0f, thickness);
-            float alpha = coverage * saturate(
-                material.a * mix(0.45f, 1.0f, thickness) + 0.22f * gloss + 0.06f * rim);
-            float3 body = material.rgb * mix(0.54f, 1.02f, diffuse);
-            float3 color = mix(body, reflection, gloss);
-            return float4(color * alpha, alpha);
-        }
 
         fragment float4 slimeFragment(
             Raster in [[stage_in]], constant float4 *stem [[buffer(0)]],

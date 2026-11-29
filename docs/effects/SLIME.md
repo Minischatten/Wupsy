@@ -14,7 +14,7 @@ The approved sequence is:
 1. Prototype a hanging filament, pinch-off, retraction and bounded fall.
 2. Integrate the hanging mode into WSS and the editor.
 3. Add independent drops and source regions.
-4. Add surface flow guided by an open Bézier path.
+4. Add surface flow guided by an open Bézier path, in the steps below.
 5. Add scalar masks for surface flow.
 6. Evaluate optional local background distortion.
 7. Explore an optional placed slime puddle or catch surface with temporary impact
@@ -22,11 +22,57 @@ The approved sequence is:
    transient spreading. Material accumulation must stay bounded. Evaluate
    whether existing Ripple techniques fit when this phase is designed.
 
-Phases 1 to 3.4.1 are complete and accepted. Phase 4 waits for explicit
+Phases 1 to 3.4.1 and the phase 4 steps 4.1 and 4.1.1 are complete and
+accepted. Step 4.2 is next and not yet approved. Each later step needs its own
 approval, and phases 5 to 7 remain planned. The
 [Slime performance report](../SLIME-PERFORMANCE.md) is the reference for later
 performance comparisons (phases 4 to 7). Earlier reports are in the
 [development history](../history/SLIME-DEVELOPMENT.md).
+
+### Phase 4 steps
+
+1. 4.1 Visual prototype in the debug preview, with the material correction
+   4.1.1. Complete and accepted.
+2. 4.2 Shared path editing with Music Notes, without a visible change. Next,
+   not yet approved.
+3. 4.3 Integration into WSS, inspector, Live Preview and desktop, one segment
+   at a time.
+4. 4.4 Several segments, fixed interval, variations, seed and limits.
+5. 4.5 Optional falling drop at the path end. Firmly planned.
+6. 4.6 Targeted measurement against the reference and documentation.
+
+### Surface flow decisions
+
+- Surface flow is a third mode of the existing Slime layer.
+- Path editing is shared with Music Notes as completely as possible.
+- Single material segments with a thickened head, a tapered tail and organic
+  irregularities. Material always forms at the path start.
+- Constant speed along the arc length. No lasting trail.
+- At the path end the material first collects and contracts. The falling drop
+  follows in 4.5.
+- A continuous stream is deferred.
+- The round material is binding for surface flow. A flatter variant is not
+  pursued, and there is no material control for it.
+
+### Surface flow prototype (4.1)
+
+Not yet part of the WSS format or the inspector; the values below are
+starting points, not a contract. `WSSSlimeFlow` computes one segment from the
+time alone, on the arc length table of the shared Bézier path type. Starting
+values: width 24 px, length 220 px, speed 60 px/s, head 135% of the width,
+tail taper 60%, irregularity 25%. A bead swells for 0.8 s at the start, the
+head moves at the set speed, material collects at the end and contracts for
+1.2 s. The preview repeats this after a 0.5 s pause.
+
+The segment is a chain of at most 128 tapered pieces plus one bead at the start
+and one at the end. It is drawn in non-overlapping 32 px tiles that list the
+pieces in reach, so coverage is evaluated once per pixel: overlaps add no
+opacity, and a self-crossing merges. The material shading function is the
+accepted one, shared with the other modes. Where opposing flanks meet in a
+crease, such as in a turn tighter than half the width or at a crossing, the
+crease reflects nothing: blending the flanks would otherwise show a surface
+facing the viewer as a fine bright line. The test is how much the cross-slopes
+of the blended pieces disagree, so gloss elsewhere is unchanged.
 
 Product decisions that apply beyond the sections below:
 
@@ -46,10 +92,17 @@ to grab for moving at low zoom (the anchor fields still work).
 ## Development preview
 
 `swift run --jobs 2 Wupsy --slime-preview` opens an isolated debug preview and
-bypasses regular app startup. Space pauses or resumes, S toggles quarter speed,
-B changes the background, M the material. 1, 2 and 3 pause 0.1 s before, at and
-0.1 s after pinch-off, 4 and 5 pause 0.35 s and 0.8 s after it. Left and Right
-step by 1/60 s, R restarts and Escape closes.
+bypasses regular app startup. F switches between the filament and surface flow;
+appending `flow` to the command starts with surface flow. In surface flow, Up
+and Down select the test path, 1 to 5 pause at emergence, departure, mid path,
+collecting and contracting, H shows the path, and
+W, L, V, I, G, O, C and K cycle width, length, speed, irregularity, gloss,
+opacity, material color and reflection color. Space, S, B, M, R, Left, Right
+and Escape work in both views.
+
+In the filament view, 1, 2 and 3 pause 0.1 s before, at and 0.1 s after
+pinch-off, 4 and 5 pause 0.35 s and 0.8 s after it. Left and Right step by
+1/60 s, R restarts and Escape closes.
 
 ## WSS v1
 
