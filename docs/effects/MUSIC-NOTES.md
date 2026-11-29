@@ -246,6 +246,28 @@ geometry or sampling limits, the last valid curve remains the working value.
 The inspector shows a quiet hint when the open-path fade would span fewer than
 two frames at the editor preview rate. It does not change the stored speed.
 
+## Shared path editing
+
+Path editing is shared between path layers; Music Notes is so far the only one,
+Slime surface flow is planned to follow. `WSSPathLayer` is the whole contract:
+the optional path, the movement rectangle it is normalized to, visibility,
+whether the path is active, whether closed paths are allowed, and a subject name.
+
+Shared: anchor and grip edits, insertion, removal, smoothing, templates,
+direction, canvas overlay and hit testing, mouse and keyboard handling, draft
+validation while dragging, cancel, Undo and the inspector controls
+(`WSSPathControls`). The path type, several editor members and the localized
+strings keep their Music Notes names.
+
+Specific to Music Notes: the Linear or Path switch, staff lines in the overlay,
+the short fade hint, perspective, depth changes and playback.
+
+A layer without closed paths gets no path type control and no closed template,
+and a closed result is rejected without changing the layer. Technical error
+identifiers from the shared geometry carry the subject of the edited layer
+instead of `musicNotes`. Moving and resizing the movement rectangle still use
+the layer's canvas transform and are not part of this contract.
+
 ## Stage 3.1 staff data and geometry
 
 A Music Notes layer can carry an optional layer-level `staff` object alongside

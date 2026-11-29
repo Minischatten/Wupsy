@@ -1,0 +1,69 @@
+import Foundation
+
+/// What shared Bézier path editing needs from a layer: its curve, the movement
+/// rectangle the curve is normalized to, and what the curve may be. Canvas,
+/// gestures, undo and the inspector controls work on this alone. The path type
+/// and several editor members keep their Music Notes names.
+protocol WSSPathLayer {
+    var path: WSSMusicNotesPath? { get set }
+    var region: WSSSceneDocumentV1.Region { get }
+    var visible: Bool { get }
+    /// Whether the layer currently follows its path, so that it can be edited.
+    var usesActivePath: Bool { get }
+    var allowsClosedPath: Bool { get }
+    /// Names the layer in technical path error identifiers and control identifiers.
+    var pathSubject: String { get }
+    /// The layer as scene content, for writing an edited path back.
+    var content: WSSSceneDocumentV1.Layer.Content { get }
+}
+
+extension WSSPathLayer {
+    var pathTemplates: [WSSMusicNotesPath.EditorTemplate] {
+        WSSMusicNotesPath.EditorTemplate.allCases.filter {
+            allowsClosedPath || !$0.makePath(direction: .forward).closed
+        }
+    }
+
+    /// Applies an edit to the path. A closed result is rejected where only open
+    /// paths are supported, and errors name this layer. On failure the layer
+    /// stays unchanged.
+    mutating func changePath(_ change: (inout WSSMusicNotesPath?) throws -> Void) throws {
+        var candidate = path
+        do {
+            try change(&candidate)
+        } catch WSSSceneError.invalid(let detail) {
+            throw WSSSceneError.invalid(pathErrorDetail(detail))
+        }
+        guard allowsClosedPath || candidate?.closed != true else {
+            throw WSSSceneError.invalid(pathErrorDetail("musicNotes path type"))
+        }
+        path = candidate
+    }
+
+    /// The shared geometry reports in the name of Music Notes, where it began.
+    func pathErrorDetail(_ detail: String) -> String {
+        let origin = "musicNotes "
+        guard detail.hasPrefix(origin) else { return detail }
+        return pathSubject + " " + detail.dropFirst(origin.count)
+    }
+}
+
+extension WSSMusicNotesLayer: WSSPathLayer {
+    var allowsClosedPath: Bool { true }
+    var pathSubject: String { "musicNotes" }
+    var content: WSSSceneDocumentV1.Layer.Content { .musicNotes(self) }
+}
+
+extension WSSSceneDocumentV1.Layer.Content {
+    var pathLayer: (any WSSPathLayer)? {
+        if case .musicNotes(let layer) = self { return layer }
+        return nil
+    }
+}
+
+extension WSSEditorDocument {
+    func pathLayer(_ id: WSSLayerID) -> (any WSSPathLayer)? {
+        guard let index = identity.layers.firstIndex(where: { $0.id == id }) else { return nil }
+        return state.workingModel.layers[index].content.pathLayer
+    }
+}

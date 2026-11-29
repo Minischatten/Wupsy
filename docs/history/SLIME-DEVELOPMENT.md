@@ -658,3 +658,31 @@ Quality control visually accepted phases 4.1 and 4.1.1 on Nov 29, including the
 round material and the corrected reflection in tight turns. The limits listed
 for 4.1 remain, except the highlight line fixed in 4.1.1. The tests were not
 repeated for the commit because no product code changed after the 102 tests.
+
+## Phase 4.2, shared path editing
+
+Built on `1e5104f` on Nov 29. Path editing now works on `WSSPathLayer`; the
+inspector controls moved to `WSSPathControls`. Music Notes is the only path
+layer. The path geometry, the renderers, the file format and the surface flow
+prototype were not changed.
+
+Checks (Mac Studio M4 Max, debug build):
+
+- One-time comparison against `1e5104f`, byte-identical: 25 offscreen frames of
+  the path fixture (as stored, with staff lines, with perspective, anchored
+  single symbol, linear; five times each) with the encoded models, eight German
+  light-appearance inspector snapshots (linear, path, editing, anchor selected
+  for the open and the closed layer) and four overlay drawings.
+- 153 targeted tests passed (Music Notes, shared path editing, invalid editor
+  input, canvas transforms, surface flow, effect localization), among them 6 new
+  ones. In the first run one new test failed because it expected a drag to be
+  locked in the document; drags are refused at the canvas, as before, and the
+  corrected tests check that.
+- No full test suite, no performance measurement, no GitHub CI.
+
+Quality control manually accepted phase 4.2 on Nov 29 with the existing Music
+Notes functions: editing existing paths, adding anchors, smoothing and moving,
+saving, running and paused Live Preview, and single frame steps in both
+directions. No visible regression was found. The tests were not repeated for
+the commit because no product code changed after them. Open for 4.3: the Slime
+movement rectangle transform.

@@ -223,11 +223,11 @@ extension WSSEditorDocument {
     ) throws {
         guard permitsStructureEditing, finishEditing(),
             let index = identity.layers.firstIndex(where: { $0.id == id }),
-            var layer = musicNotesLayer(id)
+            var layer = pathLayer(id)
         else { return }
-        try change(&layer.path)
+        try layer.changePath(change)
         var model = state.workingModel
-        model.layers[index].content = .musicNotes(layer)
+        model.layers[index].content = layer.content
         try mutate(model, name: name)
     }
 
@@ -249,7 +249,7 @@ extension WSSEditorDocument {
 
     func beginMusicNotesPathEditing(_ id: WSSLayerID) {
         guard permitsStructureEditing, finishEditing(), selection == .layer(id),
-            let layer = musicNotesLayer(id), layer.visible, layer.usesActivePath
+            let layer = pathLayer(id), layer.visible, layer.usesActivePath
         else { return }
         directionCanvas.setEnabled(false)
         maskCanvas.setBrush(false)
@@ -268,12 +268,12 @@ extension WSSEditorDocument {
 
     func reconcileMusicNotesPathEditing() {
         guard let id = musicNotesPathEditLayer else { return }
-        if selection != .layer(id) || musicNotesLayer(id)?.visible != true
-            || musicNotesLayer(id)?.usesActivePath != true
+        if selection != .layer(id) || pathLayer(id)?.visible != true
+            || pathLayer(id)?.usesActivePath != true
         {
             leaveMusicNotesPathEditing(restoreTransform: true)
         } else if let selected = musicNotesPathAnchor,
-            musicNotesLayer(id)?.path?.anchors.indices.contains(selected) != true
+            pathLayer(id)?.path?.anchors.indices.contains(selected) != true
         {
             musicNotesPathAnchor = nil
         }
@@ -282,7 +282,7 @@ extension WSSEditorDocument {
     @discardableResult
     func beginMusicNotesPathGesture(_ handle: WSSMusicNotesPath.Handle) -> Bool {
         guard let id = musicNotesPathEditLayer, permitsStructureEditing,
-            let layer = musicNotesLayer(id), let path = layer.path,
+            let layer = pathLayer(id), let path = layer.path,
             path.anchors.indices.contains(handle.index)
         else { return false }
         finishMusicNotesPathGesture()
@@ -327,11 +327,11 @@ extension WSSEditorDocument {
     private func installMusicNotesPathDraft(_ path: WSSMusicNotesPath, layer id: WSSLayerID) {
         guard permitsStructureEditing, musicNotesPathEditLayer == id,
             let index = identity.layers.firstIndex(where: { $0.id == id }),
-            var layer = musicNotesLayer(id), layer.path != path
+            var layer = pathLayer(id), layer.path != path
         else { return }
         layer.path = path
         var model = state.workingModel
-        model.layers[index].content = .musicNotes(layer)
+        model.layers[index].content = layer.content
         installMutation(model, ids: nil, selected: nil)
     }
 
@@ -367,7 +367,7 @@ extension WSSEditorDocument {
 
     func canSmoothMusicNotesPathAnchor(on id: WSSLayerID) -> Bool {
         guard permitsStructureEditing, musicNotesPathEditLayer == id, selection == .layer(id),
-            let index = musicNotesPathAnchor, let layer = musicNotesLayer(id),
+            let index = musicNotesPathAnchor, let layer = pathLayer(id),
             layer.visible, layer.usesActivePath, let path = layer.path
         else { return false }
         return path.anchors.indices.contains(index)
@@ -377,7 +377,7 @@ extension WSSEditorDocument {
         guard canSmoothMusicNotesPathAnchor(on: id) else { return }
         try changeMusicNotesPath(id, name: WSSMusicNotesText.text("smoothAnchor")) {
             guard canSmoothMusicNotesPathAnchor(on: id),
-                let index = musicNotesPathAnchor, let region = musicNotesLayer(id)?.region
+                let index = musicNotesPathAnchor, let region = pathLayer(id)?.region
             else { return }
             $0?.smoothAnchor(at: index, in: region)
         }
@@ -385,7 +385,7 @@ extension WSSEditorDocument {
 
     func removeMusicNotesPathAnchor() throws {
         guard let id = musicNotesPathEditLayer, let index = musicNotesPathAnchor,
-            let path = musicNotesLayer(id)?.path, path.canRemoveAnchor,
+            let path = pathLayer(id)?.path, path.canRemoveAnchor,
             path.anchors.indices.contains(index)
         else { return }
         try changeMusicNotesPath(id, name: WSSMusicNotesText.text("removeAnchor")) {

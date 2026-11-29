@@ -690,9 +690,9 @@ struct WSSCanvasView: NSViewRepresentable {
     }
     required init?(coder: NSCoder) { fatalError() }
     func updateMusicNotesPath(_ document: WSSEditorDocument) {
-        var layer: WSSMusicNotesLayer?
+        var layer: (any WSSPathLayer)?
         if case .layer(let id) = document.selection,
-            let selected = document.musicNotesLayer(id), selected.visible
+            let selected = document.pathLayer(id), selected.visible
         {
             layer = selected
         }
@@ -702,7 +702,8 @@ struct WSSCanvasView: NSViewRepresentable {
         let draft = editing ? document.musicNotesPathGesture?.draft : nil
         musicNotesPathOverlay.isEditing = editing
         musicNotesPathOverlay.path = draft ?? activePath
-        musicNotesPathOverlay.updateStaff(layer, draft: draft)
+        // Staff lines are the one notes-specific part of the overlay.
+        musicNotesPathOverlay.updateStaff(layer as? WSSMusicNotesLayer, draft: draft)
         musicNotesPathOverlay.region = layer?.region
         musicNotesPathOverlay.selected = editing ? document.musicNotesPathAnchor : nil
         musicNotesPathOverlay.needsDisplay = true

@@ -22,9 +22,9 @@ The approved sequence is:
    transient spreading. Material accumulation must stay bounded. Evaluate
    whether existing Ripple techniques fit when this phase is designed.
 
-Phases 1 to 3.4.1 and the phase 4 steps 4.1 and 4.1.1 are complete and
-accepted. Step 4.2 is next and not yet approved. Each later step needs its own
-approval, and phases 5 to 7 remain planned. The
+Phases 1 to 3.4.1 and the phase 4 steps 4.1 to 4.2 are complete and accepted.
+Step 4.3 is next and not yet approved. Each later step needs its own approval,
+and phases 5 to 7 remain planned. The
 [Slime performance report](../SLIME-PERFORMANCE.md) is the reference for later
 performance comparisons (phases 4 to 7). Earlier reports are in the
 [development history](../history/SLIME-DEVELOPMENT.md).
@@ -33,10 +33,12 @@ performance comparisons (phases 4 to 7). Earlier reports are in the
 
 1. 4.1 Visual prototype in the debug preview, with the material correction
    4.1.1. Complete and accepted.
-2. 4.2 Shared path editing with Music Notes, without a visible change. Next,
-   not yet approved.
+2. 4.2 [Shared path editing](MUSIC-NOTES.md#shared-path-editing) with Music
+   Notes, without a visible change. Complete and accepted.
 3. 4.3 Integration into WSS, inspector, Live Preview and desktop, one segment
-   at a time.
+   at a time. Next, not yet approved. Moving and resizing the movement
+   rectangle is not part of the shared path editing: the Slime canvas
+   transform still has to be connected to it.
 4. 4.4 Several segments, fixed interval, variations, seed and limits.
 5. 4.5 Optional falling drop at the path end. Firmly planned.
 6. 4.6 Targeted measurement against the reference and documentation.

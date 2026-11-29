@@ -539,9 +539,7 @@ struct WSSMusicNotesParameterControls: View {
     }
 
     private func pathControls(_ value: WSSMusicNotesLayer) -> some View {
-        let path = value.path
-        let enabled = path?.enabled == true
-        let editing = document.musicNotesPathEditLayer == layer
+        let enabled = value.path?.enabled == true
         return VStack(alignment: .leading, spacing: 6) {
             Picker(
                 WSSMusicNotesText.text("motionMode"),
@@ -555,89 +553,13 @@ struct WSSMusicNotesParameterControls: View {
                 Text(WSSMusicNotesText.text("linear")).tag(false)
                 Text(WSSMusicNotesText.text("path")).tag(true)
             }.pickerStyle(.segmented)
-            if let path, enabled {
-                Picker(
-                    WSSMusicNotesText.text("pathType"),
-                    selection: Binding(
-                        get: { document.musicNotesLayer(layer)?.path?.closed ?? path.closed },
-                        set: { closed in
-                            perform {
-                                try document.changeMusicNotesPath(
-                                    layer, name: WSSMusicNotesText.text("pathType")
-                                ) {
-                                    try $0?.setClosed(closed, in: value.region)
-                                }
-                            }
-                        }
-                    )
-                ) {
-                    Text(WSSMusicNotesText.text("open")).tag(false)
-                    Text(WSSMusicNotesText.text("closed")).tag(true)
-                }.pickerStyle(.segmented)
-                if value.placementMode == .animatedPath {
-                    Picker(
-                        WSSMusicNotesText.text("pathDirection"),
-                        selection: Binding(
-                            get: { path.direction },
-                            set: { direction in
-                                perform {
-                                    try document.changeMusicNotesPath(
-                                        layer, name: WSSMusicNotesText.text("pathDirection")
-                                    ) {
-                                        $0?.direction = direction
-                                    }
-                                }
-                            }
-                        )
-                    ) {
-                        Text(WSSMusicNotesText.text("forward")).tag(
-                            WSSMusicNotesPath.Direction.forward)
-                        Text(WSSMusicNotesText.text("reverse")).tag(
-                            WSSMusicNotesPath.Direction.reverse)
-                    }.pickerStyle(.segmented)
-                }
-                Button(WSSMusicNotesText.text(editing ? "finishPath" : "editPath")) {
-                    if editing {
-                        document.leaveMusicNotesPathEditing(restoreTransform: true)
-                    } else {
-                        document.beginMusicNotesPathEditing(layer)
-                    }
-                }.disabled(!value.visible)
-                if editing {
-                    Button(WSSMusicNotesText.text("smoothAnchor")) {
-                        perform { try document.smoothMusicNotesPathAnchor(on: layer) }
-                    }
-                    .disabled(!document.canSmoothMusicNotesPathAnchor(on: layer))
-                    .accessibilityIdentifier("wss.musicNotes.smoothAnchor")
-                    Text(WSSMusicNotesText.text("pathHelp"))
-                        .wupsyFont(size: 14)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+            WSSPathControls(
+                document: document, layer: layer, value: value,
+                showsDirection: value.placementMode == .animatedPath, perform: perform
+            ) {
                 if value.placementMode == .animatedPath && value.hasShortOpenPathFade {
                     Text(WSSMusicNotesText.text("shortPath")).wupsyFont(.caption).foregroundStyle(
                         .secondary)
-                }
-            }
-            if enabled {
-                Menu(WSSMusicNotesText.text("pathTemplates")) {
-                    ForEach(WSSMusicNotesPath.EditorTemplate.allCases, id: \.self) { template in
-                        Button(WSSMusicNotesText.text(template.rawValue)) {
-                            perform {
-                                try document.applyMusicNotesPathTemplate(template, layer: layer)
-                            }
-                        }
-                    }
-                }
-            }
-            if path != nil {
-                Button(WSSMusicNotesText.text("deletePath")) {
-                    perform {
-                        try document.changeMusicNotesPath(
-                            layer, name: WSSMusicNotesText.text("deletePath")
-                        ) {
-                            $0 = nil
-                        }
-                    }
                 }
             }
         }
