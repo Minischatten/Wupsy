@@ -16,6 +16,8 @@ struct WSSSlimeSchedule {
         case size = 0x534C_535A  // SLSZ
         case positionX = 0x534C_5058  // SLPX
         case positionY = 0x534C_5059  // SLPY
+        /// Seeds of the further independent formations of a layer.
+        case formation = 0x534C_464D  // SLFM
     }
 
     struct Event: Equatable {

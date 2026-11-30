@@ -27,7 +27,7 @@ Optional later extensions, deferred and not required for the first complete
 Slime version: scalar masks for surface flow, and local background distortion
 (light refraction).
 
-Phases 1 to 3.4.1, the phase 4 steps 4.1 to 4.5.3 and the steps 5.1 to 5.4.1
+Phases 1 to 3.4.1, the phase 4 steps 4.1 to 4.5.3 and the steps 5.1 to 5.4.2
 are complete and accepted.
 The remaining [puddle steps](#puddle-steps) come next; the final measurement 4.6
 follows them. Each later step needs its own approval. The
@@ -108,15 +108,9 @@ distance field and height profile derived from it, and the Slime material.
 - 5.4.1 [Show Anchor](#show-anchor): the material at the anchor of the hanging
   filament can be hidden. Complete and manually accepted, including its
   visual limits.
-- 5.4.2 Next: several independent originations within one source rectangle: filaments
-  or direct drops form independently, with an adjustable maximum number forming
-  at the same time, different deterministic positions in the rectangle,
-  staggered starts, the existing time and size variation, no mechanically
-  synchronized cycles and full compatibility with puddle hits and reactions.
-  Drops forming at the same time and drops already falling are to be told apart.
-  Before implementation the effects on event planning, geometry, resources and
-  the source budgets are analyzed separately; no value range is set yet. Neither
-  analyzed nor started.
+- 5.4.2 [Independent formations](#independent-formations) within one source
+  rectangle, “Number of Drip Sources” in the interface: analysis (A) and
+  implementation (B) complete and manually accepted.
 - 5.5 Optional splashes.
 
 Not binding and no condition for the first complete Slime version: a separate
@@ -526,7 +520,7 @@ pinch-off, 4 and 5 pause 0.35 s and 0.8 s after it. Left and Right step by
 
 A Slime layer has `type: "slime"`, a required `transform`, and a required
 `slime` object. Optional `visible` defaults to true. Optional `name` follows
-the shared layer naming contract. All properties in the table except `mode`, `timing`, `dropInterval`, `intervalVariation`, `extraWait`, `sizeVariation`, `spawnRegion`, `regionWidth`, `regionHeight`, `variationSeed`, `showAnchor`, `reflectionColor`, and `cycleOffset` are required in JSON.
+the shared layer naming contract. All properties in the table except `mode`, `timing`, `dropInterval`, `intervalVariation`, `extraWait`, `sizeVariation`, `spawnRegion`, `regionWidth`, `regionHeight`, `variationSeed`, `showAnchor`, `formations`, `reflectionColor`, and `cycleOffset` are required in JSON.
 Defaults apply when adding Slime in the editor.
 
 | Key | Default | Range and meaning |
@@ -540,6 +534,7 @@ Defaults apply when adding Slime in the editor.
 | `spawnRegion` | `point` | Optional. `point` or `rectangle`. Applies to both modes. |
 | `regionWidth` | 120 | Optional. 4…8192 scene px along the layer rotation. |
 | `regionHeight` | 24 | Optional. 4…8192 scene px across it. |
+| `formations` | 1 | Optional. Integer 1…4, see [Independent formations](#independent-formations). Kept without effect with a point source and in surface flow; omitted at 1. |
 | `showAnchor` | true | Optional, boolean. Hanging filament only, see [Show Anchor](#show-anchor). Kept in other modes; omitted while true. |
 | `sizeVariation` | 0 | Optional. 0…0.5, a fraction of `dropSize`. The inspector edits 0…50%. |
 | `color` | `{red:0.13, green:0.26, blue:0.15}` | SDR sRGB components, each 0…1 |
@@ -911,6 +906,8 @@ are visible: the current one and the fading one of the previous event. A scene
 has at most 16 Slime layers, so at most 16 growing or retracting filaments and
 32 pads. Falling drops keep the limits of eight per source and 64 per scene.
 In the automatic cycle the pad is gone before the next event starts.
+[Independent formations](#independent-formations) multiply these per source
+numbers by their count.
 
 Every event is drawn in its own local quads, projected around its own start
 position; there is no shared bounding area. The fading previous event of a
@@ -965,6 +962,67 @@ reject the unknown layer type. Published effects keep their previous meaning. In
 legacy path for the former width/drop multipliers or the release-relative
 distance. See the [synthetic
 two-layer fixture](../../Test-Wallpaper/WSS-Slime-v1/scene.wss.json).
+
+### Independent formations
+
+A spawn rectangle of Hanging Thread or Direct Drop can run 1 to 4 independent
+formation sequences, in the interface “Number of Drip Sources” („Anzahl der
+Tropfquellen“),
+entered below the region size, default 1. Each is the layer's own configuration
+with two values changed (`WSSSlimeConfiguration.formation(_:)`); geometry,
+material, timing, drawing and drop events exist once.
+
+- Formation 0 is the layer exactly: its seed, cycle offset, event indices and
+  random streams.
+- Formation `s ≥ 1` uses the seed `floor(u(seed, SLFM, s) · 2³²)` and the cycle
+  offset `fract(cycleOffset + s · 0.6180339887…)`. Both depend only on `s`, so
+  raising the number adds formations without changing the others and lowering it
+  removes the last ones. Nothing is stored or remembered.
+- All timing settings apply to each formation on its own: automatic cycle or
+  emission interval, cycle speed, interval variation, extra wait; size and start
+  position are drawn per event from the formation's seed. Without variation each
+  formation is strictly periodic; no period is altered. The layer's emission
+  rate is the sum.
+- The number counts growing, forming and retracting shapes, one per formation:
+  a formation starts anew only after its release or retraction, as before.
+  Fading pads and falling drops do not count. It is a maximum, not a number
+  forced to be visible.
+- With a point source, in surface flow and at cycle speed 0 only formation 0
+  runs; the stored number is kept. The static canvas and Library thumbnails show
+  formation 0 only.
+- Formations are drawn one after the other with the usual local quads and
+  blend source-over; overlapping translucent material looks denser. They neither
+  merge nor avoid each other.
+
+Event identity: `index | formation << 56`. Indices stay at or below 2⁵³ + 1, so
+identities are unique and those of formation 0 unchanged. Drop events, puddle
+takes and the hit scatter decode it in one place (`WSSSlimeFormation`). Puddle
+rules and budgets are unchanged; `maximumDrops` counts releases per formation.
+
+Budgets: the layer's eight falling drops are shared. In the automatic cycle one
+drop per formation is reserved. With an emission interval each formation gets
+`floor(8 / n)`: the minimum interval is
+`max(release or retraction, fall time / floor(8 / n)) / (1 − variation)` and the
+reservation `n · ceil(fall time / (interval · (1 − variation)))`. A shorter
+interval, also reached by switching the spawn region or mode, is refused with
+the advice to lower the number or increase the interval; nothing is dropped
+silently. The scene limit of 64 is unchanged. At speed 1, no variation:
+
+| Formations | Direct Drop, fall 258 px | Direct Drop, fall 1500 px | Hanging Thread |
+|---|---|---|---|
+| 1 | 0.85 s, reserves 2 | 0.85 s, 5 | 4.72 s, 1 |
+| 2 | 0.85 s, 4 | 0.99 s, 8 | 4.72 s, 2 |
+| 3 | 0.85 s, 6 | 1.98 s, 6 | 4.72 s, 3 |
+| 4 | 0.85 s, 8 | 1.98 s, 8 | 4.72 s, 4 |
+
+Bounds per layer at 4 formations: 4 forming or retracting shapes, 4 fading pads,
+8 reserved falling drops, at most 16 draws (10 at 1); per scene at most 64
+forming shapes and 64 fading pads. CPU frame evaluation and drop events grow
+linearly with the number. No textures, passes, readback or event history are
+added. These are calculated bounds; costs are measured at the final performance
+measurement.
+
+Test wallpaper: `Test-Wallpaper/WSS-Slime-Formations-v1`.
 
 ## Surface flow
 

@@ -1261,3 +1261,30 @@ Further observation for the Metal presentation investigation: during the local
 a message. No failed presentation test was reported nevertheless. When this
 happened within the run is not known, so it neither confirms nor refutes the
 assumption about window visibility.
+
+## Phase 5.4.2, independent formations
+
+5.4.2 A analyzed three variants; independent formations inside one layer were
+chosen over a shared overlapping schedule, which would have changed the event
+and interval logic and meant nothing for the automatic cycle, and over creating
+several layers in the editor. Project lead decisions for 5.4.2 B: timing per
+formation, 1 to 4, the label “Independent Formations”, no hidden variation of
+the periods.
+
+Checks: a source with several formations renders byte identical to the same
+formations as separate layers; 24 reference renderings of all earlier Slime and
+Music Notes fixtures were byte identical to bbb20e2; 753 targeted tests passed
+with required Metal presentation, one optional smoke test skipped because its
+native reference fixture variables were not set.
+
+### Acceptance of 5.4.2
+
+Quality control accepted independent formations functionally, with the synthetic
+wallpaper and a private one, including the documented limits. The only change
+before the commit is the wording: the setting is called “Number of Drip Sources”
+(„Anzahl der Tropfquellen“) instead of “Independent Formations”, with the tooltip
+and related messages adjusted. Identifiers, stored keys and behaviour are
+unchanged. The checks (753 targeted tests, one optional skipped, 24 identical
+references) suffice with the manual acceptance; after the wording change only
+the formation and localization tests were run. The calculated resource bounds
+remain for the final performance measurement. Next is 5.5, optional splashes.

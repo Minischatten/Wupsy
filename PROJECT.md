@@ -223,7 +223,9 @@ On `main`, not yet released (version still 0.8.0, build 4):
   [custom shapes](docs/effects/SLIME.md#custom-shape) of puddles (accepted
   with 5.4 A and B). 5.4.1 added the optional
   [anchor visibility](docs/effects/SLIME.md#show-anchor) of the hanging
-  filament (accepted).
+  filament (accepted). 5.4.2 added up to four
+  [independent drip sources](docs/effects/SLIME.md#independent-formations)
+  within a source rectangle (accepted).
   Masks for other Slime sources and light refraction are deferred, optional
   extensions.
 - Editor: layer duplication, paused frame stepping, no black image on preview
@@ -257,9 +259,8 @@ guides stay separate):
 
 Next development step:
 
-- **Slime** ([steps](docs/effects/SLIME.md#puddle-steps)): next 5.4.2,
-  several originations within one source rectangle (analysis first), then
-  optional 5.5 splashes.
+- **Slime** ([steps](docs/effects/SLIME.md#puddle-steps)): next 5.5, optional
+  splashes.
 - Then the final Slime performance measurement (4.6, including merging, drip,
   perspective and depth), followed bindingly by the investigation of the Metal
   presentations below. Each step needs approval. Closed Slime paths, masks and

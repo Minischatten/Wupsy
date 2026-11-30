@@ -216,6 +216,7 @@ struct WSSSlimePrototype {
         let readyTime: Double
         let fallDuration: Double
         let variation: Double
+        let perFormation: Int
 
         init(configuration: WSSSlimeConfiguration, drawing: Placement) {
             let speed = Double(configuration.speed)
@@ -224,6 +225,8 @@ struct WSSSlimePrototype {
             let release = hanging ? WSSSlimePrototype.release : directRelease
             releaseTime = speed > 0 ? release / speed : 0
             readyTime = speed > 0 ? (release + (hanging ? retractionDuration : 0)) / speed : 0
+            // Each formation may keep its share of the layer's falling drops.
+            perFormation = WSSSlimeLayer.maxFallingPerSource / configuration.activeFormations
             // Use the full anchor distance as a conservative bound. This stays valid
             // for rotation, filament fitting and the offset of the direct drop.
             fallDuration =
@@ -238,7 +241,7 @@ struct WSSSlimePrototype {
         var minimumInterval: Float {
             WSSSlimeSchedule.minimumInterval(
                 shortestGap: max(
-                    readyTime, fallDuration / Double(WSSSlimeLayer.maxFallingPerSource)),
+                    readyTime, fallDuration / Double(perFormation)),
                 variation: variation)
         }
 
@@ -724,32 +727,40 @@ struct WSSSlimePrototypeRenderer {
                 frame, detached: detached, material: material, configuration: configuration,
                 drawing: drawing, encoder: encoder)
         }
-        if configuration.timing == .fixedInterval {
-            let frames = WSSSlimePrototype.fixedFrames(
-                at: time, configuration: configuration, drawing: drawing)
-            for (drop, event) in zip(frames.previousDrops, frames.previousEvents) {
-                draw(drop, event: event, detached: true)
+        // Every formation draws its earlier drops and its current shape, above
+        // the formations before it.
+        for formation in 0..<configuration.activeFormations {
+            let own = configuration.formation(formation)
+            if configuration.timing == .fixedInterval {
+                let frames = WSSSlimePrototype.fixedFrames(
+                    at: time, configuration: own, drawing: drawing)
+                for (drop, index) in zip(frames.previousDrops, frames.previousEvents) {
+                    draw(drop, event: WSSSlimeFormation.event(formation, index), detached: true)
+                }
+                draw(
+                    frames.source,
+                    event: WSSSlimeFormation.event(formation, frames.sourceEvent), detached: false)
+            } else {
+                let frame: WSSSlimePrototype.Frame
+                switch configuration.mode {
+                case .hangingThread:
+                    frame = WSSSlimePrototype.hangingThreadFrame(
+                        at: time, configuration: own, drawing: drawing)
+                case .directDrop:
+                    frame = WSSSlimePrototype.directDropFrame(
+                        at: time, configuration: own, drawing: drawing)
+                case .surfaceFlow:
+                    // Drawn by WSSSlimeFlowRenderer, never by this one.
+                    return
+                }
+                let index =
+                    takes.isEmpty
+                    ? 0
+                    : WSSSlimePrototype.cycleEvent(
+                        at: time, configuration: own, drawing: drawing)
+                draw(
+                    frame, event: WSSSlimeFormation.event(formation, index), detached: false)
             }
-            draw(frames.source, event: frames.sourceEvent, detached: false)
-        } else {
-            let frame: WSSSlimePrototype.Frame
-            switch configuration.mode {
-            case .hangingThread:
-                frame = WSSSlimePrototype.hangingThreadFrame(
-                    at: time, configuration: configuration, drawing: drawing)
-            case .directDrop:
-                frame = WSSSlimePrototype.directDropFrame(
-                    at: time, configuration: configuration, drawing: drawing)
-            case .surfaceFlow:
-                // Drawn by WSSSlimeFlowRenderer, never by this one.
-                return
-            }
-            let event =
-                takes.isEmpty
-                ? 0
-                : WSSSlimePrototype.cycleEvent(
-                    at: time, configuration: configuration, drawing: drawing)
-            draw(frame, event: event, detached: false)
         }
     }
 

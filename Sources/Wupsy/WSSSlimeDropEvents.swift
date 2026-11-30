@@ -82,6 +82,8 @@ struct WSSSlimeDropSources {
         /// of an event to the end of its fall.
         let shortestGap: Double
         let longestLife: Double
+        /// Independent formations, each with its own events.
+        var formations = 1
         fileprivate let motion: Motion
     }
 
@@ -173,7 +175,7 @@ struct WSSSlimeDropSources {
             bounds: (
                 simd_min(transform.center, end) - margin, simd_max(transform.center, end) + margin
             ),
-            shortestGap: gap, longestLife: life,
+            shortestGap: gap, longestLife: life, formations: configuration.activeFormations,
             motion: .falling(
                 Falling(
                     layer: layer, drawing: drawing, center: transform.center,
@@ -242,27 +244,30 @@ struct WSSSlimeDropSources {
             }
             switch source.motion {
             case .falling(let falling):
-                let configuration = falling.layer.configuration
-                let speed = Double(configuration.speed)
-                if configuration.timing == .fixedInterval {
-                    for event in WSSSlimePrototype.intervalEvents(
-                        at: to, configuration: configuration)
-                    {
-                        if event.age > oldest { break }
+                let speed = Double(falling.layer.configuration.speed)
+                for formation in 0..<source.formations {
+                    let configuration = falling.layer.configuration.formation(formation)
+                    func add(_ event: UInt64, age: Double) {
                         keep(
                             Self.drop(
-                                falling, source: index, event: event.index,
-                                start: to - event.age))
+                                falling, source: index,
+                                event: WSSSlimeFormation.event(formation, event), start: to - age))
                     }
-                } else {
-                    for cycle in WSSSlimePrototype.cycles(
-                        at: to, duration: falling.duration, configuration: configuration)
-                    {
-                        let age = cycle.phase / speed
-                        if age > oldest { break }
-                        keep(
-                            Self.drop(
-                                falling, source: index, event: cycle.index, start: to - age))
+                    if configuration.timing == .fixedInterval {
+                        for event in WSSSlimePrototype.intervalEvents(
+                            at: to, configuration: configuration)
+                        {
+                            if event.age > oldest { break }
+                            add(event.index, age: event.age)
+                        }
+                    } else {
+                        for cycle in WSSSlimePrototype.cycles(
+                            at: to, duration: falling.duration, configuration: configuration)
+                        {
+                            let age = cycle.phase / speed
+                            if age > oldest { break }
+                            add(cycle.index, age: age)
+                        }
                     }
                 }
             case .flowing(let flowing):
@@ -285,8 +290,8 @@ struct WSSSlimeDropSources {
     /// source by the source budgets, and those released within it.
     func maximumDrops(window: Double) -> Int {
         sources.reduce(0) {
-            $0 + WSSSlimeLayer.maxFallingPerSource
-                + Int((max(0, window) / max($1.shortestGap, 0.001)).rounded(.up)) + 1
+            let released = Int((max(0, window) / max($1.shortestGap, 0.001)).rounded(.up)) + 1
+            return $0 + WSSSlimeLayer.maxFallingPerSource + $1.formations * released
         }
     }
 
@@ -315,9 +320,10 @@ struct WSSSlimeDropSources {
     private static func drop(
         _ falling: Falling, source: Int, event index: UInt64, start: Double
     ) -> WSSSlimeDrop {
-        let configuration = falling.layer.configuration
+        let (formation, number) = WSSSlimeFormation.split(index)
+        let configuration = falling.layer.configuration.formation(formation)
         // Without variation the drawing treats every event like event zero.
-        let sized = configuration.sized(event: index)
+        let sized = configuration.sized(event: number)
         let drawing = falling.drawing
         let speed = Double(configuration.speed)
         let fixed = configuration.timing == .fixedInterval
@@ -338,7 +344,7 @@ struct WSSSlimeDropSources {
         }
         let acceleration = fixed ? coefficient : coefficient * Float(speed * speed)
         let spawn = configuration.spawnOffset(
-            event: index, axisX: drawing.regionX, axisY: drawing.regionY)
+            event: number, axisX: drawing.regionX, axisY: drawing.regionY)
         let released = start + release / speed
         return WSSSlimeDrop(
             source: source, event: index, start: start, release: released,
@@ -401,8 +407,9 @@ struct WSSSlimeDropSources {
         else { return nil }
         switch sources[drop.source].motion {
         case .falling(let falling):
-            let configuration = falling.layer.configuration
-            let sized = configuration.sized(event: drop.event)
+            let (formation, number) = WSSSlimeFormation.split(drop.event)
+            let configuration = falling.layer.configuration.formation(formation)
+            let sized = configuration.sized(event: number)
             let drawing = falling.drawing
             let speed = Double(configuration.speed)
             let age = time - drop.start
@@ -429,7 +436,7 @@ struct WSSSlimeDropSources {
             }
             let local = SIMD2(frame.drop.x, frame.drop.y) - WSSSlimePrototype.anchor
             let spawn = configuration.spawnOffset(
-                event: drop.event, axisX: drawing.regionX, axisY: drawing.regionY)
+                event: number, axisX: drawing.regionX, axisY: drawing.regionY)
             return State(
                 center: falling.center + spawn + drawing.axisX * local.x + drawing.axisY * local.y,
                 radii: SIMD2(frame.drop.z, frame.drop.w), visibility: frame.visibility)

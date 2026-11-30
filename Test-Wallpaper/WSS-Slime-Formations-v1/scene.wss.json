@@ -1,0 +1,451 @@
+{
+ "format": "wss-scene",
+ "version": 1,
+ "title": "Slime Formations v1",
+ "canvas": {
+  "width": 1920,
+  "height": 1080
+ },
+ "background": [
+  0.055,
+  0.067,
+  0.081
+ ],
+ "layers": [
+  {
+   "name": "Hintergrund / Background",
+   "image": "assets/background.png",
+   "transform": {
+    "center": [
+     960,
+     540
+    ],
+    "size": [
+     1920,
+     1080
+    ]
+   },
+   "composition": "sourceOver"
+  },
+  {
+   "type": "slimePuddle",
+   "name": "7 Pfütze / Puddle",
+   "visible": true,
+   "transform": {
+    "center": [
+     1200,
+     90
+    ],
+    "size": [
+     420,
+     90
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "puddle": {
+    "irregularity": 0.14,
+    "seed": 3,
+    "doming": 0,
+    "rimWidth": 16,
+    "undulation": 1,
+    "color": {
+     "red": 0.06,
+     "green": 0.52,
+     "blue": 0.52
+    },
+    "reflectionColor": {
+     "red": 0.8,
+     "green": 1.0,
+     "blue": 0.85
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "reaction": "ringing"
+   }
+  },
+  {
+   "type": "slimePuddle",
+   "name": "8 Pfütze / Puddle",
+   "visible": true,
+   "transform": {
+    "center": [
+     1680,
+     90
+    ],
+    "size": [
+     420,
+     90
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "puddle": {
+    "irregularity": 0.14,
+    "seed": 3,
+    "doming": 0,
+    "rimWidth": 16,
+    "undulation": 1,
+    "color": {
+     "red": 0.75,
+     "green": 0.42,
+     "blue": 0.06
+    },
+    "reflectionColor": {
+     "red": 0.8,
+     "green": 1.0,
+     "blue": 0.85
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "reaction": "soft"
+   }
+  },
+  {
+   "type": "slime",
+   "name": "1 Faden, 1 Tropfquelle(n), periodisch / Filament, periodic",
+   "visible": true,
+   "transform": {
+    "center": [
+     240,
+     1020
+    ],
+    "size": [
+     48,
+     48
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.16,
+     "green": 0.5,
+     "blue": 0.2
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 97,
+    "speed": 1,
+    "dropSize": 22,
+    "direction": 180,
+    "distance": 330,
+    "cycleOffset": 0,
+    "spawnRegion": "rectangle",
+    "regionWidth": 380,
+    "regionHeight": 16,
+    "variationSeed": 5
+   }
+  },
+  {
+   "type": "slime",
+   "name": "2 Faden, 2 Tropfquelle(n), periodisch / Filament, periodic",
+   "visible": true,
+   "transform": {
+    "center": [
+     720,
+     1020
+    ],
+    "size": [
+     48,
+     48
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.16,
+     "green": 0.5,
+     "blue": 0.2
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 97,
+    "speed": 1,
+    "dropSize": 22,
+    "direction": 180,
+    "distance": 330,
+    "cycleOffset": 0,
+    "spawnRegion": "rectangle",
+    "regionWidth": 380,
+    "regionHeight": 16,
+    "variationSeed": 5,
+    "formations": 2
+   }
+  },
+  {
+   "type": "slime",
+   "name": "3 Faden, 3 Tropfquelle(n), periodisch / Filament, periodic",
+   "visible": true,
+   "transform": {
+    "center": [
+     1200,
+     1020
+    ],
+    "size": [
+     48,
+     48
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.16,
+     "green": 0.5,
+     "blue": 0.2
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 97,
+    "speed": 1,
+    "dropSize": 22,
+    "direction": 180,
+    "distance": 330,
+    "cycleOffset": 0,
+    "spawnRegion": "rectangle",
+    "regionWidth": 380,
+    "regionHeight": 16,
+    "variationSeed": 5,
+    "formations": 3
+   }
+  },
+  {
+   "type": "slime",
+   "name": "4 Faden, 4 Tropfquelle(n), periodisch / Filament, periodic",
+   "visible": true,
+   "transform": {
+    "center": [
+     1680,
+     1020
+    ],
+    "size": [
+     48,
+     48
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.16,
+     "green": 0.5,
+     "blue": 0.2
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 97,
+    "speed": 1,
+    "dropSize": 22,
+    "direction": 180,
+    "distance": 330,
+    "cycleOffset": 0,
+    "spawnRegion": "rectangle",
+    "regionWidth": 380,
+    "regionHeight": 16,
+    "variationSeed": 5,
+    "formations": 4
+   }
+  },
+  {
+   "type": "slime",
+   "name": "5 Faden ohne Ansatz, schmal, variiert / Hidden anchor, narrow, varied",
+   "visible": true,
+   "transform": {
+    "center": [
+     240,
+     480
+    ],
+    "size": [
+     48,
+     48
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.5,
+     "green": 0.16,
+     "blue": 0.62
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 97,
+    "speed": 1,
+    "dropSize": 22,
+    "direction": 180,
+    "distance": 330,
+    "cycleOffset": 0,
+    "spawnRegion": "rectangle",
+    "regionWidth": 90,
+    "regionHeight": 16,
+    "variationSeed": 5,
+    "formations": 4,
+    "showAnchor": false,
+    "timing": "fixedInterval",
+    "dropInterval": 8,
+    "intervalVariation": 0.3,
+    "sizeVariation": 0.4
+   }
+  },
+  {
+   "type": "slime",
+   "name": "6 Direkt, Zusatzwartezeit, variiert / Direct, extra wait, varied",
+   "visible": true,
+   "transform": {
+    "center": [
+     720,
+     480
+    ],
+    "size": [
+     48,
+     48
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.75,
+     "green": 0.42,
+     "blue": 0.06
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 97,
+    "speed": 1,
+    "dropSize": 22,
+    "direction": 180,
+    "distance": 330,
+    "cycleOffset": 0,
+    "spawnRegion": "rectangle",
+    "regionWidth": 400,
+    "regionHeight": 60,
+    "variationSeed": 5,
+    "mode": "directDrop",
+    "formations": 3,
+    "extraWait": 2,
+    "sizeVariation": 0.4
+   }
+  },
+  {
+   "type": "slime",
+   "name": "7 Direkt, 4 Tropfquellen, hohe Frequenz / Direct, 4, high frequency",
+   "visible": true,
+   "transform": {
+    "center": [
+     1200,
+     480
+    ],
+    "size": [
+     48,
+     48
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.06,
+     "green": 0.52,
+     "blue": 0.52
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 97,
+    "speed": 1,
+    "dropSize": 22,
+    "direction": 180,
+    "distance": 380,
+    "cycleOffset": 0,
+    "spawnRegion": "rectangle",
+    "regionWidth": 360,
+    "regionHeight": 16,
+    "variationSeed": 5,
+    "mode": "directDrop",
+    "formations": 4,
+    "timing": "fixedInterval",
+    "dropInterval": 0.85
+   }
+  },
+  {
+   "type": "slime",
+   "name": "8 Faden, 3, Intervall, lange Strecke / Filament, 3, interval, long fall",
+   "visible": true,
+   "transform": {
+    "center": [
+     1680,
+     480
+    ],
+    "size": [
+     48,
+     48
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.75,
+     "green": 0.42,
+     "blue": 0.06
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 97,
+    "speed": 1,
+    "dropSize": 22,
+    "direction": 180,
+    "distance": 440,
+    "cycleOffset": 0,
+    "spawnRegion": "rectangle",
+    "regionWidth": 340,
+    "regionHeight": 16,
+    "variationSeed": 5,
+    "formations": 3,
+    "timing": "fixedInterval",
+    "dropInterval": 5
+   }
+  }
+ ]
+}

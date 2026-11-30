@@ -193,8 +193,12 @@ struct WSSSlimePuddleInteraction {
             else { continue }
             // Near the middle of the stretch, with a seeded scatter.
             let length = stretch.exit - stretch.entry
+            // Further formations scatter on their own.
+            let (formation, number) = WSSSlimeFormation.split(drop.event)
             let sample = WSSSlimePuddleOutline.random(
-                puddle.configuration.seed, drop.event << 8 | UInt64(drop.source & 0xFF))
+                puddle.configuration.seed,
+                (number << 8 | UInt64(drop.source & 0xFF))
+                    &+ UInt64(formation) &* 0x9E37_79B9_7F4A_7C15)
             let depth = length * (0.5 + 0.3 * (Float(sample) - 0.5))
             let point = min(stretch.entry + depth, drop.distance)
             // Cut short by the fall distance, there has to be material enough.

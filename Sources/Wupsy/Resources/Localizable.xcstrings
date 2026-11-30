@@ -868,6 +868,91 @@
         }
       }
     },
+    "editor.slime.formations": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Number of Drip Sources"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzahl der Tropfquellen"
+          }
+        }
+      }
+    },
+    "editor.slime.formationsHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Number of independent drip sources within the source rectangle. Each drip source uses the configured timing and its own variations. Detached falling drops do not count toward this number."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzahl unabhängiger Tropfquellen innerhalb des Quellrechtecks. Jede Tropfquelle verwendet die eingestellte Zeitsteuerung und eigene Variationen. Bereits fallende Tropfen zählen nicht zu dieser Anzahl."
+          }
+        }
+      }
+    },
+    "editor.slime.formationsTiming": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timing, emission interval and variations apply to each drip source on its own."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitsteuerung, Emissionsintervall und Variationen gelten je Tropfquelle."
+          }
+        }
+      }
+    },
+    "editor.slime.formationsInvalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a whole number from 1 to 4."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine ganze Zahl von 1 bis 4 eingeben."
+          }
+        }
+      }
+    },
+    "editor.slime.formationsHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower the number of drip sources or increase the emission interval."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzahl der Tropfquellen senken oder Emissionsintervall erhöhen."
+          }
+        }
+      }
+    },
     "editor.slime.title": {
       "extractionState": "manual",
       "localizations": {
@@ -1350,13 +1435,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "These intervals can produce more than 64 falling drops in the scene. Increase one or more intervals."
+            "value": "With these settings more than 64 drops can fall in the scene at once. Increase an interval or lower the number of drip sources of a layer."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit diesen Intervallen können mehr als 64 Tropfen gleichzeitig in der Szene fallen. Verlängere mindestens ein Intervall."
+            "value": "Mit diesen Einstellungen können mehr als 64 Tropfen gleichzeitig in der Szene fallen. Verlängere ein Intervall oder senke bei einer Ebene die Anzahl der Tropfquellen."
           }
         }
       }

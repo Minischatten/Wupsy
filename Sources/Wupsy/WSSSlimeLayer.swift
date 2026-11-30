@@ -333,12 +333,16 @@ struct WSSSlimeLayer: Equatable {
     func fallingCapacity(transform: WSSImageTransform) throws -> Int {
         if flows { return try flowFallingCapacity() }
         guard configuration.speed > 0 else { return 0 }
-        guard configuration.timing == .fixedInterval else { return 1 }
+        // The formations of one layer share its drop budget.
+        let formations = configuration.activeFormations
+        guard configuration.timing == .fixedInterval else { return formations }
         let timing = fixedTiming(transform: transform)
         guard configuration.dropInterval >= timing.minimumInterval else {
-            throw WSSSlimeTimingError.minimum(timing.minimumInterval)
+            throw formations > 1
+                ? WSSSlimeTimingError.formationsMinimum(timing.minimumInterval)
+                : WSSSlimeTimingError.minimum(timing.minimumInterval)
         }
-        return timing.capacity(interval: Double(configuration.dropInterval))
+        return formations * timing.capacity(interval: Double(configuration.dropInterval))
     }
 
     func nativeTransform() throws -> WSSImageTransform {
@@ -395,6 +399,9 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     /// Hanging filament only, drawing only: the material collected at the anchor.
     /// Geometry, timing and drops do not depend on it.
     var showsAnchor = true
+    /// Independent formations within a spawn rectangle, see `WSSSlimeFormation`.
+    /// Kept without effect with a point source and in surface flow.
+    var formations = 1
     /// Scene pixels along the layer rotation. Unrelated to pad and drop size.
     var regionWidth = Self.defaultRegionWidth
     var regionHeight = Self.defaultRegionHeight
@@ -567,7 +574,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     private enum ModeKey: String, CodingKey, CaseIterable {
         case mode, timing, dropInterval, intervalVariation, extraWait, sizeVariation, variationSeed
         case spawnRegion, regionWidth, regionHeight, flowEnd, perspectiveAttenuation
-        case showAnchor
+        case showAnchor, formations
     }
 
     init() {}
@@ -590,6 +597,9 @@ struct WSSSlimeConfiguration: Codable, Equatable {
         }
         if modes.contains(.showAnchor) {
             showsAnchor = try modes.decode(Bool.self, forKey: .showAnchor)
+        }
+        if modes.contains(.formations) {
+            formations = try modes.decode(Int.self, forKey: .formations)
         }
         if modes.contains(.timing) { timing = try modes.decode(Timing.self, forKey: .timing) }
         if modes.contains(.dropInterval) {
@@ -639,6 +649,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
         if mode != .hangingThread || timing != .automaticCycle
             || dropInterval != Self.defaultInterval || storesSeed || storesRegion
             || flowEnd != .shrink || !perspectiveAttenuation || !showsAnchor
+            || formations != 1
         {
             var modes = encoder.container(keyedBy: ModeKey.self)
             if mode != .hangingThread { try modes.encode(mode, forKey: .mode) }
@@ -647,6 +658,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
                 try modes.encode(perspectiveAttenuation, forKey: .perspectiveAttenuation)
             }
             if !showsAnchor { try modes.encode(showsAnchor, forKey: .showAnchor) }
+            if formations != 1 { try modes.encode(formations, forKey: .formations) }
             if timing != .automaticCycle { try modes.encode(timing, forKey: .timing) }
             if dropInterval != Self.defaultInterval {
                 try modes.encode(dropInterval, forKey: .dropInterval)
@@ -687,6 +699,9 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     }
 
     func validate() throws {
+        guard WSSSlimeFormation.range.contains(formations) else {
+            throw WSSDocumentError.invalid("slime.formations")
+        }
         for parameter in FlowValue.allCases
         where !parameter.range.contains(self[keyPath: parameter.keyPath]) {
             throw WSSDocumentError.invalid("slime." + parameter.rawValue)
@@ -734,6 +749,8 @@ enum WSSSlimeTimingError: LocalizedError {
     case flowSpeed
     case flowMinimum(Float)
     case flowSceneCapacity
+    case formations
+    case formationsMinimum(Float)
 
     var errorDescription: String? { localized() }
 
@@ -766,6 +783,11 @@ enum WSSSlimeTimingError: LocalizedError {
                 arguments: [Double(seconds)])
         case .flowSceneCapacity:
             return Localization.string(key: "editor.slime.flowSceneLimit", language: language)
+        case .formations:
+            return Localization.string(key: "editor.slime.formationsInvalid", language: language)
+        case .formationsMinimum(let seconds):
+            let hint = Localization.string(key: "editor.slime.formationsHint", language: language)
+            return Self.minimum(seconds).localized(language: language) + " " + hint
         }
     }
 }

@@ -530,6 +530,8 @@ struct WSSSlimeParameterControls: View {
             field("regionHeight", configuration.regionHeight, WSSSlimeConfiguration.regionRange) {
                 $0.configuration.regionHeight = $1
             }
+            formationsField(configuration.formations)
+            if configuration.formations > 1 { caption("formationsTiming") }
             caption("regionHelp")
         }
     }
@@ -538,6 +540,33 @@ struct WSSSlimeParameterControls: View {
         Text(String(format: WSSSlimeText.text(key), locale: .current, arguments: values))
             .wupsyFont(.caption)
             .foregroundStyle(.secondary)
+    }
+
+    // Shared by every setting; there is nothing to set per formation.
+    private func formationsField(_ formations: Int) -> some View {
+        let title = WSSSlimeText.text("formations")
+        let range = WSSSlimeFormation.range
+        return HStack {
+            Text(title).wupsyFont(.caption)
+            Spacer()
+            WSSParameterTextField(
+                value: Float(formations),
+                range: Float(range.lowerBound)...Float(range.upperBound), title: title,
+                maximumFractionDigits: 0, exactValue: Double(formations),
+                exactRange: Double(range.lowerBound)...Double(range.upperBound),
+                commitExact: { value in
+                    guard let count = Int(exactly: value), range.contains(count) else {
+                        throw WSSSlimeTimingError.formations
+                    }
+                    try document.changeSlime(layer, name: title) {
+                        $0.configuration.formations = count
+                    }
+                },
+                commit: { _ in throw WSSSlimeTimingError.formations }
+            ).wupsyControlFrame(width: 110)
+        }
+        .help(WSSSlimeText.text("formationsHelp"))
+        .accessibilityIdentifier("wss.slime.formations")
     }
 
     // Same exact integer entry as the seeds of the other native effects.

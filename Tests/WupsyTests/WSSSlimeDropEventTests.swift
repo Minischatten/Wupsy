@@ -160,24 +160,26 @@ final class WSSSlimeDropEventTests: XCTestCase {
 
     /// The falling or growing drops of a falling source as its renderer places them.
     private func drawn(_ layer: WSSSlimeLayer, at time: Double) throws -> [Drawn] {
-        let configuration = layer.configuration
         let transform = try layer.nativeTransform()
-        let drawing = WSSSlimePrototype.Placement(transform, direction: configuration.direction)
-        var frames: [WSSSlimePrototype.Frame]
-        if configuration.timing == .fixedInterval {
-            let all = WSSSlimePrototype.fixedFrames(
-                at: time, configuration: configuration, drawing: drawing)
-            frames = all.previousDrops + [all.source]
-        } else if configuration.mode == .directDrop {
-            frames = [
-                WSSSlimePrototype.directDropFrame(
+        let drawing = WSSSlimePrototype.Placement(
+            transform, direction: layer.configuration.direction)
+        var frames: [WSSSlimePrototype.Frame] = []
+        // As the renderer does: one formation after the other.
+        for formation in 0..<layer.configuration.activeFormations {
+            let configuration = layer.configuration.formation(formation)
+            if configuration.timing == .fixedInterval {
+                let all = WSSSlimePrototype.fixedFrames(
                     at: time, configuration: configuration, drawing: drawing)
-            ]
-        } else {
-            frames = [
-                WSSSlimePrototype.hangingThreadFrame(
-                    at: time, configuration: configuration, drawing: drawing)
-            ]
+                frames += all.previousDrops + [all.source]
+            } else if configuration.mode == .directDrop {
+                frames.append(
+                    WSSSlimePrototype.directDropFrame(
+                        at: time, configuration: configuration, drawing: drawing))
+            } else {
+                frames.append(
+                    WSSSlimePrototype.hangingThreadFrame(
+                        at: time, configuration: configuration, drawing: drawing))
+            }
         }
         return frames.compactMap { frame in
             guard frame.visibility > 0.001 else { return nil }

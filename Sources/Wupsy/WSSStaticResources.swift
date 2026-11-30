@@ -463,7 +463,16 @@ final class WSSStaticResources: @unchecked Sendable {
     }
     /// The same resources for a still picture: puddles keep their resting shape.
     func stillPicture() -> WSSStaticResources {
-        let resting = restingSlimeFlow()
+        var resting = restingSlimeFlow()
+        // Only the first formation of a rectangle source is pictured.
+        var single = resting.scene
+        for index in single.layers.indices {
+            if case .slime(var layer) = single.layers[index], layer.configuration.formations > 1 {
+                layer.configuration.formations = 1
+                single.layers[index] = .slime(layer)
+                resting = WSSStaticResources(scene: single, sharing: resting)
+            }
+        }
         guard resting.puddleInteraction != nil else { return resting }
         return WSSStaticResources(scene: resting.scene, sharing: resting, interaction: .some(nil))
     }
