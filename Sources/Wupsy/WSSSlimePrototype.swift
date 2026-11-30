@@ -324,7 +324,7 @@ struct WSSSlimePrototype {
         var local = 0.0
         var newestEvent: UInt64 = 0
         if active {
-            var events = intervalEvents(at: time, configuration: configuration).makeIterator()
+            let events = intervalEvents(at: time, configuration: configuration).makeIterator()
             let newest = events.next()
             local = newest?.age ?? 0
             newestEvent = newest?.index ?? 0
@@ -376,14 +376,20 @@ struct WSSSlimePrototype {
         let local = shifted >= interval ? shifted - interval : shifted
         // The index only names an event here; nothing is drawn from it.
         let newest = WSSSlimeSchedule.bounded(index: (time - local + offset) / interval)
-        return AnySequence(
-            sequence(first: 0) { $0 + 1 }.lazy.prefix { previous in
-                previous == 0 || time >= Double(previous) * interval - offset
-            }.map { previous in
-                WSSSlimeSchedule.Event(
-                    index: UInt64(max(0, newest - Double(previous))),
-                    age: local + Double(previous) * interval)
-            })
+        // Typed steps: Swift 6.3.3 cannot infer the chain as one expression.
+        let steps: UnfoldFirstSequence<Int> = sequence(first: 0) {
+            (previous: Int) -> Int? in previous + 1
+        }
+        let started: LazyPrefixWhileSequence<UnfoldFirstSequence<Int>> = steps.lazy.prefix {
+            (previous: Int) -> Bool in
+            previous == 0 || time >= Double(previous) * interval - offset
+        }
+        let events = started.map { (previous: Int) -> WSSSlimeSchedule.Event in
+            let index = UInt64(max(0, newest - Double(previous)))
+            let age: Double = local + Double(previous) * interval
+            return WSSSlimeSchedule.Event(index: index, age: age)
+        }
+        return AnySequence(events)
     }
 
     /// Phase of the current cycle and its event index. The index is only
@@ -437,10 +443,19 @@ struct WSSSlimePrototype {
         let offset = Double(configuration.cycleOffset)
         let newest = WSSSlimeSchedule.bounded(
             index: (time * speed - phase) / duration + offset)
-        return AnySequence(
-            sequence(first: 0.0) { $0 + 1 }.lazy.prefix { $0 <= newest }.map {
-                Cycle(index: UInt64(newest - $0), phase: phase + $0 * duration)
-            })
+        // Typed steps: Swift 6.3.3 cannot infer the chain as one expression.
+        let steps: UnfoldFirstSequence<Double> = sequence(first: 0.0) {
+            (previous: Double) -> Double? in previous + 1
+        }
+        let started: LazyPrefixWhileSequence<UnfoldFirstSequence<Double>> = steps.lazy.prefix {
+            (previous: Double) -> Bool in previous <= newest
+        }
+        let begun = started.map { (previous: Double) -> Cycle in
+            let index = UInt64(newest - previous)
+            let cyclePhase: Double = phase + previous * duration
+            return Cycle(index: index, phase: cyclePhase)
+        }
+        return AnySequence(begun)
     }
 
     static func fall(

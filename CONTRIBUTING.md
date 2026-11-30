@@ -62,6 +62,20 @@ Mac and CI and replaces neither.
 - Only the project lead starts and shuts down the VM. Both software departments
   may use it, never the same working copy at the same time.
 
+### Compiler compatibility check
+
+Binding rule. Before a planned complete GitHub CI run, if Swift code changed
+since the last successful check, run both in the VM:
+
+- `scripts/build-app.sh` (optimized ARM64 release build)
+- `swift build --build-tests --build-system swiftbuild`
+
+A newer Swift on the host and a debug build do not prove that the code compiles
+with the VM's Swift version ([analysis](docs/analysis/CI-Analyse-c75e159.md)).
+The check is not needed after every development phase or small change, and not
+for documentation-only changes. Quality assurance decides when to run it and
+starts the VM when needed.
+
 ## Code and documentation map
 
 Start with [PROJECT.md](PROJECT.md) and read only the contracts needed for the current task.

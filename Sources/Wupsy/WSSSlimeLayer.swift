@@ -125,7 +125,14 @@ struct WSSSlimeLayer: Equatable {
         let length = flow.course.length
         let width = flow.parameters.width
         let gap = 1.5 * width
-        let count = [3, 2].first { (length - Float($0 - 1) * gap) / Float($0) >= 2 * width } ?? 1
+        // Typed steps: Swift 6.3.3 cannot infer this as one expression.
+        let candidates: [Int] = [3, 2]
+        let fitting: Int? = candidates.first { (candidate: Int) -> Bool in
+            let gaps: Float = Float(candidate - 1) * gap
+            let share: Float = (length - gaps) / Float(candidate)
+            return share >= 2 * width
+        }
+        let count: Int = fitting ?? 1
         var pose = flow
         pose.parameters.speed = 0
         guard count > 1 else { return [pose.frame(at: 0)] }

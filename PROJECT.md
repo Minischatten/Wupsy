@@ -108,7 +108,8 @@ historical and are not current technical rules.
 - CI failure analyses (German):
   [ecb07d8](docs/analysis/CI-Analyse-ecb07d8.md),
   [2563af6](docs/analysis/CI-Analyse-2563af6.md),
-  [failure A on macOS 26](docs/analysis/CI-Analyse-FehlerA-macOS26.md).
+  [failure A on macOS 26](docs/analysis/CI-Analyse-FehlerA-macOS26.md),
+  [c75e159](docs/analysis/CI-Analyse-c75e159.md).
 - Development history: [Slime](docs/history/SLIME-DEVELOPMENT.md),
   [editor input validation](docs/history/EDITOR-INPUT-VALIDATION.md),
   [image replacement acceptance](docs/history/EDITOR-IMAGE-REPLACEMENT.md).
@@ -122,6 +123,9 @@ historical and are not current technical rules.
   [numeric editing](docs/ARCHITECTURE.md#numeric-editing).
 - Approved plans are implemented phase by phase, only after explicit approval of
   the project lead.
+- Before a planned complete GitHub CI run, check compiler compatibility in the
+  macOS 26 VM if Swift code changed since the last successful check, see
+  [compatibility check](CONTRIBUTING.md#compiler-compatibility-check).
 
 ## User-facing text and localization
 
@@ -250,6 +254,8 @@ On `main`, not yet released (version still 0.8.0, build 4):
   ([architecture](docs/ARCHITECTURE.md#native-desktop-pause)).
 - CI test corrections up to `3b08305`. The complete GitHub CI run for that state
   passed (reported by the project lead on 2026-11-29).
+- Compile fix for Swift 6.3.3 after the CI failure on `c75e159` (accepted);
+  no complete CI run since.
 
 ## Open work
 

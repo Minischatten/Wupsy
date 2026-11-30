@@ -310,11 +310,19 @@ struct WSSSlimeDropSources {
         let shifted = time + Double(configuration.cycleOffset) * flow.cycle
         let age = shifted.truncatingRemainder(dividingBy: flow.cycle)
         let newest = WSSSlimeSchedule.bounded(index: (shifted - age) / flow.cycle)
-        return AnySequence(
-            sequence(first: 0.0) { $0 + 1 }.lazy.prefix { $0 <= newest }.map {
-                WSSSlimeSchedule.Event(
-                    index: UInt64(newest - $0), age: age + $0 * flow.cycle)
-            })
+        // Typed steps: Swift 6.3.3 cannot infer the chain as one expression.
+        let steps: UnfoldFirstSequence<Double> = sequence(first: 0.0) {
+            (previous: Double) -> Double? in previous + 1
+        }
+        let started: LazyPrefixWhileSequence<UnfoldFirstSequence<Double>> = steps.lazy.prefix {
+            (previous: Double) -> Bool in previous <= newest
+        }
+        let events = started.map { (previous: Double) -> WSSSlimeSchedule.Event in
+            let index = UInt64(newest - previous)
+            let eventAge: Double = age + previous * flow.cycle
+            return WSSSlimeSchedule.Event(index: index, age: eventAge)
+        }
+        return AnySequence(events)
     }
 
     private static func drop(

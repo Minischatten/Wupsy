@@ -175,7 +175,9 @@ import simd
                 if direction == 180 { XCTAssertEqual(down.y, 1, accuracy: 1e-5) }
                 // 1.2 s after the release only the drop is left.
                 let fallen = center(flow.frame(at: flow.release + 1.2)) - end
-                let distance = 30 / 2 * 2.6 + 96 * 1.2 * 1.2
+                // Typed parts: Swift 6.3.3 cannot infer the literals as one expression.
+                let radius: Double = 30 / 2
+                let distance: Double = radius * 2.6 + 96 * 1.2 * 1.2
                 XCTAssertEqual(simd_dot(fallen, down), Float(distance), accuracy: 12)
                 XCTAssertLessThan(
                     abs(fallen.x * down.y - fallen.y * down.x), 0.5, "\(reverse) \(direction)")
