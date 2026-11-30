@@ -332,7 +332,9 @@ import simd
     func testMetalSourcesKeepEverythingButTheTakenDrop() throws {
         for (name, source) in sources {
             let alone = try resources([source])
-            let both = try resources([puddle(), source])
+            // Without reactions, so that only the taken drop differs.
+            let quiet = puddle { $0.impactReactions = false }
+            let both = try resources([quiet, source])
             let interaction = try XCTUnwrap(both.puddleInteraction)
             let (_, hit) = try firstHit(interaction)
             for offset in [-0.4, -0.05, 0.05, 0.2, 0.5, 1.0] {
@@ -344,7 +346,7 @@ import simd
             }
             // After sinking nothing falls on through or below the puddle.
             let after = try render(both, hit.contactTime + 0.32)
-            let resting = try render(try resources([puddle()]), 0)
+            let resting = try render(try resources([quiet]), 0)
             XCTAssertLessThanOrEqual(
                 after.difference(resting, x: 80..<320, y: 330..<480), 1, name)
             XCTAssertGreaterThan(

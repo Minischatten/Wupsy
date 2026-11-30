@@ -10,14 +10,43 @@ final class WSSSlimePuddlePrepared: @unchecked Sendable {
     let distance: [Float]
     /// Scene pixels covered by the texture, including its padding.
     let size: SIMD2<Float>
+    /// The connected area of each texel, which waves do not leave.
+    let areas: [UInt8]
+    let areaTexture: MTLTexture
 
     private init(
-        key: WSSSlimePuddleSurfaceKey, texture: MTLTexture, distance: [Float], size: SIMD2<Float>
-    ) {
+        key: WSSSlimePuddleSurfaceKey, field: WSSSlimePuddleField, device: MTLDevice
+    ) throws {
         self.key = key
-        self.texture = texture
-        self.distance = distance
-        self.size = size
+        texture = try WSSSlimePuddleRenderer.texture(field, device: device)
+        distance = field.distance
+        size = field.size
+        areas = WSSSlimePuddleField.areas(field.distance, width: field.width)
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .r8Uint, width: field.width, height: field.height, mipmapped: false)
+        descriptor.usage = .shaderRead
+        descriptor.storageMode = .shared
+        guard let areaTexture = device.makeTexture(descriptor: descriptor) else {
+            throw WSSSceneError.preparationFailed("slime puddle areas")
+        }
+        areas.withUnsafeBytes {
+            areaTexture.replace(
+                region: MTLRegionMake2D(0, 0, field.width, field.height), mipmapLevel: 0,
+                withBytes: $0.baseAddress!, bytesPerRow: field.width)
+        }
+        self.areaTexture = areaTexture
+    }
+
+    var textureBytes: Int { texture.allocatedSize + areaTexture.allocatedSize }
+
+    /// The area at a position in the puddle's rectangle, Y down.
+    func area(at local: SIMD2<Float>) -> UInt8 {
+        let p =
+            (local + SIMD2(repeating: WSSSlimePuddleField.padding)) / size
+            * SIMD2(Float(texture.width), Float(texture.height))
+        let x = min(max(Int(p.x), 0), texture.width - 1)
+        let y = min(max(Int(p.y), 0), texture.height - 1)
+        return areas[y * texture.width + x]
     }
 
     /// Signed distance at a position in the puddle's rectangle, Y down. Beyond
@@ -60,6 +89,13 @@ final class WSSSlimePuddlePrepared: @unchecked Sendable {
         return live[Entry(device: device.registryID, key: key)]?.value
     }
 
+    /// A surface from any field, without the cache; for tests and later masks.
+    static func uncached(
+        _ key: WSSSlimePuddleSurfaceKey, field: WSSSlimePuddleField, device: MTLDevice
+    ) throws -> WSSSlimePuddlePrepared {
+        try WSSSlimePuddlePrepared(key: key, field: field, device: device)
+    }
+
     /// The temporary mask, height and normal data are released on return.
     static func make(_ key: WSSSlimePuddleSurfaceKey, device: MTLDevice) throws
         -> WSSSlimePuddlePrepared
@@ -71,9 +107,7 @@ final class WSSSlimePuddlePrepared: @unchecked Sendable {
             mask: mask, size: key.size,
             parameters: .init(
                 rim: key.rimWidth, doming: key.doming, undulation: key.undulation, seed: key.seed))
-        let result = WSSSlimePuddlePrepared(
-            key: key, texture: try WSSSlimePuddleRenderer.texture(field, device: device),
-            distance: field.distance, size: field.size)
+        let result = try WSSSlimePuddlePrepared(key: key, field: field, device: device)
         lock.lock()
         defer { lock.unlock() }
         live = live.filter { $0.value.value != nil }
@@ -149,7 +183,8 @@ struct WSSSlimePuddleRenderer {
     func encode(
         _ layer: WSSSlimePuddleLayer, surface: WSSSlimePuddlePrepared, canvas: SIMD2<Float>,
         crop: SIMD2<Float> = SIMD2(repeating: 1),
-        drops: [WSSSlimePuddleInteraction.Taken] = [], encoder: MTLRenderCommandEncoder
+        drops: [WSSSlimePuddleInteraction.Taken] = [],
+        waves: [WSSSlimePuddleInteraction.Wave] = [], encoder: MTLRenderCommandEncoder
     ) throws {
         let configuration = layer.configuration
         guard configuration.opacity > 0 else { return }
@@ -171,13 +206,14 @@ struct WSSSlimePuddleRenderer {
             SIMD4(reflection.red, reflection.green, reflection.blue, configuration.gloss),
             SIMD4(configuration.opacity, WSSSlimePuddleField.distanceRange, 0, 0),
         ]
-        encoder.setRenderPipelineState(drops.isEmpty ? pipeline : taking)
+        let resting = drops.isEmpty && waves.isEmpty
+        encoder.setRenderPipelineState(resting ? pipeline : taking)
         parameters.withUnsafeBytes {
             encoder.setVertexBytes($0.baseAddress!, length: $0.count, index: 0)
             encoder.setFragmentBytes($0.baseAddress!, length: $0.count, index: 0)
         }
         encoder.setFragmentTexture(surface.texture, index: 0)
-        guard !drops.isEmpty else {
+        guard !resting else {
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
             return
         }
@@ -232,7 +268,29 @@ struct WSSSlimePuddleRenderer {
                 bytes: capsules,
                 length: capsules.count * MemoryLayout<WSSSlimeFlow.Capsule>.stride)
         else { throw WSSSceneError.invalid("slime puddle drop buffers") }
-        var count = SIMD4<Float>(Float(values.count), 0, 0, 0)
+        let shown = waves.suffix(WSSSlimePuddleInteraction.maximumWaves)
+        var waveValues = shown.flatMap {
+            [
+                SIMD4($0.local.x, $0.local.y, $0.age, $0.strength),
+                SIMD4(Float($0.area), $0.radius, 0, 0),
+            ]
+        }
+        if waveValues.isEmpty { waveValues = [.zero, .zero] }
+        waveValues.withUnsafeBytes {
+            encoder.setFragmentBytes($0.baseAddress!, length: $0.count, index: 4)
+        }
+        encoder.setFragmentTexture(surface.areaTexture, index: 1)
+        let reaction = [
+            configuration.reaction.dent, configuration.reaction.wave,
+            SIMD4(
+                configuration.wavePerspective, Float(WSSSlimePuddleInteraction.waveLifetime),
+                surface.size.x, surface.size.y),
+        ]
+        reaction.withUnsafeBytes {
+            encoder.setFragmentBytes($0.baseAddress!, length: $0.count, index: 5)
+        }
+        var count = SIMD4<Float>(
+            Float(values.count), Float(shown.count), WSSSlimePuddleField.padding, 0)
         encoder.setVertexBuffer(dropBuffer, offset: 0, index: 1)
         encoder.setFragmentBuffer(dropBuffer, offset: 0, index: 1)
         encoder.setFragmentBuffer(capsuleBuffer, offset: 0, index: 2)
@@ -285,6 +343,9 @@ struct WSSSlimePuddleRenderer {
                     surface, params[4], coverage, value.w, params[5].w, params[5].rgb)
                 * params[6].x;
         }
+
+        // An impact: position, age and strength, then area and drop radius.
+        struct Wave { float4 at; float4 area; };
 
         // Taking drops: positions of drops are scene pixels with Y down.
         struct Drop {
@@ -411,18 +472,63 @@ struct WSSSlimePuddleRenderer {
         fragment float4 slimePuddleTakingFragment(
             Raster in [[stage_in]], constant float4 *params [[buffer(0)]],
             constant Drop *drops [[buffer(1)]], constant Capsule *capsules [[buffer(2)]],
-            constant float4 &count [[buffer(3)]], texture2d<float> field [[texture(0)]]
+            constant float4 &count [[buffer(3)]], constant Wave *waves [[buffer(4)]],
+            constant float4 *reaction [[buffer(5)]], texture2d<float> field [[texture(0)]],
+            texture2d<uint> areas [[texture(1)]]
         ) {
             constexpr sampler linear(coord::normalized, filter::linear, address::clamp_to_edge);
             float4 value = field.sample(linear, in.uv);
             float distance = value.z * params[6].y;
+            // Dent, wave and contour bulge in the puddle's own pixels, Y down.
+            float2 local = in.uv * reaction[2].zw - count.z;
+            uint2 texel = uint2(
+                clamp(in.uv, 0.0f, 0.9999f) * float2(areas.get_width(), areas.get_height()));
+            float area = float(areas.read(texel).r);
+            float4 dent = reaction[0];
+            float4 ring = reaction[1];
+            // Flattening across the puddle's own width axis.
+            float flattening = reaction[2].x;
+            float lifetime = reaction[2].y;
+            float2 push = 0;
+            float bulge = 0;
+            for (uint i = 0; i < uint(count.y); ++i) {
+                Wave wave = waves[i];
+                // A wave never leaves its connected area.
+                if (wave.area.x != area) { continue; }
+                float age = wave.at.z;
+                float2 offset = local - wave.at.xy;
+                float2 circle = float2(offset.x, offset.y / flattening);
+                float r = length(circle);
+                // The normal of the ellipse, so that slopes are not amplified.
+                float2 normal = float2(circle.x, circle.y / flattening);
+                float2 outward = normal / max(length(normal), 0.001f);
+                float window = (1 - smoothstep(lifetime - 0.6f, lifetime, age))
+                    * smoothstep(0.0f, 0.08f, age) * wave.at.w;
+                float radius = wave.area.y;
+                float sigma = 1.4f * radius + 12 * age;
+                float height = -dent.x * exp(-age / dent.z) * cos(dent.y * age)
+                    * exp(-r * r / (sigma * sigma));
+                float derivative = height * (-2 * r / (sigma * sigma));
+                float u = (r - ring.x * age) / ring.y;
+                derivative += dent.w * exp(-age / ring.z) / (1 + r / 160) * exp(-u * u)
+                    * (-2 * u * cos(2.2f * u) - 2.2f * sin(2.2f * u)) / ring.y;
+                push -= outward * derivative * window;
+                float reach = 2.4f * radius;
+                bulge += ring.w * exp(-age / 0.35f) * cos(dent.y * age)
+                    * exp(-r * r / (reach * reach)) * window;
+            }
+            // Bounded, however many impacts overlap.
+            float strength = length(push);
+            if (strength > 0.0001f) { push *= min(strength, 0.7f) / strength; }
+            distance -= clamp(bulge, -4.0f, 6.0f);
             float2 size = params[3].zw;
             float aa = max(length(dfdx(in.uv) * size) + length(dfdy(in.uv) * size), 0.001) * 0.5;
             float2 scene = params[0].xy + params[1].xy * (in.uv.x - 0.5)
                 + params[1].zw * (0.5 - in.uv.y);
             float2 p = float2(scene.x, params[0].w - scene.y);
             float pixel = max(length(dfdx(p)) + length(dfdy(p)), 0.001) * 0.5;
-            float2 normal = params[2].xy * value.x - params[2].zw * value.y;
+            float2 surfaceNormal = value.xy + push * smoothstep(0.0f, 10.0f, -distance);
+            float2 normal = params[2].xy * surfaceNormal.x - params[2].zw * surfaceNormal.y;
             float2 under = float2(normal.x, -normal.y);
             // The puddle contour reaches towards a drop merging into it.
             float merged = distance;
@@ -442,7 +548,7 @@ struct WSSSlimePuddleRenderer {
                 surface.distance = merged;
                 surface.radius = 0;
                 surface.slope = under;
-                float thickness = merged < distance
+                float thickness = merged < distance || bulge != 0
                     ? max(value.w, smoothstep(-1.0f, 6.0f, -merged)) : value.w;
                 color = shadeMaterial(
                     surface, params[4], coverage, thickness, params[5].w, params[5].rgb)

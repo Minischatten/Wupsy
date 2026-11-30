@@ -1,8 +1,10 @@
 import Foundation
 import simd
 
-/// Synthetic shapes for the reactive puddle prototype of the debug preview. Every
-/// shape becomes the same 8-bit mask as the generated and later painted puddles.
+@testable import Wupsy
+
+/// Synthetic shapes for tests of the puddle surface and its hits, standing in for
+/// later painted ones. Every shape becomes the same 8-bit mask.
 enum WSSSlimePuddleShape: Int, CaseIterable {
     case ellipse = 1
     case generated, irregular, narrow, bays, holes, islands, large

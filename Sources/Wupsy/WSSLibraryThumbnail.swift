@@ -10,7 +10,7 @@ enum WSSLibraryThumbnail {
         let width = max(1, Int(Double(scene.width) * factor))
         let height = max(1, Int(Double(scene.height) * factor))
         return try renderFrame(
-            resources.restingSlimeFlow(), width: width, height: height, projection: .fullCanvas)
+            resources.stillPicture(), width: width, height: height, projection: .fullCanvas)
     }
 
     static func renderFrame(

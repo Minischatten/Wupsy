@@ -218,7 +218,8 @@ On `main`, not yet released (version still 0.8.0, build 4):
   Notes. Phase 5.2 added the [Slime Puddle layer](docs/effects/SLIME.md#slime-puddle)
   (generated shape, resting; accepted with 5.2.1); 5.3 A to B.1 added automatic
   [hits and taking up drops](docs/effects/SLIME.md#hits-and-taking-drops) and
-  fixed the puddle's missing rotation handle (accepted). Reactions follow.
+  fixed the puddle's missing rotation handle (accepted). 5.3 C added the impact
+  reactions (accepted with the label correction C.1).
   Masks and light refraction are deferred, optional extensions.
 - Editor: layer duplication, paused frame stepping, no black image on preview
   resume, and consistent handling of invalid input.
@@ -251,9 +252,8 @@ guides stay separate):
 
 Next development step:
 
-- **Slime puddles** ([steps](docs/effects/SLIME.md#puddle-steps)): next the
-  approved 5.3 C reactions (not started), then 5.4 painting and optional 5.5
-  splashes.
+- **Slime puddles** ([steps](docs/effects/SLIME.md#puddle-steps)): next 5.4
+  individual brush painting (waits for its order), then optional 5.5 splashes.
 - Then the final Slime performance measurement (4.6, including merging, drip,
   perspective and depth), followed bindingly by the investigation of the Metal
   presentations below. Each step needs approval. Closed Slime paths, masks and
@@ -292,6 +292,12 @@ Open technical points for testing:
   `2563af6`.
 
 Optional improvements, not started:
+
+- **Layer list order** (after the Slime development): examine showing front
+  layers at the top and back layers at the bottom, as in common image editors,
+  keeping the stored and drawing order. Consider drag and drop, insert,
+  duplicate, selection, keyboard, Undo/Redo and depth targets; existing
+  wallpapers must not change visually. Not analyzed.
 
 - **Static Music Notes example pose on the editor Canvas** (quality control,
   Nov 29). A representative arrangement of notes along the movement path,

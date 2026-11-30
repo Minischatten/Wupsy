@@ -1,0 +1,683 @@
+{
+  "format": "wss-scene",
+  "version": 1,
+  "title": "Slime Puddle Reactions",
+  "canvas": {
+    "width": 1280,
+    "height": 720
+  },
+  "background": [
+    0.055,
+    0.067,
+    0.081
+  ],
+  "layers": [
+    {
+      "name": "Felder / Fields",
+      "image": "assets/fields.png",
+      "transform": {
+        "center": [
+          640,
+          360
+        ],
+        "size": [
+          1280,
+          720
+        ]
+      },
+      "composition": "sourceOver"
+    },
+    {
+      "type": "slimePuddle",
+      "name": "1 Weich / Soft",
+      "visible": true,
+      "transform": {
+        "center": [
+          160,
+          430
+        ],
+        "size": [
+          280,
+          110
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.16,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.16,
+          "green": 0.5,
+          "blue": 0.2
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "2 Schwer / Heavy",
+      "visible": true,
+      "transform": {
+        "center": [
+          480,
+          430
+        ],
+        "size": [
+          280,
+          110
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.16,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.16,
+          "green": 0.5,
+          "blue": 0.2
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "reaction": "heavy"
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "3 Klingend / Ringing",
+      "visible": true,
+      "transform": {
+        "center": [
+          800,
+          430
+        ],
+        "size": [
+          280,
+          110
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.16,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.06,
+          "green": 0.52,
+          "blue": 0.52
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "reaction": "ringing"
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "4 Ohne Reaktion / Reactions off",
+      "visible": true,
+      "transform": {
+        "center": [
+          1120,
+          430
+        ],
+        "size": [
+          280,
+          110
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.16,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.16,
+          "green": 0.5,
+          "blue": 0.2
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "impactReactions": false
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "5 Stärke 40 % / Strength",
+      "visible": true,
+      "transform": {
+        "center": [
+          160,
+          100
+        ],
+        "size": [
+          280,
+          120
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.16,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.16,
+          "green": 0.5,
+          "blue": 0.2
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "reaction": "ringing",
+        "reactionStrength": 0.4
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "6 Stärke 200 % / Strength",
+      "visible": true,
+      "transform": {
+        "center": [
+          480,
+          100
+        ],
+        "size": [
+          280,
+          120
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.16,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.16,
+          "green": 0.5,
+          "blue": 0.2
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "reaction": "ringing",
+        "reactionStrength": 2
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "7 Wellenperspektive 40 % / Wave perspective",
+      "visible": true,
+      "transform": {
+        "center": [
+          800,
+          100
+        ],
+        "size": [
+          290,
+          110
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.16,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.06,
+          "green": 0.52,
+          "blue": 0.52
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "reaction": "ringing",
+        "wavePerspective": 0.4
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "8 Gedreht, 40 % / Rotated",
+      "visible": true,
+      "transform": {
+        "center": [
+          1120,
+          100
+        ],
+        "size": [
+          260,
+          100
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0.4
+      },
+      "puddle": {
+        "irregularity": 0.16,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.06,
+          "green": 0.52,
+          "blue": 0.52
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "reaction": "ringing",
+        "wavePerspective": 0.4
+      }
+    },
+    {
+      "type": "slime",
+      "name": "1 Tropfen / Drop",
+      "visible": true,
+      "transform": {
+        "center": [
+          160,
+          660
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "color": {
+          "red": 0.75,
+          "green": 0.42,
+          "blue": 0.06
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 16,
+        "length": 80,
+        "speed": 1.4,
+        "dropSize": 30,
+        "direction": 180,
+        "distance": 300,
+        "mode": "directDrop"
+      }
+    },
+    {
+      "type": "slime",
+      "name": "2 Tropfen / Drop",
+      "visible": true,
+      "transform": {
+        "center": [
+          480,
+          660
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "color": {
+          "red": 0.75,
+          "green": 0.42,
+          "blue": 0.06
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 16,
+        "length": 80,
+        "speed": 1.4,
+        "dropSize": 30,
+        "direction": 180,
+        "distance": 300,
+        "mode": "directDrop"
+      }
+    },
+    {
+      "type": "slime",
+      "name": "3 Tropfen / Drop",
+      "visible": true,
+      "transform": {
+        "center": [
+          800,
+          660
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "color": {
+          "red": 0.75,
+          "green": 0.42,
+          "blue": 0.06
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 16,
+        "length": 80,
+        "speed": 1.4,
+        "dropSize": 30,
+        "direction": 180,
+        "distance": 300,
+        "mode": "directDrop"
+      }
+    },
+    {
+      "type": "slime",
+      "name": "4 Tropfen / Drop",
+      "visible": true,
+      "transform": {
+        "center": [
+          1120,
+          660
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "color": {
+          "red": 0.75,
+          "green": 0.42,
+          "blue": 0.06
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 16,
+        "length": 80,
+        "speed": 1.4,
+        "dropSize": 30,
+        "direction": 180,
+        "distance": 300,
+        "mode": "directDrop"
+      }
+    },
+    {
+      "type": "slime",
+      "name": "5 Tropfen / Drop",
+      "visible": true,
+      "transform": {
+        "center": [
+          160,
+          330
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "color": {
+          "red": 0.5,
+          "green": 0.16,
+          "blue": 0.62
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 16,
+        "length": 80,
+        "speed": 1.4,
+        "dropSize": 30,
+        "direction": 180,
+        "distance": 300,
+        "mode": "directDrop",
+        "cycleOffset": 0.5
+      }
+    },
+    {
+      "type": "slime",
+      "name": "6 Tropfen / Drop",
+      "visible": true,
+      "transform": {
+        "center": [
+          480,
+          330
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "color": {
+          "red": 0.5,
+          "green": 0.16,
+          "blue": 0.62
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 16,
+        "length": 80,
+        "speed": 1.4,
+        "dropSize": 30,
+        "direction": 180,
+        "distance": 300,
+        "mode": "directDrop",
+        "cycleOffset": 0.5
+      }
+    },
+    {
+      "type": "slime",
+      "name": "7 Tropfen / Drop",
+      "visible": true,
+      "transform": {
+        "center": [
+          800,
+          330
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "color": {
+          "red": 0.5,
+          "green": 0.16,
+          "blue": 0.62
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 16,
+        "length": 80,
+        "speed": 1.4,
+        "dropSize": 30,
+        "direction": 180,
+        "distance": 300,
+        "mode": "directDrop",
+        "cycleOffset": 0.5
+      }
+    },
+    {
+      "type": "slime",
+      "name": "8 Tropfen / Drop",
+      "visible": true,
+      "transform": {
+        "center": [
+          1120,
+          330
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "color": {
+          "red": 0.5,
+          "green": 0.16,
+          "blue": 0.62
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 16,
+        "length": 80,
+        "speed": 1.4,
+        "dropSize": 30,
+        "direction": 180,
+        "distance": 300,
+        "mode": "directDrop",
+        "cycleOffset": 0.5
+      }
+    },
+    {
+      "type": "slime",
+      "name": "1 Randtreffer / Near the edge",
+      "visible": true,
+      "transform": {
+        "center": [
+          240,
+          660
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "color": {
+          "red": 0.7,
+          "green": 0.12,
+          "blue": 0.14
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 16,
+        "length": 80,
+        "speed": 1.4,
+        "dropSize": 26,
+        "direction": 180,
+        "distance": 300,
+        "mode": "directDrop",
+        "cycleOffset": 0.45
+      }
+    }
+  ]
+}

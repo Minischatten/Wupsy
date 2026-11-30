@@ -113,6 +113,7 @@ struct WSSSlimePuddleParameterControls: View {
                         puddle.configuration[keyPath: parameter.keyPath], parameter.range, unit: nil
                     ) { $0.configuration[keyPath: parameter.keyPath] = $1 }
                 }
+                reactionControls(puddle)
                 Text(WSSSlimePuddleText.text("help")).wupsyFont(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -120,6 +121,58 @@ struct WSSSlimePuddleParameterControls: View {
             }
         }
         .disabled(!document.permitsStructureEditing)
+    }
+
+    // Hidden settings keep their values while reactions are off.
+    @ViewBuilder private func reactionControls(_ puddle: WSSSlimePuddleLayer) -> some View {
+        Text(WSSSlimePuddleText.text("reactions")).wupsyFont(.subheadline)
+        Toggle(
+            WSSSlimePuddleText.text("impactReactions"),
+            isOn: Binding(
+                get: {
+                    document.slimePuddleLayer(layer)?.configuration.impactReactions ?? true
+                },
+                set: { value in
+                    // This choice removes fields: never drop a rejected draft.
+                    guard document.finishEditing() else { return }
+                    change(WSSSlimePuddleText.text("impactReactions")) {
+                        $0.configuration.impactReactions = value
+                    }
+                })
+        )
+        .help(WSSSlimePuddleText.text("impactReactionsHelp"))
+        .accessibilityIdentifier("wss.slimePuddle.reactions")
+        if puddle.configuration.impactReactions {
+            Picker(
+                WSSSlimePuddleText.text("reaction"),
+                selection: Binding(
+                    get: { document.slimePuddleLayer(layer)?.configuration.reaction ?? .soft },
+                    set: { value in
+                        guard document.finishEditing() else { return }
+                        change(WSSSlimePuddleText.text("reaction")) {
+                            $0.configuration.reaction = value
+                        }
+                    })
+            ) {
+                ForEach(WSSSlimePuddleReaction.allCases, id: \.self) { reaction in
+                    Text(WSSSlimePuddleText.text(reaction.rawValue)).tag(reaction)
+                }
+            }
+            valueField(.reactionStrength, puddle, percent: true)
+            valueField(.wavePerspective, puddle, percent: true)
+        }
+        Text(WSSSlimePuddleText.text("reactionsHelp")).wupsyFont(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func change(_ name: String, _ update: (inout WSSSlimePuddleLayer) -> Void) {
+        do {
+            try document.changeSlimePuddle(layer, name: name, change: update)
+            editError = nil
+        } catch {
+            editError = EditorErrorPresentation.message(error)
+        }
     }
 
     private func valueField(

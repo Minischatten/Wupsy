@@ -387,4 +387,100 @@ struct WSSSlimePuddleField {
         }
         return result
     }
+
+    /// Connected areas of a signed distance field, numbered from one and spread by
+    /// up to `reach` texels, so that waves and contour effects stay with their own
+    /// area.
+    static func areas(_ distance: [Float], width: Int, reach: Int = 14) -> [UInt8] {
+        let count = distance.count
+        var labels = [UInt8](repeating: 0, count: count)
+        var next: UInt8 = 0
+        var border: [Int] = []
+        var stack: [Int] = []
+        // Calls `body` with the up to four neighbors of a texel.
+        func around(_ i: Int, _ body: (Int) -> Void) {
+            let x = i % width
+            if x > 0 { body(i - 1) }
+            if x < width - 1 { body(i + 1) }
+            if i >= width { body(i - width) }
+            if i + width < count { body(i + width) }
+        }
+        for start in 0..<count where labels[start] == 0 && distance[start] < 0 {
+            next = next == 255 ? 255 : next + 1
+            labels[start] = next
+            stack.append(start)
+            while let i = stack.popLast() {
+                var edge = false
+                around(i) { n in
+                    if distance[n] >= 0 {
+                        edge = true
+                    } else if labels[n] == 0 {
+                        labels[n] = next
+                        stack.append(n)
+                    }
+                }
+                if edge { border.append(i) }
+            }
+        }
+        for _ in 0..<reach {
+            var grown: [Int] = []
+            for i in border {
+                around(i) { n in
+                    if labels[n] == 0 {
+                        labels[n] = labels[i]
+                        grown.append(n)
+                    }
+                }
+            }
+            border = grown
+        }
+        return labels
+    }
+}
+
+/// A stretch of material along a drop's path, in ways from its start.
+struct WSSSlimePuddleStretch: Equatable {
+    let entry: Float
+    let exit: Float
+
+    /// The first stretch of material along a path that starts within `limit` and
+    /// is at least a quarter of the drop diameter long, at least two pixels.
+    /// `distance` is the signed distance to the material after a way.
+    static func first(
+        diameter: Float, limit: Float, end: Float, distance: (Float) -> Float
+    ) -> WSSSlimePuddleStretch? {
+        /// The contour between an outside and an inside position.
+        func contour(_ outside: Float, _ inside: Float) -> Float {
+            var a = outside
+            var b = inside
+            for _ in 0..<12 {
+                let m = (a + b) / 2
+                if distance(m) < 0 { b = m } else { a = m }
+            }
+            return b
+        }
+        let minimum = max(2, diameter * 0.25)
+        var s: Float = 0
+        var previous: Float = 0
+        var entry: Float?
+        var wasInside = distance(0) < 0
+        // A path starting on the material has not arrived from outside.
+        while s <= end {
+            let value = distance(s)
+            let inside = value < 0
+            if inside, !wasInside { entry = contour(previous, s) }
+            if !inside, wasInside, let start = entry {
+                let exit = contour(s, previous)
+                if exit - start >= minimum {
+                    return start < limit ? WSSSlimePuddleStretch(entry: start, exit: exit) : nil
+                }
+                entry = nil
+            }
+            wasInside = inside
+            previous = s
+            // The distance to the contour is a safe step, at least half a pixel.
+            s += max(0.5, abs(value) * 0.8)
+        }
+        return nil
+    }
 }

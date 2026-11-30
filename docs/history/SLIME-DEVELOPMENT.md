@@ -1146,3 +1146,20 @@ including its hit, layer and depth rules, and after 5.3 B.1 the corrected
 handles: the rotation handle looks and behaves like that of image layers. A
 rotation handle outside the visible canvas is an accepted limit. The three
 steps were committed together. 5.3 C is the next approved step.
+
+## Phase 5.3 C, impact reactions
+
+The accepted reactions of 5.1 B and B.1 moved into the regular puddle, with
+inspector settings and optional file keys. The reaction prototype of the debug
+preview was removed; its synthetic shapes became test shapes.
+
+Checks: 717 targeted tests passed (one optional skipped) with required Metal
+presentation; 19 reference renderings including the depth, puddle and hit
+fixtures were byte identical to 29fa6fa.
+
+### Acceptance of 5.3 C and label correction 5.3 C.1
+
+Quality control manually accepted the reactions, visually and functionally, with
+all settings, variants, defaults and budgets. 5.3 C.1 changed only the switch
+label to „Auf Tropfen reagieren“ / “React to Drops” and added its tooltip.
+Next is 5.4.

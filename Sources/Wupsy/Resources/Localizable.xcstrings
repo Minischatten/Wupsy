@@ -245,13 +245,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The puddle rests. The same seed and settings always give the same shape. Position Y counts from the bottom of the canvas."
+            "value": "Without drops the puddle rests. The same seed and settings always give the same shape. Position Y counts from the bottom of the canvas."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Pfütze ruht. Gleicher Seed und gleiche Einstellungen ergeben immer dieselbe Form. Position Y zählt ab dem unteren Rand der Arbeitsfläche."
+            "value": "Ohne Tropfen ruht die Pfütze. Gleicher Seed und gleiche Einstellungen ergeben immer dieselbe Form. Position Y zählt ab dem unteren Rand der Arbeitsfläche."
           }
         }
       }
@@ -320,6 +320,176 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Seed muss eine ganze Zahl von 0 bis 4294967295 sein."
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.reactions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impact reactions"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufprallreaktionen"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.impactReactions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "React to Drops"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf Tropfen reagieren"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.reaction": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reaction"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reaktion"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.soft": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soft"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weich"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.heavy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heavy"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwer"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.ringing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ringing"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klingend"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.reactionStrength": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reaction strength"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reaktionsstärke"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.wavePerspective": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wave perspective"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wellenperspektive"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.reactionsHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drops from slime sources above the puddle are taken in either way. At 100 % the wave perspective spreads in circles; smaller values flatten the waves across the puddle’s height."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tropfen von Schleimquellen über der Pfütze werden in jedem Fall aufgenommen. Bei 100 % Wellenperspektive breiten sich die Wellen kreisförmig aus, kleinere Werte stauchen sie quer zur Höhe der Pfütze."
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.impactReactionsHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creates dents, waves and contour deformations when drops hit the puddle. Drops are still absorbed when reactions are disabled."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erzeugt Dellen, Wellen und Konturverformungen beim Auftreffen von Tropfen. Auch ohne Reaktionen werden Tropfen weiterhin aufgenommen."
           }
         }
       }

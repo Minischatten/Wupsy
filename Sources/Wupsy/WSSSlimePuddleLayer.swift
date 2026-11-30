@@ -62,6 +62,29 @@ struct WSSSlimePuddleSurfaceKey: Hashable {
     }
 }
 
+/// How a puddle's surface answers an impact.
+enum WSSSlimePuddleReaction: String, Codable, CaseIterable {
+    case soft, heavy, ringing
+
+    /// Dent depth, rebound rate, dent decay, wave height.
+    var dent: SIMD4<Float> {
+        switch self {
+        case .soft: return SIMD4(9, 9, 0.35, 4)
+        case .heavy: return SIMD4(24, 6, 0.8, 2.5)
+        case .ringing: return SIMD4(8, 11, 0.4, 7)
+        }
+    }
+
+    /// Wave speed, wave width, wave decay, contour bulge.
+    var wave: SIMD4<Float> {
+        switch self {
+        case .soft: return SIMD4(90, 22, 0.75, 5)
+        case .heavy: return SIMD4(55, 30, 0.8, 7)
+        case .ringing: return SIMD4(130, 17, 0.95, 4)
+        }
+    }
+}
+
 struct WSSSlimePuddleConfiguration: Codable, Equatable {
     /// Strength of the generated contour's lobes.
     var irregularity: Float = 0.22
@@ -77,9 +100,17 @@ struct WSSSlimePuddleConfiguration: Codable, Equatable {
     var reflectionColor = WSSSlimeConfiguration.defaultReflectionColor
     var opacity: Float = 1
     var gloss: Float = 1
+    /// Dent, wave and contour bulge where drops arrive. Drops are taken either way.
+    var impactReactions = true
+    var reaction = WSSSlimePuddleReaction.soft
+    /// A factor on the strength that follows from drop size and impact speed.
+    var reactionStrength: Float = 1
+    /// Flattening of the reaction across the puddle's height; 1 spreads in circles.
+    var wavePerspective: Float = 1
 
     enum Value: String, CaseIterable {
-        case irregularity, doming, rimWidth, undulation, opacity, gloss
+        case irregularity, doming, rimWidth, undulation, opacity, gloss, reactionStrength,
+            wavePerspective
 
         var range: ClosedRange<Float> {
             switch self {
@@ -87,6 +118,8 @@ struct WSSSlimePuddleConfiguration: Codable, Equatable {
             case .doming, .opacity: return 0...1
             case .rimWidth: return 4...80
             case .undulation, .gloss: return 0...2
+            case .reactionStrength: return 0.25...2
+            case .wavePerspective: return 0.25...1
             }
         }
 
@@ -98,13 +131,15 @@ struct WSSSlimePuddleConfiguration: Codable, Equatable {
             case .undulation: return \.undulation
             case .opacity: return \.opacity
             case .gloss: return \.gloss
+            case .reactionStrength: return \.reactionStrength
+            case .wavePerspective: return \.wavePerspective
             }
         }
     }
 
     private enum Key: String, CodingKey, CaseIterable {
         case irregularity, seed, doming, rimWidth, undulation, color, reflectionColor, opacity,
-            gloss
+            gloss, impactReactions, reaction, reactionStrength, wavePerspective
     }
 
     init() {}
@@ -121,6 +156,19 @@ struct WSSSlimePuddleConfiguration: Codable, Equatable {
         reflectionColor = try c.decode(WSSFogConfiguration.Color.self, forKey: .reflectionColor)
         opacity = try c.decode(Float.self, forKey: .opacity)
         gloss = try c.decode(Float.self, forKey: .gloss)
+        // Absent in puddles saved before reactions existed; null is invalid.
+        if c.contains(.impactReactions) {
+            impactReactions = try c.decode(Bool.self, forKey: .impactReactions)
+        }
+        if c.contains(.reaction) {
+            reaction = try c.decode(WSSSlimePuddleReaction.self, forKey: .reaction)
+        }
+        if c.contains(.reactionStrength) {
+            reactionStrength = try c.decode(Float.self, forKey: .reactionStrength)
+        }
+        if c.contains(.wavePerspective) {
+            wavePerspective = try c.decode(Float.self, forKey: .wavePerspective)
+        }
         try validate()
     }
 
@@ -136,6 +184,18 @@ struct WSSSlimePuddleConfiguration: Codable, Equatable {
         try c.encode(reflectionColor, forKey: .reflectionColor)
         try c.encode(opacity, forKey: .opacity)
         try c.encode(gloss, forKey: .gloss)
+        // Defaults are omitted, so earlier puddles are saved as they were.
+        let defaults = WSSSlimePuddleConfiguration()
+        if impactReactions != defaults.impactReactions {
+            try c.encode(impactReactions, forKey: .impactReactions)
+        }
+        if reaction != defaults.reaction { try c.encode(reaction, forKey: .reaction) }
+        if reactionStrength != defaults.reactionStrength {
+            try c.encode(reactionStrength, forKey: .reactionStrength)
+        }
+        if wavePerspective != defaults.wavePerspective {
+            try c.encode(wavePerspective, forKey: .wavePerspective)
+        }
     }
 
     func validate() throws {

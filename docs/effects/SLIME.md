@@ -82,9 +82,9 @@ distance field and height profile derived from it, and the Slime material.
 
 - 5.1 A Material prototype in the debug preview. Complete and manually
   accepted.
-- 5.1 B [Reactive prototype](#reactive-prototype) with direct drops: hits,
+- 5.1 B Reactive prototype in the debug preview with direct drops: hits,
   sinking, reactions and provisional budgets. Complete and manually accepted.
-- 5.1 B.1 [Wave perspective and drops over budget](#wave-perspective). Complete
+- 5.1 B.1 Wave perspective and drops over budget in the prototype. Complete
   and manually accepted.
 - 5.2 Regular [Slime Puddle layer](#slime-puddle) with the generated shape,
   with the German name correction 5.2.1. Complete and manually accepted,
@@ -99,8 +99,8 @@ distance field and height profile derived from it, and the Slime material.
     manually accepted.
   - 5.3 B.1 Correction of the shared [transform handles](#transform-handles).
     Complete and manually accepted.
-  - 5.3 C Impact reactions, inspector and full integration. Next approved step,
-    not started.
+  - 5.3 C [Impact reactions](#impact-reactions), inspector and integration, with
+    the label correction 5.3 C.1. Complete and manually accepted.
 - 5.4 Individual brush editing with the existing mask tools: hard brush without
   opacity, taking over the generated shape on the first switch and keeping the
   painted shape on switching back. Also to be examined, not binding: extending
@@ -136,8 +136,9 @@ An own layer type, in the interface “Slime Puddle” and in German
 Slime material. Without impacts it is static and needs no continuous rendering.
 
 WSS layer, strict: `type` `slimePuddle`, `name`, `visible`, `transform`
-(center, size, scale, rotation as for images; canvas Y up) and `puddle` with
-all of these keys:
+(center, size, scale, rotation as for images; canvas Y up) and `puddle`. The
+reaction keys are optional and omitted at their defaults, so puddles saved
+before them load and save unchanged; all other keys are required:
 
 | Key | Range | Default | Meaning and reason for the range |
 | --- | --- | --- | --- |
@@ -149,6 +150,10 @@ all of these keys:
 | `color`, `reflectionColor` | RGB 0…1 | as Slime | |
 | `opacity` | 0…1 | 1 | |
 | `gloss` | 0…2 | 1 | As Slime. |
+| `impactReactions` | Bool | true | Optional. Dent, wave and contour bulge; drops are taken either way. |
+| `reaction` | `soft`, `heavy`, `ringing` | `soft` | Optional. |
+| `reactionStrength` | 0.25…2 | 1 | Optional. Factor on the strength from drop size and speed; below a quarter nothing shows. |
+| `wavePerspective` | 0.25…1 | 1 | Optional. Below a quarter the rings read as lines. |
 
 - Width and height (size times scale) 16…4096 px: below, the shape cannot be
   seen; above, the local surface is coarser than four scene pixels.
@@ -307,64 +312,58 @@ The rules and limits above are accepted. A puddle whose depth side is in front
 lies above the drop's own drawing step; the handover resolves this, so the side
 decides there. Test wallpaper: `Test-Wallpaper/WSS-Slime-Puddle-Hits-v1`.
 
-### Reactive prototype
+### Impact reactions
 
-Debug preview only, with direct drops, on the regular field preparation and
-synthetic shapes (`WSSSlimePuddleShape`); kept for 5.3.
+All three source modes share one reaction, computed from the same hits that take
+the drops; there is no second hit calculation. The inspector offers “React to
+Drops” („Auf Tropfen reagieren“, with a tooltip that drops are absorbed either
+way), the reaction (Soft/Weich, Heavy/Schwer, Ringing/Klingend), reaction
+strength and wave perspective; settings, defaults and budgets are accepted.
 
-- `WSSSlimePuddleImpact` is a pure function of the scene time and fixed event
-  values. A hit lies in the first stretch of material along the straight path
-  that is at least a quarter of the drop diameter long (at least 2 px), near its
-  middle or near its entry, with a seeded scatter, and only within the existing
-  fall distance. Without a hit the drop falls and fades as the direct drop does.
-- A hit drop stays fully visible, touches, decelerates without a jump, flattens,
-  takes over the puddle material and sinks within 0.3 s.
-- A reaction is a dent with a soft rebound, one slow damped wave and a short
-  contour bulge, computed in the shader from at most 12 waves; it ends after 2 s
-  and leaves the resting puddle. Strength follows drop size and impact speed
-  within bounds. Waves stay in their connected area (a local `r8Uint` label
-  texture) and run straight within it, also past holes.
-- Provisional budgets per puddle: one new wave per 0.1 s, 8 regular waves, a
-  displaced wave fades over 0.3 s (at most 12 visible); 3 sinking drops per
-  0.1 s (at most 12). A drop over budget is
-  [absorbed](#drops-over-budget) without a reaction of its own.
-- Puddle and drops are composed with one coverage; a drop over the puddle
-  replaces its surface instead of adding opacity.
+- A dent with a soft rebound, one slow damped wave and a short contour bulge
+  that matters near the edge. Soft is the default; heavy suits very viscous
+  material, ringing deliberately reminds of thin liquid or water.
+- Strength: `(diameter / 28)^1.5 · sqrt(impact speed / 450)`, bounded to
+  0.35…1.5, times the puddle's reaction strength. The combined slope and the
+  contour change are bounded in the shader, however many waves overlap.
+- A wave begins at the contact time at the sink point and ends after 2 s,
+  leaving the exact resting puddle. Nothing accumulates or grows.
+- Budgets per puddle: only the first impact of each 0.1 s starts a wave; eight
+  newer ones displace an older wave, which fades over 0.3 s, so at most 12 show.
+  Taking a drop never depends on a wave.
+- Wave perspective flattens dent, wave and bulge into ellipses across the
+  puddle's own height, turning with it; slopes are not amplified. Shape,
+  material, hits and fall stay.
+- Waves stay in their connected area (an `r8Uint` label texture prepared with
+  the surface, ready for painted shapes) and run straight within it, also past
+  holes and bays.
+- Reactions change only the puddle's normals and contour, never adding a layer
+  of material.
+- Switched off, drops are still taken and sink with the merging contour of the
+  handover, without dent, wave or bulge.
+- Playback, Live Preview and desktop show them; the editing Canvas and Library
+  thumbnails show the resting puddle.
 
-### Wave perspective
+Accepted limits: waves run straight past holes and bays, are weak in very narrow
+parts, make a slit like dent at 25 % perspective and are faint on dark or
+translucent material.
 
-Wave Perspective (%) flattens the reactions (dent, wave and contour bulge) into
-ellipses along the puddle's own height axis, so it turns with the puddle. 100 %
-spreads in circles and is the default; the lower bound is 25 %, below which the
-rings read as lines. It is independent of the puddle shape and changes neither
-the resting shape, material, hits nor the fall. The slopes of the ellipse are
-not amplified. In the prototype it applies to all three reactions.
+Bounds and resources: with reactions the events of the last 2.5 s are looked at
+(2 s wave, 0.3 s fade, two rasters), otherwise 0.5 s; `maximumDrops` bounds the
+candidates, at most about 19 per source and 300 per scene. At most 12 waves per
+puddle go to the shader in 384 bytes; taken drops in a small buffer. Per puddle
+the prepared surface adds a label texture and labels of 1 byte per texel each.
+Nothing is cached between frames. The actual resource needs are
+examined at the final performance measurement: the hit search of all candidates
+per frame, several reacting puddles and their pixel cost.
 
-### Drops over budget
+Removed after integration: the reaction prototype of the debug preview with its
+own hit and drawing code and comparison switches (drop sizes, impact point, fade
+and fall through of drops over budget). Its synthetic shapes remain as test
+shapes.
 
-A hit drop over budget decelerates to its impact point like any other, flattens,
-takes over the puddle material and is gone after 0.15 s, without wave, merging
-contour or place in the sinking budget. This is deterministic and needs nothing
-extra: the drop is the same buffer entry it was while falling, and it leaves
-earlier than a drop falling on would. Their number is therefore bounded by the
-drops in flight, which a regular layer limits like other falling Slime drops. A
-plain fade at the contact and the old falling through remain as comparisons in
-the preview only. An inspector warning is not needed.
-
-### Drops per frame
-
-The 128 named for 5.1 B is the capacity of the per frame drop buffer, not a
-number of impacts. It holds every visible drop: growing, falling, sinking and
-absorbed ones. In the high frequency situation, six sources release about 36
-drops per second which live about 2 s, so about 80 are visible at once. Of about
-180 events looked at (history decides the budgets) about 105 have hit, at most
-12 waves and 12 sinking drops exist and a few are being absorbed. The puddle
-pass now receives only the drops that can reach into the puddle's rectangle
-(about 30 of 80 there) and the second pass only those reaching out of it; each
-pixel skips drops that are far from it. Waves are limited to 12.
-
-For the later performance measurement of reactions: cost of several active
-reactions and drops, retained hit data and the label texture (1 byte per texel).
+Test wallpapers: `Test-Wallpaper/WSS-Slime-Puddle-Reactions-v1` and
+`WSS-Slime-Puddle-Impacts-v1`.
 
 ### Surface flow decisions
 
@@ -421,16 +420,6 @@ and Escape work in both views.
 In the filament view, 1, 2 and 3 pause 0.1 s before, at and 0.1 s after
 pinch-off, 4 and 5 pause 0.35 s and 0.8 s after it. Left and Right step by
 1/60 s, R restarts and Escape closes.
-
-J switches to the drop view of the reactive prototype; appending `drops` to the
-command starts there. Up and Down choose the situation, 1 to 5 pause before
-contact, at contact, while sinking, at the rebound and at the late wave; Space,
-S, R, Left, Right and Escape work as elsewhere. V, A, X, N and T compare
-reaction, impact point, drop size, drop material and puddle transformation, Q
-the wave perspective (100, 60, 40, 25 %), U drops over budget (absorb, fade,
-fall through),
-D, E and W the surface, C, K, M, O, G and B material and background; H shows
-paths and impact points. Comparisons keep the scene time.
 
 ## WSS v1
 

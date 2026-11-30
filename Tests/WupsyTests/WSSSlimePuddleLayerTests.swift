@@ -83,7 +83,7 @@ import simd
             layer["puddle"] = puddle
         }
         try rejects("unknown layer field") { $0["shape"] = "painted" }
-        try rejects("unknown setting") { layer in values(&layer) { $0["reaction"] = "soft" } }
+        try rejects("unknown setting") { layer in values(&layer) { $0["splash"] = true } }
         for key in WSSSlimePuddleConfiguration().keys {
             try rejects("missing \(key)") { layer in values(&layer) { $0[key] = nil } }
         }
@@ -187,7 +187,7 @@ import simd
         let resources = try WSSStaticResources(scene: scene, assets: assets, device: device)
         XCTAssertEqual(WSSSlimePuddlePrepared.preparations, start + 1)
         XCTAssertTrue(resources.slimePuddles[0] === resources.slimePuddles[1])
-        XCTAssertEqual(resources.textureBytes, resources.slimePuddles[0]?.texture.allocatedSize)
+        XCTAssertEqual(resources.textureBytes, resources.slimePuddles[0]?.textureBytes)
         // Rendering and preparing the same surface again reuse it.
         _ = try WSSStaticTests().render(resources, width: 320, height: 180)
         _ = try WSSStaticTests().render(resources, width: 320, height: 180)

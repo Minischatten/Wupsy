@@ -84,7 +84,7 @@ final class WSSStaticResources: @unchecked Sendable {
     private static func puddleBytes(_ puddles: [Int: WSSSlimePuddlePrepared]) -> Int {
         var seen = Set<ObjectIdentifier>()
         return puddles.values.reduce(0) {
-            seen.insert(ObjectIdentifier($1)).inserted ? $0 + $1.texture.allocatedSize : $0
+            seen.insert(ObjectIdentifier($1)).inserted ? $0 + $1.textureBytes : $0
         }
     }
 
@@ -446,6 +446,12 @@ final class WSSStaticResources: @unchecked Sendable {
     }
     func sharesPreparedResources(with other: WSSStaticResources) -> Bool {
         family === other.family
+    }
+    /// The same resources for a still picture: puddles keep their resting shape.
+    func stillPicture() -> WSSStaticResources {
+        let resting = restingSlimeFlow()
+        guard resting.puddleInteraction != nil else { return resting }
+        return WSSStaticResources(scene: resting.scene, sharing: resting, interaction: .some(nil))
     }
     /// The same resources with every surface flow resting at its example pose, for
     /// a single frame. Playback starts with nothing on the path.
@@ -963,7 +969,8 @@ final class WSSStaticResources: @unchecked Sendable {
                     try slimePuddle.encode(
                         layer, surface: surface,
                         canvas: SIMD2(Float(scene.width), Float(scene.height)), crop: crop,
-                        drops: taking?.drops[index] ?? [], encoder: encoder)
+                        drops: taking?.drops[index] ?? [], waves: taking?.waves[index] ?? [],
+                        encoder: encoder)
                 } catch {
                     encoder.endEncoding()
                     throw error

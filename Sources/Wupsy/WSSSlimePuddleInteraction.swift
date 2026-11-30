@@ -29,6 +29,12 @@ struct WSSSlimePuddleInteraction {
     static let raster: Double = 0.1
     static let dropsPerRaster = 3
     static let maximumSinking = 12
+    /// Waves: the first impact of each raster, for this long. A wave displaced by
+    /// eight newer ones fades, so that at most twelve show.
+    static let waveLifetime: Double = 2
+    static let displacedFade: Double = 0.3
+    static let regularWaves = 8
+    static let maximumWaves = 12
 
     struct Puddle {
         /// Scene layer index.
@@ -84,7 +90,21 @@ struct WSSSlimePuddleInteraction {
         let material: WSSSlimeDropSources.Material
     }
 
+    /// One impact's reaction on a puddle.
+    struct Wave: Equatable {
+        /// Position in the puddle's rectangle, Y down.
+        var local: SIMD2<Float>
+        var start: Double
+        var age: Float
+        /// Includes the puddle's strength and a displaced wave's fade.
+        var strength: Float
+        var radius: Float
+        var area: UInt8
+    }
+
     struct Frame: Equatable {
+        /// By scene layer index of the puddle.
+        var waves: [Int: [Wave]] = [:]
         /// By scene layer index of the source, then event.
         var takes: [Int: [UInt64: WSSSlimePuddleTake]] = [:]
         /// By scene layer index of the puddle.
@@ -97,8 +117,9 @@ struct WSSSlimePuddleInteraction {
     private let canvasHeight: Float
     /// Puddles each source can reach at all, by index.
     private let candidates: [[Int]]
-    /// Longest time between a contact and the end of its drop's fall.
-    private static let window = sinking + 2 * raster
+    /// How far back a drop matters: it may still be sinking, or its wave showing.
+    /// A contact never lies after the end of its drop's fall.
+    private let window: Double
 
     /// Nil where no drop of the scene can ever reach a puddle.
     init?(scene: WSSScene, surfaces: [Int: WSSSlimePuddlePrepared]) throws {
@@ -130,6 +151,10 @@ struct WSSSlimePuddleInteraction {
             }
         }
         guard candidates.contains(where: { !$0.isEmpty }) else { return nil }
+        window =
+            puddles.contains { $0.configuration.impactReactions }
+            ? Self.waveLifetime + Self.displacedFade + 2 * Self.raster
+            : Self.sinking + 2 * Self.raster
         self.sources = sources
         self.puddles = puddles
         self.candidates = candidates
@@ -148,7 +173,7 @@ struct WSSSlimePuddleInteraction {
     /// The one puddle that takes a drop: the first material along its path within
     /// its fall distance, the upper puddle where two begin alike.
     func hit(_ drop: WSSSlimeDrop) -> Hit? {
-        var best: (puddle: Int, stretch: WSSSlimePuddleImpact.Target, point: Float)?
+        var best: (puddle: Int, stretch: WSSSlimePuddleStretch, point: Float)?
         for index in candidates[drop.source] {
             let puddle = puddles[index]
             // The path has to come near the rectangle at all.
@@ -159,7 +184,7 @@ struct WSSSlimePuddleInteraction {
             else { continue }
             let reach = drop.distance + simd_length(puddle.size)
             guard
-                let stretch = WSSSlimePuddleImpact.firstStretch(
+                let stretch = WSSSlimePuddleStretch.first(
                     diameter: drop.diameter, limit: drop.distance, end: reach,
                     distance: {
                         puddle.surface.signedDistance(
@@ -217,6 +242,13 @@ struct WSSSlimePuddleInteraction {
             speed: 2 * drop.acceleration * Float(contactTime - drop.release))
     }
 
+    /// Reaction strength from drop size and impact speed, bounded.
+    static func strength(diameter: Float, speed: Float) -> Float {
+        let size = pow(max(0, diameter) / 28, 1.5)
+        let velocity = (max(0, speed) / 450).squareRoot()
+        return simd_clamp(size * velocity, 0.35, 1.5)
+    }
+
     // MARK: Frame
 
     func frame(at time: Double) -> Frame {
@@ -224,7 +256,7 @@ struct WSSSlimePuddleInteraction {
         guard time.isFinite, time >= 0 else { return result }
         // One query for every puddle: falling drops, and those that may still
         // be sinking.
-        let drops = sources.drops(from: max(0, time - Self.window), to: time)
+        let drops = sources.drops(from: max(0, time - window), to: time)
         var hits: [(drop: WSSSlimeDrop, hit: Hit)] = []
         for drop in drops {
             if let hit = hit(drop) { hits.append((drop, hit)) }
@@ -238,17 +270,43 @@ struct WSSSlimePuddleInteraction {
                 < (b.hit.contactTime, b.drop.source, b.drop.event)
         }
         var full = Set<Int>()
+        var waves: [Int: [Wave]] = [:]
         var counts: [Int: (raster: Int, taken: Int)] = [:]
         for index in order {
             let hit = hits[index].hit
             let raster = Int(min(1e15, (hit.contactTime / Self.raster).rounded(.down)))
             var count = counts[hit.puddle] ?? (raster, 0)
             if count.raster != raster { count = (raster, 0) }
+            // One wave per raster. Taking a drop does not depend on it.
+            let puddle = puddles[hit.puddle]
+            if count.taken == 0, puddle.configuration.impactReactions {
+                let drop = hits[index].drop
+                let local = puddle.local(drop.origin + drop.direction * hit.point)
+                waves[hit.puddle, default: []].append(
+                    Wave(
+                        local: local, start: hit.contactTime,
+                        age: Float(time - hit.contactTime),
+                        strength: Self.strength(diameter: drop.diameter, speed: hit.speed)
+                            * puddle.configuration.reactionStrength,
+                        radius: drop.diameter / 2, area: puddle.surface.area(at: local)))
+            }
             if count.taken < Self.dropsPerRaster {
                 count.taken += 1
                 full.insert(index)
             }
             counts[hit.puddle] = count
+        }
+        for (index, all) in waves {
+            var shown: [Wave] = []
+            for (i, wave) in all.enumerated() where Double(wave.age) < Self.waveLifetime {
+                var wave = wave
+                if i + Self.regularWaves < all.count {
+                    let displaced = all[i + Self.regularWaves].start
+                    wave.strength *= max(0, 1 - Float((time - displaced) / Self.displacedFade))
+                }
+                if wave.strength > 0 { shown.append(wave) }
+            }
+            if !shown.isEmpty { result.waves[puddles[index].layer] = shown }
         }
         for (index, entry) in hits.enumerated() {
             let (drop, hit) = entry
@@ -257,7 +315,10 @@ struct WSSSlimePuddleInteraction {
                 result.takes[source.layer, default: [:]][drop.event] = .approaching
                 continue
             }
-            result.takes[source.layer, default: [:]][drop.event] = .taken
+            // A source draws its drop only until the end of the fall.
+            if time <= drop.end + Self.raster {
+                result.takes[source.layer, default: [:]][drop.event] = .taken
+            }
             let puddle = puddles[hit.puddle].layer
             if time < hit.contactTime {
                 if let taken = taken(drop, at: time) {
