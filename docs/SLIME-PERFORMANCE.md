@@ -1,4 +1,8 @@
-# Slime-Performancemessung (Phase 3.4)
+# Slime-Performancemessungen
+
+Dieser Bericht enthält zwei Messungen: zuerst die Referenz aus Phase 3.4, am
+Ende die [Abschlussmessung aus Phase 4.6](#abschlussmessung-phase-46) für den
+vollständigen Effekt.
 
 Messreferenz für den nativen Slime-Effekt im Stand `b0f2524` (Phasen 3.1 bis
 3.3 D.1), erhoben am 28.11.2026. Es wurde ausschließlich gemessen. Produktcode,
@@ -481,3 +485,131 @@ Spätere Vergleiche laufen als Kurzbenchmark mit
 umfangreiche Messreihe dieses Berichts bleibt Referenz und wird nicht
 standardmäßig wiederholt. Werte aus kurzen Läufen nicht direkt mit den Tabellen
 oben vergleichen, sondern zwei Kurzbenchmarks gleichen Profils miteinander.
+
+## Abschlussmessung Phase 4.6
+
+Erhoben am 30.11.2026 für den vollständigen Slime-Effekt im Stand `173046d`
+(Phasen 1 bis 5.5), abgenommen am selben Tag. Es wurde ausschließlich gemessen;
+am Produktcode wurde nichts geändert. **Ergebnis: Die geplante
+Slime-Entwicklung ist ohne weitere Optimierung vorerst abgeschlossen.**
+
+### Bedingungen
+
+| Punkt | Wert |
+|---|---|
+| Rechner und System | Mac Studio M4 Max, 36 GiB, macOS 27.2.1 (26B131), Swift 6.4.2 |
+| Bildschirm | AORUS FV43U, 3840 × 2160, 120 Hz, Netzbetrieb |
+| App | frischer ARM64-Release, Binärdatei SHA-256 `4f1fbb94e4a85114…` |
+| Profil | Balanced, 30 FPS, intern 2560 × 1440; Editorfläche 640 × 360 |
+| Desktop | `--benchmark`, 3 s Aufwärmen, 2 × 20 s je Szene, zweiter Durchlauf in umgekehrter Reihenfolge |
+| Zusatzblöcke | berechnete Last, Editorfläche, Pause und 3 min Dauerlauf, Maskenvorbereitung |
+| Dauer | 22,8 min für die Reihe, 4,3 min für die Gegenprobe; Grenze 30 min |
+
+Vor der Reihe bestätigte ein 33-s-Test Präsentationen, Zielrate und
+Renderfläche. Wupsy und Steam waren beendet. Safari (vermutlich mit
+Wiedergabe), Mail, Musik und Stats liefen; der Schreibtisch war nur teilweise
+sichtbar. Alle 34 Läufe und vier Blöcke waren gültig.
+
+Szenen und Verfahren stehen in [BENCHMARKS.md](BENCHMARKS.md).
+
+### Desktop (gemessen)
+
+Mittel aus zwei Läufen der Release-App.
+
+| Szene | Präs./s | CPU % eines Kerns | CPU-Kodierung ms | GPU ms | Footprint MiB | Metal MiB |
+|---|---:|---:|---:|---:|---:|---:|
+| A0-background (statisch) | 0 | 0,08 | – | – | 103,4 | 35,1 |
+| A0b-offscreen-source | 29,98 | 5,76 | 0,198 | 0,271 | 315,6 | 49,9 |
+| A2-point-hanging | 30,00 | 5,80 | 0,204 | 0,279 | 315,3 | 49,9 |
+| E1-complex | 29,98 | 6,13 | 0,302 | 0,278 | 315,3 | 49,9 |
+| G-B0-flow | 29,99 | 9,29 | 1,389 | 0,339 | 372,7 | 49,9 |
+| G-B1-flow-perspective | 29,97 | 9,39 | 1,485 | 0,343 | 372,8 | 49,9 |
+| G-B2-flow-merging | 30,00 | 11,74 | 2,192 | 0,483 | 372,9 | 50,0 |
+| G-B3-flow-depth | 29,99 | 10,96 | 1,998 | 0,570 | 396,4 | 70,0 |
+| G-C1-puddles-generated | 30,01 | 5,74 | 0,215 | 0,322 | 326,6 | 55,0 |
+| G-C2-puddles-painted | 29,98 | 5,48 | 0,216 | 0,303 | 326,8 | 55,0 |
+| G-C3-drops-no-reactions | 30,00 | 6,98 | 0,583 | 0,324 | 326,7 | 55,0 |
+| G-C4-drops-reactions | 29,98 | 7,23 | 0,694 | 0,326 | 327,2 | 55,0 |
+| G-C5-drops-splashes | 29,99 | 7,43 | 0,739 | 0,329 | 325,8 | 55,0 |
+| G-D1-one-drip-source | 30,01 | 6,71 | 0,513 | 0,304 | 319,6 | 51,1 |
+| G-D4-four-drip-sources | 29,99 | 7,84 | 0,886 | 0,351 | 320,5 | 51,1 |
+| G-E-combined | 29,99 | 11,71 | 2,207 | 0,484 | 405,4 | 73,9 |
+| G-F-high-load | 30,03 | 16,74 | 4,016 | 0,648 | 393,0 | 60,2 |
+
+GPU-Zeit ist die Ausführungszeit je Frame, nicht die Auslastung der GPU.
+
+Berechnete Last (nicht in der GPU gezählt): G-E-combined reserviert 19 fallende
+Tropfen, 16 Flusssegmente und 3 Puddles. G-F-high-load reserviert die
+Obergrenzen von 64 Tropfen, 32 Segmenten und 8 Puddles und zeigt im Mittel 27
+Segmente, 66 Wellen und 71 Spritzertropfen je Frame.
+
+Aufschläge gegenüber der jeweiligen Vergleichsszene (aus den Messwerten
+berechnet): Oberflächenfluss mit vier Ebenen +1,19 ms Kodierung gegenüber A0b;
+Perspektive +0,10 ms, Verschmelzung +0,80 ms, Tiefenwechsel +0,61 ms (jeweils
+gegenüber G-B0); Tropfenaufnahme +0,37 ms, Reaktionen +0,11 ms, Spritzer
++0,05 ms; vier statt einer Tropfquelle +0,37 ms. Gemalte Puddles kosten im
+laufenden Frame nicht mehr als erzeugte. Die Kosten je zusätzlichem Segment
+oder Tropfen stiegen nicht sprunghaft. Die zwei Läufe mit Perspektive streuten
+stark (1,21 und 1,76 ms).
+
+### Vergleich mit Phase 3.4 (gemessen)
+
+In der Reihe lagen A0b, A2 und E1 rund 2,4 Prozentpunkte CPU und 0,10 bis
+0,16 ms Kodierung über den Werten von 3.4. Deshalb folgte eine Gegenprobe mit
+der archivierten 3.4-App und der neuen App, abwechselnd, je 2 × 20 s:
+
+| Szene | App | CPU % | CPU-Kodierung ms | GPU ms |
+|---|---|---:|---:|---:|
+| A0b | 3.4 (`b0f2524`) | 4,90 | 0,115 | 0,246 |
+| A0b | `173046d` | 5,01 | 0,143 | 0,254 |
+| E1 | 3.4 (`b0f2524`) | 5,03 | 0,163 | 0,257 |
+| E1 | `173046d` | 5,44 | 0,240 | 0,273 |
+
+Die unveränderte alte App braucht heute selbst mehr als damals (A0b damals
+3,39 %). Der größere Teil des Abstands liegt also an der Messumgebung. Bestätigt
+bleibt bei E1 ein kleiner Mehraufwand von 0,41 Prozentpunkten CPU und 0,077 ms
+Kodierung je Frame. Bei A0b liegt nur die Kodierung knapp über der Streuung.
+
+### Pause, Stabilität, Editorfläche und Masken
+
+Diese Werte stammen aus dem Messprogramm und sind nicht direkt mit den Werten
+der Release-App vergleichbar.
+
+- Dauerlauf mit G-E-combined: 29,93 bis 30,10 Präsentationen je Sekunde in allen
+  18 Fenstern, Footprint 368,4 → 368,7 MiB, Metal 73,9 MiB ohne Wachstum.
+- Drei Pausen: keine Einreichungen, 0,3 % CPU, Szenenzeit steht, danach wieder
+  30 FPS. Auch in den 34 App-Läufen gab es in der Pause keine Einreichungen.
+- Isolierte Editor-Vorschaufläche: 29,98 Präsentationen je Sekunde, 14,8 % CPU,
+  2,46 ms Kodierung, Pause ohne Einreichungen. Der ganze Editor wurde nicht
+  gemessen.
+- Maskenvorbereitung, einmalig je Änderung (Median aus fünf): 560 × 200 14,7 ms,
+  1024 × 512 72,8 ms, 2048 × 1024 75,0 ms, 2048 × 2048 151,6 ms. Nach dem
+  Code läuft sie nicht im Hauptthread; ob die Oberfläche dabei stockt, wurde
+  nicht gemessen.
+
+Drei Minuten erlauben keine Aussage über Speicherlecks im Langzeitbetrieb.
+
+### Mögliche spätere Untersuchungspunkte
+
+Keine aktuell erforderliche Arbeit.
+
+- Der Code berechnet die Flussframes einer Ebene mit Tiefenwechsel je Frame
+  zweimal. **Vermutung:** Das erklärt einen Teil des Aufschlags von G-B3; nicht
+  einzeln gemessen.
+- Oberflächenfluss belegt rund 57 MiB mehr Footprint bei unveränderter
+  gemeldeter Metal-Belegung (gemessen). Ursache nicht untersucht.
+- Die Vorbereitung der größten individuellen Puddle-Maske dauert rund 152 ms
+  (gemessen).
+- E1 braucht etwas mehr CPU als in 3.4 (gemessen, siehe oben). **Vermutung:** Die
+  Quellen rechnen seit 3.4 je Frame mehr; nicht untersucht.
+
+### Grenzen und Rohdaten
+
+Nur ein Mac mit einem 1×-Display, zwei Läufe je Szene, Hintergrundlast während
+der Reihe, Gegenprobe nur mit A0b und E1. Nicht erfasst: WindowServer, Energie,
+systemweite GPU-Auslastung, der ganze Editorprozess, 60 FPS, andere Chips und
+Langzeitverhalten.
+
+Rohdaten, Bedingungen, Prüfsummen, der gemessene Build und das Messprogramm
+liegen außerhalb des Repositorys auf dem Mess-Mac unter
+`Wupsy-Messdaten/Slime-Phase-4.6_173046d`.

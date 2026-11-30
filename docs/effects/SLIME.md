@@ -21,24 +21,23 @@ The approved sequence is:
    and bounded transient spreading. Material accumulation must stay bounded.
    Evaluate whether existing Ripple techniques fit. Done in the
    [puddle steps](#puddle-steps).
-6. Final targeted performance measurement of Slime (step 4.6 below).
+6. Final targeted performance measurement of Slime (step 4.6 below). Done.
 
 Optional later extensions, deferred and not required for the first complete
 Slime version: scalar masks for surface flow, and local background distortion
 (light refraction).
 
-Phases 1 to 3.4.1, the phase 4 steps 4.1 to 4.5.3 and the steps 5.1 to 5.5 are
-complete and accepted. With them the planned functional development of Slime is
-complete. Remaining, each with its own approval:
-
-1. The final performance measurement of the whole effect (step 4.6).
-2. The separate investigation of the sporadically unconfirmed Metal
-   presentations.
-3. Final documentation and quality assurance.
+Phases 1 to 3.4.1, the phase 4 steps 4.1 to 4.6 and the steps 5.1 to 5.5 are
+complete and accepted. **The planned Slime development is provisionally
+complete.** The final measurement (4.6, accepted on 2026-11-30) found no need
+for optimization. Separate and not part of this effect's open work: the
+investigation of the sporadically unconfirmed Metal presentations, see
+[PROJECT.md](../../PROJECT.md#open-work).
 
 Later extension ideas stay deferred. The
-[Slime performance report](../SLIME-PERFORMANCE.md) is the reference for later
-performance comparisons. Earlier reports are in the
+[Slime performance report](../SLIME-PERFORMANCE.md) holds the reference of phase
+3.4 and the final measurement of 4.6, with the possible later points of
+examination. Earlier reports are in the
 [development history](../history/SLIME-DEVELOPMENT.md).
 
 ### Phase 4 steps
@@ -64,25 +63,11 @@ performance comparisons. Earlier reports are in the
    Complete and accepted; each side merges for itself.
 8. 4.5.3 B Regular [depth control](#depth-control) with image selection and
    controls shared with Music Notes. Complete and accepted.
-9. 4.6 Targeted measurement against the reference and documentation, run after
-   the puddles of phase 5. Points to measure: the additional cost of merging
-   overlaps, the effect of up to 128 geometric pieces per segment, one GPU
-   buffer per visible surface flow layer and frame, and with drip the up to 38
-   closely overlapping pieces of a forming drop and up to 16 events merged per
-   layer. With perspective also: the cost of the coordinate mapping, the
-   changed local render areas, the local merge width, both material variants,
-   and how changed event durations affect the number of segments visible at
-   once. With depth control also: additional draw calls and pixel cost, larger
-   geometry buffers, the cost of the per pixel split and of the separate
-   merging, possible savings from skipping tiles that belong to one side only,
-   and perspective combined with depth. From phase 5: the calculated bounds and
-   resources of [puddle hits](#hits-and-taking-drops),
-   [impact reactions](#impact-reactions), [custom shapes](#custom-shape),
-   [independent formations](#independent-formations) and
-   [splashes](#splashes).
-
-After the final measurement the sporadically unconfirmed Metal presentations
-are examined; this is binding.
+9. 4.6 A measurement plan and 4.6 B
+   [final measurement](../SLIME-PERFORMANCE.md#abschlussmessung-phase-46) of
+   representative scenes after the puddles of phase 5. Complete and accepted.
+   Single costs such as the split per pixel or skipping tiles of one depth side
+   were not isolated.
 
 ### Puddle steps
 
@@ -267,9 +252,9 @@ Resources of a custom shape: one grayscale PNG per saved mask state; at most
 transaction's buffers during a stroke (about five bytes per mask texel). The
 prepared surface costs the same as for a generated shape and counts towards the
 128 MB image budget; an empty shape has a 3 × 3 surface. Single Release timings
-are in the [history](../history/SLIME-DEVELOPMENT.md#phase-54-custom-puddle-shapes);
-resolution and resource budgets are judged finally at the performance
-measurement.
+are in the [history](../history/SLIME-DEVELOPMENT.md#phase-54-custom-puddle-shapes).
+The [final measurement](../SLIME-PERFORMANCE.md#abschlussmessung-phase-46) led to
+no change of resolution or budgets.
 
 Test wallpaper: `Test-Wallpaper/WSS-Slime-Puddle-Custom-v1`.
 
@@ -296,9 +281,10 @@ texture and no readback. The textures count towards the 128 MB image budget.
 
 Per puddle of W × H texels (size plus 10 px padding per side): 8 bytes texture
 and 4 bytes retained distance per texel; 480 × 240 px about 1 MB and 0.5 MB, the
-maximum about 8.4 MB and 4.2 MB. Resolution, memory and the number of puddles
-are judged finally at the performance measurement, together with preparation
-time in Release and Debug builds.
+maximum about 8.4 MB and 4.2 MB. The
+[final measurement](../SLIME-PERFORMANCE.md#abschlussmessung-phase-46) led to no
+change of resolution, memory or number of puddles. It timed preparation in
+Release only.
 
 ### Falling drop events
 
@@ -461,9 +447,9 @@ Bounds and resources: with reactions the events of the last 2.5 s are looked at
 candidates, at most about 19 per source and 300 per scene. At most 12 waves per
 puddle go to the shader in 384 bytes; taken drops in a small buffer. Per puddle
 the prepared surface adds a label texture and labels of 1 byte per texel each.
-Nothing is cached between frames. The actual resource needs are
-examined at the final performance measurement: the hit search of all candidates
-per frame, several reacting puddles and their pixel cost.
+Nothing is cached between frames. The
+[final measurement](../SLIME-PERFORMANCE.md#abschlussmessung-phase-46) covers
+several reacting puddles and the high load; pixel cost was not isolated.
 
 Removed after integration: the reaction prototype of the debug preview with its
 own hit and drawing code and comparison switches (drop sizes, impact point, fade
@@ -512,8 +498,9 @@ default). The values are kept while splashes or reactions are off. Keys in
   they lie above their own puddle and every later layer covers them as it covers
   the puddle. No extra pass or texture. At most one instanced draw per splashing
   puddle, 144 bytes per impact (at most 576 per puddle) as inline constants.
-  All these numbers are calculated upper bounds, not measurements; costs are
-  measured at the final performance measurement.
+  All these numbers are calculated upper bounds, not measurements; the
+  [final measurement](../SLIME-PERFORMANCE.md#abschlussmessung-phase-46) shows
+  the cost of representative loads.
 - Live Preview and desktop show them; the static canvas and Library thumbnails
   show the resting puddle.
 
@@ -1082,8 +1069,9 @@ Bounds per layer at 4 formations: 4 forming or retracting shapes, 4 fading pads,
 8 reserved falling drops, at most 16 draws (10 at 1); per scene at most 64
 forming shapes and 64 fading pads. CPU frame evaluation and drop events grow
 linearly with the number. No textures, passes, readback or event history are
-added. These are calculated bounds; costs are measured at the final performance
-measurement.
+added. These are calculated bounds; the
+[final measurement](../SLIME-PERFORMANCE.md#abschlussmessung-phase-46) shows the
+cost of representative loads.
 
 Test wallpaper: `Test-Wallpaper/WSS-Slime-Formations-v1`.
 

@@ -88,7 +88,7 @@ historical and are not current technical rules.
   [restore transaction](RESTORE-TRANSACTION.md).
 - Development, test commands and macOS 26 VM: [contributing](CONTRIBUTING.md).
 - Performance: [short benchmarks](docs/BENCHMARKS.md),
-  [Slime reference measurement](docs/SLIME-PERFORMANCE.md),
+  [Slime measurements](docs/SLIME-PERFORMANCE.md),
   [diagnostics overhead](docs/DIAGNOSTICS-PERFORMANCE.md).
 - Library reorder checklist: [reorder QA](docs/LIBRARY-REORDER-QA.md).
 - Packaging, signing and GitHub releases: [distribution](DISTRIBUTION.md).
@@ -210,7 +210,9 @@ published 2026-11-26, ARM64, ad-hoc signed. See the
 On `main`, not yet released (version still 0.8.0, build 4):
 
 - **Slime**, a new native effect ([contract and plan](docs/effects/SLIME.md)):
-  its planned functional development is complete and accepted (phases 1 to 5.5).
+  its planned development is provisionally complete (phases 1 to 5.5 and the
+  [final measurement](docs/SLIME-PERFORMANCE.md#abschlussmessung-phase-46) 4.6,
+  accepted without need for optimization).
   Surface flow is the third Slime mode, with several segments that merge visually
   and an optional falling drop at the path end. 4.5.2 added surface flow
   [perspective](docs/effects/SLIME.md#perspective) and an open arc template,
@@ -255,20 +257,13 @@ guides stay separate):
   English one describes Starfield under the “Storm” heading.
 - Where needed, write standalone German and English user guides for released
   native effects, modeled on the Music Notes guides.
-- Write the full Slime user guide only after the effect's development is
-  complete.
+- Write the full Slime user guide, as its own task.
 
-Next development steps (each needs approval):
-
-1. Final [Slime performance measurement](docs/effects/SLIME.md#plan-and-status)
-   of the whole effect (4.6, including merging, drip, perspective, depth and the
-   bounds of phase 5).
-2. Separate investigation of the sporadic Metal presentation problems below
-   (binding).
-3. Final Slime documentation and quality assurance.
+Next development step (needs approval): separate investigation of the sporadic
+Metal presentation problems below (binding).
 
 Closed Slime paths, scalar masks for surface flow, light refraction and the
-other documented later ideas are deferred, not required.
+other documented later Slime ideas are deferred, not required.
 
 Open investigations:
 
@@ -285,8 +280,9 @@ Open investigations:
   resolve it. Cause unknown; covered test windows are only an assumption,
   supported by a [later observation](docs/history/SLIME-DEVELOPMENT.md#phase-54-custom-puddle-shapes);
   a [further one](docs/history/SLIME-DEVELOPMENT.md#acceptance-of-541) is
-  inconclusive. To be examined separately after the final Slime performance
-  measurement.
+  inconclusive. The final Slime measurement added
+  [further observations](docs/history/SLIME-DEVELOPMENT.md#observations-for-the-metal-investigation).
+  To be examined separately.
 - A running 30 FPS frame loop uses about 212 MiB more physical footprint than a
   static scene (about 315 against 103 MiB), also without visible Slime. Cause
   unknown.
@@ -296,6 +292,17 @@ Open investigations:
 - Unexplained, not investigated: one uncaptured Starfield authoring test failure
   on 2026-11-28, and two window miniaturize timeouts in
   `WidgetWindowLifecycleTests` in large runs (the suite passed alone).
+
+Possible later Slime performance examinations, none currently required
+([details](docs/SLIME-PERFORMANCE.md#mögliche-spätere-untersuchungspunkte)):
+
+- Surface flow with depth control computes its frames twice per frame (code
+  reading; its share of the cost is not measured).
+- Surface flow adds about 57 MiB of process footprint at unchanged reported
+  Metal allocation (cause unknown).
+- Preparing the largest painted puddle mask takes about 152 ms.
+- The complex 3.4 reference scene needs slightly more CPU than before (+0.41
+  points of a core, +0.077 ms encoding).
 
 Open technical points for testing:
 

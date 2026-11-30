@@ -2,8 +2,10 @@
 
 `scripts/benchmark-slime.py` misst den nativen Slime-Effekt auf dem Desktop mit
 dem vorhandenen `--benchmark`-Modus der Release-App und den synthetischen Szenen
-aus `scripts/generate-wss-slime-performance-fixtures.py`. Es braucht nur Python
-(ab 3.9) und die gebaute App, keine privaten Daten. Die App nutzt dabei eigene
+aus `scripts/generate-wss-slime-performance-fixtures.py` (A bis F: Referenz und
+Phase 3.4, G: Fläche, Puddles, Spritzer, Tropfquellen, Kombination, hohe Last).
+Es braucht Python (ab 3.9), die gebaute App und für die Zusatzblöcke die
+Swift-Werkzeuge, keine privaten Daten. Die App nutzt dabei eigene
 Benchmark-Einstellungen und eine leere Benchmark-Bibliothek.
 
 Die Regeln dazu stehen in
@@ -18,21 +20,24 @@ bauen (nicht in der geschätzten Messdauer enthalten):
 DIST_DIR=$PWD/dist/benchmark bash scripts/build-app.sh
 ```
 
-Andere Wupsy-Instanzen beenden, den Mac entsperrt und möglichst unbenutzt
-lassen, der Schreibtisch soll sichtbar sein. Das Skript bricht bei gesperrtem
-Bildschirm oder laufender Wupsy-App ab und hält das Display nur während der
-Messung wach. Während der Messung erscheint die Test-App für jede Einzelmessung.
+Andere Wupsy-Instanzen beenden, den Mac entsperrt und unbenutzt lassen, der
+Schreibtisch muss sichtbar sein. Das Skript bricht bei gesperrtem Bildschirm
+oder laufender Wupsy-App ab und hält das Display nur während der Messung wach.
+Während der Messung erscheinen die Test-App und die Fenster der Zusatzblöcke.
+`--ignore-running` ist nur für Funktionsprüfungen gedacht: Eine zweite Wupsy
+verdeckt das Fenster der Messung, dann fehlen die bestätigten Präsentationen.
 
 ## Profile
 
-| Profil | Umfang | Geschätzte Dauer |
-|---|---|---:|
-| `quick` | 6 Szenen, 1 × 10 s: statisch, Bezugsszene, je eine Punktquelle, komplex, größte Last | 2,3 min |
-| `compare` | 11 Szenen, 3 × 10 s: zusätzlich mehrere Tropfen, Variation, große Region, Grenzszenen | 12,7 min |
-| `full` | alle 25 Szenen, 2 × 18 s | 25,8 min |
+| Profil | Zweck | Umfang | Geschätzte Dauer |
+|---|---|---|---:|
+| `quick` | Funktions- und Messkontrolle | 6 Szenen, 1 × 10 s, Block `analysis` | 2,8 min |
+| `compare` | gezielte Vergleiche | 12 Szenen, 3 × 10 s, Block `analysis` | 14,3 min |
+| `full` | abschließende Slime-Messung | 17 Szenen, 2 × 20 s, alle Blöcke | 25,4 min |
 
 Die Schätzung wird vor dem Start angezeigt. Sie rechnet je Einzelmessung mit der
-Messdauer plus 13 s für Start, Aufwärmen, Pausenprüfung und Beenden.
+Messdauer plus 13 s für Start, Aufwärmen, Pausenprüfung und Beenden und je Block
+mit einem festen Wert. Der Bau von App und Messprogramm zählt nicht mit.
 
 ```bash
 python3 scripts/benchmark-slime.py --profile quick --detach
@@ -60,8 +65,26 @@ python3 scripts/benchmark-slime.py --scenes A0b-offscreen-source,E1-complex --ru
 
 **Länger als 30 Minuten** verweigert das Skript. `--allow-long` nur nach
 ausdrücklicher vorheriger Zustimmung der Projektleitung verwenden. Das gilt auch
-für die Wiederholung der Desktop-Reihe aus Phase 3.4
-(`--profile full --runs 3 --seconds 30`, etwa 54 min).
+für eine Wiederholung der Desktop-Reihe aus Phase 3.4 (alle 25 damaligen Szenen,
+3 × 30 s, etwa 54 min).
+
+## Zusatzblöcke
+
+Was der `--benchmark`-Modus nicht erfasst, misst
+`scripts/slime-benchmark-harness.swift`. Das Skript kopiert `Package.swift` und
+`Sources/` nach `dist/benchmarks/slime-harness/`, legt die Datei dort als
+einzigen Test ab und baut diese Kopie als Release mit `-enable-testing`. Das
+Repository und seine Testsuite bleiben unverändert.
+
+| Block | Misst |
+|---|---|
+| `analysis` | berechnete Last je Frame aus den Produktfunktionen: Draw Calls, Formen, Segmente, Tropfenereignisse, Wellen, Spritzer, reservierte Kapazitäten; dazu die gestoppte CPU-Zeit der Puddle-Interaktion. Ohne Zeichnen |
+| `prep` | einmalige Vorbereitung gemalter Puddle-Formen (560 × 200 bis 2048 × 2048): Dauer, Wiederverwendung, PNG, ein Pinselstrich, Footprint davor, Spitze, danach, Texturgröße |
+| `editor` | isolierte Vorschaufläche des Editors (640 × 360) mit der kombinierten Szene: laufend 20 s, Pause 5 s, fortgesetzt 5 s. Nicht der ganze Editorprozess |
+| `stability` | Desktop-Renderer im Messprogramm mit der kombinierten Szene: 3 min laufend in 10-s-Fenstern, dann drei Pausen (20, 8, 8 s) mit Fortsetzen |
+
+`--blocks analysis,prep` oder `--blocks none` wählt sie gezielt. Mit `--scenes`
+laufen ohne `--blocks` keine Blöcke.
 
 ## Unabhängigkeit, Unterbrechung, Fortsetzen
 
@@ -70,15 +93,18 @@ für die Wiederholung der Desktop-Reihe aus Phase 3.4
   Vordergrund und endet mit `Ctrl-C`.
 - Ergebnisse liegen je Lauf unter `dist/benchmarks/slime/<Zeit>-<Profil>/`
   (nicht versioniert): `run.json`, `scenes/`, `results/`, `summary.md`,
-  bei `--detach` `run.log`. Jeder Befehl nennt den Ordner.
-- Jede Einzelmessung wird sofort nach ihrem Abschluss gespeichert. Nach Abbruch,
-  `kill`, gesperrtem Bildschirm oder Neustart setzt `--resume` bei der ersten
-  fehlenden Messung fort. Nur die angefangene Einzelmessung wird wiederholt.
+  `durations.txt`, je Block ein Protokoll, bei `--detach` `run.log`. Jeder
+  Befehl nennt den Ordner. `--out` legt einen anderen Ordner fest.
+- Jede Einzelmessung und jeder Block wird sofort nach Abschluss gespeichert.
+  Nach Abbruch, `kill`, gesperrtem Bildschirm oder Neustart setzt `--resume` bei
+  der ersten fehlenden Messung fort. Nur die angefangene Einzelmessung oder der
+  angefangene Block wird wiederholt.
 - Unbrauchbare Messungen (Fehler, Zeitüberschreitung, unterbrochene Wiedergabe,
   keine bestätigte Präsentation) werden als `.invalid` abgelegt und beim
   Fortsetzen wiederholt.
-- Fortsetzen wird abgelehnt, wenn sich App, macOS, Chip oder Szenen geändert
-  haben. Dann eine neue Reihe starten.
+- Fortsetzen wird abgelehnt, wenn sich App, macOS, Chip, Display oder Szenen
+  geändert haben, bei offenen Blöcken auch bei geänderten Quellen oder geändertem
+  Messprogramm. Dann eine neue Reihe starten.
 - Ohne `--allow-long` beginnt ein Aufruf nach 30 Minuten keine weitere Messung.
 
 ```bash
@@ -107,17 +133,17 @@ mit `--scenes` wiederholt werden.
 
 ## Stand der Prüfung
 
-Abgenommen am 28.11.2026 mit diesem Umfang: Syntax, Argumentprüfung,
-Dauerschätzung und ein kurzer Funktionsnachweis mit vier Einzelmessungen
-einschließlich Unterbrechung und Fortsetzen. Die Dauern der Profile sind
-Schätzungen, kein Profil lief bisher vollständig. Die Vergleichsfunktion wurde
-nur mit derselben Messreihe gegen sich selbst geprüft.
+Das Grundverfahren wurde am 28.11.2026 abgenommen, die Erweiterung für Phase
+4.6 (Szenen G, Blöcke, neue Profile) am 30.11.2026. Das Profil `full` lief dabei
+einmal vollständig in 22,8 min, Ergebnisse in
+[SLIME-PERFORMANCE.md](SLIME-PERFORMANCE.md#abschlussmessung-phase-46). `quick`
+und `compare` liefen noch nicht vollständig, ihre Dauern sind Schätzungen.
 
 ## Grenzen
 
-Gemessen wird nur der Desktop (Balanced, 30 FPS): Präsentationen, Prozess-CPU,
-CPU-Kodierung, GPU-Zeit, Footprint, Metal-Speicher und Einreichungen in der
-Pause. Editor-Vorschau, Offscreen-Vergleich, Draw- und Flächenanalyse und
-Langzeitverhalten sind nicht enthalten. Diese Teile der
-[Referenzmessung](SLIME-PERFORMANCE.md) brauchten einen temporären Testprozess,
-der bewusst nicht Teil des Repositorys ist.
+Desktop-Messungen laufen mit Balanced und 30 FPS. GPU-Zeit je Frame ist nicht
+die Auslastung der GPU. Draw Calls und Formen sind aus den Produktfunktionen
+berechnet, nicht in der GPU gezählt. Nicht erfasst werden WindowServer, Energie,
+der vollständige Editorprozess, Langzeitverhalten über wenige Minuten hinaus und
+Speicherlecks. Offscreen- und Flächenvergleiche der
+[Referenzmessung](SLIME-PERFORMANCE.md) aus Phase 3.4 sind nicht Teil davon.

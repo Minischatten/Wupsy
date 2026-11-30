@@ -2,9 +2,12 @@
 """Short, resumable desktop benchmarks of the native Slime effect.
 
 Runs the Release app's existing `--benchmark` mode once per scene and run, using
-the synthetic scenes of generate-wss-slime-performance-fixtures.py. Every report
-is stored as soon as it is complete, so an interrupted series continues with
-`--resume`. Standard library only. Usage and limits: docs/BENCHMARKS.md.
+the synthetic scenes of generate-wss-slime-performance-fixtures.py. Blocks the
+app mode cannot cover (derived load, mask preparation, editor preview surface,
+pause and stability) run from slime-benchmark-harness.swift, built in a copy of
+the sources. Every result is stored as soon as it is complete, so an interrupted
+series continues with `--resume`. Standard library only. Usage and limits:
+docs/BENCHMARKS.md.
 """
 
 import argparse
@@ -14,6 +17,7 @@ import importlib.util
 import json
 import os
 import platform
+import shutil
 import signal
 import statistics
 import subprocess
@@ -25,23 +29,44 @@ ROOT = Path(__file__).resolve().parent.parent
 GENERATOR = ROOT / "scripts" / "generate-wss-slime-performance-fixtures.py"
 DEFAULT_APP = ROOT / "dist" / "benchmark" / "Wupsy.app"
 DEFAULT_RESULTS = ROOT / "dist" / "benchmarks" / "slime"
+HARNESS = ROOT / "scripts" / "slime-benchmark-harness.swift"
+HARNESS_FOLDER = ROOT / "dist" / "benchmarks" / "slime-harness"  # shared source copy and build
+COMBINED = "G-E-combined"
 REFERENCE = "A0b-offscreen-source"
 STATIC = "A0-background"
 OVERHEAD = 13  # seconds per run besides sampling: start, warm-up, pause check, exit
 LIMIT = 30 * 60  # longest series without --allow-long
 
 PROFILES = {
-    "quick": {"runs": 1, "seconds": 10, "scenes": [
-        STATIC, REFERENCE, "A1-point-direct", "A2-point-hanging", "E1-complex",
-        "F4-16hanging-large"]},
-    "compare": {"runs": 3, "seconds": 10, "scenes": [
-        STATIC, REFERENCE, "A1-point-direct", "A2-point-hanging", "B2-fixed",
-        "B5-fixed-both50", "C2-direct-large", "E1-complex", "F2-8direct-8each",
-        "F3-16hanging-64falls", "F4-16hanging-large"]},
-    "full": {"runs": 2, "seconds": 18, "scenes": None},  # every scene
+    "quick": {"runs": 1, "seconds": 10, "blocks": ["analysis"], "scenes": [
+        REFERENCE, "A2-point-hanging", "E1-complex", "G-C4-drops-reactions", COMBINED,
+        "G-F-high-load"]},
+    "compare": {"runs": 3, "seconds": 10, "blocks": ["analysis"], "scenes": [
+        REFERENCE, "A2-point-hanging", "E1-complex", "G-B0-flow", "G-B1-flow-perspective",
+        "G-C2-puddles-painted", "G-C4-drops-reactions", "G-C5-drops-splashes",
+        "G-D1-one-drip-source", "G-D4-four-drip-sources", COMBINED, "G-F-high-load"]},
+    "full": {"runs": 2, "seconds": 20, "blocks": ["analysis", "editor", "stability", "prep"],
+             "scenes": [
+        STATIC, REFERENCE, "A2-point-hanging", "E1-complex",
+        "G-B0-flow", "G-B1-flow-perspective", "G-B2-flow-merging", "G-B3-flow-depth",
+        "G-C1-puddles-generated", "G-C2-puddles-painted", "G-C3-drops-no-reactions",
+        "G-C4-drops-reactions", "G-C5-drops-splashes", "G-D1-one-drip-source",
+        "G-D4-four-drip-sources", COMBINED, "G-F-high-load"]},
 }
+# Harness blocks: test, expected seconds, whether a visible unlocked screen is needed,
+# and the scenes it uses (None: every scene of the series).
+BLOCKS = {
+    "analysis": {"test": "testAnalysis", "estimate": 30, "display": False, "scenes": None},
+    "prep": {"test": "testPreparation", "estimate": 30, "display": False, "scenes": []},
+    "editor": {"test": "testEditorPreview", "estimate": 60, "display": True,
+               "scenes": [COMBINED]},
+    "stability": {"test": "testStability", "estimate": 280, "display": True,
+                  "scenes": [COMBINED]},
+}
+STABILITY_MINUTES = 3  # continuous playing before the three pause cycles
 METRICS = [  # key in the app report, column title, digits, scale
     ("scenePresentedFPS", "Presented/s", 2, 1),
+    ("sceneMeasuredFPS", "GPU completions/s", 2, 1),
     ("cpuPercentOfOneCore", "CPU % of a core", 2, 1),
     ("sceneCPUEncodingAverageMilliseconds", "CPU encode ms", 3, 1),
     ("sceneGPUAverageMilliseconds", "GPU ms", 3, 1),
@@ -67,7 +92,7 @@ def scene_names():
     module = importlib.util.module_from_spec(spec)
     sys.dont_write_bytecode = True
     spec.loader.exec_module(module)
-    return sorted(module.scenes())
+    return sorted(module.all_scenes())
 
 
 def digest(paths):
@@ -78,8 +103,66 @@ def digest(paths):
 
 
 def scene_digest(folder, names):
-    return digest(folder / name / part for name in names
-                  for part in ("scene.wss.json", "assets/background.png"))
+    return digest(path for name in names for path in sorted((folder / name).rglob("*"))
+                  if path.is_file())
+
+
+def used_scenes(manifest):
+    extra = [name for block in manifest.get("blocks", [])
+             for name in BLOCKS[block]["scenes"] or [] if name not in manifest["scenes"]]
+    return manifest["scenes"] + sorted(set(extra))
+
+
+def harness_sources():
+    return [ROOT / "Package.swift"] + sorted(
+        path for path in (ROOT / "Sources").rglob("*") if path.is_file()
+        and path.name != ".DS_Store")
+
+
+def harness_digest():
+    return digest(harness_sources() + [HARNESS])
+
+
+def displays():
+    lines = output(["system_profiler", "SPDisplaysDataType"]).splitlines()
+    keys = ("Resolution:", "UI Looks like:", "Refresh Rate:")
+    return [line.strip() for line in lines if line.strip().startswith(keys)]
+
+
+def build_harness():
+    """Builds the harness in a copy of the sources; the working tree stays unchanged."""
+    source = HARNESS_FOLDER / "src"
+    shutil.rmtree(source, ignore_errors=True)
+    for path in harness_sources():
+        target = source / path.relative_to(ROOT)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, target)  # keeps times, so the build stays incremental
+    tests = source / "Tests" / "WupsyTests"
+    tests.mkdir(parents=True)
+    shutil.copy2(HARNESS, tests / "SlimeBenchmarkHarness.swift")
+    print("Building the measurement harness (not part of the time estimate) ...", flush=True)
+    began = time.monotonic()
+    with open(HARNESS_FOLDER / "build.log", "w") as log:
+        code = subprocess.run(harness_command("build", "--build-tests", "--jobs", "4"),
+                              stdin=subprocess.DEVNULL, stdout=log,
+                              stderr=subprocess.STDOUT).returncode
+    if code:
+        fail(f"the harness did not build; see {HARNESS_FOLDER / 'build.log'}")
+    return time.monotonic() - began
+
+
+def harness_command(action, *extra):
+    return ["swift", action, "-c", "release", "-Xswiftc", "-enable-testing",
+            "--package-path", str(HARNESS_FOLDER / "src"),
+            "--scratch-path", str(HARNESS_FOLDER / "build"), *extra]
+
+
+def block_done(folder, block):
+    return load_report(folder / "results" / f"block-{block}.json") is not None
+
+
+def pending_blocks(folder, manifest):
+    return [b for b in manifest.get("blocks", []) if not block_done(folder, b)]
 
 
 def environment(app):
@@ -92,11 +175,15 @@ def environment(app):
         "app_sha256": digest([binary]),
         "macos": platform.mac_ver()[0],
         "chip": output(["sysctl", "-n", "machdep.cpu.brand_string"]),
+        "macos_build": output(["sw_vers", "-buildVersion"]),
+        "memory_gib": round(int(output(["sysctl", "-n", "hw.memsize"]) or 0) / 2**30),
+        "displays": displays(),
     }
 
 
-def estimate(manifest, remaining):
-    return remaining * (manifest["seconds"] + OVERHEAD)
+def estimate(manifest, remaining, blocks):
+    return (remaining * (manifest["seconds"] + OVERHEAD)
+            + sum(BLOCKS[block]["estimate"] for block in blocks))
 
 
 def minutes(seconds):
@@ -167,24 +254,34 @@ def preflight(arguments):
 def new_series(arguments):
     profile = PROFILES[arguments.profile]
     known = scene_names()
-    names = arguments.scenes.split(",") if arguments.scenes else profile["scenes"] or known
+    names = arguments.scenes.split(",") if arguments.scenes else profile["scenes"]
+    if arguments.blocks is None:
+        blocks = [] if arguments.scenes else profile["blocks"]
+    else:
+        blocks = [] if arguments.blocks == "none" else arguments.blocks.split(",")
+    if any(block not in BLOCKS for block in blocks):
+        fail("unknown block. Available: " + ", ".join(BLOCKS) + " or none")
     unknown = [name for name in names if name not in known]
     if unknown:
         fail(f"unknown scenes {', '.join(unknown)}. Available: {', '.join(known)}")
     manifest = {
         "profile": arguments.profile,
         "scenes": names,
+        "blocks": blocks,
         "runs": profile["runs"] if arguments.runs is None else arguments.runs,
         "seconds": profile["seconds"] if arguments.seconds is None else arguments.seconds,
+        "stability_minutes": (STABILITY_MINUTES if arguments.stability_minutes is None
+                              else arguments.stability_minutes),
         "created": datetime.datetime.now().isoformat(timespec="seconds"),
     }
     if manifest["runs"] < 1 or not 5 <= manifest["seconds"] <= 60:
         fail("--runs needs at least 1, --seconds 5 to 60 (the app clamps other values)")
     total = len(names) * manifest["runs"]
-    duration = estimate(manifest, total)
+    duration = estimate(manifest, total, blocks)
     print(f"Profile {arguments.profile}: {len(names)} scenes x {manifest['runs']} runs x "
-          f"{manifest['seconds']} s = {total} measurements, estimated {minutes(duration)} "
-          "(without building the app).")
+          f"{manifest['seconds']} s = {total} measurements, blocks: "
+          f"{', '.join(blocks) or 'none'}, estimated {minutes(duration)} "
+          "(without building the app and the harness).")
     if duration > LIMIT and not arguments.allow_long:
         fail("more than 30 minutes. Only with the project lead's explicit approval: "
              "--allow-long")
@@ -199,7 +296,8 @@ def new_series(arguments):
     (folder / "results").mkdir(parents=True, exist_ok=True)
     subprocess.run([sys.executable, "-B", str(GENERATOR), str(folder / "scenes")], check=True,
                    stdout=subprocess.DEVNULL)
-    manifest["scenes_sha256"] = scene_digest(folder / "scenes", names)
+    manifest["scenes_sha256"] = scene_digest(folder / "scenes", used_scenes(manifest))
+    manifest["harness_sha256"] = harness_digest() if blocks else None
     manifest["repository_at_start"] = output(["git", "describe", "--always", "--dirty"])
     (folder / "run.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return folder, manifest
@@ -213,15 +311,19 @@ def resumed_series(arguments):
     if alive(folder):
         fail(f"this series is already running (process {alive(folder)})")
     current = environment(Path(manifest["app"]))
-    for key in ("app_sha256", "macos", "chip"):
-        if current[key] != manifest[key]:
+    for key in ("app_sha256", "macos", "chip", "displays"):
+        if current[key] != manifest.get(key):
             fail(f"{key} differs from the start of this series; start a new one instead")
-    if scene_digest(folder / "scenes", manifest["scenes"]) != manifest["scenes_sha256"]:
+    if scene_digest(folder / "scenes", used_scenes(manifest)) != manifest["scenes_sha256"]:
         fail("the stored scenes changed; start a new series")
     left = len(pending(folder, manifest))
-    print(f"Series {folder.name}: {left} measurements left, estimated "
-          f"{minutes(estimate(manifest, left))}.")
-    if estimate(manifest, left) > LIMIT and not arguments.allow_long:
+    blocks = pending_blocks(folder, manifest)
+    if blocks and harness_digest() != manifest["harness_sha256"]:
+        fail("the sources or the harness changed since the start; start a new series")
+    duration = estimate(manifest, left, blocks)
+    print(f"Series {folder.name}: {left} measurements and {len(blocks)} blocks left, "
+          f"estimated {minutes(duration)}.")
+    if duration > LIMIT and not arguments.allow_long:
         fail("more than 30 minutes left; needs --allow-long")
     if arguments.estimate:
         sys.exit(0)
@@ -251,41 +353,81 @@ def measure(folder, manifest, arguments):
     resume = f"python3 scripts/benchmark-slime.py --resume {folder}"
     binary = Path(manifest["app"]) / "Contents" / "MacOS" / "Wupsy"
     todo = pending(folder, manifest)
+    blocks = pending_blocks(folder, manifest)
     (folder / "run.pid").write_text(str(os.getpid()))
     # Keeps the display awake only while this process lives.
     subprocess.Popen(["caffeinate", "-d", "-i", "-w", str(os.getpid())],
                      start_new_session=True)
-    started = time.monotonic()
     invalid = 0
     child = None
     partial = None
+    started = None
     try:
-        for index, (name, run) in enumerate(todo, 1):
-            if screen_locked():
+        if blocks and build_harness() > 20:
+            print("Settling for 60 s after the build ...", flush=True)
+            time.sleep(60)
+        started = time.monotonic()
+        # The derived load first: it also shows at once whether every scene loads.
+        queue = [("block", b) for b in blocks if b == "analysis"]
+        queue += [("run", job) for job in todo]
+        queue += [("block", b) for b in blocks if b != "analysis"]
+        for index, (kind, item) in enumerate(queue, 1):
+            display = kind == "run" or BLOCKS[item]["display"]
+            if display and screen_locked():
                 print("Stopped: the screen is locked. Continue with:\n  " + resume)
                 return 3
-            if (not arguments.allow_long
-                    and time.monotonic() - started + manifest["seconds"] + OVERHEAD > LIMIT):
+            expected = (manifest["seconds"] + OVERHEAD if kind == "run"
+                        else BLOCKS[item]["estimate"])
+            if not arguments.allow_long and time.monotonic() - started + expected > LIMIT:
                 print("Stopped at the 30 minute limit. Continue with:\n  " + resume)
                 return 3
-            final = folder / "results" / f"{name}-r{run}.json"
+            if kind == "run":
+                name, run = item
+                label = f"{name} run {run}"
+                final = folder / "results" / f"{name}-r{run}.json"
+                command = [str(binary), "--benchmark",
+                           str(folder / "scenes" / name / "scene.wss.json"), "--report", None,
+                           "--quality", "balanced", "--seconds", str(manifest["seconds"])]
+                settings = None
+                timeout = manifest["seconds"] + 90
+            else:
+                label = f"block {item}"
+                final = folder / "results" / f"block-{item}.json"
+                command = harness_command(
+                    "test", "--skip-build", "--filter",
+                    "SlimeBenchmarkHarness." + BLOCKS[item]["test"])
+                names = BLOCKS[item]["scenes"]
+                names = manifest["scenes"] if names is None else names
+                settings = dict(os.environ, SLIME_BLOCK=item,
+                                SLIME_SCENES=str(folder / "scenes"),
+                                SLIME_NAMES=",".join(names) or "none",
+                                SLIME_MINUTES=str(manifest["stability_minutes"]))
+                timeout = 2 * BLOCKS[item]["estimate"] + 120
             partial = final.with_suffix(".partial")
             partial.unlink(missing_ok=True)
-            print(f"[{index}/{len(todo)}] {name} run {run} ...", flush=True)
+            if kind == "run":
+                command[command.index(None)] = str(partial)
+            else:
+                settings["SLIME_OUT"] = str(partial)
+            print(f"[{index}/{len(queue)}] {label} ...", flush=True)
+            log = open(folder / f"{final.stem}.log", "w") if kind == "block" else None
             child = subprocess.Popen(
-                [str(binary), "--benchmark",
-                 str(folder / "scenes" / name / "scene.wss.json"), "--report", str(partial),
-                 "--quality", "balanced", "--seconds", str(manifest["seconds"])],
-                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                start_new_session=True)
+                command, stdin=subprocess.DEVNULL, stdout=log or subprocess.DEVNULL,
+                stderr=subprocess.STDOUT, env=settings, start_new_session=True)
             try:
-                child.wait(timeout=manifest["seconds"] + 90)
-                reason = problem(load_report(partial), name, manifest["seconds"])
+                code = child.wait(timeout=timeout)
+                if kind == "run":
+                    reason = problem(load_report(partial), name, manifest["seconds"])
+                elif code or load_report(partial) is None:
+                    reason = f"failed; see {folder / (final.stem + '.log')}"
+                else:
+                    reason = None
             except subprocess.TimeoutExpired:
-                child.kill()
-                child.wait()
+                stop(child)
                 reason = "timed out"
             child = None
+            if log:
+                log.close()
             if reason is None:
                 partial.replace(final)
             else:
@@ -298,17 +440,37 @@ def measure(folder, manifest, arguments):
         return 130
     finally:
         if child is not None:
-            child.kill()
-            child.wait()
+            stop(child)
         if partial is not None:
             partial.unlink(missing_ok=True)
         (folder / "run.pid").unlink(missing_ok=True)
+        if started is not None:
+            with open(folder / "durations.txt", "a") as record:
+                record.write(f"{datetime.datetime.now().isoformat(timespec='seconds')} "
+                             f"{time.monotonic() - started:.0f} s measuring\n")
         summarize(folder, manifest)
     if invalid:
-        print(f"{invalid} measurements were not usable. Repeat them with:\n  {resume}")
+        print(f"{invalid} results were not usable. Repeat them with:\n  {resume}")
         return 1
     print(f"Complete. Summary: {folder / 'summary.md'}")
     return 0
+
+
+def descendants(pid):
+    for child in output(["pgrep", "-P", str(pid)]).split():
+        yield from descendants(int(child))
+        yield int(child)
+
+
+def stop(child):
+    """Ends the child with everything it started: swift test runs xctest in a
+    process group of its own."""
+    for pid in [*descendants(child.pid), child.pid]:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+    child.wait()
 
 
 def collect(folder, manifest):
@@ -368,11 +530,69 @@ def summarize(folder, manifest, other=None):
         row.append(str(max(paused)) if paused else "–")
         rows.append(row)
     text.append(table(head, rows))
+    text += block_summaries(folder, manifest)
     if other is not None:
         text.append(comparison(folder, data, manifest, other))
     result = "\n\n".join(text) + "\n"
     (folder / "summary.md").write_text(result)
     return result
+
+
+def number(value, digits=2):
+    return f"{value:.{digits}f}" if isinstance(value, (int, float)) else "–"
+
+
+def block_summaries(folder, manifest):
+    text = []
+    results = {b: load_report(folder / "results" / f"block-{b}.json")
+               for b in manifest.get("blocks", [])}
+    if results.get("analysis"):
+        keys = [("filamentDraws", "Filament draws"), ("flowDraws", "Flow draws"),
+                ("puddleDraws", "Puddle draws"), ("visibleDrops", "Filament drops"),
+                ("flowSegments", "Flow segments"), ("relevantDropEvents", "Drop events (2.5 s)"),
+                ("waves", "Waves"), ("sinkingDrops", "Sinking"),
+                ("splashDroplets", "Splash droplets")]
+        rows = []
+        for name, value in sorted(results["analysis"].items()):
+            frame = value["perFrame"]
+            reserved = value["reserved"]
+            rows.append([name] + [f"{number(frame[k]['mean'])} / {number(frame[k]['max'], 0)}"
+                                  for k, _ in keys]
+                        + [f"{reserved['fallingDrops']} / {reserved['flowSegments']} / "
+                           f"{reserved['puddles']}",
+                           number(value["puddleInteractionMicrosecondsPerFrame"], 1)])
+        text.append("## Derived load per frame (calculated, mean / max over 60 s)\n\n" + table(
+            ["Scene"] + [t for _, t in keys]
+            + ["Reserved drops / segments / puddles", "Interaction µs"], rows))
+    if results.get("prep"):
+        keys = [("preparationMilliseconds", "Preparation ms"), ("cacheHitMilliseconds",
+                "Reuse ms"), ("pngEncodeMilliseconds", "PNG ms"), ("strokeMilliseconds",
+                "Stroke ms"), ("footprintBeforeMiB", "Before MiB"), ("footprintPeakMiB",
+                "Peak MiB"), ("footprintKeptMiB", "Kept MiB"), ("preparedTextureMiB",
+                "Texture MiB")]
+        text.append("## Mask preparation (one time, median of 5)\n\n" + table(
+            ["Mask"] + [t for _, t in keys],
+            [[name] + [number(value[k]) for k, _ in keys]
+             for name, value in results["prep"].items()]))
+    keys = [("presentedFPS", "Presented/s"), ("gpuCompletionsPerSecond", "GPU completions/s"),
+            ("submissions", "Submissions"), ("cpuPercentOfOneCore", "CPU %"),
+            ("cpuEncodeMs", "CPU encode ms"), ("meanFootprintMiB", "Footprint MiB"),
+            ("metalMiB", "Metal MiB")]
+    head = ["Phase"] + [t for _, t in keys]
+    if results.get("editor"):
+        rows = []
+        for name, value in results["editor"].items():
+            for phase, row in (("playing", value), ("paused", value["paused"]),
+                               ("resumed", value["resumed"])):
+                rows.append([f"{name} {phase}"] + [number(row.get(k)) for k, _ in keys])
+        text.append("## Editor preview surface (isolated, not the whole editor)\n\n"
+                    + table(head, rows))
+    if results.get("stability"):
+        text.append("## Stability and pause (desktop renderer in the harness process)\n\n"
+                    + table(head + ["Seconds"], [
+                        [row["phase"]] + [number(row.get(k)) for k, _ in keys]
+                        + [number(row.get("seconds"), 1)] for row in results["stability"]]))
+    return text
 
 
 def comparison(folder, data, manifest, other):
@@ -409,10 +629,13 @@ def comparison(folder, data, manifest, other):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--profile", choices=PROFILES, default="quick",
-                        help="quick about 2 min, compare about 13 min, full about 26 min")
+                        help="quick about 3 min, compare about 14 min, full about 25 min")
     parser.add_argument("--app", default=str(DEFAULT_APP), help="Release Wupsy.app to measure")
     parser.add_argument("--out", help="new result folder (default below dist/benchmarks/slime)")
     parser.add_argument("--scenes", help="comma separated scene names instead of the profile's")
+    parser.add_argument("--blocks", help="comma separated harness blocks, or none")
+    parser.add_argument("--stability-minutes", type=float,
+                        help="shorter continuous stretch, for function checks only")
     parser.add_argument("--runs", type=int)
     parser.add_argument("--seconds", type=int, help="sample time per measurement, 5 to 60")
     parser.add_argument("--estimate", action="store_true", help="only show the duration")
@@ -438,17 +661,20 @@ def main():
         else:
             left = len(pending(folder, manifest))
             total = len(manifest["scenes"]) * manifest["runs"]
+            blocks = pending_blocks(folder, manifest)
             pid = alive(folder)
             state = f"running (process {pid})" if pid else "not running"
-            print(f"{total - left} of {total} measurements finished, {state}, "
-                  f"about {minutes(estimate(manifest, left))} left.")
+            done = [b for b in manifest.get("blocks", []) if b not in blocks]
+            print(f"{total - left} of {total} measurements finished, blocks finished: "
+                  f"{', '.join(done) or 'none'}, open: {', '.join(blocks) or 'none'}; {state}, "
+                  f"about {minutes(estimate(manifest, left, blocks))} left.")
         return 0
     if arguments.compare:
         fail("--compare needs --summary")
     if arguments.resume:
         if any(v is not None for v in (arguments.scenes, arguments.runs, arguments.seconds,
-                                       arguments.out)):
-            fail("a resumed series keeps its scenes, runs, seconds and folder")
+                                       arguments.blocks, arguments.stability_minutes, arguments.out)):
+            fail("a resumed series keeps its scenes, blocks, runs, seconds and folder")
         folder, manifest = resumed_series(arguments)
     else:
         folder, manifest = new_series(arguments)
