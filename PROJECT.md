@@ -216,7 +216,9 @@ On `main`, not yet released (version still 0.8.0, build 4):
   [perspective](docs/effects/SLIME.md#perspective) and an open arc template,
   4.5.3 [depth control](docs/effects/SLIME.md#depth-control) shared with Music
   Notes. Phase 5.2 added the [Slime Puddle layer](docs/effects/SLIME.md#slime-puddle)
-  (generated shape, resting; accepted with 5.2.1); reactions follow.
+  (generated shape, resting; accepted with 5.2.1); 5.3 A to B.1 added automatic
+  [hits and taking up drops](docs/effects/SLIME.md#hits-and-taking-drops) and
+  fixed the puddle's missing rotation handle (accepted). Reactions follow.
   Masks and light refraction are deferred, optional extensions.
 - Editor: layer duplication, paused frame stepping, no black image on preview
   resume, and consistent handling of invalid input.
@@ -249,9 +251,9 @@ guides stay separate):
 
 Next development step:
 
-- **Slime puddles** ([steps](docs/effects/SLIME.md#puddle-steps)): 5.3
-  reactions (next, waits for its order), 5.4 painting and optional 5.5 splashes,
-  each by separate order.
+- **Slime puddles** ([steps](docs/effects/SLIME.md#puddle-steps)): next the
+  approved 5.3 C reactions (not started), then 5.4 painting and optional 5.5
+  splashes.
 - Then the final Slime performance measurement (4.6, including merging, drip,
   perspective and depth), followed bindingly by the investigation of the Metal
   presentations below. Each step needs approval. Closed Slime paths, masks and

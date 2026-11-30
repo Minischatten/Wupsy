@@ -20,6 +20,19 @@ final class WSSSlimePuddlePrepared: @unchecked Sendable {
         self.size = size
     }
 
+    /// Signed distance at a position in the puddle's rectangle, Y down. Beyond
+    /// the field it is a lower bound, so that no step towards it passes material.
+    func signedDistance(at local: SIMD2<Float>) -> Float {
+        let low = SIMD2<Float>(repeating: -WSSSlimePuddleField.padding)
+        // Within the outermost texel centers, where the field is sampled.
+        let inside = simd_clamp(local, low + 1.5, low + size - 1.5)
+        let value = WSSSlimePuddleField.sample(
+            distance, width: texture.width, height: texture.height, size: size, at: inside)
+        let gap = simd_distance(local, inside)
+        // All material lies within the field, so it is at least the gap away.
+        return gap > 0 ? max(value - gap, gap) : value
+    }
+
     private struct Entry: Hashable {
         let device: UInt64
         let key: WSSSlimePuddleSurfaceKey
@@ -76,20 +89,41 @@ struct WSSSlimePuddleRenderer {
     static let density: Float = 0.87
 
     private let pipeline: MTLRenderPipelineState
+    /// The same puddle while it takes drops, and their parts beyond it.
+    private let taking: MTLRenderPipelineState
+    private let beyond: MTLRenderPipelineState
+    private let device: MTLDevice
 
     init(device: MTLDevice) throws {
+        self.device = device
         let library = try device.makeLibrary(source: Self.shader, options: nil)
-        let descriptor = MTLRenderPipelineDescriptor()
-        descriptor.vertexFunction = library.makeFunction(name: "slimePuddleVertex")
-        descriptor.fragmentFunction = library.makeFunction(name: "slimePuddleFragment")
-        let attachment = descriptor.colorAttachments[0]!
-        attachment.pixelFormat = .bgra8Unorm
-        attachment.isBlendingEnabled = true
-        attachment.sourceRGBBlendFactor = .one
-        attachment.sourceAlphaBlendFactor = .one
-        attachment.destinationRGBBlendFactor = .oneMinusSourceAlpha
-        attachment.destinationAlphaBlendFactor = .oneMinusSourceAlpha
-        pipeline = try device.makeRenderPipelineState(descriptor: descriptor)
+        func state(_ vertex: String, _ fragment: String) throws -> MTLRenderPipelineState {
+            let descriptor = MTLRenderPipelineDescriptor()
+            descriptor.vertexFunction = library.makeFunction(name: vertex)
+            descriptor.fragmentFunction = library.makeFunction(name: fragment)
+            let attachment = descriptor.colorAttachments[0]!
+            attachment.pixelFormat = .bgra8Unorm
+            attachment.isBlendingEnabled = true
+            attachment.sourceRGBBlendFactor = .one
+            attachment.sourceAlphaBlendFactor = .one
+            attachment.destinationRGBBlendFactor = .oneMinusSourceAlpha
+            attachment.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+            return try device.makeRenderPipelineState(descriptor: descriptor)
+        }
+        pipeline = try state("slimePuddleVertex", "slimePuddleFragment")
+        taking = try state("slimePuddleVertex", "slimePuddleTakingFragment")
+        beyond = try state("slimePuddleDropVertex", "slimePuddleDropFragment")
+    }
+
+    /// One taken drop as the shader reads it.
+    private struct Drop {
+        var place: SIMD4<Float>
+        var frame: SIMD4<Float>
+        var state: SIMD4<Float>
+        var pieces: SIMD4<Float>
+        var color: SIMD4<Float>
+        var reflection: SIMD4<Float>
+        var bounds: SIMD4<Float>
     }
 
     /// The local texture of a field; made once per prepared field.
@@ -114,7 +148,8 @@ struct WSSSlimePuddleRenderer {
     /// stretched to the layer's rectangle.
     func encode(
         _ layer: WSSSlimePuddleLayer, surface: WSSSlimePuddlePrepared, canvas: SIMD2<Float>,
-        crop: SIMD2<Float> = SIMD2(repeating: 1), encoder: MTLRenderCommandEncoder
+        crop: SIMD2<Float> = SIMD2(repeating: 1),
+        drops: [WSSSlimePuddleInteraction.Taken] = [], encoder: MTLRenderCommandEncoder
     ) throws {
         let configuration = layer.configuration
         guard configuration.opacity > 0 else { return }
@@ -136,13 +171,77 @@ struct WSSSlimePuddleRenderer {
             SIMD4(reflection.red, reflection.green, reflection.blue, configuration.gloss),
             SIMD4(configuration.opacity, WSSSlimePuddleField.distanceRange, 0, 0),
         ]
-        encoder.setRenderPipelineState(pipeline)
+        encoder.setRenderPipelineState(drops.isEmpty ? pipeline : taking)
         parameters.withUnsafeBytes {
             encoder.setVertexBytes($0.baseAddress!, length: $0.count, index: 0)
             encoder.setFragmentBytes($0.baseAddress!, length: $0.count, index: 0)
         }
         encoder.setFragmentTexture(surface.texture, index: 0)
+        guard !drops.isEmpty else {
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+            return
+        }
+        var values: [Drop] = []
+        var capsules: [WSSSlimeFlow.Capsule] = []
+        for drop in drops where drop.visibility > 0 && drop.squash.x > 0 && drop.squash.y > 0 {
+            // A box around everything of the drop, for skipping distant pixels.
+            var reach = max(drop.radii.x * drop.squash.x, drop.radii.y * drop.squash.y)
+            for capsule in drop.capsules {
+                for end in [capsule.a, capsule.b] {
+                    reach = max(
+                        reach,
+                        (simd_length(SIMD2(end.x, end.y)) + end.z)
+                            * max(drop.squash.x, drop.squash.y))
+                }
+            }
+            reach += 4
+            let material = drop.material
+            values.append(
+                Drop(
+                    place: SIMD4(drop.center.x, drop.center.y, drop.along.x, drop.along.y),
+                    frame: SIMD4(drop.across.x, drop.across.y, drop.radii.x, drop.radii.y),
+                    state: SIMD4(drop.squash.x, drop.squash.y, drop.sinking, drop.merges ? 1 : 0),
+                    pieces: SIMD4(
+                        Float(capsules.count), Float(drop.capsules.count), drop.visibility,
+                        material.compensation),
+                    color: SIMD4(
+                        material.color.red, material.color.green, material.color.blue,
+                        material.density),
+                    reflection: SIMD4(
+                        material.reflectionColor.red, material.reflectionColor.green,
+                        material.reflectionColor.blue, material.gloss),
+                    bounds: SIMD4(
+                        drop.center.x - reach, drop.center.y - reach, reach * 2, material.opacity
+                    )))
+            capsules += drop.capsules
+        }
+        if capsules.isEmpty {
+            capsules = [.init(a: .zero, b: .zero)]
+        }
+        // As many entries as drops are being taken; the source budgets bound them.
+        guard
+            let dropBuffer = device.makeBuffer(
+                bytes: values.isEmpty
+                    ? [
+                        Drop(
+                            place: .zero, frame: .zero, state: .zero, pieces: .zero, color: .zero,
+                            reflection: .zero, bounds: .zero)
+                    ] : values,
+                length: max(1, values.count) * MemoryLayout<Drop>.stride),
+            let capsuleBuffer = device.makeBuffer(
+                bytes: capsules,
+                length: capsules.count * MemoryLayout<WSSSlimeFlow.Capsule>.stride)
+        else { throw WSSSceneError.invalid("slime puddle drop buffers") }
+        var count = SIMD4<Float>(Float(values.count), 0, 0, 0)
+        encoder.setVertexBuffer(dropBuffer, offset: 0, index: 1)
+        encoder.setFragmentBuffer(dropBuffer, offset: 0, index: 1)
+        encoder.setFragmentBuffer(capsuleBuffer, offset: 0, index: 2)
+        encoder.setFragmentBytes(&count, length: MemoryLayout<SIMD4<Float>>.stride, index: 3)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+        guard !values.isEmpty else { return }
+        encoder.setRenderPipelineState(beyond)
+        encoder.drawPrimitives(
+            type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: values.count)
     }
 
     private static let shader = """
@@ -150,6 +249,9 @@ struct WSSSlimePuddleRenderer {
         using namespace metal;
 
         \(WSSSlimePrototypeRenderer.materialSource)
+
+        struct Capsule { float4 a; float4 b; float4 fade; };
+        \(WSSSlimeFlowRenderer.pieceSource)
 
         struct Raster { float4 position [[position]]; float2 uv; };
 
@@ -182,6 +284,221 @@ struct WSSSlimePuddleRenderer {
             return shadeMaterial(
                     surface, params[4], coverage, value.w, params[5].w, params[5].rgb)
                 * params[6].x;
+        }
+
+        // Taking drops: positions of drops are scene pixels with Y down.
+        struct Drop {
+            float4 place; float4 frame; float4 state; float4 pieces; float4 color;
+            float4 reflection; float4 bounds;
+        };
+
+        bool dropNear(float2 p, Drop drop, float margin) {
+            float2 local = p - drop.bounds.xy;
+            return all(local >= -margin) && all(local <= drop.bounds.z + margin);
+        }
+
+        // The surface of a drop and the coverage it is drawn with.
+        struct Shape { float distance; float radius; float2 slope; float coverage; float nominal;
+            float reflectivity; };
+
+        Shape dropShape(float2 p, Drop drop, constant Capsule *capsules, float aa) {
+            float2 offset = p - drop.place.xy;
+            float2 across = drop.frame.xy;
+            float2 along = drop.place.zw;
+            float2 squash = max(drop.state.xy, 0.001f);
+            Shape shape = { 1000, 0, float2(0), 0, 0, 1 };
+            uint count = uint(drop.pieces.y);
+            if (count == 0) {
+                // The ellipse of a falling filament drop, as its source shades it.
+                float2 radii = max(drop.frame.zw * squash, 0.01f);
+                float2 q = float2(dot(offset, across), dot(offset, along)) / radii;
+                float smaller = min(radii.x, radii.y);
+                shape.distance = (length(q) - 1) * smaller;
+                shape.radius = radii.x;
+                shape.slope = q * smaller / radii;
+                shape.nominal = radii.x;
+                shape.coverage = (1 - smoothstep(-aa, aa, shape.distance)) * drop.pieces.z;
+            } else {
+                // A surface flow drop: the same blend of its capsules.
+                float2 point = drop.place.xy + offset / squash;
+                float scale = min(squash.x, squash.y);
+                uint first = uint(drop.pieces.x);
+                float margin = 2;
+                float nearest = margin;
+                float highest = 0;
+                float2 local = point - drop.place.xy;
+                for (uint i = 0; i < count; ++i) {
+                    Hit hit = flowPiece(local, capsules[first + i]);
+                    if (hit.distance < margin) {
+                        nearest = min(nearest, hit.distance);
+                        highest = max(highest, hit.height);
+                    }
+                }
+                if (nearest >= margin) { return shape; }
+                float2 slope = 0;
+                float radius = 0;
+                float total = 0;
+                float2 side = 0;
+                float squared = 0;
+                float directed = 0;
+                float nominal = 0;
+                for (uint i = 0; i < count; ++i) {
+                    Hit hit = flowPiece(local, capsules[first + i]);
+                    if (hit.distance < margin) {
+                        float weight = exp((hit.height - highest) / 1.5f)
+                            * (1 - smoothstep(0.0f, margin, hit.distance));
+                        nominal += hit.radius * drop.pieces.w * weight;
+                        slope += hit.slope * weight;
+                        radius += hit.radius * weight;
+                        side += hit.across * weight;
+                        squared += dot(hit.across, hit.across) * weight;
+                        directed += hit.directed * weight;
+                        total += weight;
+                    }
+                }
+                if (total <= 0) { return shape; }
+                float2 mean = side / max(directed, 0.00001f);
+                float disagreement =
+                    max(0.0f, squared / max(directed, 0.00001f) - dot(mean, mean));
+                shape.reflectivity = 1 - smoothstep(0.035f, 0.2f, disagreement);
+                shape.distance = nearest * scale;
+                shape.radius = radius / total;
+                shape.slope = slope / total;
+                shape.nominal = nominal / total;
+                shape.coverage = (1 - smoothstep(-aa, aa, shape.distance))
+                    * smoothstep(0.0f, aa, shape.radius) * drop.pieces.z;
+            }
+            // A vanishing drop must not leave an antialiased dot behind.
+            shape.coverage *= smoothstep(0.0f, 0.08f, min(squash.x, squash.y));
+            return shape;
+        }
+
+        // Replaces what lies below inside `amount`, without adding opacity.
+        float4 replaceBelow(float4 below, float4 above, float amount) {
+            if (below.a <= 0) { return above * amount; }
+            if (above.a <= 0) { return below; }
+            float alpha = mix(below.a, max(below.a, above.a), amount);
+            float3 color = mix(below.rgb / below.a, above.rgb / above.a, amount);
+            return float4(color * alpha, alpha);
+        }
+
+        // `under` is the puddle surface at this pixel, whose look a sinking drop
+        // takes over.
+        float4 addDrop(
+            float4 below, float2 p, Drop drop, constant Capsule *capsules, float aa,
+            constant float4 *params, float2 under
+        ) {
+            if (!dropNear(p, drop, 2)) { return below; }
+            Shape shape = dropShape(p, drop, capsules, aa);
+            if (shape.coverage <= 0) { return below; }
+            float sinking = drop.state.z;
+            float taken = smoothstep(0.0f, 0.9f, sinking);
+            float flat = smoothstep(0.0f, 0.8f, sinking);
+            Surface surface;
+            surface.distance = shape.distance;
+            surface.radius = shape.radius;
+            surface.slope = mix(shape.slope, under, flat);
+            float4 material = mix(drop.color, params[4], taken);
+            float4 reflection = mix(drop.reflection, params[5], taken);
+            float opacity = mix(drop.bounds.w, params[6].x, taken);
+            float thickness = mix(smoothstep(0.0f, 9.0f, shape.nominal), 1.0f, flat);
+            float4 shaded = shadeMaterial(
+                surface, material, 1, thickness,
+                reflection.w * mix(shape.reflectivity, 1.0f, flat), reflection.rgb) * opacity;
+            return replaceBelow(below, shaded, shape.coverage);
+        }
+
+        fragment float4 slimePuddleTakingFragment(
+            Raster in [[stage_in]], constant float4 *params [[buffer(0)]],
+            constant Drop *drops [[buffer(1)]], constant Capsule *capsules [[buffer(2)]],
+            constant float4 &count [[buffer(3)]], texture2d<float> field [[texture(0)]]
+        ) {
+            constexpr sampler linear(coord::normalized, filter::linear, address::clamp_to_edge);
+            float4 value = field.sample(linear, in.uv);
+            float distance = value.z * params[6].y;
+            float2 size = params[3].zw;
+            float aa = max(length(dfdx(in.uv) * size) + length(dfdy(in.uv) * size), 0.001) * 0.5;
+            float2 scene = params[0].xy + params[1].xy * (in.uv.x - 0.5)
+                + params[1].zw * (0.5 - in.uv.y);
+            float2 p = float2(scene.x, params[0].w - scene.y);
+            float pixel = max(length(dfdx(p)) + length(dfdy(p)), 0.001) * 0.5;
+            float2 normal = params[2].xy * value.x - params[2].zw * value.y;
+            float2 under = float2(normal.x, -normal.y);
+            // The puddle contour reaches towards a drop merging into it.
+            float merged = distance;
+            for (uint i = 0; i < uint(count.x); ++i) {
+                float sinking = drops[i].state.z;
+                float k = 12 * smoothstep(0.0f, 0.3f, sinking)
+                    * (1 - smoothstep(0.6f, 1.0f, sinking)) * drops[i].state.w;
+                if (k <= 0 || !dropNear(p, drops[i], 16)) { continue; }
+                float other = dropShape(p, drops[i], capsules, pixel).distance;
+                float h = max(k - abs(distance - other), 0.0f) / k;
+                merged -= h * h * k * 0.25f;
+            }
+            float coverage = 1 - smoothstep(-aa, aa, merged);
+            float4 color = 0;
+            if (coverage > 0) {
+                Surface surface;
+                surface.distance = merged;
+                surface.radius = 0;
+                surface.slope = under;
+                float thickness = merged < distance
+                    ? max(value.w, smoothstep(-1.0f, 6.0f, -merged)) : value.w;
+                color = shadeMaterial(
+                    surface, params[4], coverage, thickness, params[5].w, params[5].rgb)
+                    * params[6].x;
+            }
+            for (uint i = 0; i < uint(count.x); ++i) {
+                color = addDrop(color, p, drops[i], capsules, pixel, params, under);
+            }
+            if (color.a <= 0) { discard_fragment(); }
+            return color;
+        }
+
+        struct DropRaster {
+            float4 position [[position]];
+            float2 p;
+            uint instance [[flat]];
+        };
+
+        vertex DropRaster slimePuddleDropVertex(
+            uint id [[vertex_id]], uint instance [[instance_id]],
+            constant float4 *params [[buffer(0)]], constant Drop *drops [[buffer(1)]]
+        ) {
+            Drop drop = drops[instance];
+            float2 p = drop.bounds.xy + float2(id & 1, id >> 1) * drop.bounds.z;
+            float2 scene = float2(p.x, params[0].w - p.y);
+            float2 clip = (scene / params[0].zw * 2 - 1) / params[3].xy;
+            return { float4(clip, 0, 1), p, instance };
+        }
+
+        fragment float4 slimePuddleDropFragment(
+            DropRaster in [[stage_in]], constant float4 *params [[buffer(0)]],
+            constant Drop *drops [[buffer(1)]], constant Capsule *capsules [[buffer(2)]],
+            constant float4 &count [[buffer(3)]]
+        ) {
+            // The puddle's own quad already drew everything inside it.
+            float2 scene = float2(in.p.x, params[0].w - in.p.y);
+            float2 offset = scene - params[0].xy;
+            float2 local = float2(dot(offset, params[2].xy), dot(offset, params[2].zw));
+            float2 extent = float2(length(params[1].xy), length(params[1].zw)) * 0.5;
+            if (all(abs(local) <= extent)) { discard_fragment(); }
+            float aa = max(length(dfdx(in.p)) + length(dfdy(in.p)), 0.001) * 0.5;
+            // Overlapping drops are composed once, by the first of their quads.
+            for (uint i = 0; i < in.instance; ++i) {
+                if (dropNear(in.p, drops[i], 0)
+                    && dropShape(in.p, drops[i], capsules, aa).coverage > 0) {
+                    discard_fragment();
+                }
+            }
+            if (dropShape(in.p, drops[in.instance], capsules, aa).coverage <= 0) {
+                discard_fragment();
+            }
+            float4 color = 0;
+            for (uint i = in.instance; i < uint(count.x); ++i) {
+                color = addDrop(color, in.p, drops[i], capsules, aa, params, float2(0));
+            }
+            return color;
         }
         """
 }

@@ -91,7 +91,16 @@ distance field and height profile derived from it, and the Slime material.
   including the approximated display while a shape is being prepared. The
   technical limits and resource budgets stay until the final measurement.
 - 5.3 Automatic drop detection and impact reactions for all three Slime
-  sources.
+  sources, in three steps:
+  - 5.3 A Shared [falling drop events](#falling-drop-events) of all three
+    source modes. Complete and accepted.
+  - 5.3 B Automatic [hits and taking up drops](#hits-and-taking-drops), with the
+    layer order and depth rules and regular and short absorption. Complete and
+    manually accepted.
+  - 5.3 B.1 Correction of the shared [transform handles](#transform-handles).
+    Complete and manually accepted.
+  - 5.3 C Impact reactions, inspector and full integration. Next approved step,
+    not started.
 - 5.4 Individual brush editing with the existing mask tools: hard brush without
   opacity, taking over the generated shape on the first switch and keeping the
   painted shape on switching back. Also to be examined, not binding: extending
@@ -152,6 +161,15 @@ all of these keys:
   rotate. The inspector shows rotation in degrees. The canvas shows the puddle
   whether or not it is selected.
 
+### Transform handles
+
+Shared Canvas geometry for all layer types: square handles resize, at the four
+corners and where a layer allows it at the four edges; the one round handle on a
+stem 28 pt above the top edge rotates and changes nothing else. A layer that
+reaches clearly beyond the top of the canvas can have its rotation handle
+outside the visible area; this is accepted, and moving the layer or the
+inspector field helps.
+
 Preparation (`WSSSlimePuddlePrepared`): the contour is rasterized to an 8-bit
 `WSSMaskBitmap` at one mask pixel per scene pixel, then `WSSSlimePuddleField`
 derives signed distance, height and normals, at most 1024 texels per side (a
@@ -168,6 +186,126 @@ and 4 bytes retained distance per texel; 480 × 240 px about 1 MB and 0.5 MB, th
 maximum about 8.4 MB and 4.2 MB. Resolution, memory and the number of puddles
 are judged finally at the performance measurement, together with preparation
 time in Release and Debug builds.
+
+### Falling drop events
+
+`WSSSlimeDropSources` is the one analytic source of the falling drops of all
+three modes. It is prepared from a scene and renders nothing; the puddle hits
+use it.
+
+Identity and values:
+
+- A source is its scene layer index. Hidden or fully transparent layers, speed
+  zero and flows that shrink at their end have no source.
+- An event is `(source, event index)`: the index of the event grid that also
+  seeds its variations. Without variation it only names the event. The same
+  parameters give the same events after copying and reopening.
+- A drop carries the start of its event, release and end of its fall in scene
+  seconds, the drop center at release and the unit direction in scene
+  coordinates (Y up), its diameter, the fall law
+  `min(distance, acceleration · t²)` and the fade length at its end.
+- Material is a source value: color, reflection color, body alpha 0.87, layer
+  opacity, gloss and the compensation of the perspective material variant.
+- Depth is a source value for surface flow with an effective depth control: the
+  target image's layer index and the side at the exit anchor, kept for the whole
+  fall. A missing or hidden target gives none, as when drawing.
+
+Agreement with the drawing: timing, release geometry and fall come from the
+functions the renderers use (`intervalEvents`, `cycles`, the durations and the
+hanging shape of `WSSSlimePrototype`, `flowSchedule`, `flowEvent` and
+`dripFall`). `state(of:at:)` returns center, half width and half length and
+visibility through the same frame functions.
+
+Differences between the modes:
+
+- Release: 0.85 (Direct Drop) or 3.8 (Hanging Thread) animation seconds after
+  the start; surface flow at the release of its drip, in scene seconds.
+- Fall acceleration: 96 times the layer's vertical scale for an emission
+  interval; an automatic cycle also counts the fall in animation seconds, so it
+  is multiplied by speed². Surface flow always uses 96.
+- Distance: the layer distance less the way already covered at release.
+- Size: size variation per event; surface flow includes the perspective size at
+  the exit. A drip's state has a round width; its tail trails behind within it.
+- Spawn rectangles move the origin per event.
+
+Windows and bounds: `drops(from:to:)` returns the drops whose free fall overlaps
+the window. A caller moves `from` back by the length of its reaction (about
+2.5 s later). It walks each source's events newest first from `to` and stops at
+the longest life of that source, so the work does not grow with the scene time;
+there is no history or cache. `maximumDrops(window:)` bounds the result: per
+source 8 drops already falling plus the events that the shortest actual gap
+allows in the window. No valid source has a gap below about 0.27 s, so a 2.5 s
+window holds at most 19 drops per source and about 300 per scene; the existing
+budgets of 8 per source and 64 per scene of drops falling at once are
+unchanged.
+
+Resources: a few hundred bytes per source and an array per query; no textures or
+passes. Each source has a static box around everything its drops reach, for a
+cheap rejection per puddle. A changed source parameter needs a new value.
+
+### Hits and taking drops
+
+`WSSSlimePuddleInteraction` is prepared with the scene's resources, only where a
+drop can reach a puddle; the static Canvas has none. Nothing is stored in WSS.
+
+Which puddle a drop may meet:
+
+- Only a puddle drawn before the drop's source, that is a source above the
+  puddle in the visual layer order.
+- A surface flow with an effective depth control is decided by its sides
+  instead of its own layer: a puddle below the target image is behind, above it
+  in front, and only equal sides meet. Without an effective target the layer
+  order applies.
+- Hidden or fully transparent puddles and sources take no part.
+
+Geometry, from the puddle's prepared distance field, so a painted shape works
+the same way:
+
+- The drop center follows its straight path. The first stretch of material that
+  is at least a quarter of the drop diameter long (at least 2 px) and begins
+  within the fall distance counts. The sink point lies near its middle with a
+  seeded scatter, within the fall distance.
+- One drop goes to one puddle: the one whose stretch begins first along the
+  path, of equal ones the upper in the drawing order.
+- Contact: the drop center stops 0.6 of its drawn half length before the sink
+  point, so the leading end dips slightly past it, as in the prototype.
+- Handover: the first moment anything of the drop could touch material of its
+  puddle. From then on the puddle draws it and the source leaves out only that
+  free drop; filament, retraction, flow segments and the rest at the path end
+  stay. A hit drop does not fade before. Because nothing overlaps yet at the
+  handover, the change of drawing step is invisible, also for a front depth drop
+  whose puddle lies above the image.
+- After contact the drop decelerates to the sink point, flattens, takes over
+  the puddle material and is gone after 0.3 s. Per puddle at most three drops
+  per 0.1 s sink fully (at most 12 at once); further ones are absorbed within
+  0.15 s without the merging contour. No waves yet.
+- Misses fall and fade exactly as before; no fall is extended.
+
+Rendering and bounds: one query of the drop events per frame serves every
+puddle and source; sources are prefiltered by their boxes, paths by the puddle
+rectangle. A puddle draws its taken drops with single coverage in its own step
+(its quad plus one quad per drop for the parts beyond it); surface flow drops
+are drawn from their own capsules with the flow shading. Without taken drops the
+puddle draws exactly as at rest. The drops of a frame go into small buffers whose
+size follows from them: falling drops are bounded by the source budgets (64 per
+scene) plus drops absorbed in the last 0.3 s. CPU work per frame is one short
+march along the distance field per falling drop and candidate puddle; there is no
+hit cache and no history.
+
+Limits:
+
+- A layer between a puddle and a source that covers the landing place hides the
+  drop from the handover on, since it then belongs to the puddle's drawing step.
+  For a front depth drop the layers between the image and the puddle lie below
+  it instead.
+- A drop that starts on material is not taken by that stretch.
+- A flattening drop at a narrow tip can reach beyond the contour while it
+  vanishes.
+- Colors blend linearly while sinking; complementary colors pass through grey.
+
+The rules and limits above are accepted. A puddle whose depth side is in front
+lies above the drop's own drawing step; the handover resolves this, so the side
+decides there. Test wallpaper: `Test-Wallpaper/WSS-Slime-Puddle-Hits-v1`.
 
 ### Reactive prototype
 

@@ -1103,3 +1103,46 @@ Quality control manually checked and accepted the regular puddle layer,
 functionally and visually, including the briefly approximated display during
 shape preparation. 5.2.1 changed only the German name from „Slime-Pfütze“ to
 „Schleimpfütze“. Phases 5.1 A to 5.2.1 were committed together.
+
+## Phase 5.3 A, shared falling drop events
+
+Phase 5.3 was split into 5.3 A (events), B (hits) and C (reactions). 5.3 A added
+`WSSSlimeDropSources` without a visible change. The renderers now take their
+event ages, durations and drip fall from shared functions, so that the events
+cannot drift from the drawing.
+
+The existing test with an extreme scene time found a crash that the new grid
+index of the unvaried cycles had introduced; the index is bounded now. Checks:
+all Slime and Music Notes tests (300) passed with required Metal presentation,
+and 19 reference renderings, including the depth and puddle fixtures, were byte
+identical to af46f0f.
+
+## Phase 5.3 B, hits and taking up drops
+
+Quality control accepted 5.3 A and decided: only sources above a puddle reach it,
+and a puddle's depth side follows from its place relative to the target image.
+
+For a front depth drop the puddle lies above the image and therefore above the
+drop's own drawing step. Handing the drop over at its first touch of the
+material resolves this without any visible change. A first version of the
+distance beyond the field overestimated it and moved the handover to the
+contact; it is a lower bound now. The prototype's rule for a cut off stretch
+also rejected short stretches by their random scatter; the regular rule applies
+it only where the fall distance cuts.
+
+### Phase 5.3 B.1, rotation handle
+
+The manual check found that the puddle could not be turned with the mouse. The
+shared handle geometry returned only corners and edges for layers that resize at
+their edges, without a rotation handle; the fifth handle, the bottom edge, was
+drawn round and stemmed from the top, and resized. No earlier layer type had
+both edge resizing and rotation. The rotation handle now follows all resize
+handles. A regression test drives the Canvas with mouse events.
+
+### Acceptance of 5.3 A, B and B.1
+
+Quality control accepted 5.3 A technically, 5.3 B functionally and visually
+including its hit, layer and depth rules, and after 5.3 B.1 the corrected
+handles: the rotation handle looks and behaves like that of image layers. A
+rotation handle outside the visible canvas is an accepted limit. The three
+steps were committed together. 5.3 C is the next approved step.

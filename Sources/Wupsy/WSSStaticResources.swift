@@ -26,6 +26,8 @@ final class WSSStaticResources: @unchecked Sendable {
     let slimePuddle: WSSSlimePuddleRenderer?
     /// Prepared puddle surfaces by scene layer index.
     let slimePuddles: [Int: WSSSlimePuddlePrepared]
+    /// Nil where no drop of the scene can reach a puddle.
+    let puddleInteraction: WSSSlimePuddleInteraction?
     let fog: WSSFogRenderer?
     let fogMasks: WSSFogMasks
     let musicNotes: WSSMusicNotesRenderer?
@@ -237,6 +239,8 @@ final class WSSStaticResources: @unchecked Sendable {
         }
         slimePuddles = puddles
         slimePuddle = puddles.isEmpty ? nil : try WSSSlimePuddleRenderer(device: device)
+        puddleInteraction =
+            staticCanvas ? nil : try WSSSlimePuddleInteraction(scene: scene, surfaces: puddles)
         fogMasks = try WSSFogMasks(scene: scene, assets: assets, device: device)
         fog =
             try scene.layers.contains {
@@ -350,7 +354,8 @@ final class WSSStaticResources: @unchecked Sendable {
         staffs: [Int: WSSMusicNotesStaffRenderer.Prepared]? = nil,
         slimeFlowRenderer: WSSSlimeFlowRenderer? = nil,
         slimeDepthRenderer: WSSSlimeFlowRenderer? = nil,
-        puddles: [Int: WSSSlimePuddlePrepared]? = nil
+        puddles: [Int: WSSSlimePuddlePrepared]? = nil,
+        interaction: WSSSlimePuddleInteraction?? = nil
     ) {
         self.scene = scene
         let depthPlan = WSSMusicNotesDepth.plan(for: scene)
@@ -366,6 +371,7 @@ final class WSSStaticResources: @unchecked Sendable {
         slime = original.slime
         slimePuddle = original.slimePuddle
         slimePuddles = puddles ?? original.slimePuddles
+        puddleInteraction = interaction ?? original.puddleInteraction
         slimeFlow = slimeFlowRenderer ?? original.slimeFlow
         slimeDepth = slimeDepthRenderer ?? original.slimeDepth
         fog = original.fog
@@ -452,7 +458,11 @@ final class WSSStaticResources: @unchecked Sendable {
                 resting.layers[index] = .slime(layer)
             }
         }
-        return WSSStaticResources(scene: resting, sharing: self)
+        // Resting flows release nothing; what else falls keeps its puddles.
+        return WSSStaticResources(
+            scene: resting, sharing: self,
+            interaction: .some(
+                try? WSSSlimePuddleInteraction(scene: resting, surfaces: slimePuddles)))
     }
     func updatingFogDrift(_ layer: WSSFogLayer, at index: Int) -> WSSStaticResources? {
         guard fog != nil, scene.layers.indices.contains(index),
@@ -578,17 +588,20 @@ final class WSSStaticResources: @unchecked Sendable {
         return WSSStaticResources(
             scene: updated, sharing: self, lightingOverride: lighting, milkyWayOverride: galaxy,
             musicNotesPaths: paths, staffRenderer: staffRenderer, staffs: staffs,
-            slimeFlowRenderer: flowRenderer, slimeDepthRenderer: depthRenderer, puddles: puddles)
+            slimeFlowRenderer: flowRenderer, slimeDepthRenderer: depthRenderer, puddles: puddles,
+            interaction: .some(
+                staticCanvas
+                    ? nil : try WSSSlimePuddleInteraction(scene: updated, surfaces: puddles)))
     }
     private func encodeSlimeDepth(
         _ layer: WSSSlimeLayer, side: WSSMusicNotesDepth.Side, time: Double,
         canvas: SIMD2<Float>, crop: SIMD2<Float>, outputWidth: Float,
-        encoder: MTLRenderCommandEncoder
+        takes: [UInt64: WSSSlimePuddleTake], encoder: MTLRenderCommandEncoder
     ) throws {
         guard layer.configuration.opacity > 0, let depth = layer.depth else { return }
         guard let slimeDepth else { throw WSSSceneError.invalid("missing slime depth renderer") }
         let course = try layer.flow(canvasHeight: canvas.y).course
-        let frames = try layer.flowFrames(at: time, canvasHeight: canvas.y)
+        let frames = try layer.flowFrames(at: time, canvasHeight: canvas.y, takes: takes)
         let drawn = WSSSlimeDepth.pieces(
             front: side == .inFront, frames: frames,
             progress: frames.map { WSSSlimeDepth.progress(of: $0, course: course) },
@@ -864,13 +877,16 @@ final class WSSStaticResources: @unchecked Sendable {
         }
         encoder.setCullMode(.none)
         let storms = stormContext ?? WSSStormRenderContext()
+        // One evaluation of the drop events serves every puddle and source.
+        let taking = puddleInteraction?.frame(at: time)
         // Sources drawn around their target image: behind it and in front of it.
         func drawDepthSources(_ sources: [Int], side: WSSMusicNotesDepth.Side) throws {
             for source in sources {
                 if case .slime(let layer) = scene.layers[source] {
                     try encodeSlimeDepth(
                         layer, side: side, time: time, canvas: canvas, crop: crop,
-                        outputWidth: Float(size.width), encoder: encoder)
+                        outputWidth: Float(size.width), takes: taking?.takes[source] ?? [:],
+                        encoder: encoder)
                     continue
                 }
                 guard case .musicNotes(let layer) = scene.layers[source] else { continue }
@@ -913,7 +929,9 @@ final class WSSStaticResources: @unchecked Sendable {
                         }
                         let canvas = SIMD2(Float(scene.width), Float(scene.height))
                         slimeFlow.encode(
-                            try layer.flowFrames(at: time, canvasHeight: canvas.y),
+                            try layer.flowFrames(
+                                at: time, canvasHeight: canvas.y,
+                                takes: taking?.takes[index] ?? [:]),
                             look: .init(configuration), canvas: canvas,
                             blend: layer.flowBlend, crop: crop,
                             pixelSize: canvas.x * crop.x / max(1, Float(size.width)),
@@ -934,7 +952,7 @@ final class WSSStaticResources: @unchecked Sendable {
                     material: .init(
                         tintAndOpacity: SIMD4(color.red, color.green, color.blue, 0.87)),
                     configuration: configuration, transform: transform, canvas: canvas,
-                    crop: crop, encoder: encoder)
+                    crop: crop, takes: taking?.takes[index] ?? [:], encoder: encoder)
                 continue
             }
             if case .slimePuddle(let layer) = node {
@@ -945,7 +963,7 @@ final class WSSStaticResources: @unchecked Sendable {
                     try slimePuddle.encode(
                         layer, surface: surface,
                         canvas: SIMD2(Float(scene.width), Float(scene.height)), crop: crop,
-                        encoder: encoder)
+                        drops: taking?.drops[index] ?? [], encoder: encoder)
                 } catch {
                     encoder.endEncoding()
                     throw error

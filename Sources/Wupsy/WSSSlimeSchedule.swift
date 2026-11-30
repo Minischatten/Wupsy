@@ -34,6 +34,11 @@ struct WSSSlimeSchedule {
     // Indices stay exact in Double up to here, far beyond any real scene runtime.
     private static let lastIndex = 9_007_199_254_740_992.0
 
+    /// A computed grid index as a usable number, also for absurd scene times.
+    static func bounded(index value: Double) -> Double {
+        value.isFinite ? min(max(0, value.rounded()), lastIndex) : lastIndex
+    }
+
     static func sample(seed: UInt32, stream: Stream, index: UInt64) -> Double {
         let state = UInt64(seed) << 32 | UInt64(stream.rawValue)
         return WSSStormRandom.unit(state &+ index &* 0x9E37_79B9_7F4A_7C15)

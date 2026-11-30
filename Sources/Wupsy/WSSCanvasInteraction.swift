@@ -42,30 +42,35 @@ enum WSSCanvasInteractionGeometry {
     static let edges: [SIMD2<Float>] = [
         SIMD2(0, -0.5), SIMD2(0.5, 0), SIMD2(0, 0.5), SIMD2(-0.5, 0),
     ]
+    /// Where the round rotation handle sits in `handles`: after the corners and,
+    /// where a layer has them, the edges. Nil without rotation.
+    static func rotationHandle(allowsRotation: Bool, allowsEdgeScaling: Bool) -> Int? {
+        guard allowsRotation else { return nil }
+        return corners.count + (allowsEdgeScaling ? edges.count : 0)
+    }
     static func handles(
         transform: WSSImageTransform, origin: CGPoint, zoom: CGFloat, height: CGFloat,
         allowsRotation: Bool = true, allowsEdgeScaling: Bool = false
     )
         -> [CGPoint]
     {
-        let points = corners.map {
+        var points = corners.map {
             WSSCanvasGeometry.viewportPoint(
                 transform.point($0), origin: origin, zoom: zoom, height: height)
         }
         if allowsEdgeScaling {
-            return points
-                + edges.map {
-                    WSSCanvasGeometry.viewportPoint(
-                        transform.point($0), origin: origin, zoom: zoom, height: height)
-                }
+            points += edges.map {
+                WSSCanvasGeometry.viewportPoint(
+                    transform.point($0), origin: origin, zoom: zoom, height: height)
+            }
         }
+        if !allowsRotation { return points }
         let top = CGPoint(x: (points[2].x + points[3].x) / 2, y: (points[2].y + points[3].y) / 2)
         let center = WSSCanvasGeometry.viewportPoint(
             transform.center, origin: origin, zoom: zoom, height: height)
         let dx = top.x - center.x
         let dy = top.y - center.y
         let length = max(0.0001, hypot(dx, dy))
-        if !allowsRotation { return points }
         return points + [CGPoint(x: top.x + dx / length * 28, y: top.y + dy / length * 28)]
     }
     static func hit(
@@ -88,9 +93,15 @@ enum WSSCanvasInteractionGeometry {
                 hypot(points[$0].x - point.x, points[$0].y - point.y)
                     < hypot(points[$1].x - point.x, points[$1].y - point.y)
             }), hypot(points[index].x - point.x, points[index].y - point.y) <= handleRadius {
-                guard index >= corners.count else { return .corner(selected, index) }
-                return layer.allowsCanvasEdgeScaling
-                    ? .edge(selected, index - corners.count) : .rotation(selected)
+                if index
+                    == rotationHandle(
+                        allowsRotation: layer.allowsCanvasRotation,
+                        allowsEdgeScaling: layer.allowsCanvasEdgeScaling)
+                {
+                    return .rotation(selected)
+                }
+                return index < corners.count
+                    ? .corner(selected, index) : .edge(selected, index - corners.count)
             }
         }
         let p = WSSCanvasGeometry.scenePoint(

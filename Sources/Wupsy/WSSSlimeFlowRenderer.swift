@@ -158,32 +158,8 @@ struct WSSSlimeFlowRenderer {
             instanceCount: bins.tiles.count)
     }
 
-    private static let shader = """
-        #include <metal_stdlib>
-        using namespace metal;
-
-        \(WSSSlimePrototypeRenderer.materialSource)
-
-        struct Tile { float2 origin; uint first; uint count; };
-        struct Capsule { float4 a; float4 b; float4 fade; };
-        struct Raster {
-            float4 position [[position]];
-            float2 p;
-            uint first [[flat]];
-            uint count [[flat]];
-        };
-
-        vertex Raster slimeFlowVertex(
-            uint id [[vertex_id]], uint instance [[instance_id]],
-            constant Tile *tiles [[buffer(0)]], constant float4 *projection [[buffer(1)]]
-        ) {
-            Tile tile = tiles[instance];
-            float2 p = tile.origin + float2(id & 1, id >> 1) * projection[0].z;
-            float2 clip = (float2(p.x, projection[0].y - p.y) / projection[0].xy * 2 - 1)
-                / projection[1].xy;
-            return { float4(clip, 0, 1), p, tile.first, tile.count };
-        }
-
+    /// One capsule as a lit surface, shared with the puddle that takes a drop.
+    static let pieceSource = """
         struct Hit {
             float distance;
             float radius;
@@ -217,6 +193,35 @@ struct WSSSlimeFlowRenderer {
                 directed
             };
         }
+        """
+
+    private static let shader = """
+        #include <metal_stdlib>
+        using namespace metal;
+
+        \(WSSSlimePrototypeRenderer.materialSource)
+
+        struct Tile { float2 origin; uint first; uint count; };
+        struct Capsule { float4 a; float4 b; float4 fade; };
+        struct Raster {
+            float4 position [[position]];
+            float2 p;
+            uint first [[flat]];
+            uint count [[flat]];
+        };
+
+        vertex Raster slimeFlowVertex(
+            uint id [[vertex_id]], uint instance [[instance_id]],
+            constant Tile *tiles [[buffer(0)]], constant float4 *projection [[buffer(1)]]
+        ) {
+            Tile tile = tiles[instance];
+            float2 p = tile.origin + float2(id & 1, id >> 1) * projection[0].z;
+            float2 clip = (float2(p.x, projection[0].y - p.y) / projection[0].xy * 2 - 1)
+                / projection[1].xy;
+            return { float4(clip, 0, 1), p, tile.first, tile.count };
+        }
+
+        \(pieceSource)
 
         #ifdef SLIME_DEPTH
         // The fields of the Music Notes depth uniforms: change points, the sides

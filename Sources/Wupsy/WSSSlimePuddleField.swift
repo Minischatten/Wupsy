@@ -44,6 +44,13 @@ struct WSSSlimePuddleField {
 
     /// Bilinear signed distance at a local position, outside beyond the field.
     func signedDistance(at local: SIMD2<Float>) -> Float {
+        Self.sample(distance, width: width, height: height, size: size, at: local)
+    }
+
+    static func sample(
+        _ distance: [Float], width: Int, height: Int, size: SIMD2<Float>, at local: SIMD2<Float>
+    ) -> Float {
+        let texelSize = size / SIMD2(Float(width), Float(height))
         let p = (local + SIMD2(repeating: Self.padding)) / texelSize - SIMD2(repeating: 0.5)
         guard p.x > -0.5, p.y > -0.5, p.x < Float(width) - 0.5, p.y < Float(height) - 0.5
         else { return Self.distanceRange }

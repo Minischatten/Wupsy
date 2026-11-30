@@ -149,9 +149,21 @@ struct WSSSlimePuddleImpact {
     static func target(
         _ source: Source, placement: Placement, field: WSSSlimePuddleField
     ) -> Target? {
-        func distance(_ s: Float) -> Float {
-            field.signedDistance(at: placement.local(source.origin + source.direction * s))
+        // Far enough to see the whole stretch that starts within the fall distance.
+        return firstStretch(
+            diameter: source.diameter, limit: source.distance,
+            end: source.distance + simd_length(placement.size)
+        ) {
+            field.signedDistance(at: placement.local(source.origin + source.direction * $0))
         }
+    }
+
+    /// The first stretch of material along a path that starts within `limit` and
+    /// is at least a quarter of the drop diameter long, at least two pixels.
+    /// `distance` is the signed distance to the material after a way.
+    static func firstStretch(
+        diameter: Float, limit: Float, end: Float, distance: (Float) -> Float
+    ) -> Target? {
         /// The contour between an outside and an inside position.
         func contour(_ outside: Float, _ inside: Float) -> Float {
             var a = outside
@@ -162,9 +174,7 @@ struct WSSSlimePuddleImpact {
             }
             return b
         }
-        let minimum = max(2, source.diameter * 0.25)
-        // Far enough to see the whole stretch that starts within the fall distance.
-        let end = source.distance + simd_length(placement.size)
+        let minimum = max(2, diameter * 0.25)
         var s: Float = 0
         var previous: Float = 0
         var entry: Float?
@@ -177,7 +187,7 @@ struct WSSSlimePuddleImpact {
             if !inside, wasInside, let start = entry {
                 let exit = contour(s, previous)
                 if exit - start >= minimum {
-                    return start < source.distance ? Target(entry: start, exit: exit) : nil
+                    return start < limit ? Target(entry: start, exit: exit) : nil
                 }
                 entry = nil
             }

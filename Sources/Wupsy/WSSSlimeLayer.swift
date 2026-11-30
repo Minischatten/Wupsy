@@ -140,7 +140,9 @@ struct WSSSlimeLayer: Equatable {
 
     /// Every visible segment at a scene time, oldest first. The work does not
     /// grow with the scene time.
-    func flowFrames(at time: Double, canvasHeight: Float) throws -> [WSSSlimeFlow.Frame] {
+    func flowFrames(
+        at time: Double, canvasHeight: Float, takes: [UInt64: WSSSlimePuddleTake] = [:]
+    ) throws -> [WSSSlimeFlow.Frame] {
         let flow = try flow(canvasHeight: canvasHeight)
         let configuration = configuration
         // At speed zero one resting segment of nominal width.
@@ -151,31 +153,26 @@ struct WSSSlimeLayer: Equatable {
         }
         let time = time.isFinite && time > 0 ? time : 0
 
-        // One event keeps its width from formation to the end.
         func segment(age: Double, index: UInt64) -> WSSSlimeFlow.Frame {
-            var event = flow
-            if configuration.variesSize {
-                let sample = WSSSlimeSchedule.sample(
-                    seed: configuration.variationSeed, stream: .size, index: index)
-                let factor = 1 + configuration.sizeFraction * (2 * sample - 1)
-                event.parameters.width = Float(Double(configuration.flowWidth) * factor)
-                // The drop of an event varies by the same factor as its width.
-                if let drip = event.parameters.drip {
-                    event.parameters.drip?.diameter = Float(Double(drip.diameter) * factor)
-                }
+            taken(flowEvent(flow, index: index).frame(at: age), takes[index])
+        }
+        // Only the free drop changes: a puddle draws a taken one.
+        func taken(_ frame: WSSSlimeFlow.Frame, _ take: WSSSlimePuddleTake?)
+            -> WSSSlimeFlow.Frame
+        {
+            guard let take, let first = frame.freeDrop else { return frame }
+            var result = frame
+            switch take {
+            case .approaching: result.visibility = 1
+            case .taken: result.capsules.removeSubrange(first...)
             }
-            return event.frame(at: age)
+            return result
         }
 
         if configuration.timing == .fixedInterval {
-            let interval = Double(configuration.dropInterval)
-            let schedule = WSSSlimeSchedule(
-                period: interval, offset: Double(configuration.cycleOffset),
-                amplitude: configuration.variationFraction * interval / 2,
-                seed: configuration.variationSeed)
             var frames: [WSSSlimeFlow.Frame] = []
             // Newest first, so that ages only increase.
-            for event in schedule.events(at: time) {
+            for event in flowSchedule(flow).events(at: time) {
                 if event.age >= flow.lifetime { break }
                 let frame = segment(age: event.age, index: event.index)
                 if frame.visibility > 0 { frames.append(frame) }
@@ -185,21 +182,56 @@ struct WSSSlimeLayer: Equatable {
             return frames.reversed()
         }
 
-        let wait = Double(configuration.extraWait)
-        guard wait > 0 || configuration.variesSize else {
+        guard configuration.extraWait > 0 || configuration.variesSize else {
             // The unvaried automatic cycle.
-            let frame = flow.frame(at: time + Double(configuration.cycleOffset) * flow.cycle)
+            let shifted = time + Double(configuration.cycleOffset) * flow.cycle
+            var frame = flow.frame(at: shifted)
+            if !takes.isEmpty {
+                let age = shifted.truncatingRemainder(dividingBy: flow.cycle)
+                let index = UInt64(
+                    WSSSlimeSchedule.bounded(index: (shifted - age) / flow.cycle))
+                frame = taken(frame, takes[index])
+            }
             return frame.visibility > 0 ? [frame] : []
         }
-        // Cycles start `cycle … cycle + extraWait` seconds apart and never overlap.
-        let schedule = WSSSlimeSchedule(
-            period: flow.cycle + wait / 2, offset: Double(configuration.cycleOffset),
-            amplitude: wait / 4, seed: configuration.variationSeed)
-        guard let event = schedule.events(at: time).first(where: { _ in true }),
+        guard let event = flowSchedule(flow).events(at: time).first(where: { _ in true }),
             event.age < flow.lifetime
         else { return [] }
         let frame = segment(age: event.age, index: event.index)
         return frame.visibility > 0 ? [frame] : []
+    }
+
+    /// The event times of a moving flow, shared by its segments and their drops.
+    /// The unvaried automatic cycle is the same grid without shifts.
+    func flowSchedule(_ flow: WSSSlimeFlow) -> WSSSlimeSchedule {
+        let offset = Double(configuration.cycleOffset)
+        if configuration.timing == .fixedInterval {
+            let interval = Double(configuration.dropInterval)
+            return WSSSlimeSchedule(
+                period: interval, offset: offset,
+                amplitude: configuration.variationFraction * interval / 2,
+                seed: configuration.variationSeed)
+        }
+        // Cycles start `cycle … cycle + extraWait` seconds apart and never overlap.
+        let wait = Double(configuration.extraWait)
+        return WSSSlimeSchedule(
+            period: flow.cycle + wait / 2, offset: offset, amplitude: wait / 4,
+            seed: configuration.variationSeed)
+    }
+
+    /// One event keeps its width from formation to the end.
+    func flowEvent(_ flow: WSSSlimeFlow, index: UInt64) -> WSSSlimeFlow {
+        guard configuration.variesSize else { return flow }
+        var event = flow
+        let sample = WSSSlimeSchedule.sample(
+            seed: configuration.variationSeed, stream: .size, index: index)
+        let factor = 1 + configuration.sizeFraction * (2 * sample - 1)
+        event.parameters.width = Float(Double(configuration.flowWidth) * factor)
+        // The drop of an event varies by the same factor as its width.
+        if let drip = event.parameters.drip {
+            event.parameters.drip?.diameter = Float(Double(drip.diameter) * factor)
+        }
+        return event
     }
 
     /// Segments this layer reserves in the scene budget, none unless it flows.

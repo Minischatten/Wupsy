@@ -950,12 +950,14 @@ struct WSSCanvasView: NSViewRepresentable {
         let handles = WSSCanvasInteractionGeometry.handles(
             transform: transform, origin: imageOrigin, zoom: zoom, height: sceneSize.height,
             allowsRotation: allowsRotation, allowsEdgeScaling: allowsEdgeScaling)
-        if allowsRotation {
+        let rotation = WSSCanvasInteractionGeometry.rotationHandle(
+            allowsRotation: allowsRotation, allowsEdgeScaling: allowsEdgeScaling)
+        if let rotation {
             let stem = NSBezierPath()
             stem.move(
                 to: CGPoint(
                     x: (handles[2].x + handles[3].x) / 2, y: (handles[2].y + handles[3].y) / 2))
-            stem.line(to: handles[4])
+            stem.line(to: handles[rotation])
             stem.stroke()
         }
         let radius = metrics.target(4)
@@ -963,7 +965,7 @@ struct WSSCanvasView: NSViewRepresentable {
             let rect = CGRect(
                 x: point.x - radius, y: point.y - radius, width: radius * 2, height: radius * 2)
             let handle =
-                allowsRotation && index == 4 ? NSBezierPath(ovalIn: rect) : NSBezierPath(rect: rect)
+                index == rotation ? NSBezierPath(ovalIn: rect) : NSBezierPath(rect: rect)
             NSColor.windowBackgroundColor.setFill()
             handle.fill()
             NSColor.controlAccentColor.setStroke()

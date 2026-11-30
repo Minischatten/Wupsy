@@ -148,7 +148,7 @@ struct WSSSlimePrototype {
     /// Release geometry of the hanging filament. `diameters` are the drop sizes
     /// that share one filament: the fit is the same for all of them, so only the
     /// drop and its offset follow the size of an event.
-    private struct HangingRelease {
+    struct HangingRelease {
         let lengthScale: Float
         private let filament: SIMD2<Float>
         private let tangent: SIMD2<Float>
@@ -199,7 +199,7 @@ struct WSSSlimePrototype {
         }
     }
 
-    private static func directOffset(_ configuration: WSSSlimeConfiguration, drawing: Placement)
+    static func directOffset(_ configuration: WSSSlimeConfiguration, drawing: Placement)
         -> Float
     {
         min(
@@ -247,24 +247,19 @@ struct WSSSlimePrototype {
     struct FixedFrames {
         var source: Frame
         var previousDrops: [Frame]
+        /// The event of each frame, as the drop events name it.
+        var sourceEvent: UInt64 = 0
+        var previousEvents: [UInt64] = []
     }
 
     static func fixedFrames(
         at time: Double, configuration: WSSSlimeConfiguration, drawing: Placement
     ) -> FixedFrames {
         let timing = FixedTiming(configuration: configuration, drawing: drawing)
-        let interval = Double(configuration.dropInterval)
         let speed = Double(configuration.speed)
         let active = time.isFinite && time >= 0 && speed > 0
-        let offset = Double(configuration.cycleOffset) * interval
-        let shifted = active ? time.truncatingRemainder(dividingBy: interval) + offset : 0
-        let local = shifted >= interval ? shifted - interval : shifted
         let hanging = configuration.mode == .hangingThread
-        let shape =
-            hanging
-            ? HangingRelease(
-                configuration, tilt: drawing.anchorTilt, diameters: configuration.dropSizeBounds)
-            : nil
+        let shape = hanging ? hangingShape(configuration, drawing: drawing) : nil
 
         func frame(age: Double, index: UInt64, stem: Bool) -> Frame {
             let configuration = configuration.sized(event: index)
@@ -288,14 +283,11 @@ struct WSSSlimePrototype {
         }
 
         if active, configuration.usesSeed {
-            let schedule = WSSSlimeSchedule(
-                period: interval, offset: Double(configuration.cycleOffset),
-                amplitude: configuration.variationFraction * interval / 2,
-                seed: configuration.variationSeed)
             // Before the first event the source rests, like at age zero.
             var newest: WSSSlimeSchedule.Event?
             var drops: [Frame] = []
-            for event in schedule.events(at: time) {
+            var dropEvents: [UInt64] = []
+            for event in intervalEvents(at: time, configuration: configuration) {
                 guard newest != nil else {
                     newest = event
                     continue
@@ -309,27 +301,82 @@ struct WSSSlimePrototype {
                 let drop = frame(age: event.age, index: event.index, stem: padRemains)
                 if drop.visibility > 0 || padRemains && drop.padVisibility > 0 {
                     drops.append(drop)
+                    dropEvents.append(event.index)
                 }
                 if drops.count == WSSSlimeLayer.maxFallingPerSource { break }
             }
             return FixedFrames(
                 source: frame(age: newest?.age ?? 0, index: newest?.index ?? 0, stem: true),
-                previousDrops: drops.reversed())
+                previousDrops: drops.reversed(), sourceEvent: newest?.index ?? 0,
+                previousEvents: dropEvents.reversed())
         }
 
+        // Without variation every event looks like event zero.
         var older: [Frame] = []
+        var olderEvents: [UInt64] = []
+        var local = 0.0
+        var newestEvent: UInt64 = 0
         if active {
-            for previous in 1...WSSSlimeLayer.maxFallingPerSource {
-                let back = Double(previous) * interval
-                if time < back - offset { break }
-                let age = local + back
-                if age - timing.releaseTime >= timing.fallDuration { break }
-                let drop = frame(age: age, index: 0, stem: false)
-                if drop.visibility > 0 { older.append(drop) }
+            var events = intervalEvents(at: time, configuration: configuration).makeIterator()
+            let newest = events.next()
+            local = newest?.age ?? 0
+            newestEvent = newest?.index ?? 0
+            for _ in 1...WSSSlimeLayer.maxFallingPerSource {
+                guard let event = events.next() else { break }
+                if event.age - timing.releaseTime >= timing.fallDuration { break }
+                let drop = frame(age: event.age, index: 0, stem: false)
+                if drop.visibility > 0 {
+                    older.append(drop)
+                    olderEvents.append(event.index)
+                }
             }
         }
         return FixedFrames(
-            source: frame(age: local, index: 0, stem: true), previousDrops: older.reversed())
+            source: frame(age: local, index: 0, stem: true), previousDrops: older.reversed(),
+            sourceEvent: newestEvent, previousEvents: olderEvents.reversed())
+    }
+
+    /// The event an automatic cycle shows, as the drop events name it.
+    static func cycleEvent(
+        at time: Double, configuration: WSSSlimeConfiguration, drawing: Placement
+    ) -> UInt64 {
+        let duration =
+            configuration.mode == .hangingThread
+            ? hangingDuration(
+                configuration, anchorTilt: drawing.anchorTilt,
+                longitudinalScale: drawing.longitudinalScale)
+            : directDuration(configuration, drawing: drawing)
+        return cycles(at: max(0, time), duration: duration, configuration: configuration)
+            .first { _ in true }?.index ?? 0
+    }
+
+    /// The events of an emission interval that have started at a running scene
+    /// time, newest first, with their age in scene seconds. Lazy and independent
+    /// of how long the scene has run.
+    static func intervalEvents(
+        at time: Double, configuration: WSSSlimeConfiguration
+    ) -> AnySequence<WSSSlimeSchedule.Event> {
+        let interval = Double(configuration.dropInterval)
+        if configuration.usesSeed {
+            let schedule = WSSSlimeSchedule(
+                period: interval, offset: Double(configuration.cycleOffset),
+                amplitude: configuration.variationFraction * interval / 2,
+                seed: configuration.variationSeed)
+            return AnySequence(schedule.events(at: time))
+        }
+        let offset = Double(configuration.cycleOffset) * interval
+        let shifted = time.truncatingRemainder(dividingBy: interval) + offset
+        let local = shifted >= interval ? shifted - interval : shifted
+        // The index only names an event here; nothing is drawn from it.
+        let newest = WSSSlimeSchedule.bounded(index: (time - local + offset) / interval)
+        return AnySequence(
+            sequence(first: 0) { $0 + 1 }.lazy.prefix { previous in
+                previous == 0 || time >= Double(previous) * interval - offset
+            }.map { previous in
+                WSSSlimeSchedule.Event(
+                    index: UInt64(max(0, newest - Double(previous))),
+                    age: local + Double(previous) * interval)
+            })
     }
 
     /// Phase of the current cycle and its event index. The index is only
@@ -338,40 +385,55 @@ struct WSSSlimePrototype {
         at time: Double, duration: Double, configuration: WSSSlimeConfiguration
     ) -> (phase: Double, event: UInt64) {
         let speed = Double(configuration.speed)
-        guard time.isFinite, time >= 0, speed > 0 else { return (0, 0) }
-        if configuration.extraWait > 0 {
-            return waitingCyclePhase(at: time, duration: duration, configuration: configuration)
-        }
-        if configuration.variesSize || configuration.spawnsInRectangle {
-            // The same grid without a shift, which also yields the event index.
+        guard time.isFinite, time >= 0, speed > 0,
+            let cycle = cycles(at: time, duration: duration, configuration: configuration)
+                .first(where: { _ in true })
+        else { return (0, 0) }
+        // Between two waiting cycles the source shows its resting pose.
+        let phase = configuration.extraWait > 0 && cycle.phase >= duration ? 0 : cycle.phase
+        let varies =
+            configuration.extraWait > 0 || configuration.variesSize
+            || configuration.spawnsInRectangle
+        return (phase, varies ? cycle.index : 0)
+    }
+
+    /// One automatic cycle that has started.
+    struct Cycle {
+        /// Which event it is; the source of its variations.
+        let index: UInt64
+        /// Animation seconds since it began.
+        let phase: Double
+    }
+
+    /// The automatic cycles that have started at a running scene time, newest
+    /// first. Cycles with extra waiting start `cycle … cycle + extraWait` scene
+    /// seconds apart, so they never overlap.
+    static func cycles(
+        at time: Double, duration: Double, configuration: WSSSlimeConfiguration
+    ) -> AnySequence<Cycle> {
+        let speed = Double(configuration.speed)
+        let wait = Double(configuration.extraWait)
+        if wait > 0 || configuration.variesSize || configuration.spawnsInRectangle {
+            // Without waiting the same grid without a shift.
             let schedule = WSSSlimeSchedule(
-                period: duration / speed, offset: Double(configuration.cycleOffset),
-                amplitude: 0, seed: configuration.variationSeed)
-            guard let event = schedule.events(at: time).first(where: { _ in true }) else {
-                return (0, 0)
-            }
-            return (event.age * speed, event.index)
+                period: wait > 0 ? duration / speed + wait / 2 : duration / speed,
+                offset: Double(configuration.cycleOffset), amplitude: wait / 4,
+                seed: configuration.variationSeed)
+            return AnySequence(
+                schedule.events(at: time).lazy.map {
+                    Cycle(index: $0.index, phase: $0.age * speed)
+                })
         }
         let base = time.truncatingRemainder(dividingBy: duration / speed) * speed
         let shifted = base + Double(configuration.cycleOffset) * duration
-        return (shifted >= duration ? shifted - duration : shifted, 0)
-    }
-
-    /// Cycles start `cycle … cycle + extraWait` scene seconds apart, so they never
-    /// overlap. Between two cycles the source shows its resting pose at phase zero.
-    private static func waitingCyclePhase(
-        at time: Double, duration: Double, configuration: WSSSlimeConfiguration
-    ) -> (phase: Double, event: UInt64) {
-        let speed = Double(configuration.speed)
-        let wait = Double(configuration.extraWait)
-        let schedule = WSSSlimeSchedule(
-            period: duration / speed + wait / 2, offset: Double(configuration.cycleOffset),
-            amplitude: wait / 4, seed: configuration.variationSeed)
-        guard let event = schedule.events(at: time).first(where: { _ in true }) else {
-            return (0, 0)
-        }
-        let phase = event.age * speed
-        return (phase < duration ? phase : 0, event.index)
+        let phase = shifted >= duration ? shifted - duration : shifted
+        let offset = Double(configuration.cycleOffset)
+        let newest = WSSSlimeSchedule.bounded(
+            index: (time * speed - phase) / duration + offset)
+        return AnySequence(
+            sequence(first: 0.0) { $0 + 1 }.lazy.prefix { $0 <= newest }.map {
+                Cycle(index: UInt64(newest - $0), phase: phase + $0 * duration)
+            })
     }
 
     static func fall(
@@ -385,8 +447,23 @@ struct WSSSlimePrototype {
     static func directDropFrame(
         at time: Double, configuration: WSSSlimeConfiguration, drawing: Placement
     ) -> Frame {
-        let offset = directOffset(configuration, drawing: drawing)
-        let travel = configuration.distance - offset
+        let scale = drawing.longitudinalScale
+        let duration = directDuration(configuration, drawing: drawing)
+        let cycle = cyclePhase(at: time, duration: duration, configuration: configuration)
+        let event = configuration.sized(event: cycle.event)
+        return spawned(
+            directFrame(
+                phase: cycle.phase, fallAge: max(0, cycle.phase - directRelease),
+                configuration: event, releaseOffset: directOffset(event, drawing: drawing),
+                longitudinalScale: scale),
+            phase: cycle.phase, event: cycle.event, configuration: configuration, drawing: drawing)
+    }
+
+    /// The automatic cycle of a direct drop in animation seconds.
+    static func directDuration(
+        _ configuration: WSSSlimeConfiguration, drawing: Placement
+    ) -> Double {
+        let travel = configuration.distance - directOffset(configuration, drawing: drawing)
         let scale = drawing.longitudinalScale
         var duration = max(
             2.4, directRelease + sqrt(Double(travel / scale) / Double(fallCoefficient)) + 0.05)
@@ -399,14 +476,33 @@ struct WSSSlimePrototype {
                 travels: [configuration.distance - directOffset(smallest, drawing: drawing)],
                 longitudinalScale: scale)
         }
-        let cycle = cyclePhase(at: time, duration: duration, configuration: configuration)
-        let event = configuration.sized(event: cycle.event)
-        return spawned(
-            directFrame(
-                phase: cycle.phase, fallAge: max(0, cycle.phase - directRelease),
-                configuration: event, releaseOffset: directOffset(event, drawing: drawing),
-                longitudinalScale: scale),
-            phase: cycle.phase, event: cycle.event, configuration: configuration, drawing: drawing)
+        return duration
+    }
+
+    /// The release geometry shared by all events of a hanging filament.
+    static func hangingShape(
+        _ configuration: WSSSlimeConfiguration, drawing: Placement
+    ) -> HangingRelease {
+        let size = configuration.dropSize
+        return HangingRelease(
+            configuration, tilt: drawing.anchorTilt,
+            diameters: configuration.variesSize ? configuration.dropSizeBounds : size...size)
+    }
+
+    /// The automatic cycle of a hanging filament in animation seconds.
+    static func hangingDuration(
+        _ configuration: WSSSlimeConfiguration, anchorTilt: Float, longitudinalScale: Float
+    ) -> Double {
+        let size = configuration.dropSize
+        let nominal = HangingRelease(configuration, tilt: anchorTilt, diameters: size...size)
+        let duration = cycleDuration(distance: nominal.travel(size) / longitudinalScale)
+        guard configuration.variesSize else { return duration }
+        let sizes = configuration.dropSizeBounds
+        let shape = HangingRelease(configuration, tilt: anchorTilt, diameters: sizes)
+        return sizedDuration(
+            duration, release: release,
+            travels: [shape.travel(sizes.lowerBound), shape.travel(sizes.upperBound)],
+            longitudinalScale: longitudinalScale)
     }
 
     static func directFrame(
@@ -457,17 +553,11 @@ struct WSSSlimePrototype {
         longitudinalScale: Float
     ) -> (frame: Frame, phase: Double, event: UInt64) {
         let size = configuration.dropSize
-        let nominal = HangingRelease(configuration, tilt: anchorTilt, diameters: size...size)
-        var shape = nominal
-        var duration = cycleDuration(distance: nominal.travel(size) / longitudinalScale)
-        if configuration.variesSize {
-            let sizes = configuration.dropSizeBounds
-            shape = HangingRelease(configuration, tilt: anchorTilt, diameters: sizes)
-            duration = sizedDuration(
-                duration, release: release,
-                travels: [shape.travel(sizes.lowerBound), shape.travel(sizes.upperBound)],
-                longitudinalScale: longitudinalScale)
-        }
+        let shape = HangingRelease(
+            configuration, tilt: anchorTilt,
+            diameters: configuration.variesSize ? configuration.dropSizeBounds : size...size)
+        let duration = hangingDuration(
+            configuration, anchorTilt: anchorTilt, longitudinalScale: longitudinalScale)
         let cycle = cyclePhase(at: time, duration: duration, configuration: configuration)
         let frame = hangingFrame(
             phase: cycle.phase, fallAge: nil,
@@ -477,7 +567,7 @@ struct WSSSlimePrototype {
         return (frame, cycle.phase, cycle.event)
     }
 
-    private static func hangingFrame(
+    static func hangingFrame(
         phase: Double, fallAge: Double?, configuration: WSSSlimeConfiguration, anchorTilt: Float,
         longitudinalScale: Float, shape: HangingRelease, includeStem: Bool
     ) -> Frame {
@@ -567,7 +657,8 @@ struct WSSSlimePrototypeRenderer {
         at time: Double, material: WSSSlimePrototype.Material,
         configuration: WSSSlimeConfiguration = .init(),
         transform: WSSImageTransform? = nil, canvas: SIMD2<Float> = WSSSlimePrototype.canvas,
-        crop: SIMD2<Float> = SIMD2(repeating: 1), encoder: MTLRenderCommandEncoder
+        crop: SIMD2<Float> = SIMD2(repeating: 1), takes: [UInt64: WSSSlimePuddleTake] = [:],
+        encoder: MTLRenderCommandEncoder
     ) {
         let anchor = WSSSlimePrototype.anchor
         let placement =
@@ -583,8 +674,15 @@ struct WSSSlimePrototypeRenderer {
             SIMD4(canvas.x, canvas.y, crop.x, crop.y),
         ]
         // Each event is drawn in its own local quads around its own anchor.
-        func draw(_ frame: WSSSlimePrototype.Frame, detached: Bool) {
+        func draw(_ frame: WSSSlimePrototype.Frame, event: UInt64, detached: Bool) {
             var detached = detached
+            var frame = frame
+            // Only the free drop changes: a puddle draws a taken one.
+            switch takes[event] {
+            case .approaching: frame.visibility = 1
+            case .taken: frame.visibility = 0
+            case nil: break
+            }
             if configuration.spawnsInRectangle {
                 // Without a pad only the drop remains, if anything.
                 detached = frame.padVisibility <= 0
@@ -602,10 +700,10 @@ struct WSSSlimePrototypeRenderer {
         if configuration.timing == .fixedInterval {
             let frames = WSSSlimePrototype.fixedFrames(
                 at: time, configuration: configuration, drawing: drawing)
-            for drop in frames.previousDrops {
-                draw(drop, detached: true)
+            for (drop, event) in zip(frames.previousDrops, frames.previousEvents) {
+                draw(drop, event: event, detached: true)
             }
-            draw(frames.source, detached: false)
+            draw(frames.source, event: frames.sourceEvent, detached: false)
         } else {
             let frame: WSSSlimePrototype.Frame
             switch configuration.mode {
@@ -619,7 +717,12 @@ struct WSSSlimePrototypeRenderer {
                 // Drawn by WSSSlimeFlowRenderer, never by this one.
                 return
             }
-            draw(frame, detached: false)
+            let event =
+                takes.isEmpty
+                ? 0
+                : WSSSlimePrototype.cycleEvent(
+                    at: time, configuration: configuration, drawing: drawing)
+            draw(frame, event: event, detached: false)
         }
     }
 

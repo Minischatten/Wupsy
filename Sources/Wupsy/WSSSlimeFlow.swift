@@ -89,6 +89,8 @@ struct WSSSlimeFlow {
         var travel: Float = 0
         /// A forming or falling drop with what stays behind.
         var dropped = false
+        /// The first capsule of the released, free drop; none before release.
+        var freeDrop: Int?
     }
 
     /// A prepared open path, placed in top-left scene pixels.
@@ -330,6 +332,33 @@ struct WSSSlimeFlow {
         capsule.fade.w = factor / warp.largest
     }
 
+    /// Where a released drop is: all lengths in scene pixels from the path end.
+    struct DripFall {
+        /// Center at release.
+        let offset: Float
+        /// Way the center can still fall, and its part already fallen.
+        let travel: Float
+        let fallen: Float
+        let visibility: Float
+        /// Half width of the rounded drop; its tail trails behind within it.
+        let radius: Float
+    }
+
+    /// The fall law of a drop `age` seconds after its release, shared by drawing
+    /// and drop events.
+    static func dripFall(_ drip: Drip, age: Float) -> DripFall {
+        // Center of the drop at release, measured from the path end.
+        let offset = min(drip.diameter / 2 * 2.6, drip.distance * 0.35)
+        let travel = drip.distance - offset
+        let fallen = min(travel, WSSSlimePrototype.fallCoefficient * age * age)
+        let fade = min(42, travel * (42.0 / 147.0))
+        return DripFall(
+            offset: offset, travel: travel, fallen: fallen,
+            visibility: fallen < travel
+                ? 1 - WSSSlimePrototype.ramp((fallen - (travel - fade)) / fade) : 0,
+            radius: drip.diameter / 2 * (1 - 0.08 * WSSSlimePrototype.ramp(fallen / 90)))
+    }
+
     /// The collected material turns into a drop that falls. Everything of one
     /// event stays in one frame, so that its parts never add opacity.
     private func dripFrame(after time: Double, drip: Drip, collected size: Float) -> Frame {
@@ -337,8 +366,7 @@ struct WSSSlimeFlow {
         let end = course.sample(at: course.length).position
         let radius = drip.diameter / 2
         let ramp = WSSSlimePrototype.ramp
-        // Center of the drop at release, measured from the path end.
-        let offset = min(radius * 2.6, drip.distance * 0.35)
+        let offset = Self.dripFall(drip, age: 0).offset
         // What stays at the path end when the drop lets go.
         let stump = 0.4 * radius
         func piece(_ a: SIMD2<Float>, _ ar: Float, _ b: SIMD2<Float>, _ br: Float) -> Capsule {
@@ -374,6 +402,7 @@ struct WSSSlimeFlow {
         // Tail of a drop at release and in full fall.
         let tailAtRelease = 1.05 * radius
         var visibility: Float = 1
+        var freeDrop: Int?
         if time < Self.forming {
             let f = ramp(Float(time / Self.forming))
             let root = size + (stump - size) * ramp(Float(time / Self.forming) * 1.25)
@@ -398,25 +427,26 @@ struct WSSSlimeFlow {
                 tail: min(tailAtRelease * f, room * (1 + ramp((f - 0.8) / 0.2))))
         } else {
             let age = Float(time - Self.forming)
-            let travel = drip.distance - offset
-            let fallen = min(travel, WSSSlimePrototype.fallCoefficient * age * age)
-            let fade = min(42, travel * (42.0 / 147.0))
+            let fall = Self.dripFall(drip, age: age)
+            let fallen = fall.fallen
+            let travel = fall.travel
             let rest = stump * (1 - ramp(age / Float(Self.residue)))
             if rest > 0.05 { capsules.append(piece(end, rest, end, rest)) }
             if fallen < travel {
                 // The tail draws in while the drop falls.
                 let settled = ramp(fallen / 90)
+                freeDrop = capsules.count
                 teardrop(
-                    end + drip.down * (offset + fallen), wide: radius * (1 - 0.08 * settled),
+                    end + drip.down * (offset + fallen), wide: fall.radius,
                     tail: tailAtRelease * (1 - 0.45 * settled))
-                visibility = 1 - ramp((fallen - (travel - fade)) / fade)
+                visibility = fall.visibility
             }
             if capsules.isEmpty { visibility = 0 }
         }
         return Frame(
             capsules: capsules, visibility: visibility, head: course.length,
             tail: course.length, gathered: parameters.length, travel: course.length,
-            dropped: true)
+            dropped: true, freeDrop: freeDrop)
     }
 
     /// Non-overlapping local squares, each listing the capsules that can reach it.
