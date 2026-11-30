@@ -397,7 +397,7 @@ import os
         desktopFrozen = true
         paused = true
         resumeAtFrozenFrame = false
-        clock.freeze(at: presentationHistory.confirmed?.time ?? elapsed)
+        clock.freeze(at: presentationHistory.submitted?.time ?? elapsed)
         view.isPaused = true
         view.enableSetNeedsDisplay = false
         pauseSettling = true
@@ -426,7 +426,7 @@ import os
         settleTask?.cancel()
         settleTask = nil
         presentationHistory.discardPending()
-        if let frame = presentationHistory.confirmed {
+        if let frame = presentationHistory.submitted {
             clock.freeze(at: frame.time)
             if let trail = frame.trail { trailContext.restore(trail) }
         }

@@ -31,18 +31,38 @@ final class WSSDesktopFrameHistoryTests: XCTestCase {
         history.discardPending()
         XCTAssertFalse(history.presented(stale, at: 22))
         XCTAssertFalse(history.hasPending)
-        XCTAssertEqual(history.confirmed?.time, 2)
+        // No presentation result selects the frame a pause freezes.
+        XCTAssertEqual(history.submitted?.time, 6)
     }
 
-    func testConfirmedTrailRetainsSamplesAndResumeRebasesPointer() throws {
+    func testSubmittedFrameFollowsSubmissionsNotPresentations() {
+        var history = WSSDesktopFrameHistory()
+        XCTAssertNil(history.submitted)
+        let shown = history.submit(.init(time: 1, trail: nil))
+        XCTAssertTrue(history.presented(shown, at: 10))
+        // A covered desktop reports a zero timestamp or nothing at all.
+        let covered = history.submit(.init(time: 5, trail: nil))
+        XCTAssertFalse(history.presented(covered, at: 0))
+        XCTAssertEqual(history.submitted?.time, 5)
+        for step in 6...20 { _ = history.submit(.init(time: Double(step), trail: nil)) }
+        history.discardPending()
+        XCTAssertEqual(history.submitted?.time, 20)
+        // A late confirmation of an older frame changes nothing.
+        XCTAssertFalse(history.presented(shown, at: 30))
+        XCTAssertEqual(history.submitted?.time, 20)
+        // A new playback session starts without a frame of an earlier one.
+        history = WSSDesktopFrameHistory()
+        XCTAssertNil(history.submitted)
+    }
+
+    func testSubmittedTrailRetainsSamplesAndResumeRebasesPointer() throws {
         var state = try WSSTrailSimulation(configuration: .init(colors: [.init(r: 1, g: 1, b: 1)]))
         state.update(time: 1, pointer: .init(10, 10))
         state.update(time: 1.1, pointer: .init(20, 20))
         var history = WSSDesktopFrameHistory()
-        let frame = history.submit(.init(time: 1.1, trail: [0: state]))
+        _ = history.submit(.init(time: 1.1, trail: [0: state]))
         state.update(time: 1.2, pointer: .init(25, 25))
-        XCTAssertTrue(history.presented(frame, at: 10))
-        var restored = try XCTUnwrap(history.confirmed?.trail?[0])
+        var restored = try XCTUnwrap(history.submitted?.trail?[0])
         let oldSamples = restored.samples
         XCTAssertGreaterThan(oldSamples.count, 1)
         let point = SIMD2<Float>(100, 100)

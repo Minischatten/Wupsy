@@ -102,10 +102,8 @@ harness runs were read without processing events and may be stale.
   lock, several displays, and the started app instead of a test process.
 - Covering is the proven cause of the controlled test failures. That all earlier
   sporadic failures had this cause is likely but cannot be proven afterwards.
-- Pausing a fully covered desktop moves the scene time back to the last confirmed
-  frame (reproduced: 27.20 s to 23.98 s). Decided as unwanted; the target is in
-  [native desktop pause](ARCHITECTURE.md#native-desktop-pause), not yet
-  implemented.
+- The time jump of a pause under cover found here was corrected afterwards, see
+  [native desktop pause](ARCHITECTURE.md#native-desktop-pause).
 - Code reading, not reproduced: a visibility notification that arrives while the
   third attempt of a paused frame is still outstanding would be ignored. No
   precautionary change.

@@ -92,7 +92,8 @@ historical and are not current technical rules.
   [diagnostics overhead](docs/DIAGNOSTICS-PERFORMANCE.md).
 - Metal presentation behavior and presentation tests:
   [Metal presentation](docs/METAL-PRESENTATION.md),
-  [analysis (German)](docs/analysis/Metal-Praesentationsanalyse.md).
+  [analysis (German)](docs/analysis/Metal-Praesentationsanalyse.md),
+  [desktop pause analysis (German)](docs/analysis/Desktop-Pause-Analyse.md).
 - Library reorder checklist: [reorder QA](docs/LIBRARY-REORDER-QA.md).
 - Packaging, signing and GitHub releases: [distribution](DISTRIBUTION.md).
 - Widget packages: [widgets](WIDGETS.md).
@@ -244,6 +245,9 @@ On `main`, not yet released (version still 0.8.0, build 4):
   reproduced failures, no renderer fault was found, and presentation tests and
   benchmark validation were hardened
   ([Metal presentation](docs/METAL-PRESENTATION.md)). App code unchanged.
+- Desktop pause corrected (accepted): no time jump after cover; scene time and
+  CursorTrail freeze at the last submitted frame
+  ([architecture](docs/ARCHITECTURE.md#native-desktop-pause)).
 - CI test corrections up to `3b08305`. The complete GitHub CI run for that state
   passed (reported by the project lead on 2026-11-29).
 
@@ -267,10 +271,7 @@ guides stay separate):
   native effects, modeled on the Music Notes guides.
 - Write the full Slime user guide, as its own task.
 
-Next development task (needs approval): correct the desktop pause under cover.
-A covered desktop is not paused, so a later pause must freeze the current state
-instead of returning to the last confirmed frame
-([binding target](docs/ARCHITECTURE.md#native-desktop-pause)).
+No further development step is approved.
 
 Closed Slime paths, scalar masks for surface flow, light refraction and the
 other documented later Slime ideas are deferred, not required.

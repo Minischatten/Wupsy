@@ -9,11 +9,14 @@ struct WSSDesktopFrameHistory {
     private var nextID: UInt64 = 0
     private var pending: [UInt64: Frame] = [:]
     private var latestPresentation: (id: UInt64, hostTime: Double)?
-    private(set) var confirmed: Frame?
+    /// The state a pause freezes. A covered desktop confirms no presentation but
+    /// keeps playing, so confirmations do not select it.
+    private(set) var submitted: Frame?
     var hasPending: Bool { !pending.isEmpty }
 
     mutating func submit(_ frame: Frame) -> UInt64 {
         nextID += 1
+        submitted = frame
         pending[nextID] = frame
         // GPU completion does not bound presentation callbacks on hidden displays.
         if pending.count > 8, let oldest = pending.keys.min() {
@@ -24,7 +27,7 @@ struct WSSDesktopFrameHistory {
 
     @discardableResult
     mutating func presented(_ id: UInt64, at hostTime: Double) -> Bool {
-        guard let frame = pending.removeValue(forKey: id), hostTime.isFinite, hostTime > 0 else {
+        guard pending.removeValue(forKey: id) != nil, hostTime.isFinite, hostTime > 0 else {
             return false
         }
         if let latest = latestPresentation,
@@ -33,7 +36,6 @@ struct WSSDesktopFrameHistory {
             return false
         }
         latestPresentation = (id, hostTime)
-        confirmed = frame
         return true
     }
 

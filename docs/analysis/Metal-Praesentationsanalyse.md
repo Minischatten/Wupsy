@@ -77,8 +77,8 @@ Prozess. „Null“ heißt Callback mit `presentedTime = 0`.
 ### Nebenbefunde und Grenzen
 
 - Pause bei verdecktem Desktop: Szenenzeit 27,20 s → 23,98 s (letztes bestätigtes
-  Bild). Später entschieden: siehe
-  [verbindliches Ziel](../ARCHITECTURE.md#native-desktop-pause).
+  Bild). Später korrigiert, siehe
+  [Desktop-Pause](Desktop-Pause-Analyse.md).
 - Nur Codelesen, nicht reproduziert: Eine Sichtbarkeitsmeldung während des dritten
   offenen Versuchs eines pausierten Bildes würde ignoriert.
 - Produktklassen im Testprozess statt in der gestarteten App; bewertet wurde

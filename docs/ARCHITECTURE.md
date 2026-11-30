@@ -49,23 +49,26 @@ desktop where GPU frames can complete without a presentation acknowledgment.
 
 ### Native desktop pause
 
-**Binding target, not yet implemented** (product decision of 2026-11-30, for a
-separate investigation and correction): a fully covered desktop does not count as
-paused. While the renderer keeps running under cover, a later pause must freeze
-the current playback state, not the possibly much older state of the last
-confirmed presentation. After the desktop becomes visible again it shows that
-frozen current state, and resume continues from it. The real pause stays: no
-further regular GPU submissions. Today's behavior, described below, can move the
-scene time back (see [Metal presentation](METAL-PRESENTATION.md)).
+A covered desktop is not paused: playback, the scene clock and Trail sampling go
+on although macOS confirms no presentation. A pause therefore freezes the last
+submitted frame, whether the desktop is visible, partly or fully covered. Scene
+time and the Trail state of every Trail layer are recorded together with that
+frame and restored together, including samples taken under cover. Presentation
+confirmations do not select the frozen state; they only serve readiness and
+transition coverage. A submission is still not a confirmed presentation.
 
 Manual WSS pause keeps the ordered desktop window, player, prepared resources
 and Metal view. The draw gate closes before drawable acquisition. Submitted GPU
-work drains asynchronously. A bounded history tracks scene time and, for Trail,
-simulation state by frame ID. The newest positive presentation timestamp during
-the drain selects the frozen state. A 200 ms deadline discards outstanding
-presentation metadata without waiting on the main thread. A pause with no
-confirmed frame falls back to the scene clock. Stop and system resource relief
-retain the teardown path.
+work drains asynchronously, and a 200 ms deadline discards outstanding
+presentation metadata without waiting on the main thread. A pause before the
+first submitted frame falls back to the scene clock. The frame state belongs to
+one player and is dropped when the player stops, so a new player or scene starts
+without an earlier one. Uncovering a paused desktop needs no GPU work: the window
+still holds the last submitted frame. Stop and system resource relief retain the
+teardown path.
+
+If a visible desktop drops a single frame at the pause, the frozen time lies one
+frame ahead of the image. This is accepted.
 
 Resume uses the same view and encodes the first new frame at the frozen time.
 The Trail anchor is rebased to the current pointer while history, emission epoch

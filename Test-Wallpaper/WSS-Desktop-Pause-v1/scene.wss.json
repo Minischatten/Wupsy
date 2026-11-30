@@ -1,0 +1,316 @@
+{
+  "format": "wss-scene",
+  "version": 1,
+  "title": "Desktop Pause",
+  "canvas": {
+    "width": 1920,
+    "height": 1080
+  },
+  "background": [
+    0.035,
+    0.045,
+    0.085
+  ],
+  "layers": [
+    {
+      "type": "musicNotes",
+      "region": {
+        "x": 168,
+        "y": 630,
+        "width": 1584,
+        "height": 324
+      },
+      "musicNotes": {
+        "count": 8,
+        "size": 90,
+        "color": {
+          "red": 1,
+          "green": 0.74,
+          "blue": 0.26
+        },
+        "opacity": 1,
+        "direction": 90,
+        "speed": 250,
+        "hover": true,
+        "rotation": true,
+        "seed": 1,
+        "symbols": [
+          "quarter",
+          "eighth",
+          "double"
+        ]
+      },
+      "path": {
+        "enabled": true,
+        "closed": false,
+        "direction": "forward",
+        "anchors": [
+          {
+            "position": [
+              0,
+              0.22
+            ],
+            "incoming": [
+              0,
+              0.22
+            ],
+            "outgoing": [
+              0.35,
+              1
+            ]
+          },
+          {
+            "position": [
+              1,
+              0.78
+            ],
+            "incoming": [
+              0.65,
+              0
+            ],
+            "outgoing": [
+              1,
+              0.78
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "musicNotes",
+      "region": {
+        "x": 408,
+        "y": 120,
+        "width": 1104,
+        "height": 372
+      },
+      "musicNotes": {
+        "count": 6,
+        "size": 70,
+        "color": {
+          "red": 0.37,
+          "green": 0.82,
+          "blue": 1
+        },
+        "opacity": 1,
+        "direction": 90,
+        "speed": 200,
+        "hover": true,
+        "rotation": true,
+        "seed": 1,
+        "symbols": [
+          "quarter",
+          "eighth",
+          "double"
+        ]
+      },
+      "path": {
+        "enabled": true,
+        "closed": true,
+        "direction": "reverse",
+        "anchors": [
+          {
+            "position": [
+              1,
+              0.5
+            ],
+            "incoming": [
+              1,
+              0.224
+            ],
+            "outgoing": [
+              1,
+              0.776
+            ]
+          },
+          {
+            "position": [
+              0.5,
+              1
+            ],
+            "incoming": [
+              0.776,
+              1
+            ],
+            "outgoing": [
+              0.224,
+              1
+            ]
+          },
+          {
+            "position": [
+              0,
+              0.5
+            ],
+            "incoming": [
+              0,
+              0.776
+            ],
+            "outgoing": [
+              0,
+              0.224
+            ]
+          },
+          {
+            "position": [
+              0.5,
+              0
+            ],
+            "incoming": [
+              0.224,
+              0
+            ],
+            "outgoing": [
+              0.776,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "musicNotes",
+      "region": {
+        "x": 408,
+        "y": 120,
+        "width": 1104,
+        "height": 372
+      },
+      "musicNotes": {
+        "count": 1,
+        "size": 220,
+        "color": {
+          "red": 1,
+          "green": 1,
+          "blue": 1
+        },
+        "opacity": 1,
+        "direction": 90,
+        "speed": 130,
+        "hover": false,
+        "rotation": false,
+        "seed": 3,
+        "symbols": [
+          "double"
+        ]
+      },
+      "path": {
+        "enabled": true,
+        "closed": true,
+        "direction": "reverse",
+        "anchors": [
+          {
+            "position": [
+              1,
+              0.5
+            ],
+            "incoming": [
+              1,
+              0.224
+            ],
+            "outgoing": [
+              1,
+              0.776
+            ]
+          },
+          {
+            "position": [
+              0.5,
+              1
+            ],
+            "incoming": [
+              0.776,
+              1
+            ],
+            "outgoing": [
+              0.224,
+              1
+            ]
+          },
+          {
+            "position": [
+              0,
+              0.5
+            ],
+            "incoming": [
+              0,
+              0.776
+            ],
+            "outgoing": [
+              0,
+              0.224
+            ]
+          },
+          {
+            "position": [
+              0.5,
+              0
+            ],
+            "incoming": [
+              0.224,
+              0
+            ],
+            "outgoing": [
+              0.776,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "cursorTrail",
+      "trail": {
+        "colors": [
+          {
+            "r": 1,
+            "g": 0.75,
+            "b": 0.2
+          },
+          {
+            "r": 1,
+            "g": 0.25,
+            "b": 0.1
+          }
+        ],
+        "colorMode": "ageGradient",
+        "width": 26,
+        "curveSmoothing": 0.15,
+        "lifetime": 8,
+        "emissionRate": 48,
+        "fadeIn": 0.1,
+        "fadeOut": 1.0,
+        "opacity": 1,
+        "edgeSoftness": 0.5,
+        "seed": 1
+      }
+    },
+    {
+      "type": "cursorTrail",
+      "trail": {
+        "colors": [
+          {
+            "r": 0.3,
+            "g": 0.9,
+            "b": 1
+          },
+          {
+            "r": 0.3,
+            "g": 0.4,
+            "b": 1
+          }
+        ],
+        "colorMode": "ageGradient",
+        "width": 8,
+        "curveSmoothing": 0.15,
+        "lifetime": 3,
+        "emissionRate": 48,
+        "fadeIn": 0.1,
+        "fadeOut": 1.0,
+        "opacity": 1,
+        "edgeSoftness": 0.5,
+        "seed": 2
+      }
+    }
+  ]
+}
