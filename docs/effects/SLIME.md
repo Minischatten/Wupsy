@@ -19,7 +19,7 @@ The approved sequence is:
 5. Reactive slime puddles: an optional placed puddle or catch surface with
    temporary impact deformation, slowly decaying waves, optional small splashes
    and bounded transient spreading. Material accumulation must stay bounded.
-   Evaluate whether existing Ripple techniques fit. In development in the
+   Evaluate whether existing Ripple techniques fit. Done in the
    [puddle steps](#puddle-steps).
 6. Final targeted performance measurement of Slime (step 4.6 below).
 
@@ -27,10 +27,16 @@ Optional later extensions, deferred and not required for the first complete
 Slime version: scalar masks for surface flow, and local background distortion
 (light refraction).
 
-Phases 1 to 3.4.1, the phase 4 steps 4.1 to 4.5.3 and the steps 5.1 to 5.4.2
-are complete and accepted.
-The remaining [puddle steps](#puddle-steps) come next; the final measurement 4.6
-follows them. Each later step needs its own approval. The
+Phases 1 to 3.4.1, the phase 4 steps 4.1 to 4.5.3 and the steps 5.1 to 5.5 are
+complete and accepted. With them the planned functional development of Slime is
+complete. Remaining, each with its own approval:
+
+1. The final performance measurement of the whole effect (step 4.6).
+2. The separate investigation of the sporadically unconfirmed Metal
+   presentations.
+3. Final documentation and quality assurance.
+
+Later extension ideas stay deferred. The
 [Slime performance report](../SLIME-PERFORMANCE.md) is the reference for later
 performance comparisons. Earlier reports are in the
 [development history](../history/SLIME-DEVELOPMENT.md).
@@ -69,7 +75,11 @@ performance comparisons. Earlier reports are in the
    once. With depth control also: additional draw calls and pixel cost, larger
    geometry buffers, the cost of the per pixel split and of the separate
    merging, possible savings from skipping tiles that belong to one side only,
-   and perspective combined with depth.
+   and perspective combined with depth. From phase 5: the calculated bounds and
+   resources of [puddle hits](#hits-and-taking-drops),
+   [impact reactions](#impact-reactions), [custom shapes](#custom-shape),
+   [independent formations](#independent-formations) and
+   [splashes](#splashes).
 
 After the final measurement the sporadically unconfirmed Metal presentations
 are examined; this is binding.
@@ -111,7 +121,9 @@ distance field and height profile derived from it, and the Slime material.
 - 5.4.2 [Independent formations](#independent-formations) within one source
   rectangle, “Number of Drip Sources” in the interface: analysis (A) and
   implementation (B) complete and manually accepted.
-- 5.5 Optional splashes.
+- 5.5 Optional [splashes](#splashes): 5.5 A, the visual prototype in the debug
+  preview, and 5.5 B, the regular integration, are complete and manually
+  accepted. The prototype view was removed.
 
 Not binding and no condition for the first complete Slime version: a separate
 floor or catch mask that takes drops landing beside a puddle, lets them spread
@@ -159,6 +171,7 @@ before them load and save unchanged; all other keys are required:
 | `reaction` | `soft`, `heavy`, `ringing` | `soft` | Optional. |
 | `reactionStrength` | 0.25…2 | 1 | Optional. Factor on the strength from drop size and speed; below a quarter nothing shows. |
 | `wavePerspective` | 0.25…1 | 1 | Optional. Below a quarter the rings read as lines. |
+| `splashes`, `splashStyle`, `splashStrength`, `splashAdapts` | | off, `subtle`, 1, true | Optional, see [Splashes](#splashes). |
 
 - Width and height (size times scale) 16…4096 px: below, the shape cannot be
   seen; above, the local surface is coarser than four scene pixels.
@@ -459,6 +472,56 @@ shapes.
 
 Test wallpapers: `Test-Wallpaper/WSS-Slime-Puddle-Reactions-v1` and
 `WSS-Slime-Puddle-Impacts-v1`.
+
+### Splashes
+
+Optional small splashes where drops arrive on a puddle, beside dent, wave and
+contour bulge. Inspector, among the impact reactions and only while they are on:
+“Generate Splashes” („Spritzer erzeugen“, off by default) and, while on, “Splash
+Style” („Spritzervariante“: Subtle/Dezent, Strong/Kräftig,
+Elongated/Länglich), “Splash Strength (%)” („Spritzstärke (%)“, 25…200, default
+100) and “Adapt to Reaction Style” („An Reaktionsvariante anpassen“, on by
+default). The values are kept while splashes or reactions are off. Keys in
+`puddle`, all optional and omitted at their defaults: `splashes` (Bool),
+`splashStyle` (`subtle`, `strong`, `elongated`), `splashStrength` (0.25…2),
+`splashAdapts` (Bool).
+
+- `WSSSlimeSplash` derives the droplets from the waves of the puddle
+  interaction, which carry an impact identity (event with drip source, source
+  layer, puddle seed) and the strength before any fade. No second hit
+  calculation, no history, no change of taking, waves or contour. Droplets are
+  no drops: no hits, waves or further splashes. Every drop source splashes.
+- Styles differ only in count, radius, height, reach, gravity and elongation.
+  The strength scales height and reach and its root the radius; at 100 % the
+  motion is that of the accepted prototype. Where a stronger splash would exceed
+  the lifetime it falls faster.
+- Adaptation: heavy lower, shorter, thicker, slower and one droplet less; ringing
+  higher, wider, finer, faster and one more; soft unchanged. Off, the reaction
+  has no influence.
+- Along the surface a droplet slows down and spreads in the puddle's turned
+  axes, flattened by the wave perspective; above it, it rises and falls straight
+  up on screen. Splashes may leave the contour and pass holes; the mask does not
+  clip them.
+- Only the first wave of each 0.2 s splashes, at most 4 droplets of at most
+  0.6 s: impacts that young start in at most four such spans, so at most 16
+  droplets per puddle and 128 per scene. Drops absorbed without a wave do not
+  splash. The hit and event windows are unchanged.
+- Material: color, reflection color, opacity and gloss of the puddle with the
+  Slime shading; no minimum brightness or opacity.
+- Layer order: splashes are drawn in the pass of their puddle right after it, so
+  they lie above their own puddle and every later layer covers them as it covers
+  the puddle. No extra pass or texture. At most one instanced draw per splashing
+  puddle, 144 bytes per impact (at most 576 per puddle) as inline constants.
+  All these numbers are calculated upper bounds, not measurements; costs are
+  measured at the final performance measurement.
+- Live Preview and desktop show them; the static canvas and Library thumbnails
+  show the resting puddle.
+
+Accepted limits: faint on very dark or translucent material; a droplet over
+translucent material of the same puddle looks denser there; no splashes while
+impact reactions are off.
+
+Test wallpaper: `Test-Wallpaper/WSS-Slime-Splashes-v1`.
 
 ### Surface flow decisions
 

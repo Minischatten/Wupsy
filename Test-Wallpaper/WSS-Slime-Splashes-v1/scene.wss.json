@@ -1,0 +1,689 @@
+{
+ "format": "wss-scene",
+ "version": 1,
+ "title": "Slime Splashes v1",
+ "canvas": {
+  "width": 1920,
+  "height": 1080
+ },
+ "background": [
+  0.055,
+  0.067,
+  0.081
+ ],
+ "layers": [
+  {
+   "name": "Hintergrund / Background",
+   "image": "assets/background.png",
+   "transform": {
+    "center": [
+     960,
+     540
+    ],
+    "size": [
+     1920,
+     1080
+    ]
+   },
+   "composition": "sourceOver"
+  },
+  {
+   "type": "slimePuddle",
+   "name": "1 Dezent, Weich / Subtle, soft",
+   "visible": true,
+   "transform": {
+    "center": [
+     240,
+     650
+    ],
+    "size": [
+     380,
+     130
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "puddle": {
+    "irregularity": 0.12,
+    "seed": 1,
+    "doming": 0,
+    "rimWidth": 18,
+    "undulation": 1,
+    "color": {
+     "red": 0.16,
+     "green": 0.5,
+     "blue": 0.2
+    },
+    "reflectionColor": {
+     "red": 0.8,
+     "green": 1.0,
+     "blue": 0.85
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "splashes": true
+   }
+  },
+  {
+   "type": "slimePuddle",
+   "name": "2 Kräftig, Schwer / Strong, heavy",
+   "visible": true,
+   "transform": {
+    "center": [
+     720,
+     650
+    ],
+    "size": [
+     380,
+     130
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "puddle": {
+    "irregularity": 0.12,
+    "seed": 2,
+    "doming": 0,
+    "rimWidth": 18,
+    "undulation": 1,
+    "color": {
+     "red": 0.75,
+     "green": 0.42,
+     "blue": 0.06
+    },
+    "reflectionColor": {
+     "red": 0.8,
+     "green": 1.0,
+     "blue": 0.85
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "reaction": "heavy",
+    "splashes": true,
+    "splashStyle": "strong"
+   }
+  },
+  {
+   "type": "slimePuddle",
+   "name": "3 Länglich, Klingend / Elongated, ringing",
+   "visible": true,
+   "transform": {
+    "center": [
+     1200,
+     650
+    ],
+    "size": [
+     380,
+     130
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "puddle": {
+    "irregularity": 0.12,
+    "seed": 3,
+    "doming": 0,
+    "rimWidth": 18,
+    "undulation": 1,
+    "color": {
+     "red": 0.5,
+     "green": 0.16,
+     "blue": 0.62
+    },
+    "reflectionColor": {
+     "red": 0.8,
+     "green": 1.0,
+     "blue": 0.85
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "reaction": "ringing",
+    "splashes": true,
+    "splashStyle": "elongated"
+   }
+  },
+  {
+   "type": "slimePuddle",
+   "name": "4 Ohne Spritzer, wie 1 / Without",
+   "visible": true,
+   "transform": {
+    "center": [
+     1680,
+     650
+    ],
+    "size": [
+     380,
+     130
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "puddle": {
+    "irregularity": 0.12,
+    "seed": 4,
+    "doming": 0,
+    "rimWidth": 18,
+    "undulation": 1,
+    "color": {
+     "red": 0.16,
+     "green": 0.5,
+     "blue": 0.2
+    },
+    "reflectionColor": {
+     "red": 0.8,
+     "green": 1.0,
+     "blue": 0.85
+    },
+    "opacity": 1,
+    "gloss": 1
+   }
+  },
+  {
+   "type": "slimePuddle",
+   "name": "5 Kräftig 200 %, flach, viele Tropfen / Strong, flat, frequent",
+   "visible": true,
+   "transform": {
+    "center": [
+     240,
+     110
+    ],
+    "size": [
+     380,
+     130
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "puddle": {
+    "irregularity": 0.12,
+    "seed": 5,
+    "doming": 0,
+    "rimWidth": 18,
+    "undulation": 1,
+    "color": {
+     "red": 0.06,
+     "green": 0.52,
+     "blue": 0.52
+    },
+    "reflectionColor": {
+     "red": 0.8,
+     "green": 1.0,
+     "blue": 0.85
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "reaction": "ringing",
+    "wavePerspective": 0.25,
+    "splashes": true,
+    "splashStyle": "strong",
+    "splashStrength": 2
+   }
+  },
+  {
+   "type": "slimePuddle",
+   "name": "6 Dunkel, dezent 25 % / Dark, subtle",
+   "visible": true,
+   "transform": {
+    "center": [
+     720,
+     110
+    ],
+    "size": [
+     380,
+     130
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "puddle": {
+    "irregularity": 0.12,
+    "seed": 6,
+    "doming": 0,
+    "rimWidth": 18,
+    "undulation": 1,
+    "color": {
+     "red": 0.02,
+     "green": 0.025,
+     "blue": 0.03
+    },
+    "reflectionColor": {
+     "red": 0.8,
+     "green": 1.0,
+     "blue": 0.85
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "splashes": true,
+    "splashStrength": 0.25
+   }
+  },
+  {
+   "type": "slimePuddle",
+   "name": "7 Gemalt, durchscheinend, länglich 150 % / Painted, translucent",
+   "visible": true,
+   "transform": {
+    "center": [
+     1200,
+     110
+    ],
+    "size": [
+     380,
+     130
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "puddle": {
+    "irregularity": 0.12,
+    "seed": 7,
+    "doming": 0,
+    "rimWidth": 18,
+    "undulation": 1,
+    "color": {
+     "red": 0.1,
+     "green": 0.38,
+     "blue": 0.7
+    },
+    "reflectionColor": {
+     "red": 0.8,
+     "green": 1.0,
+     "blue": 0.85
+    },
+    "opacity": 0.5,
+    "gloss": 1,
+    "reaction": "ringing",
+    "splashes": true,
+    "splashStyle": "elongated",
+    "splashStrength": 1.5,
+    "splashAdapts": false
+   },
+   "shape": "custom",
+   "mask": {
+    "asset": "assets/shape.png",
+    "encoding": "image",
+    "width": 380,
+    "height": 130,
+    "uvScale": [
+     1,
+     1
+    ],
+    "filter": "linear",
+    "edge": "clamp",
+    "mipmapped": false
+   }
+  },
+  {
+   "type": "slimePuddle",
+   "name": "8 Verdeckung, kräftig 150 % / Covered",
+   "visible": true,
+   "transform": {
+    "center": [
+     1680,
+     110
+    ],
+    "size": [
+     380,
+     130
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "puddle": {
+    "irregularity": 0.12,
+    "seed": 8,
+    "doming": 0,
+    "rimWidth": 18,
+    "undulation": 1,
+    "color": {
+     "red": 0.75,
+     "green": 0.42,
+     "blue": 0.06
+    },
+    "reflectionColor": {
+     "red": 0.8,
+     "green": 1.0,
+     "blue": 0.85
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "splashes": true,
+    "splashStyle": "strong",
+    "splashStrength": 1.5
+   }
+  },
+  {
+   "type": "slime",
+   "name": "1 Tropfen / Drop",
+   "visible": true,
+   "transform": {
+    "center": [
+     240,
+     1010
+    ],
+    "size": [
+     40,
+     40
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.16,
+     "green": 0.5,
+     "blue": 0.2
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 80,
+    "speed": 1,
+    "dropSize": 34,
+    "direction": 180,
+    "distance": 370,
+    "mode": "directDrop"
+   }
+  },
+  {
+   "type": "slime",
+   "name": "2 Tropfen / Drop",
+   "visible": true,
+   "transform": {
+    "center": [
+     720,
+     1010
+    ],
+    "size": [
+     40,
+     40
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.75,
+     "green": 0.42,
+     "blue": 0.06
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 80,
+    "speed": 1,
+    "dropSize": 34,
+    "direction": 180,
+    "distance": 370,
+    "mode": "directDrop"
+   }
+  },
+  {
+   "type": "slime",
+   "name": "3 Tropfen / Drop",
+   "visible": true,
+   "transform": {
+    "center": [
+     1200,
+     1010
+    ],
+    "size": [
+     40,
+     40
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.5,
+     "green": 0.16,
+     "blue": 0.62
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 80,
+    "speed": 1,
+    "dropSize": 34,
+    "direction": 180,
+    "distance": 370,
+    "mode": "directDrop"
+   }
+  },
+  {
+   "type": "slime",
+   "name": "4 Tropfen / Drop",
+   "visible": true,
+   "transform": {
+    "center": [
+     1680,
+     1010
+    ],
+    "size": [
+     40,
+     40
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.16,
+     "green": 0.5,
+     "blue": 0.2
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 80,
+    "speed": 1,
+    "dropSize": 34,
+    "direction": 180,
+    "distance": 370,
+    "mode": "directDrop"
+   }
+  },
+  {
+   "type": "slime",
+   "name": "5 vier Tropfquellen / Four sources",
+   "visible": true,
+   "transform": {
+    "center": [
+     240,
+     470
+    ],
+    "size": [
+     40,
+     40
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.06,
+     "green": 0.52,
+     "blue": 0.52
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 80,
+    "speed": 1,
+    "dropSize": 34,
+    "direction": 180,
+    "distance": 370,
+    "mode": "directDrop",
+    "timing": "fixedInterval",
+    "dropInterval": 1.1,
+    "spawnRegion": "rectangle",
+    "regionWidth": 220,
+    "regionHeight": 10,
+    "formations": 4,
+    "variationSeed": 5
+   }
+  },
+  {
+   "type": "slime",
+   "name": "6 Tropfen / Drop",
+   "visible": true,
+   "transform": {
+    "center": [
+     720,
+     470
+    ],
+    "size": [
+     40,
+     40
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.02,
+     "green": 0.025,
+     "blue": 0.03
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 80,
+    "speed": 1,
+    "dropSize": 34,
+    "direction": 180,
+    "distance": 370,
+    "mode": "directDrop"
+   }
+  },
+  {
+   "type": "slime",
+   "name": "7 Tropfen / Drop",
+   "visible": true,
+   "transform": {
+    "center": [
+     1180,
+     470
+    ],
+    "size": [
+     40,
+     40
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.1,
+     "green": 0.38,
+     "blue": 0.7
+    },
+    "opacity": 0.6,
+    "gloss": 1,
+    "width": 18,
+    "length": 80,
+    "speed": 1,
+    "dropSize": 34,
+    "direction": 180,
+    "distance": 370,
+    "mode": "directDrop"
+   }
+  },
+  {
+   "type": "slime",
+   "name": "8 Tropfen / Drop",
+   "visible": true,
+   "transform": {
+    "center": [
+     1700,
+     470
+    ],
+    "size": [
+     40,
+     40
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.75,
+     "green": 0.42,
+     "blue": 0.06
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 80,
+    "speed": 1,
+    "dropSize": 34,
+    "direction": 180,
+    "distance": 370,
+    "mode": "directDrop"
+   }
+  },
+  {
+   "name": "8 Pfosten und Scheibe davor / Post and pane in front",
+   "image": "assets/front.png",
+   "transform": {
+    "center": [
+     960,
+     540
+    ],
+    "size": [
+     1920,
+     1080
+    ]
+   },
+   "composition": "sourceOver"
+  }
+ ]
+}

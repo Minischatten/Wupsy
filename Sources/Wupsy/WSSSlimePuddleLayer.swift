@@ -140,10 +140,17 @@ struct WSSSlimePuddleConfiguration: Codable, Equatable {
     var reactionStrength: Float = 1
     /// Flattening of the reaction across the puddle's height; 1 spreads in circles.
     var wavePerspective: Float = 1
+    /// Small splashes where drops arrive; they need the impact reactions.
+    var splashes = false
+    var splashStyle = WSSSlimeSplashStyle.subtle
+    /// A factor on height and reach of a splash, and its root on the size.
+    var splashStrength: Float = 1
+    /// Heavy splashes lower and slower, ringing higher and finer.
+    var splashAdapts = true
 
     enum Value: String, CaseIterable {
         case irregularity, doming, rimWidth, undulation, opacity, gloss, reactionStrength,
-            wavePerspective
+            wavePerspective, splashStrength
 
         var range: ClosedRange<Float> {
             switch self {
@@ -151,7 +158,7 @@ struct WSSSlimePuddleConfiguration: Codable, Equatable {
             case .doming, .opacity: return 0...1
             case .rimWidth: return 4...80
             case .undulation, .gloss: return 0...2
-            case .reactionStrength: return 0.25...2
+            case .reactionStrength, .splashStrength: return 0.25...2
             case .wavePerspective: return 0.25...1
             }
         }
@@ -166,13 +173,15 @@ struct WSSSlimePuddleConfiguration: Codable, Equatable {
             case .gloss: return \.gloss
             case .reactionStrength: return \.reactionStrength
             case .wavePerspective: return \.wavePerspective
+            case .splashStrength: return \.splashStrength
             }
         }
     }
 
     private enum Key: String, CodingKey, CaseIterable {
         case irregularity, seed, doming, rimWidth, undulation, color, reflectionColor, opacity,
-            gloss, impactReactions, reaction, reactionStrength, wavePerspective
+            gloss, impactReactions, reaction, reactionStrength, wavePerspective, splashes,
+            splashStyle, splashStrength, splashAdapts
     }
 
     init() {}
@@ -202,6 +211,16 @@ struct WSSSlimePuddleConfiguration: Codable, Equatable {
         if c.contains(.wavePerspective) {
             wavePerspective = try c.decode(Float.self, forKey: .wavePerspective)
         }
+        if c.contains(.splashes) { splashes = try c.decode(Bool.self, forKey: .splashes) }
+        if c.contains(.splashStyle) {
+            splashStyle = try c.decode(WSSSlimeSplashStyle.self, forKey: .splashStyle)
+        }
+        if c.contains(.splashStrength) {
+            splashStrength = try c.decode(Float.self, forKey: .splashStrength)
+        }
+        if c.contains(.splashAdapts) {
+            splashAdapts = try c.decode(Bool.self, forKey: .splashAdapts)
+        }
         try validate()
     }
 
@@ -228,6 +247,16 @@ struct WSSSlimePuddleConfiguration: Codable, Equatable {
         }
         if wavePerspective != defaults.wavePerspective {
             try c.encode(wavePerspective, forKey: .wavePerspective)
+        }
+        if splashes != defaults.splashes { try c.encode(splashes, forKey: .splashes) }
+        if splashStyle != defaults.splashStyle {
+            try c.encode(splashStyle, forKey: .splashStyle)
+        }
+        if splashStrength != defaults.splashStrength {
+            try c.encode(splashStrength, forKey: .splashStrength)
+        }
+        if splashAdapts != defaults.splashAdapts {
+            try c.encode(splashAdapts, forKey: .splashAdapts)
         }
     }
 

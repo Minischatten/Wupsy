@@ -251,10 +251,62 @@ struct WSSSlimePuddleParameterControls: View {
             }
             valueField(.reactionStrength, puddle, percent: true)
             valueField(.wavePerspective, puddle, percent: true)
+            splashControls(puddle)
         }
         Text(WSSSlimePuddleText.text("reactionsHelp")).wupsyFont(.caption)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // Splash settings keep their values while splashes or reactions are off.
+    @ViewBuilder private func splashControls(_ puddle: WSSSlimePuddleLayer) -> some View {
+        toggle("splashes", \.splashes, identifier: "wss.slimePuddle.splashes")
+        if puddle.configuration.splashes {
+            Picker(
+                WSSSlimePuddleText.text("splashStyle"),
+                selection: Binding(
+                    get: { document.slimePuddleLayer(layer)?.configuration.splashStyle ?? .subtle },
+                    set: { value in
+                        guard document.finishEditing() else { return }
+                        change(WSSSlimePuddleText.text("splashStyle")) {
+                            $0.configuration.splashStyle = value
+                        }
+                    })
+            ) {
+                ForEach(WSSSlimeSplashStyle.allCases, id: \.self) { style in
+                    Text(WSSSlimePuddleText.text("splashStyle." + style.rawValue)).tag(style)
+                }
+            }
+            .accessibilityIdentifier("wss.slimePuddle.splashStyle")
+            let range = WSSSlimePuddleConfiguration.Value.splashStrength.range
+            field(
+                "splashStrength", puddle.configuration.splashStrength * 100,
+                range.lowerBound * 100...range.upperBound * 100
+            ) { $0.configuration.splashStrength = $1 / 100 }
+            toggle(
+                "splashAdapts", \.splashAdapts, identifier: "wss.slimePuddle.splashAdapts")
+        }
+    }
+
+    private func toggle(
+        _ key: String, _ property: WritableKeyPath<WSSSlimePuddleConfiguration, Bool>,
+        identifier: String
+    ) -> some View {
+        let title = WSSSlimePuddleText.text(key)
+        return Toggle(
+            title,
+            isOn: Binding(
+                get: {
+                    document.slimePuddleLayer(layer)?.configuration[keyPath: property] ?? false
+                },
+                set: { value in
+                    // This choice removes fields: never drop a rejected draft.
+                    guard document.finishEditing() else { return }
+                    change(title) { $0.configuration[keyPath: property] = value }
+                })
+        )
+        .help(WSSSlimePuddleText.text(key + "Help"))
+        .accessibilityIdentifier(identifier)
     }
 
     private func change(_ name: String, _ update: (inout WSSSlimePuddleLayer) -> Void) {

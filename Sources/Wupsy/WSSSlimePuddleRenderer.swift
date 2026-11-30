@@ -172,6 +172,7 @@ struct WSSSlimePuddleRenderer {
     /// The same puddle while it takes drops, and their parts beyond it.
     private let taking: MTLRenderPipelineState
     private let beyond: MTLRenderPipelineState
+    private let splash: MTLRenderPipelineState
     private let device: MTLDevice
 
     init(device: MTLDevice) throws {
@@ -193,6 +194,7 @@ struct WSSSlimePuddleRenderer {
         pipeline = try state("slimePuddleVertex", "slimePuddleFragment")
         taking = try state("slimePuddleVertex", "slimePuddleTakingFragment")
         beyond = try state("slimePuddleDropVertex", "slimePuddleDropFragment")
+        splash = try state("slimeSplashVertex", "slimeSplashFragment")
     }
 
     /// One taken drop as the shader reads it.
@@ -342,10 +344,77 @@ struct WSSSlimePuddleRenderer {
         encoder.setFragmentBuffer(capsuleBuffer, offset: 0, index: 2)
         encoder.setFragmentBytes(&count, length: MemoryLayout<SIMD4<Float>>.stride, index: 3)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
-        guard !values.isEmpty else { return }
-        encoder.setRenderPipelineState(beyond)
+        if !values.isEmpty {
+            encoder.setRenderPipelineState(beyond)
+            encoder.drawPrimitives(
+                type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: values.count)
+        }
+        try splashes(layer, waves: waves, canvas: canvas, crop: crop, encoder: encoder)
+    }
+
+    /// Splashes lie above their own puddle and below every later layer. They are
+    /// not clipped to the contour.
+    private func splashes(
+        _ layer: WSSSlimePuddleLayer, waves: [WSSSlimePuddleInteraction.Wave],
+        canvas: SIMD2<Float>, crop: SIMD2<Float>, encoder: MTLRenderCommandEncoder
+    ) throws {
+        let configuration = layer.configuration
+        guard configuration.splashes, configuration.impactReactions else { return }
+        var impacts: [SplashImpact] = []
+        for wave in WSSSlimeSplash.impacts(waves) {
+            let droplets = try WSSSlimeSplash.droplets(wave, puddle: layer)
+            if !droplets.isEmpty { impacts.append(Self.splashImpact(droplets)) }
+        }
+        guard !impacts.isEmpty else { return }
+        let tint = configuration.color
+        let shine = configuration.reflectionColor
+        let parameters = [
+            SIMD4(canvas.x, canvas.y, crop.x, crop.y),
+            SIMD4(tint.red, tint.green, tint.blue, Self.density),
+            SIMD4(shine.red, shine.green, shine.blue, configuration.gloss),
+            SIMD4(configuration.opacity, 0, 0, 0),
+        ]
+        encoder.setRenderPipelineState(splash)
+        parameters.withUnsafeBytes {
+            encoder.setVertexBytes($0.baseAddress!, length: $0.count, index: 0)
+            encoder.setFragmentBytes($0.baseAddress!, length: $0.count, index: 0)
+        }
+        impacts.withUnsafeBytes {
+            encoder.setVertexBytes($0.baseAddress!, length: $0.count, index: 1)
+            encoder.setFragmentBytes($0.baseAddress!, length: $0.count, index: 1)
+        }
         encoder.drawPrimitives(
-            type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: values.count)
+            type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: impacts.count)
+    }
+
+    /// One impact as the shader reads it: a box and per droplet its center and
+    /// axis, then radii and visibility.
+    private struct SplashImpact {
+        var bounds: SIMD4<Float>
+        var droplets:
+            (
+                SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>, SIMD4<Float>,
+                SIMD4<Float>, SIMD4<Float>
+            )
+    }
+
+    private static func splashImpact(_ droplets: [WSSSlimeSplash.Droplet]) -> SplashImpact {
+        var values = [SIMD4<Float>](repeating: .zero, count: 8)
+        var low = SIMD2<Float>(repeating: .greatestFiniteMagnitude)
+        var high = -low
+        for (index, drop) in droplets.prefix(WSSSlimeSplash.maximumPerImpact).enumerated() {
+            values[index * 2] = SIMD4(drop.center.x, drop.center.y, drop.axis.x, drop.axis.y)
+            values[index * 2 + 1] = SIMD4(drop.radii.x, drop.radii.y, drop.visibility, 0)
+            let reach = max(drop.radii.x, drop.radii.y) + 3
+            low = simd_min(low, drop.center - reach)
+            high = simd_max(high, drop.center + reach)
+        }
+        return SplashImpact(
+            bounds: SIMD4(low.x, low.y, high.x, high.y),
+            droplets: (
+                values[0], values[1], values[2], values[3], values[4], values[5], values[6],
+                values[7]
+            ))
     }
 
     private static let shader = """
@@ -651,6 +720,61 @@ struct WSSSlimePuddleRenderer {
                 color = addDrop(color, in.p, drops[i], capsules, aa, params, float2(0));
             }
             return color;
+        }
+
+        struct SplashRaster { float4 position [[position]]; float2 p; uint instance [[flat]]; };
+        struct SplashImpact { float4 bounds; float4 droplets[8]; };
+
+        vertex SplashRaster slimeSplashVertex(
+            uint id [[vertex_id]], uint instance [[instance_id]],
+            constant float4 *params [[buffer(0)]], constant SplashImpact *impacts [[buffer(1)]]
+        ) {
+            float4 box = impacts[instance].bounds;
+            float2 p = mix(box.xy, box.zw, float2(id & 1, id >> 1));
+            return { float4((p / params[0].xy * 2 - 1) / params[0].zw, 0, 1), p, instance };
+        }
+
+        fragment float4 slimeSplashFragment(
+            SplashRaster in [[stage_in]], constant float4 *params [[buffer(0)]],
+            constant SplashImpact *impacts [[buffer(1)]]
+        ) {
+            float2 p = in.p;
+            float aa = max(length(dfdx(p)) + length(dfdy(p)), 0.001) * 0.5;
+            float coverage = 0, distance = 1000, radius = 0;
+            float2 slope = 0;
+            for (uint i = 0; i < \(WSSSlimeSplash.maximumPerImpact); ++i) {
+                float4 place = impacts[in.instance].droplets[i * 2];
+                float4 form = impacts[in.instance].droplets[i * 2 + 1];
+                if (form.z <= 0 || form.y <= 0.05) { continue; }
+                float2 axis = place.zw;
+                float2 side = float2(-axis.y, axis.x);
+                float2 offset = p - place.xy;
+                float2 q = float2(dot(offset, axis), dot(offset, side)) / form.xy;
+                // A slightly uneven, rounded contour.
+                float turn = atan2(q.y, q.x);
+                float uneven = 1 + 0.07 * sin(3 * turn + 5 * axis.x);
+                float smaller = min(form.x, form.y);
+                float d = (length(q) / uneven - 1) * smaller;
+                // A droplet below a pixel fades instead of leaving a dot.
+                float own = (1 - smoothstep(-aa, aa, d)) * form.z * smoothstep(0.0, 1.0, smaller);
+                if (d < distance) {
+                    distance = d;
+                    radius = smaller;
+                    float2 local = q * smaller / form.xy;
+                    slope = axis * local.x + side * local.y;
+                }
+                coverage = max(coverage, own);
+            }
+            if (coverage <= 0) { discard_fragment(); }
+            Surface surface;
+            surface.distance = distance;
+            surface.radius = radius;
+            // The material shades with Y down.
+            surface.slope = float2(slope.x, -slope.y);
+            float thickness = smoothstep(0.0, 4.0, radius);
+            return shadeMaterial(
+                    surface, params[1], coverage, thickness, params[2].w, params[2].rgb)
+                * params[3].x;
         }
         """
 }

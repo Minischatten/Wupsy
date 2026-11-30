@@ -1288,3 +1288,36 @@ unchanged. The checks (753 targeted tests, one optional skipped, 24 identical
 references) suffice with the manual acceptance; after the wording change only
 the formation and localization tests were run. The calculated resource bounds
 remain for the final performance measurement. Next is 5.5, optional splashes.
+
+## Phase 5.5 A, splash prototype
+
+Splashes were prototyped in the debug preview on the existing waves, three
+variants on two pages of synthetic cases. Checks: 271 Slime tests passed with
+required Metal presentation, 25 reference renderings were byte identical to
+7463f40, and the preview presented Metal drawables on screen. The variants await
+a manual judgement; nothing of the splashes is part of wallpapers.
+
+## Phase 5.5 B, optional splashes
+
+Quality control accepted all three prototype variants, subtle preferred. The
+regular splashes are drawn by the puddle renderer in the puddle's own step of
+the render pass; the prototype's separate pass, preview window and variant keys
+were removed. The inspector range of 25 to 200 % strength was kept. At 100 % the
+droplets equal the prototype's in a comparison of some 267,000 values.
+
+Checks: 767 targeted tests passed with required Metal presentation, one
+optional smoke test skipped because its native reference fixture variables were
+not set; 25 reference renderings of all earlier Slime and Music Notes fixtures
+were byte identical to 7463f40.
+
+### Acceptance of 5.5
+
+Quality control accepted 5.5 A and B visually and functionally, explicitly
+including the covering of splashes by image layers above, the documented visual
+limits and the resource bounds as calculated, not measured. The checks of 5.5 B
+suffice with the manual acceptance. Both steps were committed together.
+
+With 5.5 the planned functional development of Slime is complete. Remaining:
+the final performance measurement of the whole effect, the separate
+investigation of the sporadic Metal presentation problems, and final
+documentation and quality assurance. Documented later ideas stay deferred.

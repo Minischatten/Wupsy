@@ -100,6 +100,10 @@ struct WSSSlimePuddleInteraction {
         var strength: Float
         var radius: Float
         var area: UInt8
+        /// Stable identity of the impact and its strength before any fade; for
+        /// effects derived from it.
+        var impact: UInt64 = 0
+        var impulse: Float = 0
     }
 
     struct Frame: Equatable {
@@ -286,13 +290,20 @@ struct WSSSlimePuddleInteraction {
             if count.taken == 0, puddle.configuration.impactReactions {
                 let drop = hits[index].drop
                 let local = puddle.local(drop.origin + drop.direction * hit.point)
+                let strength =
+                    Self.strength(diameter: drop.diameter, speed: hit.speed)
+                    * puddle.configuration.reactionStrength
+                // The event names the formation too; the layer names the source.
+                let impact =
+                    (drop.event &* 0x9E37_79B9_7F4A_7C15)
+                    ^ UInt64(sources.sources[drop.source].layer) << 32
+                    ^ UInt64(puddle.configuration.seed)
                 waves[hit.puddle, default: []].append(
                     Wave(
                         local: local, start: hit.contactTime,
-                        age: Float(time - hit.contactTime),
-                        strength: Self.strength(diameter: drop.diameter, speed: hit.speed)
-                            * puddle.configuration.reactionStrength,
-                        radius: drop.diameter / 2, area: puddle.surface.area(at: local)))
+                        age: Float(time - hit.contactTime), strength: strength,
+                        radius: drop.diameter / 2, area: puddle.surface.area(at: local),
+                        impact: impact, impulse: strength))
             }
             if count.taken < Self.dropsPerRaster {
                 count.taken += 1

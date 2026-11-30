@@ -953,6 +953,159 @@
         }
       }
     },
+    "editor.slimePuddle.splashes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generate Splashes"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spritzer erzeugen"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.splashesHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Small splashes of the puddle’s material where drops arrive, beside dent and wave."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kleine Spritzer aus dem Material der Pfütze beim Auftreffen von Tropfen, zusätzlich zu Delle und Welle."
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.splashStyle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Splash Style"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spritzervariante"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.splashStyle.subtle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subtle"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dezent"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.splashStyle.strong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strong"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kräftig"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.splashStyle.elongated": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elongated"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Länglich"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.splashStrength": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Splash Strength (%)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spritzstärke (%)"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.splashAdapts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adapt to Reaction Style"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An Reaktionsvariante anpassen"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.splashAdaptsHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heavy splashes lower and slower, ringing higher and finer. Off: the splash style alone."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwer spritzt flacher und träger, Klingend höher und feiner. Aus: nur die Spritzervariante."
+          }
+        }
+      }
+    },
     "editor.slime.title": {
       "extractionState": "manual",
       "localizations": {

@@ -210,9 +210,9 @@ published 2026-11-26, ARM64, ad-hoc signed. See the
 On `main`, not yet released (version still 0.8.0, build 4):
 
 - **Slime**, a new native effect ([contract and plan](docs/effects/SLIME.md)):
-  phases 1 to 4.5.3 are complete and accepted; surface flow is the third Slime
-  mode, with several segments that merge visually and an optional falling drop
-  at the path end. 4.5.2 added surface flow
+  its planned functional development is complete and accepted (phases 1 to 5.5).
+  Surface flow is the third Slime mode, with several segments that merge visually
+  and an optional falling drop at the path end. 4.5.2 added surface flow
   [perspective](docs/effects/SLIME.md#perspective) and an open arc template,
   4.5.3 [depth control](docs/effects/SLIME.md#depth-control) shared with Music
   Notes. Phase 5.2 added the [Slime Puddle layer](docs/effects/SLIME.md#slime-puddle)
@@ -225,7 +225,8 @@ On `main`, not yet released (version still 0.8.0, build 4):
   [anchor visibility](docs/effects/SLIME.md#show-anchor) of the hanging
   filament (accepted). 5.4.2 added up to four
   [independent drip sources](docs/effects/SLIME.md#independent-formations)
-  within a source rectangle (accepted).
+  within a source rectangle (accepted). 5.5 added optional
+  [splashes](docs/effects/SLIME.md#splashes) of puddles (accepted).
   Masks for other Slime sources and light refraction are deferred, optional
   extensions.
 - Editor: layer duplication, paused frame stepping, no black image on preview
@@ -257,14 +258,17 @@ guides stay separate):
 - Write the full Slime user guide only after the effect's development is
   complete.
 
-Next development step:
+Next development steps (each needs approval):
 
-- **Slime** ([steps](docs/effects/SLIME.md#puddle-steps)): next 5.5, optional
-  splashes.
-- Then the final Slime performance measurement (4.6, including merging, drip,
-  perspective and depth), followed bindingly by the investigation of the Metal
-  presentations below. Each step needs approval. Closed Slime paths, masks and
-  light refraction are deferred, not required.
+1. Final [Slime performance measurement](docs/effects/SLIME.md#plan-and-status)
+   of the whole effect (4.6, including merging, drip, perspective, depth and the
+   bounds of phase 5).
+2. Separate investigation of the sporadic Metal presentation problems below
+   (binding).
+3. Final Slime documentation and quality assurance.
+
+Closed Slime paths, scalar masks for surface flow, light refraction and the
+other documented later ideas are deferred, not required.
 
 Open investigations:
 
