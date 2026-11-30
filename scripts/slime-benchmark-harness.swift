@@ -348,6 +348,33 @@ import simd
 
     // MARK: Editor live preview surface, isolated
 
+    private var launched = false
+
+    // Only for a sample with submissions but no confirmed presentation, after
+    // the measured interval. The test process runs no AppKit event loop, so the
+    // pending events are processed first; otherwise the occlusion state is stale.
+    private func windowState(_ window: NSWindow?) -> Any {
+        guard let window else { return "unknown" }
+        let app = NSApplication.shared
+        if !launched {
+            launched = true
+            app.finishLaunching()
+        }
+        let deadline = Date().addingTimeInterval(0.2)
+        while let event = app.nextEvent(
+            matching: .any, until: deadline, inMode: .default, dequeue: true)
+        {
+            app.sendEvent(event)
+        }
+        // Not visible may mean covered or a state macOS never updated. Read after
+        // the interval, so it does not show the state during the whole interval.
+        return [
+            "isVisible": window.isVisible, "isMiniaturized": window.isMiniaturized,
+            "occlusionStateVisible": window.occlusionState.contains(.visible),
+            "level": window.level.rawValue,
+        ] as [String: Any]
+    }
+
     private func sample(
         _ seconds: Double, player: @MainActor () -> WSSStaticPlayer?
     ) async throws -> [String: Any] {
@@ -375,6 +402,9 @@ import simd
         result["confirmedPresentations"] = frames?.confirmedPresentations as Any? ?? NSNull()
         result["drawableWidth"] = snapshot?.submittedDrawableSize?.width as Any? ?? NSNull()
         result["drawableHeight"] = snapshot?.submittedDrawableSize?.height as Any? ?? NSNull()
+        if let frames, frames.submissions > 0, frames.confirmedPresentations == 0 {
+            result["windowStateWithoutPresentation"] = windowState(player()?.view.window)
+        }
         return result
     }
 
@@ -440,7 +470,6 @@ import simd
             var row = try await sample(seconds, player: player)
             row["phase"] = phase
             row["sceneTime"] = player()?.elapsed ?? -1
-            row["occlusionVisible"] = renderer.window.occlusionState.contains(.visible)
             rows.append(row)
             try write(rows, partial)
         }

@@ -31,8 +31,8 @@ Phases 1 to 3.4.1, the phase 4 steps 4.1 to 4.6 and the steps 5.1 to 5.5 are
 complete and accepted. **The planned Slime development is provisionally
 complete.** The final measurement (4.6, accepted on 2026-11-30) found no need
 for optimization. Separate and not part of this effect's open work: the
-investigation of the sporadically unconfirmed Metal presentations, see
-[PROJECT.md](../../PROJECT.md#open-work).
+sporadically unconfirmed Metal presentations, see
+[Metal presentation](../METAL-PRESENTATION.md).
 
 Later extension ideas stay deferred. The
 [Slime performance report](../SLIME-PERFORMANCE.md) holds the reference of phase

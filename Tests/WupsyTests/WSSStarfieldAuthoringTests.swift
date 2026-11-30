@@ -56,7 +56,14 @@ import XCTest
         let hosting = NSHostingView(rootView: WSSPreviewView(document: doc))
         window.contentView = hosting
         window.orderFront(nil)
-        defer { window.close() }
+        let windows = PresentationWindows()
+        defer {
+            windows.restore()
+            window.close()
+        }
+        if PresentationWindows.isRequired {
+            await windows.establish(window, "Starfield preview")
+        }
         func preview(in view: NSView) -> WSSPreviewHost? {
             if let host = view as? WSSPreviewHost { return host }
             return view.subviews.lazy.compactMap { preview(in: $0) }.first
@@ -167,12 +174,17 @@ import XCTest
                 XCTAssertFalse(current === paused)
                 XCTAssertNil(paused.view.delegate)
                 // The stopped view stays only until the new one has presented a frame.
-                for _ in 0..<200 where paused.view.superview != nil {
-                    try await Task.sleep(for: .milliseconds(10))
-                }
-                if ProcessInfo.processInfo.environment["WUPSY_REQUIRE_METAL_PRESENTATION"] == "1" {
+                if PresentationWindows.isRequired {
+                    await windows.require(
+                        "The new Starfield view did not present",
+                        observer: PresentationObserver(current), attempts: 200,
+                        interval: .milliseconds(10)
+                    ) { paused.view.superview == nil }
                     XCTAssertNil(paused.view.superview)
                 } else {
+                    for _ in 0..<200 where paused.view.superview != nil {
+                        try await Task.sleep(for: .milliseconds(10))
+                    }
                     XCTAssertTrue(
                         paused.view.superview == nil || host.surface.coveredView === paused.view)
                 }

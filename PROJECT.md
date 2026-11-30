@@ -90,6 +90,9 @@ historical and are not current technical rules.
 - Performance: [short benchmarks](docs/BENCHMARKS.md),
   [Slime measurements](docs/SLIME-PERFORMANCE.md),
   [diagnostics overhead](docs/DIAGNOSTICS-PERFORMANCE.md).
+- Metal presentation behavior and presentation tests:
+  [Metal presentation](docs/METAL-PRESENTATION.md),
+  [analysis (German)](docs/analysis/Metal-Praesentationsanalyse.md).
 - Library reorder checklist: [reorder QA](docs/LIBRARY-REORDER-QA.md).
 - Packaging, signing and GitHub releases: [distribution](DISTRIBUTION.md).
 - Widget packages: [widgets](WIDGETS.md).
@@ -182,7 +185,8 @@ procedure is in [distribution](DISTRIBUTION.md#github-releases).
 - Development agents never start, query, monitor or wait for GitHub CI runs on
   their own. The project lead triggers them.
 - GitHub CI confirms no on-screen Metal presentation. Cover those checks with
-  `WUPSY_REQUIRE_METAL_PRESENTATION=1` on a physical Mac.
+  `WUPSY_REQUIRE_METAL_PRESENTATION=1` on a physical Mac
+  ([rules](docs/METAL-PRESENTATION.md#tests-that-require-presentation)).
 - For CI failures or macOS 26 compatibility problems, reproduce and verify in
   the internal [macOS 26 test VM](CONTRIBUTING.md#macos-26-test-vm) before
   another complete CI run. Only the project lead starts and shuts it down.
@@ -236,6 +240,10 @@ On `main`, not yet released (version still 0.8.0, build 4):
 - Import: grouped WSS sources with partial-result reports; a single HTML file is
   imported alone (A2).
 - Desktop occlusion observer fix (A1).
+- Metal presentation investigation closed (accepted): covered windows caused the
+  reproduced failures, no renderer fault was found, and presentation tests and
+  benchmark validation were hardened
+  ([Metal presentation](docs/METAL-PRESENTATION.md)). App code unchanged.
 - CI test corrections up to `3b08305`. The complete GitHub CI run for that state
   passed (reported by the project lead on 2026-11-29).
 
@@ -259,8 +267,10 @@ guides stay separate):
   native effects, modeled on the Music Notes guides.
 - Write the full Slime user guide, as its own task.
 
-Next development step (needs approval): separate investigation of the sporadic
-Metal presentation problems below (binding).
+Next development task (needs approval): correct the desktop pause under cover.
+A covered desktop is not paused, so a later pause must freeze the current state
+instead of returning to the last confirmed frame
+([binding target](docs/ARCHITECTURE.md#native-desktop-pause)).
 
 Closed Slime paths, scalar masks for surface flow, light refraction and the
 other documented later Slime ideas are deferred, not required.
@@ -274,15 +284,9 @@ Open investigations:
 - Wired multi-display topologies beyond the tested HDMI setup are unverified.
 - Unexplained: the footprint difference between manual and benchmark pause
   readings, and an earlier library window visibility issue after wake.
-- Window transfer tests sporadically report no confirmed Metal presentation
-  after a transfer, for falling and surface flow Slime; repetitions passed.
-  The 4.5.3 run with presentation required passed completely, which does not
-  resolve it. Cause unknown; covered test windows are only an assumption,
-  supported by a [later observation](docs/history/SLIME-DEVELOPMENT.md#phase-54-custom-puddle-shapes);
-  a [further one](docs/history/SLIME-DEVELOPMENT.md#acceptance-of-541) is
-  inconclusive. The final Slime measurement added
-  [further observations](docs/history/SLIME-DEVELOPMENT.md#observations-for-the-metal-investigation).
-  To be examined separately.
+- Unconfirmed, from code reading: a visibility notification during the third
+  outstanding attempt of a paused preview frame would be ignored
+  ([Metal presentation](docs/METAL-PRESENTATION.md#limits-and-open-findings)).
 - A running 30 FPS frame loop uses about 212 MiB more physical footprint than a
   static scene (about 315 against 103 MiB), also without visible Slime. Cause
   unknown.

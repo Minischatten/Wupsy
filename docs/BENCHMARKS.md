@@ -102,6 +102,28 @@ laufen ohne `--blocks` keine Blöcke.
 - Unbrauchbare Messungen (Fehler, Zeitüberschreitung, unterbrochene Wiedergabe,
   keine bestätigte Präsentation) werden als `.invalid` abgelegt und beim
   Fortsetzen wiederholt.
+- Ohne bestätigte Präsentation nennt das Skript GPU-Abschlüsse, kodierte Frames
+  und Bestätigungen. Den Fensterzustand erfasst der App-Bericht nicht, er gilt
+  als unbekannt; fehlende Bestätigungen allein belegen keine Verdeckung
+  ([Metal-Präsentation](METAL-PRESENTATION.md)).
+- Die Blöcke `editor` und `stability` brauchen in jedem animierten Abschnitt
+  (laufend, nach dem Fortsetzen) bestätigte Präsentationen; GPU-Abschlüsse zählen
+  nicht als Ersatz. Pausierte Abschnitte brauchen keine, dürfen aber nichts
+  einreichen. Ein fehlender Abschnitt oder ein fehlgeschlagener Test macht den
+  Block ebenfalls ungültig. `analysis`, `prep` und die statische Szene verlangen
+  keine Präsentation. Die Zielbildrate wird getrennt bewertet.
+- Rohdaten ungültiger Versuche bleiben erhalten: `<Name>.invalid` (Bericht),
+  `<Name>.invalid-rows` (bereits fertige Abschnitte eines abgebrochenen
+  `stability`-Laufs) und `<Name>.invalid.txt` (Ursache), bei weiteren Versuchen
+  mit `-2`, `-3`. `summary.md` listet sie getrennt von den Tabellen. Ein
+  abgebrochener `editor`-Block hinterlässt keine Rohdaten, er schreibt erst am
+  Ende.
+- Fortsetzen wiederholt nur fehlende Messungen und Blöcke. Ein ungültiger Block
+  wird ganz wiederholt, auch seine gültigen Abschnitte. Früher abgeschlossene
+  Ergebnisse werden nicht neu bewertet.
+- Hat ein Abschnitt Einreichungen ohne Bestätigung, steht in
+  `windowStateWithoutPresentation` der Fensterzustand. Er wird erst nach dem
+  Messintervall gelesen und belegt nicht den Zustand während des Intervalls.
 - Fortsetzen wird abgelehnt, wenn sich App, macOS, Chip, Display oder Szenen
   geändert haben, bei offenen Blöcken auch bei geänderten Quellen oder geändertem
   Messprogramm. Dann eine neue Reihe starten.

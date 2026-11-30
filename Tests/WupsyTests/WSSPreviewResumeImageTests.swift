@@ -75,10 +75,17 @@ import XCTest
         window.center()
         window.orderFrontRegardless()
         host.layoutSubtreeIfNeeded()
+        let windows = PresentationWindows()
         defer {
+            windows.restore()
             host.shutdown()
             window.close()
         }
+        // The sampled frames must have been presented, so both sizes stay visible.
+        func requireVisible(_ shown: NSWindow, _ step: String) async {
+            await windows.establish(shown, step)
+        }
+        await requireVisible(window, "normal preview")
         func playing(_ value: Bool) {
             doc.playing = value
             host.update(doc)
@@ -88,6 +95,7 @@ import XCTest
             if size == "enlarged" { host.expand() }
             if size == "restored" { host.restore() }
             let shown = host.expandedWindow ?? window
+            await requireVisible(shown, "\(size) preview")
             for round in 0..<4 {
                 playing(true)
                 try await Task.sleep(for: .milliseconds(500))
@@ -104,13 +112,16 @@ import XCTest
                     playing(true)
                 }
             }
+            await requireVisible(shown, "\(size) preview after sampling")
         }
         // Resume directly after a paused window transfer, in both directions.
         for transfer in [{ host.expand() }, { host.restore() }] {
             playing(false)
             transfer()
+            windows.raise(host.expandedWindow)
             try await Task.sleep(for: .milliseconds(900))
             let shown = host.expandedWindow ?? window
+            await requireVisible(shown, "after paused transfer")
             let frozen = try sample(shown, host.surface)
             XCTAssertGreaterThan(difference(frozen, .zero), 20)
             try await expectUnchanged(frozen, shown, host, "after paused transfer") {

@@ -26,6 +26,13 @@ import os
 
     private typealias Attempt = OSAllocatedUnfairLock<Observation>
 
+    // What the window did, kept for the diagnosis after the window is gone.
+    private final class Record {
+        var counts = PresentationCounts()
+        var state: PresentationWindowState?
+        var history = PresentationVisibilityHistory()
+    }
+
     private static func submit(
         _ number: Int, layer: CAMetalLayer, queue: MTLCommandQueue,
         deadline: ContinuousClock.Instant, resources: WSSStaticResources?, sceneTime: Double
@@ -88,9 +95,38 @@ import os
         }
     }
 
+    /// Same decision as the measurement itself. A failure also names a violated
+    /// window precondition, and strict runs get the counts behind a missing
+    /// confirmation. Without the strict setting a virtual display still ends as
+    /// `notConfirmed`.
     static func run(
         on screen: NSScreen, scene: WSSScene? = nil, sceneTime: Double = 3,
         assets: (any WSSImageAssetSource)? = nil
+    ) async -> Result {
+        let record = Record()
+        let result = await measure(
+            on: screen, scene: scene, sceneTime: sceneTime, assets: assets, record: record)
+        let reason: String
+        switch result {
+        case .confirmed: return result
+        case .notConfirmed: reason = "no on-screen presentation confirmed"
+        case .failed(let text): reason = text
+        }
+        guard let state = record.state else { return result }
+        let strict = PresentationWindows.isRequired
+        // Without the strict setting only geometry proves a covered window.
+        let violated =
+            strict || state.coveredPercent == 100
+            ? PresentationDiagnosis.violatedPrecondition(state, record.history) : nil
+        guard strict || violated != nil else { return result }
+        return .failed(
+            "\(violated ?? PresentationDiagnosis.failure(record.counts)) [presentation probe: "
+                + "\(reason)] \(record.counts.summary); window: \(state.summary)")
+    }
+
+    private static func measure(
+        on screen: NSScreen, scene: WSSScene?, sceneTime: Double,
+        assets: (any WSSImageAssetSource)?, record: Record
     ) async -> Result {
         guard let device = MTLCreateSystemDefaultDevice() else {
             return .failed("No Metal device")
@@ -139,6 +175,7 @@ import os
             view.layer = nil
             print("WUPSY_METAL_PROBE cleanup.layerDetachedAt=\(started.duration(to: .now))")
         }
+        window.level = PresentationWindows.level
         window.orderFrontRegardless()
         layer.contentsScale = window.backingScaleFactor
         layer.drawableSize = view.convertToBacking(view.bounds).size
@@ -149,7 +186,18 @@ import os
             layer.drawableSize.width > 0, layer.drawableSize.height > 0
         else { return .failed("Control window did not attach to a usable display") }
 
-        let deadline = started + .seconds(3)
+        func observeWindow() {
+            PresentationWindows.processEvents()
+            record.history.record(window.occlusionState.contains(.visible))
+        }
+        // Bounded wait for the visibility precondition, before the submission budget.
+        for _ in 0..<50 {
+            observeWindow()
+            if record.history.wasVisible { break }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+
+        let deadline = ContinuousClock.now + .seconds(3)
         let completionDeadline = deadline + .seconds(2)
         var attempts: [Attempt] = []
         var finalSamples: [Observation]?
@@ -203,6 +251,7 @@ import os
 
         func settle(until cutoff: ContinuousClock.Instant) async -> Result? {
             while ContinuousClock.now < cutoff {
+                observeWindow()
                 if let result = decision(snapshot(), callbacksThrough: cutoff) { return result }
                 try? await Task.sleep(for: .milliseconds(10))
             }
@@ -210,6 +259,13 @@ import os
         }
         defer {
             let samples = finalSamples ?? snapshot()
+            let times = samples.flatMap { $0.callbacks.map(\.presentedTime) }
+            record.counts = PresentationCounts(
+                submitted: samples.count,
+                completed: samples.filter { $0.status == .completed }.count,
+                confirmed: times.filter { $0 > 0 }.count,
+                presentedZero: times.filter { $0 == 0 }.count)
+            if record.state == nil { record.state = .of(window) }
             let completed = samples.filter { $0.status == .completed }.count
             let callbacks = samples.map { $0.callbacks.filter { $0.at <= observationCutoff }.count }
             let pending = callbacks.filter { $0 == 0 }.count
@@ -246,6 +302,7 @@ import os
             // pending, allow later frames to progress once GPU work has finished.
             let advanceAt = now + .milliseconds(500)
             while ContinuousClock.now < deadline, !Task.isCancelled {
+                observeWindow()
                 if let result = decision(snapshot(), callbacksThrough: deadline) {
                     print("WUPSY_METAL_PROBE submission.endAt=\(started.duration(to: .now))")
                     return result
@@ -315,6 +372,8 @@ import os
         print(
             "WUPSY_METAL_PROBE lifecycle.closeBeginAt=\(started.duration(to: closeStarted)) pendingAttempt=\(pendingIndex + 1)"
         )
+        observeWindow()
+        record.state = .of(window)
         window.close()
         windowClosed = true
         print("WUPSY_METAL_PROBE lifecycle.closed visible=\(window.isVisible)")

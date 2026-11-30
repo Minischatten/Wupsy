@@ -24,7 +24,9 @@ runner use a paravirtual GPU that confirms no on-screen Metal presentation, so C
 cannot check that a transition still is removed after a presented frame or that
 a paused frame is confirmed; other presentation checks are skipped or relaxed
 there. Run affected classes with `WUPSY_REQUIRE_METAL_PRESENTATION=1` on a
-physical Mac. Tests must not assume a confirmation, a fixed delay for bounded
+physical Mac. Tests that require presentation use the shared window setup, see
+[Metal presentation](docs/METAL-PRESENTATION.md#tests-that-require-presentation).
+Tests must not assume a confirmation, a fixed delay for bounded
 retries (wait for `isEditorFrameSettled`), or that two directly consecutive
 accessibility actions add up.
 

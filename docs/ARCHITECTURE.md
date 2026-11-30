@@ -49,6 +49,15 @@ desktop where GPU frames can complete without a presentation acknowledgment.
 
 ### Native desktop pause
 
+**Binding target, not yet implemented** (product decision of 2026-11-30, for a
+separate investigation and correction): a fully covered desktop does not count as
+paused. While the renderer keeps running under cover, a later pause must freeze
+the current playback state, not the possibly much older state of the last
+confirmed presentation. After the desktop becomes visible again it shows that
+frozen current state, and resume continues from it. The real pause stays: no
+further regular GPU submissions. Today's behavior, described below, can move the
+scene time back (see [Metal presentation](METAL-PRESENTATION.md)).
+
 Manual WSS pause keeps the ordered desktop window, player, prepared resources
 and Metal view. The draw gate closes before drawable acquisition. Submitted GPU
 work drains asynchronously. A bounded history tracks scene time and, for Trail,

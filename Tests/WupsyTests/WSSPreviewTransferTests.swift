@@ -60,10 +60,17 @@ import XCTest
         window.center()
         window.orderFrontRegardless()
         host.layoutSubtreeIfNeeded()
+        let windows = PresentationWindows()
         defer {
+            windows.restore()
             host.shutdown()
             window.close()
         }
+        // Starfield and Music Notes transfers require no presentation.
+        let presents =
+            PresentationWindows.isRequired
+            && (effect == .slime || effect == .slimeThread || effect == .surfaceFlow)
+        if presents { await windows.establish(window, "normal preview") }
         for _ in 0..<100 where host.surface.player?.view.isPaused != false {
             try await Task.sleep(for: .milliseconds(10))
         }
@@ -116,13 +123,13 @@ import XCTest
         let expanded = try transfer(from: original) { host.expand() }
         XCTAssertTrue(expanded.view.window === host.expandedWindow)
         if slime {
-            try await requirePresentation(of: expanded)
+            await requirePresentation(of: expanded, windows, "after enlarging")
         }
         let restored = try transfer(from: expanded) { host.restore() }
         XCTAssertTrue(restored.view.window === window)
         XCTAssertNil(host.expandedWindow)
         if slime {
-            try await requirePresentation(of: restored)
+            await requirePresentation(of: restored, windows, "after restoring")
 
             doc.playing = false
             host.update(doc)
@@ -141,19 +148,17 @@ import XCTest
 
     }
 
-    private func requirePresentation(of player: WSSStaticPlayer) async throws {
-        guard ProcessInfo.processInfo.environment["WUPSY_REQUIRE_METAL_PRESENTATION"] == "1"
-        else { return }
+    private func requirePresentation(
+        of player: WSSStaticPlayer, _ windows: PresentationWindows, _ step: String
+    ) async {
+        guard PresentationWindows.isRequired else { return }
         XCTAssertNotNil(player.startMeasuring())
         defer { player.stopMeasuring() }
-        for _ in 0..<18 {
-            try await Task.sleep(for: .milliseconds(250))
-            if let window = player.performanceSnapshot()?.frameWindow,
-                window.confirmedPresentations > 0
-            {
-                return
-            }
+        await windows.require(
+            "No confirmed Metal presentation \(step)", observer: PresentationObserver(player),
+            attempts: 18, interval: .milliseconds(250)
+        ) {
+            (player.performanceSnapshot()?.frameWindow?.confirmedPresentations ?? 0) > 0
         }
-        XCTFail("No confirmed Metal presentation after transfer")
     }
 }

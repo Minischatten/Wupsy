@@ -216,8 +216,103 @@ def problem(report, name, seconds):
         if not report.get("uninterruptedPlayback"):
             return "playback was interrupted"
         if not report.get("sceneConfirmedPresentations"):
-            return "no confirmed presentation (display asleep or desktop not visible?)"
+            return missing_presentation(report)
     return None
+
+
+def missing_presentation(report):
+    """The counts of a report without confirmed presentation. They name no cause:
+    the app's report records neither the window state nor presentation callbacks."""
+    def count(key):
+        value = report.get(key)
+        return "unknown" if value is None else value
+
+    work = ("no GPU work completed" if report.get("sceneFrames") == 0
+            else "GPU completions " + str(count("sceneFrames")))
+    return (f"no confirmed presentation ({work}, encoded frames "
+            f"{count('sceneCPUEncodingValidSamples')}, confirmed presentations "
+            f"{count('sceneConfirmedPresentations')}; window state: unknown, not recorded)")
+
+
+def block_sections(block, report, manifest):
+    """(label, row or None, paused) of every section a display block has to hold."""
+    if block == "editor":
+        for name in BLOCKS[block]["scenes"]:
+            value = report.get(name)
+            value = value if isinstance(value, dict) else {}
+            yield f"{name} playing", value or None, False
+            yield f"{name} paused", value.get("paused"), True
+            yield f"{name} resumed", value.get("resumed"), False
+    elif block == "stability":
+        rows = {}
+        for row in report:
+            rows.setdefault(row.get("phase"), []).append(row)
+        playing = rows.get("playing", [])
+        for index in range(int(manifest["stability_minutes"] * 6)):
+            yield f"playing {index + 1}", playing[index] if index < len(playing) else None, False
+        for cycle in range(1, 4):
+            for phase in ("paused", "resumed"):
+                name = f"{phase}-{cycle}"
+                yield name, rows.get(name, [None])[0], phase == "paused"
+
+
+def window_text(row):
+    state = row.get("windowStateWithoutPresentation")
+    if not isinstance(state, dict):
+        return "unknown"
+    return "read after the interval: " + ", ".join(
+        f"{key}={state.get(key)}" for key in
+        ("isVisible", "isMiniaturized", "occlusionStateVisible", "level"))
+
+
+def section_problem(label, row, paused):
+    """A running section needs confirmed presentations; GPU completions are no
+    substitute. A paused one needs none but must not submit."""
+    if not isinstance(row, dict):
+        return f"{label}: section missing"
+    submissions = row.get("submissions")
+    if not isinstance(submissions, int):
+        return f"{label}: no frame window recorded"
+    if paused:
+        return f"{label}: {submissions} submissions while paused" if submissions else None
+    confirmed = row.get("confirmedPresentations")
+    if isinstance(confirmed, int) and confirmed > 0:
+        return None
+    return (f"{label}: no confirmed presentation (submissions {submissions}, GPU completions "
+            f"{row.get('sceneFrames', 'unknown')}, confirmed presentations "
+            f"{'unknown' if confirmed is None else confirmed}; window state: {window_text(row)})")
+
+
+def block_problems(block, report, manifest):
+    """Why a block's report cannot be used, one entry per section. The derived load
+    and the mask preparation draw nothing on screen and need no presentation. The
+    target frame rate is judged separately."""
+    if report is None:
+        return ["no readable report"]
+    if block not in ("editor", "stability"):
+        return []
+    if not isinstance(report, dict if block == "editor" else list):
+        return ["unexpected report format"]
+    return [text for section in block_sections(block, report, manifest)
+            if (text := section_problem(*section))]
+
+
+def keep_unusable(final, partial, reason):
+    """Keeps what an unusable attempt recorded, under names no later attempt takes.
+    Nothing is written to `final`, so a resumed series repeats the measurement."""
+    rows = partial.with_name(partial.name + ".rows")  # finished stability sections
+    number = 1
+    while True:
+        name = f"{final.stem}{'' if number == 1 else f'-{number}'}.invalid"
+        targets = [final.with_name(name + ending) for ending in ("", "-rows", ".txt")]
+        if not any(target.exists() for target in targets):
+            break
+        number += 1
+    if partial.exists():
+        partial.replace(targets[0])
+    if rows.exists():
+        rows.replace(targets[1])
+    targets[2].write_text(reason + "\n")
 
 
 def pending(folder, manifest):
@@ -361,6 +456,7 @@ def measure(folder, manifest, arguments):
     invalid = 0
     child = None
     partial = None
+    final = None
     started = None
     try:
         if blocks and build_harness() > 20:
@@ -404,7 +500,8 @@ def measure(folder, manifest, arguments):
                                 SLIME_MINUTES=str(manifest["stability_minutes"]))
                 timeout = 2 * BLOCKS[item]["estimate"] + 120
             partial = final.with_suffix(".partial")
-            partial.unlink(missing_ok=True)
+            if partial.exists() or partial.with_name(partial.name + ".rows").exists():
+                keep_unusable(final, partial, "left over by an earlier attempt")
             if kind == "run":
                 command[command.index(None)] = str(partial)
             else:
@@ -418,31 +515,34 @@ def measure(folder, manifest, arguments):
                 code = child.wait(timeout=timeout)
                 if kind == "run":
                     reason = problem(load_report(partial), name, manifest["seconds"])
-                elif code or load_report(partial) is None:
-                    reason = f"failed; see {folder / (final.stem + '.log')}"
                 else:
-                    reason = None
+                    problems = block_problems(item, load_report(partial), manifest)
+                    if code:
+                        problems.insert(0, f"failed; see {folder / (final.stem + '.log')}")
+                    reason = "\n    ".join(problems) or None
             except subprocess.TimeoutExpired:
                 stop(child)
                 reason = "timed out"
             child = None
             if log:
                 log.close()
+            if reason and screen_locked():
+                reason += "; the screen is locked now"
             if reason is None:
                 partial.replace(final)
             else:
                 invalid += 1
                 print(f"    not usable: {reason}")
-                if partial.exists():
-                    partial.replace(final.with_suffix(".invalid"))
+                keep_unusable(final, partial, reason)
     except KeyboardInterrupt:
         print("\nInterrupted. Finished measurements are kept. Continue with:\n  " + resume)
         return 130
     finally:
         if child is not None:
             stop(child)
-        if partial is not None:
-            partial.unlink(missing_ok=True)
+        if partial is not None and (
+                partial.exists() or partial.with_name(partial.name + ".rows").exists()):
+            keep_unusable(final, partial, "interrupted before the measurement was judged")
         (folder / "run.pid").unlink(missing_ok=True)
         if started is not None:
             with open(folder / "durations.txt", "a") as record:
@@ -531,6 +631,18 @@ def summarize(folder, manifest, other=None):
         rows.append(row)
     text.append(table(head, rows))
     text += block_summaries(folder, manifest)
+    notes = sorted((folder / "results").glob("*.invalid.txt"))
+    if notes:
+        entries = []
+        for note in notes:
+            stem = note.name.split(".invalid")[0]
+            name = stem.rsplit("-", 1)[0] if stem.rsplit("-", 1)[-1].isdigit() else stem
+            later = "repeated successfully" if (folder / "results" / f"{name}.json").exists() \
+                else "still open"
+            reason = " ".join(line.strip() for line in note.read_text().splitlines())
+            entries.append(f"- `{note.name[:-4]}` ({later}): {reason}")
+        text.append("## Unusable attempts (raw data kept, not in the tables)\n\n"
+                    + "\n".join(entries))
     if other is not None:
         text.append(comparison(folder, data, manifest, other))
     result = "\n\n".join(text) + "\n"

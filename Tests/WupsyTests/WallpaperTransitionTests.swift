@@ -125,7 +125,9 @@ import XCTest
             CGRect(x: origin.x + 30, y: origin.y + 40, width: 300, height: 220), display: true)
         renderer.window.orderFrontRegardless()
 
-        let strict = ProcessInfo.processInfo.environment["WUPSY_REQUIRE_METAL_PRESENTATION"] == "1"
+        let strict = PresentationWindows.isRequired
+        let windows = PresentationWindows()
+        if strict { await windows.establish(renderer.window, "desktop transition") }
         // The first pass follows the transition still, the second a release and reload.
         for pass in ["transition", "reload"] {
             if pass == "reload" {
@@ -143,7 +145,13 @@ import XCTest
             // The first presented frame removes the transition still. Virtual
             // displays confirm none, so count the confirmations that do arrive.
             var confirmed = 0
+            let observer = strict && pass == "transition" ? PresentationObserver(player) : nil
+            var history = PresentationVisibilityHistory()
             for _ in 0..<150 {
+                if observer != nil {
+                    PresentationWindows.processEvents()
+                    history.record(renderer.window.occlusionState.contains(.visible))
+                }
                 confirmed +=
                     player.performanceSnapshot()?.frameWindow?.confirmedPresentations ?? 0
                 let covered =
@@ -152,14 +160,19 @@ import XCTest
                 if !covered, !strict || pass != "transition" || confirmed > 0 { break }
                 try await Task.sleep(for: .milliseconds(20))
             }
+            observer?.detach()
             if pass == "transition" {
                 XCTAssertFalse(renderer.window.contentView === player.view)
                 let container = try XCTUnwrap(player.view.superview)
                 XCTAssertTrue(container === renderer.window.contentView)
                 let views = container.subviews
                 XCTAssertTrue(views.last === player.view)
-                if strict {
-                    XCTAssertGreaterThan(confirmed, 0, "No confirmed Metal presentation")
+                if let observer {
+                    XCTAssertGreaterThan(
+                        confirmed, 0,
+                        PresentationDiagnosis.message(
+                            "No confirmed Metal presentation", counts: observer.counts,
+                            state: .of(renderer.window), history: history))
                 }
                 if strict || confirmed > 0 {
                     XCTAssertEqual(views.count, 1)

@@ -293,6 +293,11 @@ import XCTest
             host.shutdown()
             window.close()
         }
+        let windows = PresentationWindows()
+        defer { windows.restore() }
+        if PresentationWindows.isRequired {
+            await windows.establish(window, "duplicated Slime preview")
+        }
         for _ in 0..<100 where host.surface.player?.view.isPaused != false {
             try await Task.sleep(for: .milliseconds(10))
         }
@@ -319,19 +324,15 @@ import XCTest
         XCTAssertGreaterThanOrEqual(player.elapsed, playhead)
         XCTAssertFalse(player.view.isPaused)
 
-        guard ProcessInfo.processInfo.environment["WUPSY_REQUIRE_METAL_PRESENTATION"] == "1"
-        else { return }
+        guard PresentationWindows.isRequired else { return }
         XCTAssertNotNil(player.startMeasuring())
         defer { player.stopMeasuring() }
-        for _ in 0..<18 {
-            try await Task.sleep(for: .milliseconds(250))
-            if let frame = player.performanceSnapshot()?.frameWindow,
-                frame.confirmedPresentations > 0
-            {
-                return
-            }
+        await windows.require(
+            "No confirmed Metal presentation for duplicated Slime layers",
+            observer: PresentationObserver(player), attempts: 18, interval: .milliseconds(250)
+        ) {
+            (player.performanceSnapshot()?.frameWindow?.confirmedPresentations ?? 0) > 0
         }
-        XCTFail("No confirmed Metal presentation for duplicated Slime layers")
     }
 
     private func waitForLayerCount(_ count: Int) async throws {

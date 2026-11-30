@@ -71,13 +71,18 @@ import os
         XCTAssertTrue(predicate(), message(), file: file, line: line)
     }
 
+    // A pending paused frame ends only with a confirmed presentation. The observer
+    // is created before the first draw of the step.
     private func requirePresentation(
-        _ player: WSSStaticPlayer, _ step: String
-    ) async throws {
-        XCTAssertTrue(player.hasPendingEditorFrame, step)
-        try await wait(
-            for: { !player.hasPendingEditorFrame },
-            "Metal did not confirm presentation for \(step)")
+        _ windows: PresentationWindows, _ observer: PresentationObserver, _ step: String,
+        file: StaticString = #filePath, line: UInt = #line
+    ) async {
+        guard let player = observer.player else { return XCTFail("No player", file: file) }
+        XCTAssertTrue(player.hasPendingEditorFrame, step, file: file, line: line)
+        await windows.require(
+            "Metal did not confirm presentation for \(step)", observer: observer,
+            attempts: 120, interval: .milliseconds(20), file: file, line: line
+        ) { !player.hasPendingEditorFrame }
     }
 
     func testSpatialSlimeStepsPresentInBothWindowsAndFirstResumeFrameUsesSelectedTime()
@@ -142,29 +147,40 @@ import os
         let resources = player.resources
         let originalView = player.view
         let revision = document.state.workingRevision
-        let strict = ProcessInfo.processInfo.environment["WUPSY_REQUIRE_METAL_PRESENTATION"] == "1"
+        let strict = PresentationWindows.isRequired
+        let windows = PresentationWindows()
+        defer { windows.restore() }
+        if strict { await windows.establish(window, "normal preview") }
         try await Task.sleep(for: .milliseconds(120))
         XCTAssertTrue(
             host.surface.frameControls.forward,
             "visible=\(window.isVisible) host=\(host.bounds) surface=\(host.surface.bounds) metal=\(player.view.bounds) status=\(player.rendererStatus)"
         )
         _ = player.startMeasuring()
+        var observer = strict ? PresentationObserver(player) : nil
         document.stepPreviewFrame?(.forward)
         XCTAssertEqual(player.elapsed, anchor + 1.0 / 30)
         XCTAssertTrue(player.view === originalView)
-        if strict { try await requirePresentation(player, "forward in the normal preview") }
+        if let observer {
+            await requirePresentation(windows, observer, "forward in the normal preview")
+        }
         player.stopMeasuring()
 
         // Transfer synchronously before the queued backward draw can encode.
         _ = player.startMeasuring()
         document.stepPreviewFrame?(.backward)
         host.expand()
+        // Before the queued draw, so the enlarged window is on top when it encodes.
+        if strict { windows.raise(host.expandedWindow) }
+        observer = strict ? PresentationObserver(player) : nil
         XCTAssertTrue(host.surface.player === player)
         XCTAssertTrue(player.view.window === host.expandedWindow)
         XCTAssertFalse(player.view === originalView)
         XCTAssertNil(originalView.delegate)
         XCTAssertEqual(player.elapsed, anchor)
-        if strict { try await requirePresentation(player, "backward across the window transfer") }
+        if let observer {
+            await requirePresentation(windows, observer, "backward across the window transfer")
+        }
         player.stopMeasuring()
 
         let enlarged = try XCTUnwrap(host.expandedWindow)
@@ -183,9 +199,13 @@ import os
         XCTAssertTrue([previous, play, next].allSatisfy { content.bounds.contains($0.frame) })
         _ = player.startMeasuring()
         try await wait(for: { next.isEnabled }, "Expanded step button did not enable")
+        if strict { await windows.establish(enlarged, "resized enlarged preview") }
+        observer = strict ? PresentationObserver(player) : nil
         next.performClick(nil)
         XCTAssertEqual(player.elapsed, anchor + 1.0 / 30)
-        if strict { try await requirePresentation(player, "forward in the expanded preview") }
+        if let observer {
+            await requirePresentation(windows, observer, "forward in the expanded preview")
+        }
         player.stopMeasuring()
         host.restore()
         XCTAssertTrue(host.surface.player === player)
@@ -301,12 +321,18 @@ import os
         XCTAssertFalse(host.surface.frameControls.forward)
         doc.stepPreviewFrame?(.backward)
         XCTAssertEqual(player.elapsed, frozen)
+        let windows = PresentationWindows()
+        defer { windows.restore() }
+        let observer = PresentationWindows.isRequired ? PresentationObserver(player) : nil
         window.deminiaturize(nil)
+        if observer != nil { windows.raise(window) }
         try await wait(
             for: { host.surface.frameControls.forward }, "Paused controls did not return")
-        if ProcessInfo.processInfo.environment["WUPSY_REQUIRE_METAL_PRESENTATION"] == "1" {
-            try await wait(
-                for: { !player.hasPendingEditorFrame }, "Restored drawable did not present")
+        if let observer {
+            await windows.require(
+                "Restored drawable did not present", observer: observer, attempts: 120,
+                interval: .milliseconds(20)
+            ) { !player.hasPendingEditorFrame }
         }
         XCTAssertEqual(player.elapsed, frozen)
         XCTAssertTrue(host.surface.player === player)

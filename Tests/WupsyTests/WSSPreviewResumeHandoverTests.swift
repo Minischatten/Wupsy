@@ -34,16 +34,22 @@ import XCTest
             window.close()
         }
         let surface = host.surface
-        let strict = ProcessInfo.processInfo.environment["WUPSY_REQUIRE_METAL_PRESENTATION"] == "1"
+        let strict = PresentationWindows.isRequired
+        let windows = PresentationWindows()
+        defer { windows.restore() }
+        if strict { await windows.establish(window, "resume handover") }
         func views() -> [MTKView] { surface.subviews.compactMap { $0 as? MTKView } }
         func playing(_ value: Bool) {
             doc.playing = value
             host.update(doc)
         }
+        // The covered view goes only after the new player's confirmed presentation.
         func uncovered() async throws {
-            for _ in 0..<200 where surface.coveredView != nil {
-                try await Task.sleep(for: .milliseconds(10))
-            }
+            await windows.require(
+                "The new view did not present",
+                observer: PresentationObserver(try XCTUnwrap(surface.player)), attempts: 200,
+                interval: .milliseconds(10)
+            ) { surface.coveredView == nil }
             XCTAssertNil(surface.coveredView)
             XCTAssertEqual(views().count, 1)
         }

@@ -275,12 +275,15 @@ import XCTest
                     width: 240, height: 160),
                 display: true)
             renderer.window.orderFrontRegardless()
-            for _ in 0..<50 where !renderer.window.occlusionState.contains(.visible) {
-                try await Task.sleep(for: .milliseconds(20))
-            }
-            for _ in 0..<150 where results.isEmpty {
-                if !animated { player.view.draw() }
-                try await Task.sleep(for: .milliseconds(20))
+            let windows = PresentationWindows()
+            await windows.establish(renderer.window, "visible WSS, animated=\(animated)")
+            await windows.require(
+                "Visible WSS did not become ready, animated=\(animated)",
+                observer: PresentationObserver(try XCTUnwrap(player as? WSSStaticPlayer)),
+                attempts: 150, interval: .milliseconds(20)
+            ) {
+                if results.isEmpty, !animated { player.view.draw() }
+                return !results.isEmpty
             }
             XCTAssertEqual(results, [.ready], "Visible WSS, animated=\(animated)")
             // Give both Metal handlers time to report before closing the measurement window.
