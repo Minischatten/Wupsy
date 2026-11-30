@@ -1,0 +1,319 @@
+{
+ "format": "wss-scene",
+ "version": 1,
+ "title": "Slime Anchor v1",
+ "canvas": {
+  "width": 1280,
+  "height": 720
+ },
+ "background": [
+  0.055,
+  0.067,
+  0.081
+ ],
+ "layers": [
+  {
+   "name": "Hintergrund / Background",
+   "image": "assets/background.png",
+   "transform": {
+    "center": [
+     640,
+     360
+    ],
+    "size": [
+     1280,
+     720
+    ]
+   },
+   "composition": "sourceOver"
+  },
+  {
+   "type": "slime",
+   "name": "1 Punkt, Ansatz sichtbar / Point, anchor shown",
+   "visible": true,
+   "transform": {
+    "center": [
+     214,
+     660
+    ],
+    "size": [
+     48,
+     48
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.16,
+     "green": 0.5,
+     "blue": 0.2
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 110,
+    "speed": 1,
+    "dropSize": 22,
+    "direction": 180,
+    "distance": 250,
+    "cycleOffset": 0
+   }
+  },
+  {
+   "type": "slime",
+   "name": "2 Punkt, Ansatz aus / Point, anchor hidden",
+   "visible": true,
+   "transform": {
+    "center": [
+     640,
+     660
+    ],
+    "size": [
+     48,
+     48
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.16,
+     "green": 0.5,
+     "blue": 0.2
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 110,
+    "speed": 1,
+    "dropSize": 22,
+    "direction": 180,
+    "distance": 250,
+    "cycleOffset": 0,
+    "showAnchor": false
+   }
+  },
+  {
+   "type": "slime",
+   "name": "3 Rechteck, Ansatz sichtbar / Rectangle, shown",
+   "visible": true,
+   "transform": {
+    "center": [
+     1066,
+     660
+    ],
+    "size": [
+     48,
+     48
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.16,
+     "green": 0.5,
+     "blue": 0.2
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 110,
+    "speed": 1,
+    "dropSize": 22,
+    "direction": 180,
+    "distance": 250,
+    "cycleOffset": 0,
+    "spawnRegion": "rectangle",
+    "regionWidth": 240,
+    "regionHeight": 16,
+    "variationSeed": 7
+   }
+  },
+  {
+   "type": "slime",
+   "name": "4 Rechteck, Ansatz aus / Rectangle, hidden",
+   "visible": true,
+   "transform": {
+    "center": [
+     214,
+     300
+    ],
+    "size": [
+     48,
+     48
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.16,
+     "green": 0.5,
+     "blue": 0.2
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 110,
+    "speed": 1,
+    "dropSize": 22,
+    "direction": 180,
+    "distance": 250,
+    "cycleOffset": 0,
+    "showAnchor": false,
+    "spawnRegion": "rectangle",
+    "regionWidth": 240,
+    "regionHeight": 16,
+    "variationSeed": 7
+   }
+  },
+  {
+   "type": "slime",
+   "name": "5 Aus, mit Variation / Hidden, varied",
+   "visible": true,
+   "transform": {
+    "center": [
+     640,
+     300
+    ],
+    "size": [
+     48,
+     48
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.16,
+     "green": 0.5,
+     "blue": 0.2
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 110,
+    "speed": 1,
+    "dropSize": 22,
+    "direction": 180,
+    "distance": 250,
+    "cycleOffset": 0,
+    "timing": "fixedInterval",
+    "dropInterval": 8,
+    "intervalVariation": 0.35,
+    "sizeVariation": 0.45,
+    "variationSeed": 11,
+    "showAnchor": false
+   }
+  },
+  {
+   "type": "slimePuddle",
+   "name": "6 Pfütze / Puddle",
+   "visible": true,
+   "transform": {
+    "center": [
+     1066,
+     60
+    ],
+    "size": [
+     300,
+     70
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "puddle": {
+    "irregularity": 0.14,
+    "seed": 3,
+    "doming": 0,
+    "rimWidth": 16,
+    "undulation": 1,
+    "color": {
+     "red": 0.16,
+     "green": 0.5,
+     "blue": 0.2
+    },
+    "reflectionColor": {
+     "red": 0.8,
+     "green": 1.0,
+     "blue": 0.85
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "reaction": "ringing"
+   }
+  },
+  {
+   "type": "slime",
+   "name": "6 Aus, hinter dem Balken, mit Pfütze / Hidden behind the beam",
+   "visible": true,
+   "transform": {
+    "center": [
+     1066,
+     330
+    ],
+    "size": [
+     48,
+     48
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.16,
+     "green": 0.5,
+     "blue": 0.2
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 18,
+    "length": 110,
+    "speed": 1,
+    "dropSize": 22,
+    "direction": 180,
+    "distance": 300,
+    "cycleOffset": 0,
+    "showAnchor": false
+   }
+  },
+  {
+   "name": "6 Balken / Beam",
+   "image": "assets/beam.png",
+   "transform": {
+    "center": [
+     640,
+     360
+    ],
+    "size": [
+     1280,
+     720
+    ]
+   },
+   "composition": "sourceOver"
+  }
+ ]
+}

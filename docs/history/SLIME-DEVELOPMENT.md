@@ -1233,3 +1233,31 @@ Manual acceptance with a private wallpaper raised two use cases, planned as
 [5.4.1 and 5.4.2](../effects/SLIME.md#puddle-steps): hiding the anchor of the
 hanging filament, and several independent originations within one source
 rectangle. 5.4.1 is next.
+
+## Phase 5.4.1, optional anchor
+
+Removing only the pad would have left a round blob of the filament's resting
+stub, 5 px long and as wide as the filament, at rest and after every retraction.
+The hidden anchor therefore also scales the radii of the filament, neck and
+attached drop with the filament's growth beyond that stub. The factor is part of
+the computed frame but used only for drawing; drop events and hits read the same
+frames as before. In the shader the pad is left out of the surface union.
+
+Checks: 23 reference renderings of all earlier Slime and Music Notes fixtures
+were byte identical to 681ea54.
+
+### Acceptance of 5.4.1
+
+Quality control manually accepted the switch, also with a private wallpaper,
+including its documented visual limits. The checks suffice together with the
+acceptance: 661 targeted tests passed with required Metal presentation, 23
+identical references. The one skipped test was
+`ScenePlaybackTests.testOptionalWSSReferencePlaybackSmoke`, an opt-in smoke test
+that runs only when all native reference fixture environment variables are set.
+5.4.2 is next, starting with its separate analysis.
+
+Further observation for the Metal presentation investigation: during the local
+5.4.1 test runs quality control brought the Mail application to the front to read
+a message. No failed presentation test was reported nevertheless. When this
+happened within the run is not known, so it neither confirms nor refutes the
+assumption about window visibility.

@@ -834,6 +834,40 @@
         }
       }
     },
+    "editor.slime.showAnchor": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Anchor"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ansatz anzeigen"
+          }
+        }
+      }
+    },
+    "editor.slime.showAnchorHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the material buildup at the origin of the thread. The thread and detached drops remain visible when the anchor is hidden."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt die Materialansammlung am Ursprung des Fadens an. Der Faden und die abgelösten Tropfen bleiben auch bei ausgeblendetem Ansatz sichtbar."
+          }
+        }
+      }
+    },
     "editor.slime.title": {
       "extractionState": "manual",
       "localizations": {

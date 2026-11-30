@@ -40,6 +40,10 @@ struct WSSSlimePrototype {
         /// Coverage of the attachment pad and what is attached to it. Below one
         /// only with a spawn rectangle.
         var padVisibility: Float = 1
+        /// How far a hanging filament has left its anchor, and the same for the
+        /// drop still attached to it. Only a hidden anchor draws with them.
+        var rootPresence: Float = 1
+        var tipPresence: Float = 1
     }
 
     /// Gravity-aligned scene pixels. Only the pad follows the layer transform.
@@ -628,10 +632,33 @@ struct WSSSlimePrototype {
             + ((line.tip - anchor) * lengthScale + line.tipTangent * (5 * stretch)) * fit
         let neck = SIMD4(
             neckCenter.x, neckCenter.y, 4.5 * growth * (1 - stretch) * widthFactor, 0)
+        // The resting stub is 5 long; a filament counts as present once it has
+        // grown beyond it by half of what it can, at most by 18.
+        let emerged = ramp((reach - 5) / min(18, (configuration.length - 5) * 0.5))
         return Frame(
             stem: stem, neck: neck, drop: drop,
             visibility: fallAge != nil && distance >= travel
-                ? 0 : ramp((age - 0.4) / 0.6) * falling.visibility)
+                ? 0 : ramp((age - 0.4) / 0.6) * falling.visibility,
+            rootPresence: emerged, tipPresence: fall > 0 || fallAge != nil ? 1 : emerged)
+    }
+
+    /// What is drawn of an event without the material at its anchor: the stub
+    /// that only gathers there thins out with it. A released drop stays whole.
+    static func withoutAnchor(_ frame: Frame) -> Frame {
+        var result = frame
+        let root = frame.rootPresence
+        result.stem = frame.stem.map { SIMD4($0.x, $0.y, $0.z * root, $0.w) }
+        result.neck.z *= root
+        let tip = frame.tipPresence
+        if tip < 1 {
+            result.drop.z = max(0.01, frame.drop.z * tip)
+            result.drop.w = max(0.01, frame.drop.w * tip)
+            // Below a pixel a drop fades, so that no dot remains.
+            result.visibility *=
+                min(1, min(result.drop.z, result.drop.w))
+                * (tip > 0 ? 1 : 0)
+        }
+        return result
     }
 }
 
@@ -732,11 +759,15 @@ struct WSSSlimePrototypeRenderer {
         encoder: MTLRenderCommandEncoder
     ) {
         let reflection = configuration.reflectionColor
+        // A detached drop has no anchor to hide.
+        let hidesAnchor =
+            !detached && !configuration.showsAnchor && configuration.mode == .hangingThread
+        let frame = hidesAnchor ? WSSSlimePrototype.withoutAnchor(frame) : frame
         let parameters = [
             frame.neck, frame.drop, material.tintAndOpacity,
             SIMD4(
                 frame.visibility, configuration.gloss, configuration.opacity,
-                detached ? -1 : frame.stem.isEmpty ? 0 : 1),
+                detached ? -1 : frame.stem.isEmpty ? 0 : hidesAnchor ? 2 : 1),
             SIMD4(reflection.red, reflection.green, reflection.blue, frame.padVisibility),
             drawing.padTransform,
         ]
@@ -893,6 +924,10 @@ struct WSSSlimePrototypeRenderer {
             float slopeLength = length(localSlope);
             if (slopeLength > 0.0001f) {
                 surface.distance *= slopeLength / max(length(surface.slope), 0.0001f);
+            }
+            if (params[3].w > 1.5) {
+                // A hidden anchor: only the filament and the drop make the surface.
+                surface = { 1e6, 0.0, float2(0.0) };
             }
             if (params[3].w > 0) {
                 for (uint i = 0; i < \(WSSSlimePrototype.segments); ++i) {

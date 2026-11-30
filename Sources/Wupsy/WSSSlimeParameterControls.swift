@@ -439,6 +439,9 @@ struct WSSSlimeParameterControls: View {
                 $0.transform.scale[axis] = 1
             }
         }
+        if slime.configuration.mode == .hangingThread {
+            anchorToggle
+        }
         ForEach(slime.configuration.inspectorParameters, id: \.self) { parameter in
             field(
                 parameter.rawValue, slime.configuration[keyPath: parameter.keyPath],
@@ -470,6 +473,29 @@ struct WSSSlimeParameterControls: View {
         )
         .wupsyFont(.caption)
         .foregroundStyle(.secondary)
+    }
+
+    // The anchor's position and size above stay in effect while it is hidden.
+    private var anchorToggle: some View {
+        Toggle(
+            WSSSlimeText.text("showAnchor"),
+            isOn: Binding(
+                get: { document.slimeLayer(layer)?.configuration.showsAnchor ?? true },
+                set: { shows in
+                    guard document.finishEditing() else { return }
+                    do {
+                        try document.changeSlime(layer, name: WSSSlimeText.text("showAnchor")) {
+                            $0.configuration.showsAnchor = shows
+                        }
+                        editError = nil
+                    } catch {
+                        editError = EditorErrorPresentation.message(error)
+                    }
+                })
+        )
+        .help(WSSSlimeText.text("showAnchorHelp"))
+        .accessibilityIdentifier("wss.slime.showAnchor")
+        .accessibilityHint(WSSSlimeText.text("showAnchorHelp"))
     }
 
     @ViewBuilder private func spawnRegionControls(_ configuration: WSSSlimeConfiguration)

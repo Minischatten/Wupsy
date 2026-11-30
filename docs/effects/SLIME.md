@@ -27,8 +27,8 @@ Optional later extensions, deferred and not required for the first complete
 Slime version: scalar masks for surface flow, and local background distortion
 (light refraction).
 
-Phases 1 to 3.4.1, the phase 4 steps 4.1 to 4.5.3 and the puddle steps 5.1 to
-5.4 are complete and accepted.
+Phases 1 to 3.4.1, the phase 4 steps 4.1 to 4.5.3 and the steps 5.1 to 5.4.1
+are complete and accepted.
 The remaining [puddle steps](#puddle-steps) come next; the final measurement 4.6
 follows them. Each later step needs its own approval. The
 [Slime performance report](../SLIME-PERFORMANCE.md) is the reference for later
@@ -105,12 +105,10 @@ distance field and height profile derived from it, and the Slime material.
   tools, with an extendable paint area; 5.4 A the empty initial shape, 5.4 B
   handles beside the brush while the area is empty. Complete and manually
   accepted.
-- 5.4.1 Next: visibility of the anchor of the hanging filament. A setting
-  “Show Anchor” („Ansatz anzeigen“), on by default, hides the visible material
-  collection at the anchor; the forming filament, pinch-off, retraction and
-  released drops stay. It affects only the drawing of the anchor. For slime
-  whose origin lies outside the visible image or behind an object. Not started.
-- 5.4.2 Several independent originations within one source rectangle: filaments
+- 5.4.1 [Show Anchor](#show-anchor): the material at the anchor of the hanging
+  filament can be hidden. Complete and manually accepted, including its
+  visual limits.
+- 5.4.2 Next: several independent originations within one source rectangle: filaments
   or direct drops form independently, with an adjustable maximum number forming
   at the same time, different deterministic positions in the rectangle,
   staggered starts, the existing time and size variation, no mechanically
@@ -528,7 +526,7 @@ pinch-off, 4 and 5 pause 0.35 s and 0.8 s after it. Left and Right step by
 
 A Slime layer has `type: "slime"`, a required `transform`, and a required
 `slime` object. Optional `visible` defaults to true. Optional `name` follows
-the shared layer naming contract. All properties in the table except `mode`, `timing`, `dropInterval`, `intervalVariation`, `extraWait`, `sizeVariation`, `spawnRegion`, `regionWidth`, `regionHeight`, `variationSeed`, `reflectionColor`, and `cycleOffset` are required in JSON.
+the shared layer naming contract. All properties in the table except `mode`, `timing`, `dropInterval`, `intervalVariation`, `extraWait`, `sizeVariation`, `spawnRegion`, `regionWidth`, `regionHeight`, `variationSeed`, `showAnchor`, `reflectionColor`, and `cycleOffset` are required in JSON.
 Defaults apply when adding Slime in the editor.
 
 | Key | Default | Range and meaning |
@@ -542,6 +540,7 @@ Defaults apply when adding Slime in the editor.
 | `spawnRegion` | `point` | Optional. `point` or `rectangle`. Applies to both modes. |
 | `regionWidth` | 120 | Optional. 4…8192 scene px along the layer rotation. |
 | `regionHeight` | 24 | Optional. 4…8192 scene px across it. |
+| `showAnchor` | true | Optional, boolean. Hanging filament only, see [Show Anchor](#show-anchor). Kept in other modes; omitted while true. |
 | `sizeVariation` | 0 | Optional. 0…0.5, a fraction of `dropSize`. The inspector edits 0…50%. |
 | `color` | `{red:0.13, green:0.26, blue:0.15}` | SDR sRGB components, each 0…1 |
 | `reflectionColor` | `{red:0.87, green:0.97, blue:0.93}` | Optional SDR sRGB components, each 0…1. Tints both reflection zones. |
@@ -619,6 +618,30 @@ cycle is seven animation seconds. Long falls extend it to completion plus
 50 ms. Viewport zoom, backing scale and preview size only change output
 projection. The [spatial fixture](../../Test-Wallpaper/WSS-Slime-Spatial-v1/scene.wss.json)
 shows three pad sizes, filament lengths and drop diameters at 800 px each.
+
+### Show Anchor
+
+The switch “Show Anchor” („Ansatz anzeigen“), only in Hanging Filament mode and
+on by default, is a drawing option for slime that seems to come from an unseen
+ceiling, from behind an object or out of a structure of the image.
+
+Off, the attachment pad is not drawn. The filament starts at the same anchor
+point and keeps its full width there once formed, so it ends in a rounded top
+about half a filament width above the anchor; to hide that behind an object,
+place the anchor correspondingly far behind its edge and the object's layer
+above the slime. The short stub that only gathers in the pad is thinned away:
+its radius, the neck and the still attached drop grow with the filament's
+length beyond the resting 5 px (full from 18 px, or half the possible growth for
+very short filaments). So nothing shows at rest, at cycle speed 0, before a
+filament forms and after it has retracted, and there is no separate fade of the
+filament. Released drops are unchanged. A spawn rectangle behaves the same.
+
+Anchor position, size and rotation, all geometry, timing, variations, budgets,
+drop events and puddle hits are exactly those of the shown anchor. The editor's
+selection frame and handles stay available although the resting source is
+invisible; the static canvas and a resting picture then show nothing of it.
+
+Test wallpaper: `Test-Wallpaper/WSS-Slime-Anchor-v1`.
 
 ### Direct Drop
 

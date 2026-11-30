@@ -221,7 +221,9 @@ On `main`, not yet released (version still 0.8.0, build 4):
   fixed the puddle's missing rotation handle (accepted). 5.3 C added the impact
   reactions (accepted with the label correction C.1). 5.4 added painted
   [custom shapes](docs/effects/SLIME.md#custom-shape) of puddles (accepted
-  with 5.4 A and B).
+  with 5.4 A and B). 5.4.1 added the optional
+  [anchor visibility](docs/effects/SLIME.md#show-anchor) of the hanging
+  filament (accepted).
   Masks for other Slime sources and light refraction are deferred, optional
   extensions.
 - Editor: layer duplication, paused frame stepping, no black image on preview
@@ -255,9 +257,9 @@ guides stay separate):
 
 Next development step:
 
-- **Slime** ([steps](docs/effects/SLIME.md#puddle-steps)): next 5.4.1, hiding
-  the anchor of the hanging filament; then 5.4.2, several originations within
-  one source rectangle (analysis first), and optional 5.5 splashes.
+- **Slime** ([steps](docs/effects/SLIME.md#puddle-steps)): next 5.4.2,
+  several originations within one source rectangle (analysis first), then
+  optional 5.5 splashes.
 - Then the final Slime performance measurement (4.6, including merging, drip,
   perspective and depth), followed bindingly by the investigation of the Metal
   presentations below. Each step needs approval. Closed Slime paths, masks and
@@ -276,8 +278,10 @@ Open investigations:
   after a transfer, for falling and surface flow Slime; repetitions passed.
   The 4.5.3 run with presentation required passed completely, which does not
   resolve it. Cause unknown; covered test windows are only an assumption,
-  supported by a [later observation](docs/history/SLIME-DEVELOPMENT.md#phase-54-custom-puddle-shapes).
-  To be examined separately after the final Slime performance measurement.
+  supported by a [later observation](docs/history/SLIME-DEVELOPMENT.md#phase-54-custom-puddle-shapes);
+  a [further one](docs/history/SLIME-DEVELOPMENT.md#acceptance-of-541) is
+  inconclusive. To be examined separately after the final Slime performance
+  measurement.
 - A running 30 FPS frame loop uses about 212 MiB more physical footprint than a
   static scene (about 315 against 103 MiB), also without visible Slime. Cause
   unknown.

@@ -392,6 +392,9 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     var sizeVariation: Float = 0
     /// Where events start, in both modes.
     var spawnRegion: SpawnRegion = .point
+    /// Hanging filament only, drawing only: the material collected at the anchor.
+    /// Geometry, timing and drops do not depend on it.
+    var showsAnchor = true
     /// Scene pixels along the layer rotation. Unrelated to pad and drop size.
     var regionWidth = Self.defaultRegionWidth
     var regionHeight = Self.defaultRegionHeight
@@ -564,6 +567,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     private enum ModeKey: String, CodingKey, CaseIterable {
         case mode, timing, dropInterval, intervalVariation, extraWait, sizeVariation, variationSeed
         case spawnRegion, regionWidth, regionHeight, flowEnd, perspectiveAttenuation
+        case showAnchor
     }
 
     init() {}
@@ -583,6 +587,9 @@ struct WSSSlimeConfiguration: Codable, Equatable {
         }
         if modes.contains(.perspectiveAttenuation) {
             perspectiveAttenuation = try modes.decode(Bool.self, forKey: .perspectiveAttenuation)
+        }
+        if modes.contains(.showAnchor) {
+            showsAnchor = try modes.decode(Bool.self, forKey: .showAnchor)
         }
         if modes.contains(.timing) { timing = try modes.decode(Timing.self, forKey: .timing) }
         if modes.contains(.dropInterval) {
@@ -631,7 +638,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
             || regionHeight != Self.defaultRegionHeight
         if mode != .hangingThread || timing != .automaticCycle
             || dropInterval != Self.defaultInterval || storesSeed || storesRegion
-            || flowEnd != .shrink || !perspectiveAttenuation
+            || flowEnd != .shrink || !perspectiveAttenuation || !showsAnchor
         {
             var modes = encoder.container(keyedBy: ModeKey.self)
             if mode != .hangingThread { try modes.encode(mode, forKey: .mode) }
@@ -639,6 +646,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
             if !perspectiveAttenuation {
                 try modes.encode(perspectiveAttenuation, forKey: .perspectiveAttenuation)
             }
+            if !showsAnchor { try modes.encode(showsAnchor, forKey: .showAnchor) }
             if timing != .automaticCycle { try modes.encode(timing, forKey: .timing) }
             if dropInterval != Self.defaultInterval {
                 try modes.encode(dropInterval, forKey: .dropInterval)
