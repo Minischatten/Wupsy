@@ -1028,3 +1028,78 @@ The plan changed: reactive puddles come before the final performance measurement
 first complete Slime version does not need. The investigation of the missing
 Metal presentations follows the final measurement and stays open although the
 last run passed completely.
+
+## Phase 5.1 A, puddle material prototype
+
+After the read only puddle analysis and its supplement on painted shapes, the
+puddle architecture was accepted in principle: own layer type, generated and
+painted shapes on one mask based surface with distance field, height profile and
+the Slime material. 5.1 A adds only the resting shape and material to the debug
+preview, with eight synthetic shapes.
+
+Findings during development: three sine waves as surface undulation looked like
+a regular grid and were replaced by seeded value noise; the pixel contour of
+the mask showed as stripes in the rim reflections until the height was smoothed
+slightly; a slight lean of the lying surface keeps wide flat areas darker so
+that the lit rim stands out. The shared material function is unchanged.
+
+Checks: new puddle tests (11) and all Slime tests (183 together) passed with
+required Metal presentation; 17 Slime and Music Notes reference renderings
+(without the depth fixture, which needs image assets) were byte identical to the
+4.5.3 state.
+
+### Acceptance of 5.1 A
+
+Quality control visually accepted the material prototype in principle, with the
+common mask based surface for generated and painted shapes.
+
+## Phase 5.1 B, reactive puddle prototype
+
+Direct drops hit the prototype puddle, sink and cause a viscous reaction; eleven
+situations in the debug preview. The padding of the surface field grew from 4 to
+10 px for the contour bulge and the merging meniscus. The heavy reaction variant
+was strengthened after it hardly differed from rest.
+
+Checks: puddle tests (24) passed; 18 Slime and Music Notes reference renderings,
+now including the depth fixture, were byte identical to a build of the committed
+state 6e58da2.
+
+### Acceptance of 5.1 B
+
+Quality control visually accepted the reactive prototype in principle and liked
+all three reactions. Round waves on flat puddles and drops falling through the
+puddle over budget were to be improved before the integration.
+
+## Phase 5.1 B.1, wave perspective and drops over budget
+
+Added the wave perspective, the short absorption of drops over budget and the
+restriction of the drop lists to the drops each pass can use. New situations:
+a round puddle and twelve nearly simultaneous impacts.
+
+Checks: puddle tests (29) passed; 18 reference renderings including the depth
+fixture were byte identical to the committed state 6e58da2.
+
+### Acceptance of 5.1 B.1
+
+Quality control visually accepted the prototypes 5.1 A, B and B.1, including the
+documented limits.
+
+## Phase 5.2, regular Slime Puddle layer
+
+The puddle became a layer type with the generated shape, in the editor, preview,
+thumbnail and desktop. The debug material view and the two distance based height
+methods were removed; the reactive drop view stays for 5.3. The contour of the
+prototype generator is unchanged apart from a floor for very deep lobes and a
+smaller margin for small puddles; the default seed and settings of new layers
+are chosen by the editor.
+
+Checks: puddle tests and targeted editor, Slime, Music Notes and library tests;
+18 reference renderings including the depth fixture byte identical to 6e58da2.
+Test wallpaper: `Test-Wallpaper/WSS-Slime-Puddle-v1`.
+
+### Acceptance of 5.2 and name correction 5.2.1
+
+Quality control manually checked and accepted the regular puddle layer,
+functionally and visually, including the briefly approximated display during
+shape preparation. 5.2.1 changed only the German name from „Slime-Pfütze“ to
+„Schleimpfütze“. Phases 5.1 A to 5.2.1 were committed together.

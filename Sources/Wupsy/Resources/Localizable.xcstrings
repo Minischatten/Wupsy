@@ -1,6 +1,329 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "editor.slimePuddle.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slime Puddle"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schleimpfütze"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.placement": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shape and placement"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Form und Platzierung"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.positionX": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Position X (px)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Position X (px)"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.positionY": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Position Y (px)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Position Y (px)"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.width": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Width (px)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breite (px)"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.height": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Height (px)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höhe (px)"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.rotation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotation"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drehung"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.irregularity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contour irregularity"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unregelmäßigkeit der Kontur"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.seed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seed"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.surface": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surface"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oberfläche"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.doming": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surface doming"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oberflächenwölbung"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.rimWidth": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rim width (px)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Randbreite (px)"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.undulation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surface undulation"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oberflächenwellung"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.material": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Material"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Material"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.help": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The puddle rests. The same seed and settings always give the same shape. Position Y counts from the bottom of the canvas."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Pfütze ruht. Gleicher Seed und gleiche Einstellungen ergeben immer dieselbe Form. Position Y zählt ab dem unteren Rand der Arbeitsfläche."
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.transformHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag to move. Corners and edges resize, the round handle rotates."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Verschieben ziehen. Ecken und Kanten ändern die Größe, der runde Griff dreht."
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.sizeInvalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puddle width and height must be between 16 and 4096 pixels."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breite und Höhe der Pfütze müssen zwischen 16 und 4096 Pixeln liegen."
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.sceneLimit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A wallpaper can contain at most 8 slime puddles."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Wallpaper kann höchstens 8 Schleimpfützen enthalten."
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.seedInvalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The seed must be a whole number from 0 to 4294967295."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Seed muss eine ganze Zahl von 0 bis 4294967295 sein."
+          }
+        }
+      }
+    },
     "editor.slime.title": {
       "extractionState": "manual",
       "localizations": {

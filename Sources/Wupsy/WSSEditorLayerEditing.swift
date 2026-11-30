@@ -30,6 +30,7 @@ extension WSSEditorDocument {
         if case .layer(let id) = target,
             stormLayer(id)?.visible == true || starfieldLayer(id)?.visible == true
                 || musicNotesLayer(id)?.visible == true || slimeLayer(id)?.visible == true
+                || slimePuddleLayer(id)?.visible == true
         {
             _ = activateTransformMode(id)
         }
@@ -75,6 +76,9 @@ extension WSSEditorDocument {
         case .musicNotes(var layer):
             layer.visible = visible
             model.layers[index].content = .musicNotes(layer)
+        case .slimePuddle(var layer):
+            layer.visible = visible
+            model.layers[index].content = .slimePuddle(layer)
         case .slime(var layer):
             layer.visible = visible
             model.layers[index].content = .slime(layer)

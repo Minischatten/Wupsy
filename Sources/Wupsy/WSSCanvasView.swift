@@ -748,7 +748,8 @@ struct WSSCanvasView: NSViewRepresentable {
             self.resourcesModel = candidate
             error = nil
             metal.setNeedsDisplay(metal.bounds)
-            return
+            // A stretched puddle surface is replaced by the exact one.
+            if reused.puddlesAreExact { return }
         }
         let handle = document.project.handle
         let catalog = document.state.resourceCatalog

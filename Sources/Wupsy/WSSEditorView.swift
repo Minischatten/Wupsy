@@ -106,6 +106,12 @@ struct WSSEditorView: View {
                             effectCreationError = nil
                         } catch { effectCreationError = EditorErrorPresentation.message(error) }
                     }.disabled(!document.permitsStructureEditing)
+                    Button(WSSSlimePuddleText.text("title")) {
+                        do {
+                            try document.addSlimePuddle()
+                            effectCreationError = nil
+                        } catch { effectCreationError = EditorErrorPresentation.message(error) }
+                    }.disabled(!document.permitsStructureEditing)
                     Button(WSSFogText.text("title")) {
                         do {
                             try document.addFog()
@@ -428,6 +434,11 @@ struct WSSEditorView: View {
                     document.slimeLayer(id) != nil
                 {
                     WSSSlimeParameterControls(document: document, layer: id).id(id)
+                }
+                if document.effectAddress == nil, let id = document.selection?.layer,
+                    document.slimePuddleLayer(id) != nil
+                {
+                    WSSSlimePuddleParameterControls(document: document, layer: id).id(id)
                 }
                 if document.effectAddress == nil, let id = document.selection?.layer,
                     document.fogLayer(id) != nil

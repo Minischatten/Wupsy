@@ -23,6 +23,9 @@ final class WSSStaticResources: @unchecked Sendable {
     let slimeFlow: WSSSlimeFlowRenderer?
     /// Prepared only where surface flow goes behind or in front of an image.
     let slimeDepth: WSSSlimeFlowRenderer?
+    let slimePuddle: WSSSlimePuddleRenderer?
+    /// Prepared puddle surfaces by scene layer index.
+    let slimePuddles: [Int: WSSSlimePuddlePrepared]
     let fog: WSSFogRenderer?
     let fogMasks: WSSFogMasks
     let musicNotes: WSSMusicNotesRenderer?
@@ -69,8 +72,25 @@ final class WSSStaticResources: @unchecked Sendable {
                 + (vectorFields?.textureBytes ?? 0) + (flow?.regionTextureBytes ?? 0)
                 + (rain?.textureBytes ?? 0) + (fog?.textureBytes ?? 0) + fogMasks.textureBytes
                 + (musicNotes?.textureBytes ?? 0) + directionPreviewBytes
+                + Self.puddleBytes(slimePuddles)
         ) {
             $0 + $1.texture.allocatedSize
+        }
+    }
+
+    /// Puddles with the same surface share one texture.
+    private static func puddleBytes(_ puddles: [Int: WSSSlimePuddlePrepared]) -> Int {
+        var seen = Set<ObjectIdentifier>()
+        return puddles.values.reduce(0) {
+            seen.insert(ObjectIdentifier($1)).inserted ? $0 + $1.texture.allocatedSize : $0
+        }
+    }
+
+    /// False while a resized puddle still shows its previous surface, stretched.
+    var puddlesAreExact: Bool {
+        slimePuddles.allSatisfy { index, surface in
+            guard case .slimePuddle(let layer) = scene.layers[index] else { return false }
+            return surface.key == layer.surface
         }
     }
 
@@ -208,6 +228,15 @@ final class WSSStaticResources: @unchecked Sendable {
             scene.hasSlimeSurfaceFlow ? try WSSSlimeFlowRenderer(device: device) : nil
         slimeDepth =
             scene.hasSlimeDepth ? try WSSSlimeFlowRenderer(device: device, depth: true) : nil
+        var puddles: [Int: WSSSlimePuddlePrepared] = [:]
+        for (index, node) in scene.layers.enumerated() {
+            guard case .slimePuddle(let layer) = node else { continue }
+            // A superseded preparation stops between puddles.
+            try Task.checkCancellation()
+            puddles[index] = try WSSSlimePuddlePrepared.make(layer.surface, device: device)
+        }
+        slimePuddles = puddles
+        slimePuddle = puddles.isEmpty ? nil : try WSSSlimePuddleRenderer(device: device)
         fogMasks = try WSSFogMasks(scene: scene, assets: assets, device: device)
         fog =
             try scene.layers.contains {
@@ -249,6 +278,7 @@ final class WSSStaticResources: @unchecked Sendable {
         var budget =
             (vectorFields?.textureBytes ?? 0) + (flow?.regionTextureBytes ?? 0)
             + (rain?.textureBytes ?? 0) + (musicNotes?.textureBytes ?? 0)
+            + Self.puddleBytes(slimePuddles)
         for layer in scene.imageLayers where loaded[layer.asset] == nil {
             try Task.checkCancellation()
             let asset = try assets.image(for: layer.asset)
@@ -319,7 +349,8 @@ final class WSSStaticResources: @unchecked Sendable {
         staffRenderer: WSSMusicNotesStaffRenderer? = nil,
         staffs: [Int: WSSMusicNotesStaffRenderer.Prepared]? = nil,
         slimeFlowRenderer: WSSSlimeFlowRenderer? = nil,
-        slimeDepthRenderer: WSSSlimeFlowRenderer? = nil
+        slimeDepthRenderer: WSSSlimeFlowRenderer? = nil,
+        puddles: [Int: WSSSlimePuddlePrepared]? = nil
     ) {
         self.scene = scene
         let depthPlan = WSSMusicNotesDepth.plan(for: scene)
@@ -333,6 +364,8 @@ final class WSSStaticResources: @unchecked Sendable {
         milkyWay = milkyWayOverride ?? original.milkyWay
         starfield = original.starfield
         slime = original.slime
+        slimePuddle = original.slimePuddle
+        slimePuddles = puddles ?? original.slimePuddles
         slimeFlow = slimeFlowRenderer ?? original.slimeFlow
         slimeDepth = slimeDepthRenderer ?? original.slimeDepth
         fog = original.fog
@@ -439,7 +472,26 @@ final class WSSStaticResources: @unchecked Sendable {
         else { return nil }
         var normalized = candidate
         var updated = scene
+        var puddles = slimePuddles
         for index in previous.layers.indices {
+            if case .slimePuddle = previous.layers[index].content,
+                case .slimePuddle(let new) = normalized.layers[index].content
+            {
+                guard let surface = puddles[index] else { return nil }
+                if surface.key != new.surface {
+                    // Moving, turning and material changes keep the surface. A
+                    // prepared one is taken over; on the canvas a resized puddle
+                    // stretches until the exact one is ready.
+                    if let ready = WSSSlimePuddlePrepared.cached(new.surface, device: device) {
+                        puddles[index] = ready
+                    } else if !staticCanvas || !new.surface.differsOnlyInSize(from: surface.key) {
+                        return nil
+                    }
+                }
+                updated.layers[index] = .slimePuddle(new)
+                normalized.layers[index].content = previous.layers[index].content
+                continue
+            }
             if case .slime = previous.layers[index].content,
                 case .slime(let new) = normalized.layers[index].content
             {
@@ -526,7 +578,7 @@ final class WSSStaticResources: @unchecked Sendable {
         return WSSStaticResources(
             scene: updated, sharing: self, lightingOverride: lighting, milkyWayOverride: galaxy,
             musicNotesPaths: paths, staffRenderer: staffRenderer, staffs: staffs,
-            slimeFlowRenderer: flowRenderer, slimeDepthRenderer: depthRenderer)
+            slimeFlowRenderer: flowRenderer, slimeDepthRenderer: depthRenderer, puddles: puddles)
     }
     private func encodeSlimeDepth(
         _ layer: WSSSlimeLayer, side: WSSMusicNotesDepth.Side, time: Double,
@@ -883,6 +935,21 @@ final class WSSStaticResources: @unchecked Sendable {
                         tintAndOpacity: SIMD4(color.red, color.green, color.blue, 0.87)),
                     configuration: configuration, transform: transform, canvas: canvas,
                     crop: crop, encoder: encoder)
+                continue
+            }
+            if case .slimePuddle(let layer) = node {
+                do {
+                    guard let slimePuddle, let surface = slimePuddles[index] else {
+                        throw WSSSceneError.invalid("missing slime puddle resources")
+                    }
+                    try slimePuddle.encode(
+                        layer, surface: surface,
+                        canvas: SIMD2(Float(scene.width), Float(scene.height)), crop: crop,
+                        encoder: encoder)
+                } catch {
+                    encoder.endEncoding()
+                    throw error
+                }
                 continue
             }
             if case .fog(let layer) = node {

@@ -1,0 +1,202 @@
+import SwiftUI
+
+enum WSSSlimePuddleText {
+    static func text(_ key: String) -> String {
+        Localization.string(key: "editor.slimePuddle." + key)
+    }
+}
+
+extension WSSEditorDocument {
+    func slimePuddleLayer(_ id: WSSLayerID) -> WSSSlimePuddleLayer? {
+        guard let index = identity.layers.firstIndex(where: { $0.id == id }),
+            case .slimePuddle(let layer) = state.workingModel.layers[index].content
+        else { return nil }
+        return layer
+    }
+
+    /// A puddle in the lower part of the canvas, with a seed not yet in use.
+    func addSlimePuddle() throws {
+        guard permitsStructureEditing, finishEditing(), permitsStructureEditing else { return }
+        try maintenance.withMutation {
+            var model = state.workingModel
+            guard model.layers.count < 128 else { throw WSSImageImportError.layerLimit }
+            let seeds = model.layers.compactMap { node -> UInt32? in
+                guard case .slimePuddle(let layer) = node.content else { return nil }
+                return layer.configuration.seed
+            }
+            guard seeds.count < WSSSlimePuddleLayer.maximumLayers else {
+                throw WSSSlimePuddleError.sceneCapacity
+            }
+            let canvas = SIMD2(Float(model.canvas.width), Float(model.canvas.height))
+            let range = WSSSlimePuddleLayer.sizeRange
+            let width = min(480, max(range.lowerBound * 2, canvas.x * 0.4))
+            var configuration = WSSSlimePuddleConfiguration()
+            configuration.seed =
+                (1...UInt32(WSSSlimePuddleLayer.maximumLayers + 1))
+                .first { !seeds.contains($0) } ?? 1
+            // Scene coordinates have Y up.
+            let transform = WSSSceneDocumentV1.Transform(
+                center: [canvas.x / 2, canvas.y / 4], size: [width, width / 2])
+            model.layers.append(
+                .init(
+                    content: .slimePuddle(
+                        .init(transform: transform, configuration: configuration))))
+            var ids = identity
+            let id = WSSLayerID()
+            ids.layers.append(.init(id: id, effects: []))
+            try mutate(
+                model, name: WSSSlimePuddleText.text("title"), ids: ids, selected: .layer(id))
+            _ = activateTransformMode(id)
+        }
+    }
+
+    func changeSlimePuddle(
+        _ id: WSSLayerID, name: String, change: (inout WSSSlimePuddleLayer) -> Void
+    ) throws {
+        guard permitsStructureEditing, finishParameterInteractions(),
+            let index = identity.layers.firstIndex(where: { $0.id == id }),
+            case .slimePuddle(var layer) = state.workingModel.layers[index].content
+        else { return }
+        change(&layer)
+        try layer.validate()
+        var model = state.workingModel
+        model.layers[index].content = .slimePuddle(layer)
+        try mutate(model, name: name)
+    }
+}
+
+struct WSSSlimePuddleParameterControls: View {
+    @ObservedObject var document: WSSEditorDocument
+    let layer: WSSLayerID
+    @State private var editError: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let puddle = document.slimePuddleLayer(layer) {
+                Text(WSSSlimePuddleText.text("title")).wupsyFont(.headline)
+                Text(WSSSlimePuddleText.text("placement")).wupsyFont(.subheadline)
+                ForEach(0..<2, id: \.self) { axis in
+                    field(
+                        axis == 0 ? "positionX" : "positionY", puddle.transform.center[axis],
+                        -1_000_000...1_000_000
+                    ) { $0.transform.center[axis] = $1 }
+                }
+                ForEach(0..<2, id: \.self) { axis in
+                    field(
+                        axis == 0 ? "width" : "height", puddle.size[axis],
+                        WSSSlimePuddleLayer.sizeRange
+                    ) {
+                        $0.transform.size[axis] = $1
+                        $0.transform.scale[axis] = 1
+                    }
+                }
+                // The file keeps radians; an untouched value is never rewritten.
+                field("rotation", puddle.transform.rotation * 180 / .pi, -360...360, unit: "°") {
+                    $0.transform.rotation = $1 * .pi / 180
+                }
+                valueField(.irregularity, puddle, percent: true)
+                seedField(puddle.configuration.seed)
+                Text(WSSSlimePuddleText.text("surface")).wupsyFont(.subheadline)
+                valueField(.doming, puddle, percent: true)
+                valueField(.rimWidth, puddle)
+                valueField(.undulation, puddle, percent: true)
+                Text(WSSSlimePuddleText.text("material")).wupsyFont(.subheadline)
+                colorField("color", puddle.configuration.color, property: \.color)
+                colorField(
+                    "reflectionColor", puddle.configuration.reflectionColor,
+                    property: \.reflectionColor)
+                // Opacity and gloss read like those of Slime.
+                ForEach([WSSSlimePuddleConfiguration.Value.opacity, .gloss], id: \.self) {
+                    parameter in
+                    titledField(
+                        WSSSlimeText.text(parameter.rawValue),
+                        puddle.configuration[keyPath: parameter.keyPath], parameter.range, unit: nil
+                    ) { $0.configuration[keyPath: parameter.keyPath] = $1 }
+                }
+                Text(WSSSlimePuddleText.text("help")).wupsyFont(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let editError { Text(editError).wupsyFont(.caption).foregroundStyle(.red) }
+            }
+        }
+        .disabled(!document.permitsStructureEditing)
+    }
+
+    private func valueField(
+        _ parameter: WSSSlimePuddleConfiguration.Value, _ puddle: WSSSlimePuddleLayer,
+        percent: Bool = false
+    ) -> some View {
+        let factor: Float = percent ? 100 : 1
+        return field(
+            parameter.rawValue, puddle.configuration[keyPath: parameter.keyPath] * factor,
+            parameter.range.lowerBound * factor...parameter.range.upperBound * factor,
+            unit: percent ? "%" : nil
+        ) { $0.configuration[keyPath: parameter.keyPath] = $1 / factor }
+    }
+
+    private func field(
+        _ key: String, _ value: Float, _ range: ClosedRange<Float>, unit: String? = nil,
+        change: @escaping (inout WSSSlimePuddleLayer, Float) -> Void
+    ) -> some View {
+        titledField(
+            WSSSlimePuddleText.text(key), value, range, unit: unit, change: change)
+    }
+
+    private func titledField(
+        _ title: String, _ value: Float, _ range: ClosedRange<Float>, unit: String?,
+        change: @escaping (inout WSSSlimePuddleLayer, Float) -> Void
+    ) -> some View {
+        HStack {
+            Text(title).wupsyFont(.caption)
+            Spacer()
+            WSSParameterTextField(
+                value: value, range: range, title: title, maximumFractionDigits: 3
+            ) { newValue in
+                try document.changeSlimePuddle(layer, name: title) { change(&$0, newValue) }
+            }.wupsyControlFrame(width: 100)
+            if let unit { Text(unit).wupsyFont(.caption) }
+        }
+    }
+
+    // Same exact integer entry as the seeds of the other native effects.
+    private func seedField(_ seed: UInt32) -> some View {
+        let title = WSSSlimePuddleText.text("seed")
+        return HStack {
+            Text(title).wupsyFont(.caption)
+            Spacer()
+            WSSParameterTextField(
+                value: Float(seed), range: 0...Float(UInt32.max), title: title,
+                maximumFractionDigits: 0, exactValue: Double(seed),
+                exactRange: 0...Double(UInt32.max),
+                commitExact: { value in
+                    guard let seed = UInt32(exactly: value) else { throw WSSSlimePuddleError.seed }
+                    try document.changeSlimePuddle(layer, name: title) {
+                        $0.configuration.seed = seed
+                    }
+                },
+                commit: { _ in throw WSSSlimePuddleError.seed }
+            ).wupsyControlFrame(width: 110)
+        }
+    }
+
+    private func colorField(
+        _ key: String, _ color: WSSFogConfiguration.Color,
+        property: WritableKeyPath<WSSSlimePuddleConfiguration, WSSFogConfiguration.Color>
+    ) -> some View {
+        let title = WSSSlimeText.text(key)
+        return HStack {
+            Text(title).wupsyFont(.caption)
+            Spacer()
+            WSSNativeSDRColorWell(color: color, title: title) { value in
+                do {
+                    try document.changeSlimePuddle(layer, name: title) {
+                        $0.configuration[keyPath: property] = value
+                    }
+                    editError = nil
+                } catch {
+                    editError = EditorErrorPresentation.message(error)
+                }
+            }.wupsyControlFrame(width: 50, height: 24)
+        }
+    }
+}

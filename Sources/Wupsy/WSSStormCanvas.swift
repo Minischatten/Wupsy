@@ -64,6 +64,7 @@ extension WSSSceneDocumentV1.Layer {
     var canvasTransform: WSSSceneDocumentV1.Transform? {
         switch content {
         case .slime(let layer): return layer.editingTransform
+        case .slimePuddle(let layer): return layer.transform
         case .image(let image): return image.transform
         case .musicNotes(let layer): return layer.canvasTransform
         case .starfield(let layer): return layer.starfield.canvasTransform
@@ -87,6 +88,7 @@ extension WSSSceneLayer {
         case .slime(let layer):
             return layer.flows || layer.configuration.spawnsInRectangle
                 ? try? layer.editingTransform.native() : try? layer.nativeTransform()
+        case .slimePuddle(let layer): return try? layer.nativeTransform()
         case .image(let image): return image.transform
         case .musicNotes(let layer): return try? layer.canvasTransform.native()
         case .starfield(let layer): return try? layer.starfield.canvasTransform.native()

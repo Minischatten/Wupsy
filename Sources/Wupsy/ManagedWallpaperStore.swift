@@ -201,7 +201,7 @@ actor ManagedWallpaperStore {
         do { return try await performImport(input, existing: existing) } catch is CancellationError
         { throw CancellationError() } catch {
             if error is WSSDocumentError || error is WSSSceneError || error is WSSMaskError
-                || error is WSSSlimeTimingError
+                || error is WSSSlimeTimingError || error is WSSSlimePuddleError
             {
                 throw error
             }

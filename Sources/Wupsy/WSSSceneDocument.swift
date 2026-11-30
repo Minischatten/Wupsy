@@ -431,6 +431,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             case storm(WSSStormLayer)
             case starfield(WSSStarfieldLayer)
             case slime(WSSSlimeLayer)
+            case slimePuddle(WSSSlimePuddleLayer)
             case fog(WSSFogLayer)
             case musicNotes(WSSMusicNotesLayer)
             case trail(WSSTrailConfiguration, visible: Bool)
@@ -484,14 +485,23 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 trail, mask, storm, starfield, fog, slime, musicNotes, preset, path, staff,
                 placement,
                 freeSymbol, anchoredSymbol, freePosition,
-                anchorPosition, alignToPath, depth, depthID, perspective
+                anchorPosition, alignToPath, depth, depthID, perspective, puddle
         }
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             let type = try c.decodeIfPresent(String.self, forKey: .type) ?? "image"
             let name = try c.decodeIfPresent(String.self, forKey: .name)
             if let name { _ = try WallpaperTitle.normalized(name) }
-            if type == "slime" {
+            if type == "slimePuddle" {
+                try decoder.fields(["type", "name", "visible", "transform", "puddle"])
+                let layer = WSSSlimePuddleLayer(
+                    transform: try c.decode(Transform.self, forKey: .transform),
+                    configuration: try c.decode(
+                        WSSSlimePuddleConfiguration.self, forKey: .puddle),
+                    visible: try c.decodeIfPresent(Bool.self, forKey: .visible) ?? true)
+                try layer.validate()
+                content = .slimePuddle(layer)
+            } else if type == "slime" {
                 try decoder.fields([
                     "type", "name", "visible", "transform", "slime", "region", "path",
                     "perspective", "depth",
@@ -657,6 +667,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             case .starfield(let layer): return .starfield(layer)
             case .fog(let layer): return .fog(layer)
             case .slime(let layer): return .slime(layer)
+            case .slimePuddle(let layer): return .slimePuddle(layer)
             case .musicNotes(let layer): return .musicNotes(layer)
             case .storm(let layer): return .storm(layer)
             case .trail(let configuration, let visible):

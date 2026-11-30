@@ -12,6 +12,8 @@ enum WSSStaticComposition {
                 notes.anchoredSymbol?.rotationMode = WSSMusicNotesLayer.SingleRotationMode.none
                 return .init(content: .musicNotes(notes))
             }
+            // A puddle rests anyway.
+            if case .slimePuddle = layer.content { return layer }
             if case .slime(var slime) = layer.content {
                 slime.configuration.speed = 0
                 // Surface flow shows its resting segment as the example pose.

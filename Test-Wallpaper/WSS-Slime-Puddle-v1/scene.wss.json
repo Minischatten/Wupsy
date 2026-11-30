@@ -1,0 +1,343 @@
+{
+  "format": "wss-scene",
+  "version": 1,
+  "title": "Slime Puddle",
+  "canvas": {
+    "width": 1280,
+    "height": 720
+  },
+  "background": [
+    0.055,
+    0.067,
+    0.081
+  ],
+  "layers": [
+    {
+      "name": "Boden / Floor",
+      "image": "assets/floor.png",
+      "transform": {
+        "center": [
+          640,
+          360
+        ],
+        "size": [
+          1280,
+          720
+        ]
+      },
+      "composition": "sourceOver"
+    },
+    {
+      "type": "slimePuddle",
+      "name": "1 Standard in der Mulde, Seed 1 / Default",
+      "visible": true,
+      "transform": {
+        "center": [
+          200,
+          570
+        ],
+        "size": [
+          290,
+          140
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0.0
+      },
+      "puddle": {
+        "irregularity": 0.22,
+        "seed": 1,
+        "doming": 0,
+        "rimWidth": 22,
+        "undulation": 1,
+        "color": {
+          "red": 0.13,
+          "green": 0.26,
+          "blue": 0.15
+        },
+        "reflectionColor": {
+          "red": 0.55,
+          "green": 0.85,
+          "blue": 0.6
+        },
+        "opacity": 1,
+        "gloss": 1
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "2 Gewölbt, unregelmäßig, Seed 5 / Domed",
+      "visible": true,
+      "transform": {
+        "center": [
+          640,
+          590
+        ],
+        "size": [
+          340,
+          190
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0.0
+      },
+      "puddle": {
+        "irregularity": 0.35,
+        "seed": 5,
+        "doming": 1,
+        "rimWidth": 22,
+        "undulation": 1,
+        "color": {
+          "red": 0.3,
+          "green": 0.78,
+          "blue": 0.16
+        },
+        "reflectionColor": {
+          "red": 0.55,
+          "green": 0.85,
+          "blue": 0.6
+        },
+        "opacity": 1,
+        "gloss": 1
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "3 Schwarz, schmaler Rand, glatt / Black, narrow rim",
+      "visible": true,
+      "transform": {
+        "center": [
+          1060,
+          590
+        ],
+        "size": [
+          330,
+          180
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0.0
+      },
+      "puddle": {
+        "irregularity": 0.22,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 8,
+        "undulation": 0,
+        "color": {
+          "red": 0.02,
+          "green": 0.025,
+          "blue": 0.03
+        },
+        "reflectionColor": {
+          "red": 1,
+          "green": 1,
+          "blue": 1
+        },
+        "opacity": 1,
+        "gloss": 1
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "4 Hell, breiter Rand, wellig / Pale, wide rim",
+      "visible": true,
+      "transform": {
+        "center": [
+          220,
+          350
+        ],
+        "size": [
+          330,
+          200
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0.0
+      },
+      "puddle": {
+        "irregularity": 0.22,
+        "seed": 11,
+        "doming": 0,
+        "rimWidth": 52,
+        "undulation": 1.8,
+        "color": {
+          "red": 0.86,
+          "green": 0.88,
+          "blue": 0.8
+        },
+        "reflectionColor": {
+          "red": 1,
+          "green": 1,
+          "blue": 1
+        },
+        "opacity": 1,
+        "gloss": 1
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "5 Durchscheinend über Streifen / Translucent",
+      "visible": true,
+      "transform": {
+        "center": [
+          640,
+          200
+        ],
+        "size": [
+          380,
+          200
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0.0
+      },
+      "puddle": {
+        "irregularity": 0.22,
+        "seed": 7,
+        "doming": 0,
+        "rimWidth": 22,
+        "undulation": 1,
+        "color": {
+          "red": 0.38,
+          "green": 0.12,
+          "blue": 0.55
+        },
+        "reflectionColor": {
+          "red": 1,
+          "green": 0.8,
+          "blue": 0.95
+        },
+        "opacity": 0.45,
+        "gloss": 1
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "6 Gedreht, warme Reflexion / Rotated",
+      "visible": true,
+      "transform": {
+        "center": [
+          1060,
+          360
+        ],
+        "size": [
+          330,
+          150
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0.523599
+      },
+      "puddle": {
+        "irregularity": 0.22,
+        "seed": 21,
+        "doming": 0,
+        "rimWidth": 22,
+        "undulation": 1,
+        "color": {
+          "red": 0.45,
+          "green": 0.24,
+          "blue": 0.06
+        },
+        "reflectionColor": {
+          "red": 1,
+          "green": 0.82,
+          "blue": 0.45
+        },
+        "opacity": 1,
+        "gloss": 1.4
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "7 Stark abgeflacht in der Mulde / Very flat",
+      "visible": true,
+      "transform": {
+        "center": [
+          1080,
+          160
+        ],
+        "size": [
+          300,
+          72
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0.0
+      },
+      "puddle": {
+        "irregularity": 0.12,
+        "seed": 42,
+        "doming": 0,
+        "rimWidth": 16,
+        "undulation": 1,
+        "color": {
+          "red": 0.07,
+          "green": 0.4,
+          "blue": 0.42
+        },
+        "reflectionColor": {
+          "red": 0.55,
+          "green": 0.85,
+          "blue": 0.6
+        },
+        "opacity": 1,
+        "gloss": 1
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "8 Regelmäßig, starker Glanz, Seed 99 / Smooth, glossy",
+      "visible": true,
+      "transform": {
+        "center": [
+          220,
+          130
+        ],
+        "size": [
+          300,
+          170
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0.0
+      },
+      "puddle": {
+        "irregularity": 0,
+        "seed": 99,
+        "doming": 0.5,
+        "rimWidth": 22,
+        "undulation": 1,
+        "color": {
+          "red": 0.62,
+          "green": 0.1,
+          "blue": 0.16
+        },
+        "reflectionColor": {
+          "red": 1,
+          "green": 1,
+          "blue": 1
+        },
+        "opacity": 1,
+        "gloss": 2
+      }
+    }
+  ]
+}

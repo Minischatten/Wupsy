@@ -106,8 +106,8 @@ enum WupsyStartup {
         #if DEBUG
             if CommandLine.arguments.dropFirst().first == "--slime-preview" {
                 do {
-                    try WSSSlimePreview.run(
-                        flow: CommandLine.arguments.dropFirst(2).first == "flow")
+                    let view = CommandLine.arguments.dropFirst(2).first
+                    try WSSSlimePreview.run(flow: view == "flow", drops: view == "drops")
                 } catch {
                     fputs("Slime preview failed: \(error.localizedDescription)\n", stderr)
                     exit(1)

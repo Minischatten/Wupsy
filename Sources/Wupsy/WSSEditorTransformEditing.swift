@@ -26,6 +26,7 @@ extension WSSEditorDocument {
             return WSSSlimeText.text(
                 slime.configuration.spawnsInRectangle ? "regionTransformHelp" : "transformHelp")
         }
+        if slimePuddleLayer(id) != nil { return WSSSlimePuddleText.text("transformHelp") }
         if starfieldLayer(id) != nil { return WSSStarfieldText.text("help") }
         return stormLayer(id) == nil ? EditorText.transformHint.text : WSSStormText.transformHelp
     }
@@ -99,6 +100,10 @@ extension WSSEditorDocument {
         _ = try transform.native()
         var model = state.workingModel
         switch model.layers[index].content {
+        case .slimePuddle(var layer):
+            layer.transform = transform
+            _ = try layer.nativeTransform()
+            model.layers[index].content = .slimePuddle(layer)
         case .slime(var layer):
             try layer.applyEditingTransform(transform)
             model.layers[index].content = .slime(layer)

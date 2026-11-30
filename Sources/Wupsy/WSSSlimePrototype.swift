@@ -374,7 +374,7 @@ struct WSSSlimePrototype {
         return (phase < duration ? phase : 0, event.index)
     }
 
-    private static func fall(
+    static func fall(
         age: Float, travel: Float, longitudinalScale: Float
     ) -> (distance: Float, visibility: Float) {
         let distance = min(travel, fallCoefficient * longitudinalScale * age * age)
@@ -409,7 +409,7 @@ struct WSSSlimePrototype {
             phase: cycle.phase, event: cycle.event, configuration: configuration, drawing: drawing)
     }
 
-    private static func directFrame(
+    static func directFrame(
         phase: Double, fallAge: Double, configuration: WSSSlimeConfiguration,
         releaseOffset: Float, longitudinalScale: Float
     ) -> Frame {

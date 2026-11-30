@@ -28,6 +28,7 @@ extension WSSSceneLayer {
     }
 
     var allowsCanvasEdgeScaling: Bool {
+        if case .slimePuddle = self { return true }
         if case .slime(let layer) = self { return layer.flows }
         if case .musicNotes(let layer) = self { return layer.placementMode != .freeSingle }
         return false

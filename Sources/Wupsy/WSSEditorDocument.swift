@@ -932,6 +932,7 @@ import SwiftUI
                 URL(fileURLWithPath: image.asset).lastPathComponent)
         case .starfield: return WSSStarfieldText.title
         case .slime: return WSSSlimeText.text("title")
+        case .slimePuddle: return WSSSlimePuddleText.text("title")
         case .fog: return WSSFogText.text("title")
         case .musicNotes: return WSSMusicNotesText.title
         case .storm: return WSSStormText.title
@@ -991,7 +992,7 @@ import SwiftUI
                 sections += effectSections
             }
             if image.effects.isEmpty { section(.effects, "Effects", [.init(.count, "0")]) }
-        case .starfield, .fog, .musicNotes, .slime: break
+        case .starfield, .fog, .musicNotes, .slime, .slimePuddle: break
         case .storm: break  // Dedicated editable storm inspector.
         case .rain(let layer):
             let r = layer.rain

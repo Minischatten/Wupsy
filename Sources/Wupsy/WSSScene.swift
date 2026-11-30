@@ -38,6 +38,7 @@ enum WSSSceneLayer {
     case storm(WSSStormLayer)
     case starfield(WSSStarfieldLayer)
     case slime(WSSSlimeLayer)
+    case slimePuddle(WSSSlimePuddleLayer)
     case fog(WSSFogLayer)
     case musicNotes(WSSMusicNotesLayer)
     var visible: Bool {
@@ -48,6 +49,7 @@ enum WSSSceneLayer {
         case .storm(let l): return l.visible
         case .starfield(let l): return l.visible
         case .slime(let l): return l.visible
+        case .slimePuddle(let l): return l.visible
         case .fog(let l): return l.visible
         case .musicNotes(let l): return l.visible
         }
@@ -109,6 +111,8 @@ struct WSSScene {
             case .trail(let l): return l.visible
             case .starfield(let l): return l.visible && l.starfield.isAnimated
             case .slime(let l): return l.isAnimated
+            // Without impacts a puddle rests.
+            case .slimePuddle: return false
             case .fog(let l): return l.visible && l.fog.isAnimated && !fogIsEmpty(l)
             case .musicNotes(let l): return l.isAnimated
             case .storm(let l): return l.isAnimated
@@ -171,6 +175,14 @@ struct WSSScene {
             guard noteCount <= WSSMusicNotesLayer.maximumPerScene else {
                 throw WSSSceneError.invalid("musicNotes scene budget")
             }
+        }
+        var puddleCount = 0
+        for case .slimePuddle(let layer) in layers {
+            puddleCount += 1
+            guard puddleCount <= WSSSlimePuddleLayer.maximumLayers else {
+                throw WSSSlimePuddleError.sceneCapacity
+            }
+            try layer.validate()
         }
         var slimeCount = 0
         var slimeFallingCapacity = 0
