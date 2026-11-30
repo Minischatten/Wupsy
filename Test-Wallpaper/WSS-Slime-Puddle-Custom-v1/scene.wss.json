@@ -1,0 +1,777 @@
+{
+ "format": "wss-scene",
+ "version": 1,
+ "title": "Slime Puddle Custom v1",
+ "canvas": {
+  "width": 1280,
+  "height": 720
+ },
+ "background": [
+  0.055,
+  0.067,
+  0.081
+ ],
+ "layers": [
+  {
+   "name": "Hintergrund / Background",
+   "image": "assets/background.png",
+   "transform": {
+    "center": [
+     640,
+     360
+    ],
+    "size": [
+     1280,
+     720
+    ]
+   },
+   "composition": "sourceOver"
+  },
+  {
+   "type": "slimePuddle",
+   "name": "1 Generiert / Generated",
+   "visible": true,
+   "transform": {
+    "center": [
+     214,
+     440
+    ],
+    "size": [
+     340,
+     150
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "puddle": {
+    "irregularity": 0.2,
+    "seed": 5,
+    "doming": 0,
+    "rimWidth": 18,
+    "undulation": 1,
+    "color": {
+     "red": 0.16,
+     "green": 0.5,
+     "blue": 0.2
+    },
+    "reflectionColor": {
+     "red": 0.8,
+     "green": 1.0,
+     "blue": 0.85
+    },
+    "opacity": 1,
+    "gloss": 1
+   }
+  },
+  {
+   "type": "slimePuddle",
+   "name": "2 Ausläufer / Spurs",
+   "visible": true,
+   "transform": {
+    "center": [
+     640,
+     440
+    ],
+    "size": [
+     340,
+     160
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "puddle": {
+    "irregularity": 0.2,
+    "seed": 3,
+    "doming": 0,
+    "rimWidth": 18,
+    "undulation": 1,
+    "color": {
+     "red": 0.75,
+     "green": 0.42,
+     "blue": 0.06
+    },
+    "reflectionColor": {
+     "red": 0.8,
+     "green": 1.0,
+     "blue": 0.85
+    },
+    "opacity": 1,
+    "gloss": 1
+   },
+   "shape": "custom",
+   "mask": {
+    "asset": "assets/organic.png",
+    "encoding": "image",
+    "width": 340,
+    "height": 160,
+    "uvScale": [
+     1,
+     1
+    ],
+    "filter": "linear",
+    "edge": "clamp",
+    "mipmapped": false
+   }
+  },
+  {
+   "type": "slimePuddle",
+   "name": "3 Löcher / Holes",
+   "visible": true,
+   "transform": {
+    "center": [
+     1066,
+     440
+    ],
+    "size": [
+     340,
+     160
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "puddle": {
+    "irregularity": 0.2,
+    "seed": 3,
+    "doming": 0,
+    "rimWidth": 18,
+    "undulation": 1,
+    "color": {
+     "red": 0.16,
+     "green": 0.5,
+     "blue": 0.2
+    },
+    "reflectionColor": {
+     "red": 0.8,
+     "green": 1.0,
+     "blue": 0.85
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "reaction": "ringing"
+   },
+   "shape": "custom",
+   "mask": {
+    "asset": "assets/holes.png",
+    "encoding": "image",
+    "width": 340,
+    "height": 160,
+    "uvScale": [
+     1,
+     1
+    ],
+    "filter": "linear",
+    "edge": "clamp",
+    "mipmapped": false
+   }
+  },
+  {
+   "type": "slimePuddle",
+   "name": "4 Getrennt / Separate",
+   "visible": true,
+   "transform": {
+    "center": [
+     214,
+     90
+    ],
+    "size": [
+     360,
+     150
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "puddle": {
+    "irregularity": 0.2,
+    "seed": 3,
+    "doming": 0,
+    "rimWidth": 18,
+    "undulation": 1,
+    "color": {
+     "red": 0.06,
+     "green": 0.52,
+     "blue": 0.52
+    },
+    "reflectionColor": {
+     "red": 0.8,
+     "green": 1.0,
+     "blue": 0.85
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "reaction": "ringing"
+   },
+   "shape": "custom",
+   "mask": {
+    "asset": "assets/islands.png",
+    "encoding": "image",
+    "width": 360,
+    "height": 150,
+    "uvScale": [
+     1,
+     1
+    ],
+    "filter": "linear",
+    "edge": "clamp",
+    "mipmapped": false
+   }
+  },
+  {
+   "type": "slimePuddle",
+   "name": "5 Gedreht, dunkel / Turned, dark",
+   "visible": true,
+   "transform": {
+    "center": [
+     640,
+     100
+    ],
+    "size": [
+     260,
+     150
+    ],
+    "scale": [
+     1.35,
+     0.9
+    ],
+    "rotation": 0.38
+   },
+   "puddle": {
+    "irregularity": 0.2,
+    "seed": 3,
+    "doming": 0,
+    "rimWidth": 18,
+    "undulation": 1,
+    "color": {
+     "red": 0.02,
+     "green": 0.025,
+     "blue": 0.03
+    },
+    "reflectionColor": {
+     "red": 0.8,
+     "green": 1.0,
+     "blue": 0.85
+    },
+    "opacity": 1,
+    "gloss": 1.4,
+    "reaction": "ringing"
+   },
+   "shape": "custom",
+   "mask": {
+    "asset": "assets/turned.png",
+    "encoding": "image",
+    "width": 260,
+    "height": 150,
+    "uvScale": [
+     1,
+     1
+    ],
+    "filter": "linear",
+    "edge": "clamp",
+    "mipmapped": false
+   }
+  },
+  {
+   "type": "slimePuddle",
+   "name": "6 Auf der Kante, durchscheinend / On the ledge, translucent",
+   "visible": true,
+   "transform": {
+    "center": [
+     1070,
+     78
+    ],
+    "size": [
+     380,
+     100
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "puddle": {
+    "irregularity": 0.2,
+    "seed": 3,
+    "doming": 0,
+    "rimWidth": 18,
+    "undulation": 1,
+    "color": {
+     "red": 0.1,
+     "green": 0.38,
+     "blue": 0.7
+    },
+    "reflectionColor": {
+     "red": 0.8,
+     "green": 1.0,
+     "blue": 0.85
+    },
+    "opacity": 0.55,
+    "gloss": 1,
+    "reaction": "ringing",
+    "wavePerspective": 0.5
+   },
+   "shape": "custom",
+   "mask": {
+    "asset": "assets/ledge.png",
+    "encoding": "image",
+    "width": 380,
+    "height": 100,
+    "uvScale": [
+     1,
+     1
+    ],
+    "filter": "linear",
+    "edge": "clamp",
+    "mipmapped": false
+   }
+  },
+  {
+   "type": "slime",
+   "name": "1 Tropfen / Drop",
+   "visible": true,
+   "transform": {
+    "center": [
+     214,
+     675
+    ],
+    "size": [
+     32,
+     32
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.75,
+     "green": 0.42,
+     "blue": 0.06
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 16,
+    "length": 80,
+    "speed": 1.4,
+    "dropSize": 28,
+    "direction": 180,
+    "distance": 300,
+    "mode": "directDrop"
+   }
+  },
+  {
+   "type": "slime",
+   "name": "2 Tropfen / Drop",
+   "visible": true,
+   "transform": {
+    "center": [
+     620,
+     675
+    ],
+    "size": [
+     32,
+     32
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.5,
+     "green": 0.16,
+     "blue": 0.62
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 16,
+    "length": 80,
+    "speed": 1.4,
+    "dropSize": 28,
+    "direction": 180,
+    "distance": 300,
+    "mode": "directDrop",
+    "cycleOffset": 0.3
+   }
+  },
+  {
+   "type": "slime",
+   "name": "2 Ausläufer / Spur",
+   "visible": true,
+   "transform": {
+    "center": [
+     745,
+     675
+    ],
+    "size": [
+     32,
+     32
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.16,
+     "green": 0.5,
+     "blue": 0.2
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 16,
+    "length": 80,
+    "speed": 1.1,
+    "dropSize": 28,
+    "direction": 180,
+    "distance": 300,
+    "mode": "directDrop",
+    "cycleOffset": 0.9
+   }
+  },
+  {
+   "type": "slime",
+   "name": "3 durch das Loch / through the hole",
+   "visible": true,
+   "transform": {
+    "center": [
+     1001,
+     675
+    ],
+    "size": [
+     32,
+     32
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.75,
+     "green": 0.42,
+     "blue": 0.06
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 16,
+    "length": 80,
+    "speed": 1.4,
+    "dropSize": 28,
+    "direction": 180,
+    "distance": 380,
+    "mode": "directDrop"
+   }
+  },
+  {
+   "type": "slime",
+   "name": "3 aufs Material / on material",
+   "visible": true,
+   "transform": {
+    "center": [
+     1085,
+     675
+    ],
+    "size": [
+     32,
+     32
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.5,
+     "green": 0.16,
+     "blue": 0.62
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 16,
+    "length": 80,
+    "speed": 1.4,
+    "dropSize": 28,
+    "direction": 180,
+    "distance": 300,
+    "mode": "directDrop",
+    "cycleOffset": 0.5
+   }
+  },
+  {
+   "type": "slime",
+   "name": "4 aufs Material / on material",
+   "visible": true,
+   "transform": {
+    "center": [
+     96,
+     330
+    ],
+    "size": [
+     32,
+     32
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.75,
+     "green": 0.42,
+     "blue": 0.06
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 16,
+    "length": 80,
+    "speed": 1.4,
+    "dropSize": 28,
+    "direction": 180,
+    "distance": 300,
+    "mode": "directDrop"
+   }
+  },
+  {
+   "type": "slime",
+   "name": "4 in die Lücke / into the gap",
+   "visible": true,
+   "transform": {
+    "center": [
+     168,
+     330
+    ],
+    "size": [
+     32,
+     32
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.7,
+     "green": 0.12,
+     "blue": 0.14
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 16,
+    "length": 80,
+    "speed": 1.4,
+    "dropSize": 28,
+    "direction": 180,
+    "distance": 300,
+    "mode": "directDrop",
+    "cycleOffset": 0.4
+   }
+  },
+  {
+   "type": "slime",
+   "name": "4 Faden / Filament",
+   "visible": true,
+   "transform": {
+    "center": [
+     334,
+     330
+    ],
+    "size": [
+     32,
+     32
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.16,
+     "green": 0.5,
+     "blue": 0.2
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 16,
+    "length": 80,
+    "speed": 1.8,
+    "dropSize": 28,
+    "direction": 180,
+    "distance": 300
+   }
+  },
+  {
+   "type": "slime",
+   "name": "5 Tropfen / Drop",
+   "visible": true,
+   "transform": {
+    "center": [
+     600,
+     330
+    ],
+    "size": [
+     32,
+     32
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.75,
+     "green": 0.42,
+     "blue": 0.06
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 16,
+    "length": 80,
+    "speed": 1.4,
+    "dropSize": 28,
+    "direction": 180,
+    "distance": 300,
+    "mode": "directDrop"
+   }
+  },
+  {
+   "type": "slime",
+   "name": "5 Tropfen / Drop",
+   "visible": true,
+   "transform": {
+    "center": [
+     720,
+     330
+    ],
+    "size": [
+     32,
+     32
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.16,
+     "green": 0.5,
+     "blue": 0.2
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 16,
+    "length": 80,
+    "speed": 1.4,
+    "dropSize": 28,
+    "direction": 180,
+    "distance": 300,
+    "mode": "directDrop",
+    "cycleOffset": 0.6
+   }
+  },
+  {
+   "type": "slime",
+   "name": "6 Tropfen / Drop",
+   "visible": true,
+   "transform": {
+    "center": [
+     1000,
+     330
+    ],
+    "size": [
+     32,
+     32
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.1,
+     "green": 0.38,
+     "blue": 0.7
+    },
+    "opacity": 0.6,
+    "gloss": 1,
+    "width": 16,
+    "length": 80,
+    "speed": 1.4,
+    "dropSize": 28,
+    "direction": 180,
+    "distance": 300,
+    "mode": "directDrop"
+   }
+  },
+  {
+   "type": "slime",
+   "name": "6 Tropfen / Drop",
+   "visible": true,
+   "transform": {
+    "center": [
+     1160,
+     330
+    ],
+    "size": [
+     32,
+     32
+    ],
+    "scale": [
+     1,
+     1
+    ],
+    "rotation": 0
+   },
+   "slime": {
+    "color": {
+     "red": 0.7,
+     "green": 0.12,
+     "blue": 0.14
+    },
+    "opacity": 1,
+    "gloss": 1,
+    "width": 16,
+    "length": 80,
+    "speed": 1.4,
+    "dropSize": 28,
+    "direction": 180,
+    "distance": 300,
+    "mode": "directDrop",
+    "cycleOffset": 0.7
+   }
+  }
+ ]
+}

@@ -27,10 +27,10 @@ Optional later extensions, deferred and not required for the first complete
 Slime version: scalar masks for surface flow, and local background distortion
 (light refraction).
 
-Phases 1 to 3.4.1, the phase 4 steps 4.1 to 4.5.3 and the puddle steps 5.1 and
-5.2 are complete and accepted.
-The puddles are developed next; the final measurement 4.6 follows them. Each
-later step needs its own approval. The
+Phases 1 to 3.4.1, the phase 4 steps 4.1 to 4.5.3 and the puddle steps 5.1 to
+5.4 are complete and accepted.
+The remaining [puddle steps](#puddle-steps) come next; the final measurement 4.6
+follows them. Each later step needs its own approval. The
 [Slime performance report](../SLIME-PERFORMANCE.md) is the reference for later
 performance comparisons. Earlier reports are in the
 [development history](../history/SLIME-DEVELOPMENT.md).
@@ -76,8 +76,8 @@ are examined; this is binding.
 
 ### Puddle steps
 
-The puddle is its own WSS layer type with a generated and later an
-individually painted shape. Both use one mask based surface: a raster mask, the
+The puddle is its own WSS layer type with a generated or an individually painted
+shape. Both use one mask based surface: a raster mask, the
 distance field and height profile derived from it, and the Slime material.
 
 - 5.1 A Material prototype in the debug preview. Complete and manually
@@ -101,11 +101,24 @@ distance field and height profile derived from it, and the Slime material.
     Complete and manually accepted.
   - 5.3 C [Impact reactions](#impact-reactions), inspector and integration, with
     the label correction 5.3 C.1. Complete and manually accepted.
-- 5.4 Individual brush editing with the existing mask tools: hard brush without
-  opacity, taking over the generated shape on the first switch and keeping the
-  painted shape on switching back. Also to be examined, not binding: extending
-  the paint area of an existing painted puddle without stretching or changing
-  what is painted, distinct from scaling the whole puddle.
+- 5.4 [Custom shape](#custom-shape): brush editing with the existing mask
+  tools, with an extendable paint area; 5.4 A the empty initial shape, 5.4 B
+  handles beside the brush while the area is empty. Complete and manually
+  accepted.
+- 5.4.1 Next: visibility of the anchor of the hanging filament. A setting
+  “Show Anchor” („Ansatz anzeigen“), on by default, hides the visible material
+  collection at the anchor; the forming filament, pinch-off, retraction and
+  released drops stay. It affects only the drawing of the anchor. For slime
+  whose origin lies outside the visible image or behind an object. Not started.
+- 5.4.2 Several independent originations within one source rectangle: filaments
+  or direct drops form independently, with an adjustable maximum number forming
+  at the same time, different deterministic positions in the rectangle,
+  staggered starts, the existing time and size variation, no mechanically
+  synchronized cycles and full compatibility with puddle hits and reactions.
+  Drops forming at the same time and drops already falling are to be told apart.
+  Before implementation the effects on event planning, geometry, resources and
+  the source budgets are analyzed separately; no value range is set yet. Neither
+  analyzed nor started.
 - 5.5 Optional splashes.
 
 Not binding and no condition for the first complete Slime version: a separate
@@ -115,7 +128,7 @@ analyzed nor implemented.
 
 Accepted decisions from the prototypes:
 
-- One mask based surface for generated and later painted puddles; the inflated
+- One mask based surface for generated and painted puddles; the inflated
   height. The unsmoothed distance is no option.
 - A hit lies in the first large enough stretch of material. Drops over budget
   are absorbed instead of falling through; no inspector warning is needed.
@@ -161,10 +174,99 @@ before them load and save unchanged; all other keys are required:
 - The body alpha is 0.87 as for Slime. One coverage per pixel, so nothing adds
   opacity within a puddle; puddles and other layers compose in layer order.
 - Nothing derived is stored. The same values give the same shape.
-- A later painted shape replaces only the mask; it has no file format yet.
+- A painted [custom shape](#custom-shape) replaces only the mask.
 - Editor: add from the layer menu; move, resize freely at corners and edges,
   rotate. The inspector shows rotation in degrees. The canvas shows the puddle
   whether or not it is selected.
+
+### Custom shape
+
+The inspector offers “Generated Shape” („Generierte Form“, the default) and
+“Custom Shape” („Individuelle Form“). The first switch to the custom shape
+creates an empty mask over the unchanged rectangle and turns the brush on, so
+painting can start at once.
+Both shapes keep their data while the other one shows: switching back keeps the
+painted mask, switching again restores it, also when it is empty, and painting
+never changes the generator settings. The custom shape hides the contour irregularity; the seed
+stays because it also shapes the surface undulation. Size, position and rotation
+belong to the layer and are shared by both shapes.
+
+File format, strict, in the `slimePuddle` layer:
+
+- `shape`: `custom`; omitted for the generated shape (`generated` is accepted).
+- `mask`: the image definition of other WSS masks, restricted to an 8-bit
+  grayscale or opaque PNG with `encoding` `image`, `filter` `linear`, `edge`
+  `clamp`, `mipmapped` false, `uvScale` [1, 1] and at most 2048 pixels per side.
+  Required for `custom`; kept, referenced and validated while the generated
+  shape shows. A missing, damaged or differently sized file fails to load.
+
+The mask is the material area: coverage of one half and more is material,
+antialiased pixels place the contour between pixels. It is no opacity map; the
+puddle's opacity still applies to the whole body. It is stretched over the
+puddle's rectangle, row 0 at its top, and follows scaling and rotation.
+
+Editing, on the static canvas with the mask tools of the other WSS masks:
+
+- “Brush” („Pinsel“) is a toggle because the puddle is also moved and resized
+  on the canvas; only the first switch to the custom shape turns it on. While it
+  is on, clicks reach no other layer; Escape or the toggle ends it, as does
+  selecting something else.
+- While the mask has no material (no texel covered by half or more), the usual
+  transform frame stays beside the brush. The eight square handles resize, the
+  round one rotates, and dragging the frame lines moves the area (within 6 pt, at
+  most a fifth of the shorter side); everything else paints, and a handle drag
+  never starts a stroke. Escape ends a handle drag before it ends the brush. The
+  frame depends only on the current mask, so it disappears once material is
+  painted, filled or imported, and returns after clearing, erasing everything,
+  undo or reopening an empty shape. Outside the brush the whole puddle can be
+  transformed as before, painted or not.
+- An empty area is painted, filled or extended at the resolution of its current
+  size (one mask pixel per scene pixel, at most 1024), whatever it was created
+  with. An empty surface is not prepared and follows a resize at once.
+- An antialiased round brush without opacity, sized in scene pixels and round in
+  the scene also on stretched or turned puddles. “Eraser” („Radierer“) or Option
+  at the start of a stroke removes material. A stroke continues across fast
+  pointer movement and is clipped at the paint area.
+- The Mask menu clears, fills or imports a PNG or JPEG mask, which is stretched
+  over the rectangle. There is no remove; an empty mask is a valid state without
+  material, hits or waves, still selectable and paintable.
+- “Extend Paint Area” („Malfläche erweitern“) adds a chosen number of scene
+  pixels of empty room on the left, right, top or bottom of the puddle's own
+  rectangle. Whole mask pixels are added and the rectangle grows and moves with
+  them, so painted material keeps its place and size, also when turned. It stops
+  at 2048 mask pixels or 4096 scene pixels per side. It changes the layer's
+  size, which the generated shape would also use.
+- Every completed stroke, clear, fill, import, extension and shape switch is one
+  undo step. Duplicates share the mask file until one of them is edited; saved
+  masks are never rewritten, every change is a new `assets/editor-*.png`.
+
+Preparation: while a stroke runs only the mask tint on the canvas follows the
+pointer. Surface, distance field, height, normals and area labels are computed
+after the stroke, not per pointer event; a running canvas or preview preparation
+is cancelled or its result replaced by that of the newest mask. One completed
+change is prepared up to three times (validation, canvas, Live Preview), reused
+where their lifetimes overlap. Hits and waves always use the prepared surface of
+the current mask.
+
+Three resolutions are involved: the puddle's size in scene pixels (16…4096), the
+stored mask (at most 2048 per side; created at one pixel per scene pixel and
+at most 1024), and the prepared texture (at most 1024 per side including 10 px
+padding). The 2048 limit of stored masks is provisionally accepted. Scaling a
+puddle up does not add mask detail. Extending beyond about
+1000 scene pixels per side makes the prepared texture coarser than one scene
+pixel. Strokes thinner than about two prepared texels may vanish, gaps narrower
+than that may close, and narrow parts have a flatter profile.
+
+Resources of a custom shape: one grayscale PNG per saved mask state; at most
+4 MB of mask bytes while a surface is prepared or painted, plus the brush
+transaction's buffers during a stroke (about five bytes per mask texel). The
+prepared surface costs the same as for a generated shape and counts towards the
+128 MB image budget; an empty shape has a 3 × 3 surface. Single Release timings
+are in the [history](../history/SLIME-DEVELOPMENT.md#phase-54-custom-puddle-shapes);
+resolution and resource budgets are judged finally at the performance
+measurement.
+
+Test wallpaper: `Test-Wallpaper/WSS-Slime-Puddle-Custom-v1`.
 
 ### Transform handles
 
@@ -175,11 +277,12 @@ reaches clearly beyond the top of the canvas can have its rotation handle
 outside the visible area; this is accepted, and moving the layer or the
 inspector field helps.
 
-Preparation (`WSSSlimePuddlePrepared`): the contour is rasterized to an 8-bit
-`WSSMaskBitmap` at one mask pixel per scene pixel, then `WSSSlimePuddleField`
-derives signed distance, height and normals, at most 1024 texels per side (a
-technical starting limit). It runs only when size, irregularity, seed, doming,
-rim width or undulation change; position, rotation, material and visibility
+Preparation (`WSSSlimePuddlePrepared`): a generated contour is rasterized to an
+8-bit `WSSMaskBitmap` at one mask pixel per scene pixel, a custom shape brings
+its stored mask; `WSSSlimePuddleField` then derives signed distance, height and
+normals, at most 1024 texels per side (a technical starting limit). It runs only
+when size, irregularity, seed, doming, rim width, undulation or the mask
+change; position, rotation, material and visibility
 reuse it. Equal surfaces share one `rgba16Snorm` texture; mask, height and
 normal arrays are released, the signed distance stays for later hit tests. On
 the canvas a puddle being resized shows its previous surface stretched until

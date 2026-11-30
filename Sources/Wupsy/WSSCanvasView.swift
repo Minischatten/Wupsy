@@ -124,6 +124,10 @@ struct WSSCanvasView: NSViewRepresentable {
             return
         }
         if event.keyCode == 53 {
+            // A handle drag beside the brush ends before the brush does.
+            if document?.canvasTransform != nil, document?.cancelTransformInteraction() == true {
+                return
+            }
             if document?.cancelPaintInteraction() == true
                 || document?.cancelTransformInteraction() == true
             {
@@ -138,6 +142,9 @@ struct WSSCanvasView: NSViewRepresentable {
         }
     }
     override func cancelOperation(_ sender: Any?) {
+        if document?.canvasTransform != nil, document?.cancelTransformInteraction() == true {
+            return
+        }
         if document?.cancelPaintInteraction() != true
             && document?.cancelTransformInteraction() != true
         {
@@ -264,6 +271,47 @@ struct WSSCanvasView: NSViewRepresentable {
             selected: document.transformModeLayer, origin: imageOrigin, zoom: currentZoom,
             handleRadius: interfaceMetrics.target(9))
     }
+    /// While an empty puddle area is painted, its handles still resize and turn
+    /// it and its frame lines move it; everything else belongs to the brush.
+    func brushFrameHit(at point: CGPoint) -> WSSCanvasHit? {
+        guard let document, !document.closed, !document.interactionLocked,
+            let id = document.brushFrameLayer,
+            let index = document.identity.layers.firstIndex(where: { $0.id == id }),
+            document.workingScene.layers.indices.contains(index),
+            let transform = document.workingScene.layers[index].canvasTransform
+        else { return nil }
+        let hit = WSSCanvasInteractionGeometry.hit(
+            point: point, scene: document.workingScene, identity: document.identity,
+            selected: id, origin: imageOrigin, zoom: currentZoom,
+            handleRadius: interfaceMetrics.target(9))
+        switch hit {
+        case .corner(id, _), .edge(id, _), .rotation(id): return hit
+        default: break
+        }
+        let corners = WSSCanvasInteractionGeometry.corners.map {
+            viewPoint(for: transform.point($0))
+        }
+        func length(_ a: CGPoint, _ b: CGPoint) -> CGFloat { hypot(a.x - b.x, a.y - b.y) }
+        // A small area keeps most of its inside for painting.
+        let reach = min(
+            interfaceMetrics.target(6),
+            min(length(corners[0], corners[1]), length(corners[1], corners[2])) * 0.2)
+        for side in 0..<4 {
+            let a = corners[side]
+            let b = corners[(side + 1) % 4]
+            let d = CGPoint(x: b.x - a.x, y: b.y - a.y)
+            let t = max(
+                0,
+                min(
+                    1,
+                    ((point.x - a.x) * d.x + (point.y - a.y) * d.y)
+                        / max(0.0001, d.x * d.x + d.y * d.y)))
+            if length(point, CGPoint(x: a.x + d.x * t, y: a.y + d.y * t)) <= reach {
+                return .image(id)
+            }
+        }
+        return nil
+    }
     func beginInteraction(_ event: NSEvent) {
         guard let document, !document.closed, !document.interactionLocked else { return }
         if window?.firstResponder !== self {
@@ -306,6 +354,13 @@ struct WSSCanvasView: NSViewRepresentable {
             return
         }
         if let paint = document.activeCanvasPaint, paint.brushEnabled {
+            // An abandoned handle drag ends before anything new starts.
+            if pending != nil { finishTransform() }
+            if let hit = brushFrameHit(at: point) {
+                surface.maskCursor = nil
+                beginGesture(hit, at: point, event: event)
+                return
+            }
             let scene = WSSCanvasGeometry.scenePoint(
                 point, origin: imageOrigin, zoom: currentZoom, height: surface.sceneSize.height)
             _ = paint.begin(scene, erase: event.modifierFlags.contains(.option))
@@ -329,7 +384,10 @@ struct WSSCanvasView: NSViewRepresentable {
         }
         surface.update(document)
         guard document.transformModeLayer == hit.layer else { return }
-        guard document.selection == .layer(hit.layer),
+        beginGesture(hit, at: point, event: event)
+    }
+    private func beginGesture(_ hit: WSSCanvasHit, at point: CGPoint, event: NSEvent) {
+        guard let document, document.selection == .layer(hit.layer),
             let index = document.identity.layers.firstIndex(where: { $0.id == hit.layer }),
             let transform = document.state.workingModel.layers[index].canvasTransform
         else { return }
@@ -430,6 +488,14 @@ struct WSSCanvasView: NSViewRepresentable {
         let scene = WSSCanvasGeometry.scenePoint(
             surface.convert(event.locationInWindow, from: nil), origin: imageOrigin,
             zoom: currentZoom, height: surface.sceneSize.height)
+        let point = surface.convert(event.locationInWindow, from: nil)
+        if !spaceDown, let hit = brushFrameHit(at: point) {
+            // The brush preview gives way to the handles and the frame.
+            surface.maskCursor = nil
+            surface.toolTip = WSSSlimePuddleText.text("frameHelp")
+            if case .image = hit { NSCursor.openHand.set() } else { NSCursor.crosshair.set() }
+            return
+        }
         surface.maskCursor = scene
         if document?.paintBrushEnabled == true {
             surface.toolTip =
@@ -665,8 +731,10 @@ struct WSSCanvasView: NSViewRepresentable {
             directionOutline.needsDisplay = true
         }
         document.maskCanvas.canvasOwner = maskOwner
-        document.maskCanvas.onChange = { [weak self] in
+        document.maskCanvas.onChange = { [weak self, weak document] in
             guard let self, !stopped else { return }
+            // The frame of an empty puddle area follows brush and mask content.
+            if let document, !document.closed { updateFrame(document) }
             if maskDisplayVersion != maskSession?.displayVersion {
                 maskDisplayVersion = maskSession?.displayVersion
                 maskOverlay?.invalidate(region: maskSession?.dirtyRegion)
@@ -713,15 +781,11 @@ struct WSSCanvasView: NSViewRepresentable {
         musicNotesPathOverlay.needsDisplay = true
     }
 
-    func update(_ document: WSSEditorDocument) {
-        updateMusicNotesPath(document)
-        let envelope = document.maskCanvas.fogOverlayEnvelope
-        if fogOverlayEnvelope != envelope {
-            fogOverlayEnvelope = envelope
-            metal.setNeedsDisplay(metal.bounds)
-        }
+    private func updateFrame(_ document: WSSEditorDocument) {
         let scene = document.workingScene
-        let modeLayer = document.musicNotesPathEditLayer ?? document.transformModeLayer
+        let modeLayer =
+            document.musicNotesPathEditLayer ?? document.transformModeLayer
+            ?? document.brushFrameLayer
         let selected = document.selectedLayer
         let hasOutline =
             modeLayer != nil && modeLayer == document.selection?.layer
@@ -734,6 +798,16 @@ struct WSSCanvasView: NSViewRepresentable {
         outline.allowsEdgeScaling = hasOutline && scene.layers[selected].allowsCanvasEdgeScaling
         outline.dashed = hasOutline && scene.layers[selected].isSpawnRectangle
         outline.needsDisplay = true
+    }
+
+    func update(_ document: WSSEditorDocument) {
+        updateMusicNotesPath(document)
+        let envelope = document.maskCanvas.fogOverlayEnvelope
+        if fogOverlayEnvelope != envelope {
+            fogOverlayEnvelope = envelope
+            metal.setNeedsDisplay(metal.bounds)
+        }
+        updateFrame(document)
         let candidate = document.canvasModel
         guard model != candidate, !stopped else { return }
         model = candidate

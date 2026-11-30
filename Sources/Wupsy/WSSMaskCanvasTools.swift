@@ -10,11 +10,16 @@ struct WSSMaskCanvasTools: View {
     private var directPaint: Bool {
         document.maskManagementTarget?.slot.supportsDirectPaint == true
     }
+    private var paintsShape: Bool { session.paintsShape }
+    private var actions: [WSSMaskAction] {
+        // A puddle shape always has its mask.
+        paintsShape ? [.replace, .clear, .fill] : WSSMaskAction.allCases
+    }
     var body: some View {
         if document.maskManagementTarget != nil {
             HStack {
                 Menu(EditorText.mask.text) {
-                    ForEach(WSSMaskAction.allCases, id: \.self) { action in
+                    ForEach(actions, id: \.self) { action in
                         Button(action.title) {
                             Task { await document.performMaskAction(action) }
                         }
@@ -28,7 +33,7 @@ struct WSSMaskCanvasTools: View {
                     .disabled(!document.canManageMask(.remove))
                     .accessibilityIdentifier("wss.mask.full-area")
                 }
-                if !directPaint && document.selectedMaskTarget == nil {
+                if !directPaint && !paintsShape && document.selectedMaskTarget == nil {
                     Text(EditorText.maskBlackHint.text)
                         .wupsyFont(.caption).foregroundStyle(.secondary)
                 }
@@ -56,7 +61,43 @@ struct WSSMaskCanvasTools: View {
                 .horizontal, 10)
         }
     }
-    private var settings: some View {
+    @ViewBuilder private var settings: some View {
+        if paintsShape {
+            shapeSettings
+        } else {
+            maskSettings
+        }
+    }
+    // Brush and eraser in scene pixels; a shape has no brush opacity.
+    private var shapeSettings: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                brush
+                eraserToggle
+                size
+                erase
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    brush
+                    eraserToggle
+                }
+                HStack {
+                    size
+                    erase
+                }
+            }
+        }
+    }
+    private var eraserToggle: some View {
+        Toggle(
+            WSSSlimePuddleText.text("eraser"),
+            isOn: Binding(get: { session.eraser }, set: { session.setEraser($0) })
+        )
+        .toggleStyle(.button).help(WSSSlimePuddleText.text("eraserHelp"))
+        .accessibilityIdentifier("wss.mask.eraser")
+    }
+    private var maskSettings: some View {
         ViewThatFits(in: .horizontal) {
             HStack {
                 brush
@@ -86,7 +127,11 @@ struct WSSMaskCanvasTools: View {
                 EditorText.brush.text,
                 isOn: Binding(get: { session.brushEnabled }, set: { session.setBrush($0) })
             )
-            .toggleStyle(.button).help(EditorText.maskBrushHelp.text)
+            .toggleStyle(.button).help(
+                paintsShape
+                    ? WSSSlimePuddleText.text("brushHelp") : EditorText.maskBrushHelp.text
+            )
+            .accessibilityIdentifier("wss.mask.brush")
         }
     }
     private var displayedDiameter: Double {

@@ -494,6 +494,346 @@
         }
       }
     },
+    "editor.slimePuddle.shapeMode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shape"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Form"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.generated": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generated Shape"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generierte Form"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.custom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom Shape"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Individuelle Form"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.customHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Brush above the canvas to paint the material area. Hold Option to erase. The Mask menu clears, fills or imports it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit „Pinsel“ über der Arbeitsfläche die Materialfläche malen. Die Wahltaste radiert. Das Menü „Maske“ leert, füllt oder importiert sie."
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.maskResolution": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mask: %d × %d pixels"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maske: %d × %d Pixel"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.brushHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paint material inside the puddle’s rectangle. An empty area can still be moved and resized; once material is painted, end painting to transform the puddle."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Material innerhalb des Pfützenrechtecks malen. Eine leere Fläche lässt sich dabei noch verschieben und skalieren; sobald Material gemalt ist, zum Transformieren das Malen beenden."
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.eraser": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eraser"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radierer"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.eraserHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The brush removes material"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pinsel entfernt Material"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.extendPaintArea": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extend Paint Area"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Malfläche erweitern"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.extendAmount": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added room in scene pixels"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusätzlicher Platz in Szenenpixeln"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.extendHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds empty room on one side of the puddle’s own rectangle. Painted material keeps its place and size."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fügt an einer Seite des Pfützenrechtecks leeren Platz hinzu. Gemaltes Material behält Position und Größe."
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.extend.left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Links"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.extend.right": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechts"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.extend.top": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oben"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.extend.bottom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unten"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.maskSizeInvalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A puddle mask may have at most 2048 pixels per side."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Pfützenmaske darf höchstens 2048 Pixel je Seite haben."
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.maskMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A custom puddle shape needs its mask."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine individuelle Pfützenform benötigt ihre Maske."
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.maskInvalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The puddle mask does not match its description."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Pfützenmaske passt nicht zu ihrer Beschreibung."
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.paintAreaLimit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The paint area cannot grow further on this side. The limits are 4096 scene pixels and 2048 mask pixels."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Malfläche kann an dieser Seite nicht weiter wachsen. Die Grenzen sind 4096 Szenenpixel und 2048 Maskenpixel."
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.frameHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag the frame to move the empty area. Handles resize it, the round one rotates."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am Rahmen ziehen verschiebt die leere Fläche. Die Griffe ändern die Größe, der runde dreht."
+          }
+        }
+      }
+    },
     "editor.slime.title": {
       "extractionState": "manual",
       "localizations": {

@@ -6,13 +6,21 @@ struct WSSMaskCanvasGeometry {
     let width: Int
     let height: Int
     let uvScale: SIMD2<Float>
-    init(transform: WSSImageTransform, bitmap: WSSMaskBitmap) {
+    /// Brush units per texel: one, or scene pixels for a puddle.
+    let texelSize: SIMD2<Double>
+    init(
+        transform: WSSImageTransform, bitmap: WSSMaskBitmap,
+        texelSize: SIMD2<Double> = SIMD2(1, 1)
+    ) {
         self.init(
             transform: transform, width: bitmap.width, height: bitmap.height,
-            uvScale: bitmap.uvScale)
+            uvScale: bitmap.uvScale, texelSize: texelSize)
     }
-    init(transform: WSSImageTransform, width: Int, height: Int, uvScale: SIMD2<Float> = SIMD2(1, 1))
-    {
+    init(
+        transform: WSSImageTransform, width: Int, height: Int, uvScale: SIMD2<Float> = SIMD2(1, 1),
+        texelSize: SIMD2<Double> = SIMD2(1, 1)
+    ) {
+        self.texelSize = texelSize
         self.transform = transform
         self.width = width
         self.height = height
@@ -36,7 +44,7 @@ struct WSSMaskCanvasGeometry {
         guard let texel = texel(center) else { return [] }
         return (0..<64).map { index in
             let angle = Double(index) * 2 * .pi / 64
-            return scene(texel + SIMD2(cos(angle), sin(angle)) * (diameter / 2))
+            return scene(texel + SIMD2(cos(angle), sin(angle)) * (diameter / 2) / texelSize)
         }
     }
 }
@@ -87,10 +95,22 @@ struct WSSMaskCanvasGeometry {
     private var activationID = UUID()
     private var activationTasks: [UUID: Task<Void, Never>] = [:]
     private weak var document: WSSEditorDocument?
-    @Published private(set) var loaded: Loaded?
+    @Published private(set) var loaded: Loaded? {
+        // Looked at once per loaded or painted mask, never per pointer event.
+        didSet {
+            emptyShape =
+                loaded.map {
+                    $0.resolved.target.slot == .puddle && !$0.bitmap.hasMaterial
+                } ?? false
+        }
+    }
+    /// The selected puddle shape has no material.
+    @Published private(set) var emptyShape = false
     @Published private(set) var brushEnabled = false
     @Published private(set) var diameter: Double = 100
     @Published private(set) var opacity: Double = 1
+    /// The eraser as a chosen tool; Option erases for one stroke either way.
+    @Published private(set) var eraser = false
     @Published private(set) var finalizing = false
     @Published private(set) var overlayAvailable = true
     @Published private(set) var error: String?
@@ -136,10 +156,36 @@ struct WSSMaskCanvasGeometry {
         else { return .zero }
         return SIMD2(layer.fog.height, layer.fog.softness)
     }
+    /// Whether the selected mask is a puddle shape, painted in scene pixels.
+    var paintsShape: Bool { document?.maskManagementTarget?.slot == .puddle }
+    /// Whether the transform frame stays usable beside the brush.
+    func showsShapeFrame(_ layer: WSSLayerID) -> Bool {
+        brushEnabled && emptyShape && stroke == nil && !finalizing
+            && loaded?.resolved.target.layerID == layer && document?.canTransform(layer) == true
+    }
+    /// A puddle shows its material; its mask tint only while it is painted.
+    var showsMask: Bool {
+        loaded?.resolved.target.slot != .puddle || brushEnabled || stroke != nil || finalizing
+    }
+    private func texelSize(
+        _ context: WSSScalarMaskContext, _ bitmap: WSSMaskBitmap, _ slot: WSSMaskSlot
+    )
+        -> SIMD2<Double>
+    {
+        guard slot == .puddle else { return SIMD2(1, 1) }
+        return SIMD2(
+            Double(context.size[0]) / Double(bitmap.width),
+            Double(context.size[1]) / Double(bitmap.height))
+    }
     var maximumDiameter: Double {
         if let loaded {
+            let slot = loaded.resolved.target.slot
+            let size =
+                (try? document?.snapshot.maskContext(loaded.resolved.target)).map {
+                    texelSize($0, loaded.bitmap, slot)
+                } ?? SIMD2(1, 1)
             return WSSMaskBrushSettings.maximumDiameter(
-                width: loaded.bitmap.width, height: loaded.bitmap.height)
+                width: loaded.bitmap.width, height: loaded.bitmap.height, texelSize: size)
         }
         // Size controls are already available before a direct effect has a mask.
         // Predict only dimensions with the exact lazy-create rule; never allocate pixels.
@@ -170,7 +216,9 @@ struct WSSMaskCanvasGeometry {
             guard let context = try? document.snapshot.maskContext(loaded.resolved.target) else {
                 return nil
             }
-            return WSSMaskCanvasGeometry(transform: context.transform, bitmap: loaded.bitmap)
+            return WSSMaskCanvasGeometry(
+                transform: context.transform, bitmap: loaded.bitmap,
+                texelSize: texelSize(context, loaded.bitmap, loaded.resolved.target.slot))
         }
         guard let target = document.maskManagementTarget, target.slot.supportsDirectPaint,
             document.selectedMaskTarget == nil,
@@ -207,6 +255,10 @@ struct WSSMaskCanvasGeometry {
             cancelStroke()
         }
         let managementTarget = document?.maskManagementTarget
+        // A chosen puddle brush ends with its puddle.
+        if selectionTarget?.slot == .puddle, selectionTarget != managementTarget {
+            brushEnabled = false
+        }
         if selectionChanged || selectionTarget != managementTarget {
             if automaticBrushTarget != nil { brushEnabled = false }
             automaticBrushTarget = nil
@@ -357,11 +409,18 @@ struct WSSMaskCanvasGeometry {
             document?.directionCanvas.setEnabled(false)
             document?.leaveTransformMode()
         }
+        // The puddle's mask tint follows the brush.
+        if paintsShape { changed() }
         onChange?()
     }
     func setDiameter(_ value: Double) {
         guard value.isFinite, !blocksDocumentActions else { return }
         diameter = min(maximumDiameter, max(1, value))
+        onChange?()
+    }
+    func setEraser(_ value: Bool) {
+        guard !blocksDocumentActions else { return }
+        eraser = value
         onChange?()
     }
     func setOpacity(_ value: Double) {
@@ -381,12 +440,36 @@ struct WSSMaskCanvasGeometry {
             (try? document.resolveMaskTarget(loaded.resolved.target)) == loaded.resolved,
             let geometry, let point = geometry.texel(scene)
         else { return false }
+        // A shape is material or none: no brush opacity, and a crisp contour.
+        let shape = loaded.resolved.target.slot == .puddle
         do {
+            var bitmap = loaded.bitmap
+            var geometry = geometry
+            var point = point
+            // An empty shape is painted at the resolution of its current size.
+            if shape && emptyShape {
+                let context = try document.snapshot.maskContext(loaded.resolved.target)
+                bitmap = try WSSSlimePuddlePaintArea.renewed(
+                    bitmap, size: SIMD2(context.size[0], context.size[1]))
+                geometry = WSSMaskCanvasGeometry(
+                    transform: context.transform, bitmap: bitmap,
+                    texelSize: texelSize(context, bitmap, .puddle))
+                guard let start = geometry.texel(scene) else { return false }
+                point = start
+            }
             let value = try WSSMaskStrokeTransaction(
                 resolved: loaded.resolved, revision: document.state.workingRevision,
-                bitmap: loaded.bitmap,
+                bitmap: bitmap,
                 settings: .init(
-                    diameter: diameter, opacity: opacity, mode: erase ? .erase : .paint),
+                    diameter: shape
+                        ? min(
+                            WSSMaskBrushSettings.maximumDiameter(
+                                width: bitmap.width, height: bitmap.height,
+                                texelSize: geometry.texelSize), diameter)
+                        : diameter,
+                    opacity: shape ? 1 : opacity,
+                    mode: erase || shape && eraser ? .erase : .paint, hard: shape,
+                    texelSize: geometry.texelSize),
                 start: point)
             objectWillChange.send()
             document.objectWillChange.send()

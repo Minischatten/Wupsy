@@ -1163,3 +1163,73 @@ Quality control manually accepted the reactions, visually and functionally, with
 all settings, variants, defaults and budgets. 5.3 C.1 changed only the switch
 label to „Auf Tropfen reagieren“ / “React to Drops” and added its tooltip.
 Next is 5.4.
+
+## Phase 5.4, custom puddle shapes
+
+The existing scalar mask mechanisms (bitmap, immutable generations, brush
+transaction, canvas session, overlay, mask menu, model undo) gained a puddle
+slot instead of a second editor. New is only what differs: a hard brush in scene
+pixels, a chosen eraser, a brush toggle instead of direct paint, the shape mode
+and the paint area extension. Extending needs no change of the mask or transform
+architecture, because the rectangle and whole mask pixels grow together; it was
+integrated directly. Prepared surfaces are cached by mask content as well,
+because equal relative paths of two wallpapers may hold different masks.
+
+A drop falling through a hole is taken by material further down its path, as the
+established rule says: the first sufficiently large stretch.
+
+Checks: 885 targeted tests passed (one optional skipped) with required Metal
+presentation; 22 reference renderings of all earlier Slime and Music Notes
+fixtures were byte identical to 9e24187.
+
+A single release measurement of one surface preparation: about 7 ms for a
+340 × 160 puddle, 70 to 80 ms around 1000 × 500 and 160 ms at the 1024 × 1024
+texture limit. PNG encoding of the mask added 4 to 14 ms. This is not the
+planned performance measurement.
+
+Observation for the later Metal presentation investigation, reported with the
+5.4 order: in earlier local runs quality control routinely clicked Safari back
+to the front after Wupsy test windows appeared. In the latest runs the test
+windows were deliberately left alone, and no missing presentation confirmation
+has been reported since. This supports the assumption of a dependency on window
+visibility or activation but does not prove it. The investigation has to
+distinguish: a test expecting a really visible window; establishing and
+verifying that precondition reliably; behaviour when covered or activated in the
+background; actual restoration once visible again; and a product defect against
+an unreliable test setup. A test expecting visible presentations should
+establish and verify its window preconditions itself, without depending on
+chance user interaction. No blanket weakening of the checks and no isolated wait
+increases.
+
+### Acceptance of 5.4 and the empty initial shape 5.4 A
+
+Quality control manually accepted 5.4. 5.4 A changes only the first switch to
+the custom shape: instead of taking over the generated mask it creates an empty
+one and turns the brush on, so the starting shape no longer has to be removed.
+Existing masks, also empty ones, are restored unchanged. Checks: 128 puddle and
+mask tests passed with required Metal presentation.
+
+### Acceptance of 5.4 A and handles on empty areas 5.4 B
+
+Quality control manually accepted 5.4 A. Because the automatic brush hid the
+transform frame, a new empty area could only be sized after leaving the brush or
+with the paint area extension. 5.4 B keeps the shared frame while the mask has no
+material. Moving would collide with painting inside, so the frame lines move the
+area. Resolution is adapted when an empty area is first painted, filled or
+extended instead of after each resize, which adds no undo steps. Checks: 224
+puddle, mask, canvas and path editing tests passed with required Metal
+presentation.
+
+### Acceptance of 5.4, 5.4 A and 5.4 B
+
+Quality control manually accepted painted shapes with both operating
+improvements, including the documented technical limits. The 2048 pixel limit of
+stored masks is accepted provisionally; resolution and resource budgets are
+judged at the final performance measurement. The checks of the three steps
+(885, 128 and 454 passed tests, 22 identical references) suffice together with
+the manual acceptance. The three steps were committed together.
+
+Manual acceptance with a private wallpaper raised two use cases, planned as
+[5.4.1 and 5.4.2](../effects/SLIME.md#puddle-steps): hiding the anchor of the
+hanging filament, and several independent originations within one source
+rectangle. 5.4.1 is next.

@@ -68,6 +68,16 @@ struct WSSSlimePuddleField {
         SIMD2(Float(texels[index].x), Float(texels[index].y)) / 32767
     }
 
+    /// A rectangle without material, which needs no distances or heights.
+    init(emptyRectangle local: SIMD2<Float>) {
+        width = 3
+        height = 3
+        size = local + SIMD2(repeating: 2 * Self.padding)
+        distance = [Float](repeating: Self.distanceRange, count: 9)
+        elevation = [Float](repeating: 0, count: 9)
+        texels = [SIMD4<Int16>](repeating: SIMD4(0, 0, 32767, 0), count: 9)
+    }
+
     /// `size` is the puddle rectangle in scene pixels; the mask is stretched to it.
     /// Throws only on cancellation, between its steps.
     init(mask: WSSMaskBitmap, size local: SIMD2<Float>, parameters: Parameters) throws {

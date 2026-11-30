@@ -33,6 +33,12 @@ extension WSSEditorDocument.Snapshot {
                 layerIndex: index, effectIndex: address.effectIndex,
                 transform: try image.transform.native(), size: image.transform.size,
                 path: effect.maskPath, definition: effect.maskDefinition)
+        case (.layer, .slimePuddle(let puddle)) where target.slot == .puddle:
+            guard puddle.shape == .custom else { throw WSSMaskError.stale }
+            return WSSScalarMaskContext(
+                layerIndex: index, effectIndex: nil,
+                transform: try puddle.nativeTransform(), size: [puddle.size.x, puddle.size.y],
+                path: puddle.mask?.asset, definition: puddle.mask)
         case (.layer, .fog(let fog)) where target.slot == .fog:
             let size = SIMD2(
                 Float(state.workingModel.canvas.width), Float(state.workingModel.canvas.height))
@@ -65,6 +71,12 @@ extension WSSEditorDocument.Snapshot {
             image.effects[effect] = try image.effects[effect].settingMask(
                 slot: target.slot, definition: definition)
             model.layers[context.layerIndex].content = .image(image)
+        case .slimePuddle(var puddle):
+            // A custom shape always keeps a mask.
+            guard let definition else { throw WSSMaskError.unsupported }
+            puddle.mask = definition
+            try puddle.validate()
+            model.layers[context.layerIndex].content = .slimePuddle(puddle)
         case .fog(var fog):
             fog.mask = definition
             model.layers[context.layerIndex].content = .fog(fog)

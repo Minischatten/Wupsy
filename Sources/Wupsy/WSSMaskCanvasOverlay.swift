@@ -58,7 +58,7 @@ import MetalKit
         session: WSSMaskCanvasSession, scene: CGSize, command: MTLCommandBuffer,
         descriptor: MTLRenderPassDescriptor
     ) throws {
-        guard let geometry = session.geometry else {
+        guard session.showsMask, let geometry = session.geometry else {
             texture = nil
             fullUpload = true
             return
@@ -170,7 +170,7 @@ import MetalKit
     override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
     override func draw(_ dirtyRect: NSRect) {
-        guard let session, let geometry = session.geometry else { return }
+        guard let session, session.showsMask, let geometry = session.geometry else { return }
         func path(_ points: [SIMD2<Float>]) -> NSBezierPath {
             let result = NSBezierPath()
             for (index, scene) in points.enumerated() {
@@ -184,12 +184,16 @@ import MetalKit
         let t = geometry.transform
         let contour = path(
             [SIMD2(-0.5, -0.5), SIMD2(0.5, -0.5), SIMD2(0.5, 0.5), SIMD2(-0.5, 0.5)].map(t.point))
-        NSColor.black.withAlphaComponent(0.75).setStroke()
-        contour.lineWidth = 3
-        contour.stroke()
-        NSColor.white.withAlphaComponent(0.85).setStroke()
-        contour.lineWidth = 1
-        contour.stroke()
+        // The transform frame of an empty shape takes the contour's place.
+        let framed = session.loaded.map { session.showsShapeFrame($0.resolved.target.layerID) }
+        if framed != true {
+            NSColor.black.withAlphaComponent(0.75).setStroke()
+            contour.lineWidth = 3
+            contour.stroke()
+            NSColor.white.withAlphaComponent(0.85).setStroke()
+            contour.lineWidth = 1
+            contour.stroke()
+        }
         if session.brushEnabled, let cursor {
             let ring = path(session.brushFootprint(at: cursor))
             NSColor.black.setStroke()

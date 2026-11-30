@@ -1,8 +1,13 @@
 import Foundation
 import simd
 
+/// Where the contour of a puddle comes from.
+enum WSSSlimePuddleShapeMode: String, Codable, CaseIterable {
+    case generated, custom
+}
+
 /// The Slime Puddle layer: a resting flat body of the Slime material with a
-/// generated contour. Painted shapes will later replace only the mask.
+/// generated or a painted contour. Only the mask differs between the two.
 struct WSSSlimePuddleLayer: Equatable {
     /// Width and height range in scene pixels.
     static let sizeRange: ClosedRange<Float> = 16...4096
@@ -11,6 +16,20 @@ struct WSSSlimePuddleLayer: Equatable {
     var transform: WSSSceneDocumentV1.Transform
     var configuration = WSSSlimePuddleConfiguration()
     var visible = true
+    var shape = WSSSlimePuddleShapeMode.generated
+    /// The painted material area, stretched over the rectangle; row 0 is its top.
+    /// Kept while the generated shape is shown.
+    var mask: WSSNativeImageDefinition?
+
+    /// Longest side of a stored puddle mask. The prepared surface stays at
+    /// `WSSSlimePuddleField.maximumSide`; the reserve lets a paint area grow.
+    static let maximumMaskSide = 2048
+
+    static func validate(maskWidth width: Int, height: Int) throws {
+        guard (1...maximumMaskSide).contains(width), (1...maximumMaskSide).contains(height) else {
+            throw WSSSlimePuddleError.maskSize
+        }
+    }
 
     /// The shown width and height in scene pixels.
     var size: SIMD2<Float> {
@@ -33,15 +52,27 @@ struct WSSSlimePuddleLayer: Equatable {
     func validate() throws {
         _ = try nativeTransform()
         try configuration.validate()
+        if let mask {
+            // A coverage image read texel by texel, never a sampled picture.
+            guard mask.encoding == "image", mask.filter == "linear", mask.edge == "clamp",
+                !mask.mipmapped, mask.uvScale == [1, 1]
+            else { throw WSSSlimePuddleError.maskContract }
+            try Self.validate(maskWidth: mask.width, height: mask.height)
+        } else if shape == .custom {
+            throw WSSSlimePuddleError.maskMissing
+        }
     }
 
     /// Everything the prepared surface depends on. Position, rotation and
     /// material are not part of it.
     var surface: WSSSlimePuddleSurfaceKey {
-        WSSSlimePuddleSurfaceKey(
-            size: size, irregularity: configuration.irregularity, seed: configuration.seed,
-            doming: configuration.doming, rimWidth: configuration.rimWidth,
-            undulation: configuration.undulation)
+        // A painted contour does not depend on the generator's irregularity.
+        let custom = shape == .custom
+        return WSSSlimePuddleSurfaceKey(
+            size: size, irregularity: custom ? 0 : configuration.irregularity,
+            seed: configuration.seed, doming: configuration.doming,
+            rimWidth: configuration.rimWidth, undulation: configuration.undulation,
+            mask: custom ? mask?.asset : nil)
     }
 }
 
@@ -52,6 +83,8 @@ struct WSSSlimePuddleSurfaceKey: Hashable {
     var doming: Float
     var rimWidth: Float
     var undulation: Float
+    /// The painted mask of a custom shape.
+    var mask: String? = nil
 
     /// Whether only the size differs, so that a prepared surface can stand in,
     /// stretched, while the exact one is prepared.
@@ -214,7 +247,7 @@ struct WSSSlimePuddleConfiguration: Codable, Equatable {
 }
 
 enum WSSSlimePuddleError: LocalizedError {
-    case size, sceneCapacity, seed
+    case size, sceneCapacity, seed, maskSize, maskMissing, maskContract, paintArea
 
     var errorDescription: String? { localized() }
 
@@ -224,6 +257,10 @@ enum WSSSlimePuddleError: LocalizedError {
         case .size: key = "sizeInvalid"
         case .sceneCapacity: key = "sceneLimit"
         case .seed: key = "seedInvalid"
+        case .maskSize: key = "maskSizeInvalid"
+        case .maskMissing: key = "maskMissing"
+        case .maskContract: key = "maskInvalid"
+        case .paintArea: key = "paintAreaLimit"
         }
         return Localization.string(key: "editor.slimePuddle." + key, language: language)
     }

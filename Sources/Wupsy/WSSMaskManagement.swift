@@ -26,7 +26,11 @@ extension WSSEditorDocument {
         return snapshot.maskManagementTarget
     }
     func canManageMask(_ action: WSSMaskAction) -> Bool {
-        guard permitsStructureEditing, !saving, maskManagementTarget != nil else { return false }
+        guard permitsStructureEditing, !saving, let target = maskManagementTarget else {
+            return false
+        }
+        // A custom puddle shape cannot be without its mask.
+        if target.slot == .puddle && action == .remove { return false }
         switch action {
         case .create: return selectedMaskTarget == nil
         case .replace: return true
@@ -118,10 +122,14 @@ extension WSSEditorDocument {
                     generations: state.sessionAssets, basis: state.diskBasis)
                 let value: UInt8 = action == .clear ? 0 : 255
                 guard !current.pixels.allSatisfy({ $0 == value }) else { return }
+                let area =
+                    target.slot == .puddle
+                    ? try WSSSlimePuddlePaintArea.renewed(
+                        current, size: SIMD2(context.size[0], context.size[1]))
+                    : current
                 bitmap = try WSSMaskBitmap(
-                    width: current.width, height: current.height,
-                    uvScale: current.uvScale,
-                    pixels: Data(repeating: value, count: current.pixels.count))
+                    width: area.width, height: area.height, uvScale: area.uvScale,
+                    pixels: Data(repeating: value, count: area.pixels.count))
             }
             var generation: WSSImageGeneration?
             if let bitmap {
@@ -218,6 +226,8 @@ extension WSSEditorDocument.Snapshot {
             switch state.workingModel.layers[index].content {
             case .rain:
                 return WSSMaskTarget(sessionID: state.sessionID, layerID: layer, slot: .rain)
+            case .slimePuddle(let puddle) where puddle.shape == .custom:
+                return WSSMaskTarget(sessionID: state.sessionID, layerID: layer, slot: .puddle)
             case .fog: return WSSMaskTarget(sessionID: state.sessionID, layerID: layer, slot: .fog)
             default: return nil
             }

@@ -63,9 +63,15 @@ extension WSSEditorDocument {
             let original = try await worker.read(
                 candidate.resolved, model: before, handle: project.handle,
                 generations: state.sessionAssets, basis: state.diskBasis)
-            guard original == candidate.before, candidate.result != original else {
-                throw WSSMaskError.stale
+            var base = original
+            if candidate.resolved.target.slot == .puddle {
+                let size = try snapshot.maskContext(candidate.resolved.target).size
+                base = try WSSSlimePuddlePaintArea.renewed(
+                    original, size: SIMD2(size[0], size[1]))
             }
+            guard candidate.before == original || candidate.before == base,
+                candidate.result != original
+            else { throw WSSMaskError.stale }
             let used = state.sessionAssets.values.reduce(0) { $0 + $1.fingerprint.byteCount }
             let generation = try await worker.generation(
                 candidate.result, remainingBudget: WSSImageImporter.stagingLimit - used)

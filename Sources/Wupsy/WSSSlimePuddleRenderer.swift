@@ -1,3 +1,4 @@
+import CryptoKit
 import Metal
 import simd
 
@@ -13,11 +14,17 @@ final class WSSSlimePuddlePrepared: @unchecked Sendable {
     /// The connected area of each texel, which waves do not leave.
     let areas: [UInt8]
     let areaTexture: MTLTexture
+    /// Content of the painted mask, empty for a generated shape.
+    let digest: Data
+    /// A painted mask without material.
+    private(set) var isEmpty = false
 
     private init(
-        key: WSSSlimePuddleSurfaceKey, field: WSSSlimePuddleField, device: MTLDevice
+        key: WSSSlimePuddleSurfaceKey, digest: Data, field: WSSSlimePuddleField,
+        device: MTLDevice
     ) throws {
         self.key = key
+        self.digest = digest
         texture = try WSSSlimePuddleRenderer.texture(field, device: device)
         distance = field.distance
         size = field.size
@@ -65,6 +72,8 @@ final class WSSSlimePuddlePrepared: @unchecked Sendable {
     private struct Entry: Hashable {
         let device: UInt64
         let key: WSSSlimePuddleSurfaceKey
+        /// Equal relative paths of two wallpapers may hold different masks.
+        let digest: Data
     }
     private struct Weak {
         weak var value: WSSSlimePuddlePrepared?
@@ -81,37 +90,74 @@ final class WSSSlimePuddlePrepared: @unchecked Sendable {
         return preparationCount
     }
 
-    static func cached(_ key: WSSSlimePuddleSurfaceKey, device: MTLDevice)
-        -> WSSSlimePuddlePrepared?
-    {
+    static func cached(
+        _ key: WSSSlimePuddleSurfaceKey, device: MTLDevice, digest: Data = Data()
+    ) -> WSSSlimePuddlePrepared? {
         lock.lock()
         defer { lock.unlock() }
-        return live[Entry(device: device.registryID, key: key)]?.value
+        return live[Entry(device: device.registryID, key: key, digest: digest)]?.value
+    }
+
+    static func digest(_ mask: WSSMaskBitmap) -> Data {
+        var hash = SHA256()
+        for value in [mask.width, mask.height] {
+            withUnsafeBytes(of: UInt32(value)) { hash.update(bufferPointer: $0) }
+        }
+        hash.update(data: mask.pixels)
+        return Data(hash.finalize())
     }
 
     /// A surface from any field, without the cache; for tests and later masks.
     static func uncached(
         _ key: WSSSlimePuddleSurfaceKey, field: WSSSlimePuddleField, device: MTLDevice
     ) throws -> WSSSlimePuddlePrepared {
-        try WSSSlimePuddlePrepared(key: key, field: field, device: device)
+        try WSSSlimePuddlePrepared(key: key, digest: Data(), field: field, device: device)
     }
 
     /// The temporary mask, height and normal data are released on return.
-    static func make(_ key: WSSSlimePuddleSurfaceKey, device: MTLDevice) throws
-        -> WSSSlimePuddlePrepared
-    {
-        if let value = cached(key, device: device) { return value }
-        let mask = try WSSSlimePuddleOutline.mask(
-            size: key.size, seed: key.seed, irregularity: key.irregularity)
+    /// `painted` is the mask of a custom shape, otherwise the contour is generated.
+    static func make(
+        _ key: WSSSlimePuddleSurfaceKey, painted: WSSMaskBitmap? = nil, device: MTLDevice
+    ) throws -> WSSSlimePuddlePrepared {
+        guard (painted == nil) == (key.mask == nil) else { throw WSSSlimePuddleError.maskMissing }
+        let digest = painted.map(Self.digest) ?? Data()
+        if let value = cached(key, device: device, digest: digest) { return value }
+        if let painted, !painted.hasMaterial {
+            return try empty(key, digest: digest, device: device)
+        }
+        let mask =
+            try painted
+            ?? WSSSlimePuddleOutline.mask(
+                size: key.size, seed: key.seed, irregularity: key.irregularity)
         let field = try WSSSlimePuddleField(
             mask: mask, size: key.size,
             parameters: .init(
                 rim: key.rimWidth, doming: key.doming, undulation: key.undulation, seed: key.seed))
-        let result = try WSSSlimePuddlePrepared(key: key, field: field, device: device)
+        return store(
+            try WSSSlimePuddlePrepared(key: key, digest: digest, field: field, device: device),
+            device: device)
+    }
+
+    /// The surface of a mask without material, cheap enough to follow a drag.
+    static func empty(_ key: WSSSlimePuddleSurfaceKey, digest: Data, device: MTLDevice) throws
+        -> WSSSlimePuddlePrepared
+    {
+        if let value = cached(key, device: device, digest: digest) { return value }
+        let result = try WSSSlimePuddlePrepared(
+            key: key, digest: digest,
+            field: WSSSlimePuddleField(emptyRectangle: key.size), device: device)
+        result.isEmpty = true
+        return store(result, device: device)
+    }
+
+    private static func store(_ result: WSSSlimePuddlePrepared, device: MTLDevice)
+        -> WSSSlimePuddlePrepared
+    {
         lock.lock()
         defer { lock.unlock() }
         live = live.filter { $0.value.value != nil }
-        live[Entry(device: device.registryID, key: key)] = Weak(value: result)
+        live[Entry(device: device.registryID, key: result.key, digest: result.digest)] = Weak(
+            value: result)
         preparationCount += 1
         return result
     }

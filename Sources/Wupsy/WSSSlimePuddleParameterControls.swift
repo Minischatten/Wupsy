@@ -67,8 +67,17 @@ extension WSSEditorDocument {
 
 struct WSSSlimePuddleParameterControls: View {
     @ObservedObject var document: WSSEditorDocument
+    @ObservedObject private var maskCanvas: WSSMaskCanvasSession
     let layer: WSSLayerID
+
+    init(document: WSSEditorDocument, layer: WSSLayerID) {
+        self.document = document
+        maskCanvas = document.maskCanvas
+        self.layer = layer
+    }
     @State private var editError: String?
+    // How much empty room one step adds, in scene pixels; not part of the file.
+    @State private var paintAreaStep: Double = 100
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -94,7 +103,8 @@ struct WSSSlimePuddleParameterControls: View {
                 field("rotation", puddle.transform.rotation * 180 / .pi, -360...360, unit: "°") {
                     $0.transform.rotation = $1 * .pi / 180
                 }
-                valueField(.irregularity, puddle, percent: true)
+                shapeControls(puddle)
+                // The seed also shapes the surface of a painted puddle.
                 seedField(puddle.configuration.seed)
                 Text(WSSSlimePuddleText.text("surface")).wupsyFont(.subheadline)
                 valueField(.doming, puddle, percent: true)
@@ -121,6 +131,87 @@ struct WSSSlimePuddleParameterControls: View {
             }
         }
         .disabled(!document.permitsStructureEditing)
+    }
+
+    @ViewBuilder private func shapeControls(_ puddle: WSSSlimePuddleLayer) -> some View {
+        Text(WSSSlimePuddleText.text("shapeMode")).wupsyFont(.subheadline)
+        Picker(
+            WSSSlimePuddleText.text("shapeMode"),
+            selection: Binding(
+                get: { document.slimePuddleLayer(layer)?.shape ?? .generated },
+                set: { value in
+                    run { try await document.setSlimePuddleShape(layer, value) }
+                })
+        ) {
+            ForEach(WSSSlimePuddleShapeMode.allCases, id: \.self) { shape in
+                Text(WSSSlimePuddleText.text(shape.rawValue)).tag(shape)
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+        .accessibilityLabel(WSSSlimePuddleText.text("shapeMode"))
+        .accessibilityIdentifier("wss.slimePuddle.shape")
+        if puddle.shape == .generated {
+            valueField(.irregularity, puddle, percent: true)
+        } else if let mask = puddle.mask {
+            Text(WSSSlimePuddleText.text("customHelp")).wupsyFont(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            maskResolution(puddle, mask)
+            paintAreaControls
+        }
+    }
+
+    // An empty area is painted at the resolution of its current size.
+    private func maskResolution(_ puddle: WSSSlimePuddleLayer, _ mask: WSSNativeImageDefinition)
+        -> some View
+    {
+        let fresh =
+            maskCanvas.emptyShape
+            ? try? WSSSlimePuddlePaintArea.empty(size: puddle.size) : nil
+        return Text(
+            String(
+                format: WSSSlimePuddleText.text("maskResolution"), fresh?.width ?? mask.width,
+                fresh?.height ?? mask.height)
+        ).wupsyFont(.caption).foregroundStyle(.secondary)
+    }
+
+    private var paintAreaControls: some View {
+        HStack {
+            Menu(WSSSlimePuddleText.text("extendPaintArea")) {
+                ForEach(WSSSlimePuddleSide.allCases, id: \.self) { side in
+                    Button(WSSSlimePuddleText.text("extend." + side.rawValue)) {
+                        let amount = Float(paintAreaStep)
+                        run {
+                            try await document.extendSlimePuddlePaintArea(
+                                layer, side: side, by: amount)
+                        }
+                    }
+                }
+            }
+            .fixedSize()
+            .help(WSSSlimePuddleText.text("extendHelp"))
+            .accessibilityIdentifier("wss.slimePuddle.extend")
+            Spacer()
+            TextField(
+                WSSSlimePuddleText.text("extendAmount"), value: $paintAreaStep,
+                format: .number.precision(.fractionLength(0))
+            )
+            .textFieldStyle(.roundedBorder).wupsyControlFrame(width: 70)
+            .accessibilityLabel(WSSSlimePuddleText.text("extendAmount"))
+            Text("px").wupsyFont(.caption)
+        }
+    }
+
+    private func run(_ action: @escaping @MainActor () async throws -> Void) {
+        Task {
+            do {
+                try await action()
+                editError = nil
+            } catch {
+                editError = EditorErrorPresentation.message(error)
+            }
+        }
     }
 
     // Hidden settings keep their values while reactions are off.

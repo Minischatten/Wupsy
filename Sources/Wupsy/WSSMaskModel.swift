@@ -4,10 +4,11 @@ import UniformTypeIdentifiers
 
 // Session-only identity: a resource path never identifies an editable effect instance.
 enum WSSMaskSlot: Equatable {
-    case ripple, clouds, rain, fog
+    case ripple, clouds, rain, fog, puddle
     var initialValue: UInt8 { self == .fog ? 255 : 0 }
+    // A puddle is also moved and resized on the canvas, so its brush is a choice.
     var supportsDirectPaint: Bool {
-        true
+        self != .puddle
     }
 }
 struct WSSMaskTarget: Equatable {
@@ -64,6 +65,8 @@ struct WSSMaskBitmap: Equatable {
         self.uvScale = uvScale
         self.pixels = pixels
     }
+    /// Whether any texel counts as covered, which is what a shape shows.
+    var hasMaterial: Bool { pixels.contains { $0 >= 128 } }
     init(_ asset: WSSMaskAsset) throws {
         try self.init(
             width: asset.width, height: asset.height, uvScale: asset.uvScale, pixels: asset.pixels)

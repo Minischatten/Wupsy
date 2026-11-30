@@ -231,11 +231,25 @@ final class WSSStaticResources: @unchecked Sendable {
         slimeDepth =
             scene.hasSlimeDepth ? try WSSSlimeFlowRenderer(device: device, depth: true) : nil
         var puddles: [Int: WSSSlimePuddlePrepared] = [:]
+        var puddleMasks: [String: WSSMaskBitmap] = [:]
         for (index, node) in scene.layers.enumerated() {
             guard case .slimePuddle(let layer) = node else { continue }
             // A superseded preparation stops between puddles.
             try Task.checkCancellation()
-            puddles[index] = try WSSSlimePuddlePrepared.make(layer.surface, device: device)
+            var painted: WSSMaskBitmap?
+            // A retained mask is validated even while the generated shape shows.
+            if let definition = layer.mask {
+                let bitmap =
+                    try puddleMasks[definition.asset]
+                    ?? WSSMaskBitmap(assets.mask(for: WSSAssetID(value: definition.asset)))
+                guard bitmap.width == definition.width, bitmap.height == definition.height else {
+                    throw WSSSlimePuddleError.maskContract
+                }
+                puddleMasks[definition.asset] = bitmap
+                if layer.shape == .custom { painted = bitmap }
+            }
+            puddles[index] = try WSSSlimePuddlePrepared.make(
+                layer.surface, painted: painted, device: device)
         }
         slimePuddles = puddles
         slimePuddle = puddles.isEmpty ? nil : try WSSSlimePuddleRenderer(device: device)
@@ -498,8 +512,17 @@ final class WSSStaticResources: @unchecked Sendable {
                     // Moving, turning and material changes keep the surface. A
                     // prepared one is taken over; on the canvas a resized puddle
                     // stretches until the exact one is ready.
-                    if let ready = WSSSlimePuddlePrepared.cached(new.surface, device: device) {
+                    // Within one session a mask path keeps its content; another
+                    // path needs the mask to be read again.
+                    if new.surface.mask == surface.key.mask,
+                        let ready = WSSSlimePuddlePrepared.cached(
+                            new.surface, device: device, digest: surface.digest)
+                    {
                         puddles[index] = ready
+                    } else if surface.isEmpty, new.surface.mask == surface.key.mask {
+                        // Nothing to compute for an empty shape being resized.
+                        puddles[index] = try WSSSlimePuddlePrepared.empty(
+                            new.surface, digest: surface.digest, device: device)
                     } else if !staticCanvas || !new.surface.differsOnlyInSize(from: surface.key) {
                         return nil
                     }

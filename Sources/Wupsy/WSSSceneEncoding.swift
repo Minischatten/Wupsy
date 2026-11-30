@@ -189,6 +189,8 @@ extension WSSSceneDocumentV1.Layer {
             try c.encode(layer.visible, forKey: .visible)
             try c.encode(layer.transform, forKey: .transform)
             try c.encode(layer.configuration, forKey: .puddle)
+            if layer.shape != .generated { try c.encode(layer.shape, forKey: .shape) }
+            try c.encodeIfPresent(layer.mask, forKey: .mask)
         case .slime(let layer):
             _ = try layer.nativeTransform()
             try c.encode("slime", forKey: .type)

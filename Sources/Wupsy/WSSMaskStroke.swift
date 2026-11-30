@@ -5,16 +5,27 @@ struct WSSMaskBrushSettings {
     let diameter: Double
     let opacity: Double
     let mode: Mode
-    init(diameter: Double, opacity: Double, mode: Mode) throws {
-        guard diameter.isFinite, diameter >= 1, opacity.isFinite, (0...1).contains(opacity) else {
-            throw WSSMaskError.invalid
-        }
+    /// An antialiased disc instead of the soft falloff, for shapes.
+    let hard: Bool
+    /// Units of `diameter` covered by one texel on each axis.
+    let texelSize: SIMD2<Double>
+    init(
+        diameter: Double, opacity: Double, mode: Mode, hard: Bool = false,
+        texelSize: SIMD2<Double> = SIMD2(1, 1)
+    ) throws {
+        guard diameter.isFinite, diameter >= 1, opacity.isFinite, (0...1).contains(opacity),
+            texelSize.x.isFinite, texelSize.y.isFinite, texelSize.x > 0, texelSize.y > 0
+        else { throw WSSMaskError.invalid }
+        self.hard = hard
+        self.texelSize = texelSize
         self.diameter = diameter
         self.opacity = opacity
         self.mode = mode
     }
-    static func maximumDiameter(width: Int, height: Int) -> Double {
-        Double(2 * max(width, height))
+    static func maximumDiameter(
+        width: Int, height: Int, texelSize: SIMD2<Double> = SIMD2(1, 1)
+    ) -> Double {
+        2 * max(Double(width) * texelSize.x, Double(height) * texelSize.y)
     }
     static func coverage(distance: Double, radius: Double) -> Double {
         guard distance.isFinite, radius.isFinite, radius > 0, distance >= 0 else { return 0 }
@@ -61,7 +72,7 @@ struct WSSMaskStrokeTransaction {
         guard
             settings.diameter
                 <= WSSMaskBrushSettings.maximumDiameter(
-                    width: bitmap.width, height: bitmap.height)
+                    width: bitmap.width, height: bitmap.height, texelSize: settings.texelSize)
         else { throw WSSMaskError.invalid }
         self.resolved = resolved
         self.revision = revision
@@ -84,7 +95,9 @@ struct WSSMaskStrokeTransaction {
             return
         }
         let delta = point - previous
-        let distance = hypot(delta.x, delta.y)
+        // Spacing is measured in the units of the brush, steps are taken in texels.
+        let scaled = delta * settings.texelSize
+        let distance = hypot(scaled.x, scaled.y)
         if distance > 0 {
             let direction = delta / distance
             var travelled = 0.0
@@ -127,31 +140,42 @@ struct WSSMaskStrokeTransaction {
     private mutating func stamp(_ point: SIMD2<Double>) {
         guard settings.mode == .paint || settings.opacity > 0 else { return }
         let radius = settings.diameter / 2
+        let size = settings.texelSize
+        let texel = (size.x + size.y) / 2
         // A one-pixel brush must also cover subpixel paths between texel centers.
         // Integrate its fixed falloff over a deterministic 4x4 pixel footprint.
-        let extent = radius + (radius < 1 ? 0.5 : 0)
-        let x0 = max(0, Int(ceil(point.x - extent)))
-        let x1 = min(before.width - 1, Int(floor(point.x + extent)))
-        let y0 = max(0, Int(ceil(point.y - extent)))
-        let y1 = min(before.height - 1, Int(floor(point.y + extent)))
+        let subpixel = !settings.hard && radius < texel
+        let margin = settings.hard ? texel / 2 : 0
+        let extent =
+            SIMD2(radius + margin, radius + margin) / size
+            + (subpixel ? SIMD2(0.5, 0.5) : SIMD2(0, 0))
+        let x0 = max(0, Int(ceil(point.x - extent.x)))
+        let x1 = min(before.width - 1, Int(floor(point.x + extent.x)))
+        let y0 = max(0, Int(ceil(point.y - extent.y)))
+        let y1 = min(before.height - 1, Int(floor(point.y + extent.y)))
         guard x0 <= x1, y0 <= y1 else { return }
+        func distance(_ x: Double, _ y: Double) -> Double {
+            hypot((x - point.x) * size.x, (y - point.y) * size.y)
+        }
         for y in y0...y1 {
             for x in x0...x1 {
                 var amount = 0.0
-                if radius < 1 {
+                if settings.hard {
+                    amount = min(1, max(0, (radius - distance(Double(x), Double(y))) / texel + 0.5))
+                } else if subpixel {
                     for sy in 0..<4 {
                         for sx in 0..<4 {
                             amount +=
                                 WSSMaskBrushSettings.coverage(
-                                    distance: hypot(
-                                        Double(x) + (Double(sx) + 0.5) / 4 - 0.5 - point.x,
-                                        Double(y) + (Double(sy) + 0.5) / 4 - 0.5 - point.y),
+                                    distance: distance(
+                                        Double(x) + (Double(sx) + 0.5) / 4 - 0.5,
+                                        Double(y) + (Double(sy) + 0.5) / 4 - 0.5),
                                     radius: radius) / 16
                         }
                     }
                 } else {
                     amount = WSSMaskBrushSettings.coverage(
-                        distance: hypot(Double(x) - point.x, Double(y) - point.y), radius: radius)
+                        distance: distance(Double(x), Double(y)), radius: radius)
                 }
                 let coverage = Float(amount)
                 let index = y * before.width + x
