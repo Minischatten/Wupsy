@@ -32,7 +32,9 @@ jobs:
         run: |
           /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$PWD/dist/Wupsy.app"
       - name: Tests
-        run: swift test --build-system swiftbuild --jobs 2
+        # Optimized debug test build (CONTRIBUTING.md): -O with the debug assertion
+        # configuration. Plain -O would remove assert and the unsafe buffer checks.
+        run: swift test --build-system swiftbuild --jobs 2 -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug
       - name: Upload development build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

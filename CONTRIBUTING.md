@@ -30,6 +30,36 @@ Tests must not assume a confirmation, a fixed delay for bounded
 retries (wait for `isEditorFrameSettled`), or that two directly consecutive
 accessibility actions add up.
 
+### Optimized test build
+
+The CI compiles the tests in the debug configuration with extra optimization:
+
+```sh
+swift test --build-system swiftbuild --jobs 2 -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug
+```
+
+Local `swift test` and `swift build` stay unoptimized (nothing is set in
+`Package.swift`). The call above is optional locally; the build then needs about
+2.7 times the compile time and the tests run about 2.4 times faster.
+
+- **Never plain `-O` (or `-Ounchecked`).** It removes `assert`, `assertionFailure`
+  and the standard library debug checks, such as the bounds checks of unsafe buffer
+  pointers, and tests would pass over defects without any message.
+  `-assert-config Debug` keeps them. `DEBUG` and `-enable-testing` stay defined.
+- **Both modules are protected independently.**
+  `AssertionConfigurationGuardTests` checks the test module and, through the
+  debug-only `AssertionConfigurationProbe`, the `Wupsy` module: a controlled side
+  effect inside `assert` proves that assertions are evaluated, and
+  `_isDebugAssertConfiguration()` (public but underscored standard library function,
+  true only for the debug assert configuration) proves the standard library checks.
+  No assertion fails on purpose. Do not set optimization flags per module.
+- **`-assert-config` is not a guaranteed compiler interface** (hidden option).
+  After every toolchain change repeat the guard tests and the safety counter-checks
+  from the [analysis](docs/analysis/CI-Analyse-0c86ac3.md#phase-33-c-dauerhafte-integration).
+- The actual CI run time with this build is still to be measured. Measurement data:
+  `/Volumes/Daten/Projekte/Wupsy-Messdaten/CI-Optimierung_2026-12-01_4e230f3/`
+  (outside the repository).
+
 ### Compiler warnings
 
 Product and test sources should compile without warnings. Fix the cause instead

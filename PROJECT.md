@@ -186,6 +186,9 @@ procedure is in [distribution](DISTRIBUTION.md#github-releases).
 
 - Run targeted local tests and checks after each implementation, not repeated
   full runs. Report skipped checks. See [contributing](CONTRIBUTING.md).
+- The CI test step uses the optimized debug build
+  `-Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug`; never plain `-O`
+  ([rules](CONTRIBUTING.md#optimized-test-build)). Local builds stay unoptimized.
 - GitHub workflows stay manually triggered (`workflow_dispatch`); there are no
   automatic runs on push.
 - Additional manual CI runs follow larger completed development phases and
@@ -308,12 +311,15 @@ For the next release:
 CI runtime follow-ups, each a separate phase
 ([analysis](docs/analysis/CI-Analyse-0c86ac3.md#optimierungen-und-reihenfolge)):
 
-- Examine an optimized test build that keeps the full value of the tests.
-- Depending on that result, make `validatedNeutrality()` faster in unoptimized
-  builds.
+- Optimized test build (`-O` with `-assert-config Debug`): integrated in `ci.yml`
+  and guarded by `AssertionConfigurationGuardTests` (accepted). The final
+  CI comparison run is started by the project lead; the actual run time is still
+  open ([analysis](docs/analysis/CI-Analyse-0c86ac3.md#phase-33-c-dauerhafte-integration),
+  [rules](CONTRIBUTING.md#optimized-test-build)).
+- Deferred: make `validatedNeutrality()` faster in unoptimized builds.
 - Compare large data fields as a whole, byte for byte, in `assertContents`.
 - Examine the fixed waits in the extensive invalid editor input tests.
-- Reassess the CI time limit after a proven speed-up.
+- Reassess the CI time limit after the first CI run with the optimized build.
 
 Documentation, later and as separate tasks (technical effect contracts and user
 guides stay separate):
