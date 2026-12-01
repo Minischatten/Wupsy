@@ -186,6 +186,18 @@ ist die letzte sichtbare Startmeldung. Daraus folgt kein Hänger.
 Ein lokaler Testbau auf `a608d3c` meldet außerdem eine Main-Actor-Warnung in
 `WSSEditorKeyboardMoveTests.swift:68`.
 
+Nachtrag vom 1. Dezember 2026: Der Testbau der
+[Kompatibilitätsprüfung](../../CONTRIBUTING.md#compiler-compatibility-check) auf
+`23d3c44` (VM, Swift 6.3.3) meldet 28 Warnstellen, alle in Testdateien. Das sind
+die 22 Stellen oben, die Stelle in `WSSEditorKeyboardMoveTests.swift` und fünf
+zusätzlich erfasste Stellen für die spätere Warnungsbereinigung:
+
+| Datei | Zeile | Warnung |
+| --- | --- | --- |
+| `WSSEditorLayerListPresentationTests.swift` | 227 | veraltetes `accessibilitySetValue(_:forAttribute:)` |
+| `WSSEditorLayerOrderTests.swift` | 205 | veraltetes `accessibilitySetValue(_:forAttribute:)` |
+| `WSSEditorLayerOrderTests.swift` | 223, 234, 238 | `Selector("…")` statt `#selector` |
+
 ## Workflow und Zeitlimit
 
 Geschätzter Bedarf eines vollständigen Laufs: 63 bis 67 Minuten (13 Minuten bis

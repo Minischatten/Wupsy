@@ -279,6 +279,9 @@ On `main`, not yet released (version still 0.8.0, build 4):
   limit, and one dialog test very likely failed through a race in the test
   (reproduced locally, not proven on the runner). Test corrected and limit raised
   to 90 minutes (accepted); no CI run since.
+- Last successful Swift
+  [compatibility check](CONTRIBUTING.md#compiler-compatibility-check): `23d3c44`
+  on 2026-12-01 (Swift 6.3.3, release app and test targets).
 
 ## Open work
 
@@ -298,10 +301,6 @@ For the next release:
   front layer at the top, no layer numbers, copies appear above their source,
   indented image effects, one FX mark for effect layers and clear messages for
   resource limits.
-
-Before the next complete CI run: the Swift
-[compatibility check](CONTRIBUTING.md#compiler-compatibility-check) in the
-macOS 26 VM is due.
 
 CI runtime follow-ups, each a separate phase
 ([analysis](docs/analysis/CI-Analyse-0c86ac3.md#optimierungen-und-reihenfolge)):
