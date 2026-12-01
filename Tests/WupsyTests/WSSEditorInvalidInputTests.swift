@@ -83,10 +83,15 @@ import XCTest
     private func press(_ title: String) async throws {
         let sheet = try await sheet()
         try XCTUnwrap(button(title, in: sheet.contentView!)).performClick(nil)
+        try await waitForDismissal()
+        try await Task.sleep(for: .milliseconds(30))
+    }
+    /// The sheet leaves the window before the close has finished resolving, and
+    /// another close request is ignored until then. Waits at most about one second.
+    private func waitForDismissal() async throws {
         for _ in 0..<100 where window.attachedSheet != nil || doc.isResolvingClose {
             try await Task.sleep(for: .milliseconds(10))
         }
-        try await Task.sleep(for: .milliseconds(30))
     }
     private func assertInvalidDraftKept(_ input: NSTextField, _ editor: NSTextView) throws {
         XCTAssertTrue(window.isVisible)
@@ -169,11 +174,9 @@ import XCTest
             try await Task.sleep(for: .milliseconds(100))
             XCTAssertEqual(alert.defaultButtonCell?.title, ProductText.cancel.text)
             if !alert.performKeyEquivalent(with: event) { alert.sendEvent(event) }
-            for _ in 0..<100 where window.attachedSheet != nil {
-                try await Task.sleep(for: .milliseconds(10))
-            }
+            try await waitForDismissal()
             XCTAssertNil(window.attachedSheet, "Key code \(code) must cancel")
-            try await Task.sleep(for: .milliseconds(30))
+            XCTAssertFalse(doc.isResolvingClose, "Key code \(code): close still resolving")
             try assertInvalidDraftKept(input, editor)
         }
     }

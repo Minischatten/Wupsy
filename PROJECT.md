@@ -111,7 +111,8 @@ historical and are not current technical rules.
   [ecb07d8](docs/analysis/CI-Analyse-ecb07d8.md),
   [2563af6](docs/analysis/CI-Analyse-2563af6.md),
   [failure A on macOS 26](docs/analysis/CI-Analyse-FehlerA-macOS26.md),
-  [c75e159](docs/analysis/CI-Analyse-c75e159.md).
+  [c75e159](docs/analysis/CI-Analyse-c75e159.md),
+  [0c86ac3](docs/analysis/CI-Analyse-0c86ac3.md) (runtime and time limit).
 - Development history: [Slime](docs/history/SLIME-DEVELOPMENT.md),
   [editor input validation](docs/history/EDITOR-INPUT-VALIDATION.md),
   [image replacement acceptance](docs/history/EDITOR-IMAGE-REPLACEMENT.md).
@@ -272,7 +273,12 @@ On `main`, not yet released (version still 0.8.0, build 4):
 - CI test corrections up to `3b08305`. The complete GitHub CI run for that state
   passed (reported by the project lead on 2026-11-29).
 - Compile fix for Swift 6.3.3 after the CI failure on `c75e159` (accepted);
-  no complete CI run since.
+  no complete CI run has passed since.
+- CI run on `0c86ac3`
+  [analyzed](docs/analysis/CI-Analyse-0c86ac3.md): it reached the 60-minute job
+  limit, and one dialog test very likely failed through a race in the test
+  (reproduced locally, not proven on the runner). Test corrected and limit raised
+  to 90 minutes (accepted); no CI run since.
 
 ## Open work
 
@@ -297,7 +303,16 @@ Before the next complete CI run: the Swift
 [compatibility check](CONTRIBUTING.md#compiler-compatibility-check) in the
 macOS 26 VM is due.
 
-Separate task, not started here: the CI investigation.
+CI runtime follow-ups, each a separate phase
+([analysis](docs/analysis/CI-Analyse-0c86ac3.md#optimierungen-und-reihenfolge)):
+
+- Examine an optimized test build that keeps the full value of the tests.
+- Depending on that result, make `validatedNeutrality()` faster in unoptimized
+  builds.
+- Compare large data fields as a whole, byte for byte, in `assertContents`.
+- Examine the fixed waits in the extensive invalid editor input tests.
+- Clean up the compiler warnings in test files.
+- Reassess the CI time limit after a proven speed-up.
 
 Documentation, later and as separate tasks (technical effect contracts and user
 guides stay separate):
@@ -351,9 +366,8 @@ Open technical points for testing:
 
 - VM synchronization leaves files behind that were deleted or renamed in the
   repository. A reliable synchronization including deletions is to be examined.
-- The longer document lock test (about 2.5 minutes locally) reduces the reserve
-  within the 60-minute limit of the CI job, which took about 50 minutes on
-  `2563af6`.
+- The CI job is limited to 90 minutes; a complete run is estimated at 63 to 67
+  minutes (not yet measured).
 
 Optional improvements, not started:
 
