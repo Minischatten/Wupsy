@@ -48,20 +48,8 @@ struct WSSDepthControls<Extra: View>: View {
             -> Extra
     @State private var error: String?
 
-    private var targets: [(id: WSSLayerID, depthID: UUID?, title: String, visible: Bool)] {
-        document.state.workingModel.layers.enumerated().compactMap { index, node in
-            guard case .image(let image) = node.content, image.composition == "sourceOver"
-            else { return nil }
-            let title = node.name ?? URL(fileURLWithPath: image.asset).lastPathComponent
-            return (
-                document.identity.layers[index].id, image.depthID, "\(index + 1). \(title)",
-                image.visible
-            )
-        }
-    }
-
     var body: some View {
-        let options = targets
+        let options = document.depthTargetOptions
         let target = depth.flatMap { depth in options.first { $0.depthID == depth.target }?.id }
         VStack(alignment: .leading, spacing: 6) {
             Text(WSSMusicNotesText.text("depthTitle")).wupsyFont(.headline)

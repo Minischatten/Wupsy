@@ -169,6 +169,7 @@ import XCTest
         doc.undoManager.undo()
         XCTAssertFalse(doc.isDirty)
         XCTAssertFalse(doc.undoManager.canUndo)
+        doc.select(.layer(id))
         try doc.deleteLayer(id)
         let remaining = doc.identity.layers[0].id
         try doc.deleteLayer(remaining)
@@ -295,6 +296,7 @@ import XCTest
             })
         defer { doc.close() }
         let ids = doc.identity
+        doc.select(.layer(ids.layers[0].id))
         try doc.deleteLayer(ids.layers[0].id)
         let saved = await doc.save()
         XCTAssertTrue(saved)
@@ -323,6 +325,7 @@ import XCTest
             })
         defer { doc.close() }
         let ids = doc.identity
+        doc.select(.layer(ids.layers[0].id))
         try doc.moveLayer(ids.layers[0].id, by: 1)
         let savedIDs = doc.identity
         let task = Task { await doc.save() }

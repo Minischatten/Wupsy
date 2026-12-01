@@ -158,7 +158,7 @@ extension WSSEditorDocument {
             image.effects.append(definition)
             var model = before
             model.layers[index].content = .image(image)
-            let scene = try model.scene()
+            let scene = try model.explainingLimits { try model.scene() }
             _ = try model.encoded()
             if let generation {
                 try state.diskBasis.verify(project.handle)
@@ -169,8 +169,10 @@ extension WSSEditorDocument {
                     assets.sessionAssets[regionGeneration.path] = regionGeneration
                 }
                 // Preflight the real resource/aggregate limits before retaining or installing anything.
-                _ = try WSSStaticResources(
-                    scene: scene, assets: assets, device: previewResources.device)
+                _ = try model.explainingLimits {
+                    try WSSStaticResources(
+                        scene: scene, assets: assets, device: previewResources.device)
+                }
                 try state.diskBasis.verify(project.handle)
                 try retainImageGenerations([generation] + (regionGeneration.map { [$0] } ?? []))
             }

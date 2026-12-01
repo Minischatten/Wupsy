@@ -187,13 +187,13 @@ import XCTest
         let project = try await draft()
         let doc = editor(project, store: store())
         defer { doc.close() }
-        XCTAssertEqual(doc.layerNames, ["1 · Example"])
+        XCTAssertEqual(doc.layerNames, ["Example"])
         let asset = try XCTUnwrap(project.document.referencedPaths.first)
         XCTAssertTrue(asset.hasPrefix("assets/editor-"))
         doc.chooseFirstSaveName = { _ in "Different Wallpaper Title" }
         let saved = await doc.save()
         XCTAssertTrue(saved)
-        XCTAssertEqual(doc.layerNames, ["1 · Example"])
+        XCTAssertEqual(doc.layerNames, ["Example"])
         let reloaded = try await WSSEditorProjectLoader().load(doc.project.handle.wallpaper)
         guard case .image(let image) = reloaded.document.layers[0].content else { return XCTFail() }
         XCTAssertEqual(image.name, "Example")
@@ -213,7 +213,7 @@ import XCTest
         await doc.chooseImage()
         await doc.chooseImage()
         XCTAssertEqual(
-            Array(doc.layerNames.suffix(2)), ["2 · Example Vordergrund", "3 · Example Vordergrund"])
+            Array(doc.layerNames.suffix(2)), ["Example Vordergrund", "Example Vordergrund"])
         guard case .image(let a) = doc.state.workingModel.layers[1].content,
             case .image(let b) = doc.state.workingModel.layers[2].content
         else { return XCTFail() }

@@ -758,6 +758,8 @@ enum WSSSlimeTimingError: LocalizedError {
     case flowSceneCapacity
     case formations
     case formationsMinimum(Float)
+    /// An editor action would exceed the number of Slime layers per scene.
+    case layerCapacity
 
     var errorDescription: String? { localized() }
 
@@ -792,6 +794,11 @@ enum WSSSlimeTimingError: LocalizedError {
             return Localization.string(key: "editor.slime.flowSceneLimit", language: language)
         case .formations:
             return Localization.string(key: "editor.slime.formationsInvalid", language: language)
+        case .layerCapacity:
+            let label = Localization.string(key: "editor.slime.layerLimit", language: language)
+            return String(
+                format: label, locale: language.map(Locale.init(identifier:)) ?? .current,
+                arguments: [WSSSlimeLayer.maximumLayers])
         case .formationsMinimum(let seconds):
             let hint = Localization.string(key: "editor.slime.formationsHint", language: language)
             return Self.minimum(seconds).localized(language: language) + " " + hint

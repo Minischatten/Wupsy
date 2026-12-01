@@ -130,7 +130,9 @@ extension WSSEditorDocument {
         try mutate(model, name: parameter.title, undo: undo)
     }
     private func validateRainCandidate(_ model: WSSSceneDocumentV1) throws {
-        do { _ = try model.scene() } catch { throw WSSRainAuthoringError.capacity }
+        do { _ = try model.scene() } catch {
+            throw model.exceededEditorLimit ?? WSSRainAuthoringError.capacity
+        }
     }
     func beginRainSlider(_ parameter: WSSRainParameter, layer: WSSLayerID) {
         endRainSlider()

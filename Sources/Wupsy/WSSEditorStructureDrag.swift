@@ -106,8 +106,9 @@ extension WSSEditorDocument {
         }
         return true
     }
-    // onMove offsets belong to this exact rendered ForEach snapshot. Resolve its
-    // stable IDs first; never use an offset against the current model array.
+    // onMove offsets belong to this exact rendered ForEach snapshot, in display
+    // order (front layer first). Resolve its stable IDs first; never use an offset
+    // against the current model array.
     @discardableResult func moveStructureRows(
         _ sources: IndexSet, to boundary: Int, rows: [WSSEditorStructureRow], session: UUID
     ) throws -> Bool {
@@ -118,12 +119,15 @@ extension WSSEditorDocument {
         let target: WSSStructureDropTarget
         switch rows[source].id {
         case .layer:
+            // Layers are listed in reverse model order: above a listed layer means
+            // after it in the model, and the end of the list means before the
+            // back layer, which the snapshot lists last.
             if boundary == rows.count {
-                guard let last = rows.last(where: { $0.depth == 0 }) else { return false }
-                target = .init(row: last.id, after: true)
+                guard let back = rows.last(where: { $0.depth == 0 }) else { return false }
+                target = .init(row: back.id, after: false)
             } else {
                 guard case .layer = rows[boundary].id else { return false }
-                target = .init(row: rows[boundary].id, after: false)
+                target = .init(row: rows[boundary].id, after: true)
             }
         case .effect(let layer, _):
             guard let start = rows.firstIndex(where: { $0.id == .layer(layer) }) else {

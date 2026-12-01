@@ -44,7 +44,7 @@ Alle Angaben in **px** sind Szenenpixel, also Pixel deines Wallpapers, nicht dei
 
 Auch bei Deckkraft `1` schimmert der Hintergrund ganz leicht durch. Die Glanzlichter sind Teil des Materials. Sie spiegeln nicht dein Hintergrundbild, und der Hintergrund wird durch den Schleim nicht verzerrt. Wähle deshalb eine Reflexionsfarbe, die zur Beleuchtung im Bild passt.
 
-Die Ebenenliste bestimmt, was vorne liegt: **Spätere Ebenen werden über früheren angezeigt.** Weiter unten in der Liste heißt also weiter vorne im Bild. Du verschiebst Ebenen durch Ziehen in der Liste oder bei markierter Zeile mit **⌥↑** und **⌥↓**. Soll Schleim hinter einem Balken hervorkommen, brauchst du den Balken als eigene Bildebene mit transparentem Umfeld (**Bild hinzufügen …**), die in der Liste unter der Schleimebene steht.
+Die Ebenenliste bestimmt, was vorne liegt: **Obere Ebenen liegen vor den unteren.** Weiter oben in der Liste heißt also weiter vorne im Bild. Du verschiebst Ebenen durch Ziehen in der Liste oder bei markierter Zeile mit **⌥↑** und **⌥↓**. Soll Schleim hinter einem Balken hervorkommen, brauchst du den Balken als eigene Bildebene mit transparentem Umfeld (**Bild hinzufügen …**), die in der Liste über der Schleimebene steht.
 
 ## Hängender Faden
 
@@ -204,7 +204,7 @@ So findest du die richtigen Positionen:
 
 ## Schleimpfütze
 
-Klicke auf **+** und wähle **Schleimpfütze**. Sie erscheint im unteren Bildbereich und ruht, solange nichts hineintropft. Soll sie Tropfen aufnehmen, achte auf die Reihenfolge in der Liste: Die Pfütze muss **über** der Schleimquelle stehen (siehe [Tropfen auffangen](#tropfen-auffangen)).
+Klicke auf **+** und wähle **Schleimpfütze**. Sie erscheint im unteren Bildbereich und ruht, solange nichts hineintropft. Soll sie Tropfen aufnehmen, achte auf die Reihenfolge in der Liste: Die Pfütze muss **unter** der Schleimquelle stehen (siehe [Tropfen auffangen](#tropfen-auffangen)).
 
 ### Position, Größe und Drehung
 
@@ -259,12 +259,12 @@ Damit Tropfen und Pfütze zusammengehören, gib beiden dieselben Material- und R
 
 Pfützen nehmen passende Tropfen von selbst auf. Du musst nichts verknüpfen. Das gilt für hängende Fäden, direkte Tropfen und die Tropfen am Ende eines Oberflächenflusses. Dafür müssen diese Bedingungen erfüllt sein:
 
-- **Reihenfolge:** Die Pfütze steht in der Ebenenliste **über** der Schleimebene, wird also dahinter gezeichnet. Da neue Ebenen unten angehängt werden, lege am einfachsten die Pfütze zuerst an oder ziehe sie nach oben.
+- **Reihenfolge:** Die Pfütze steht in der Ebenenliste **unter** der Schleimebene, wird also dahinter gezeichnet. Da neue Ebenen ganz oben angelegt werden, lege am einfachsten die Pfütze zuerst an oder ziehe sie nach unten.
 - **Weg:** Die Flugbahn trifft Material der Pfütze, und die **Fallstrecke** reicht weit genug hinein.
 - **Sichtbarkeit:** Beide Ebenen sind sichtbar, ihre Deckkraft ist über `0`, und die Quelle bewegt sich.
 - Der Tropfen startet nicht schon über derselben Materialfläche, auf die er treffen soll.
 
-Verwendet der Oberflächenfluss **Tiefenwechsel**, entscheidet für seine Tropfen stattdessen die Tiefe: Löst sich der Tropfen hinter dem Bild, kann ihn nur eine Pfütze aufnehmen, die in der Liste über der Zielebene steht. Löst er sich davor, nur eine, die darunter steht.
+Verwendet der Oberflächenfluss **Tiefenwechsel**, entscheidet für seine Tropfen stattdessen die Tiefe: Löst sich der Tropfen hinter dem Bild, kann ihn nur eine Pfütze aufnehmen, die in der Liste unter der Zielebene steht. Löst er sich davor, nur eine, die darüber steht.
 
 Jeder Tropfen landet in höchstens einer Pfütze. Er sinkt nahe der Mitte der getroffenen Fläche ein und verschwindet. Die Pfütze wird dadurch nicht größer. Tropfen, die vorbeifallen, verhalten sich wie ohne Pfütze. Liegt eine andere Ebene zwischen Pfütze und Quelle genau über der Landestelle, verdeckt sie den Tropfen kurz vor dem Eintauchen.
 
@@ -294,7 +294,7 @@ Spritzer sind reine Zierde: Sie lösen keine weiteren Treffer oder Wellen aus. S
 
 ## Ebenen duplizieren, prüfen und Änderungen zurücknehmen
 
-- **Duplizieren:** Wähle im Kontextmenü der Ebene **Ebene duplizieren** oder drücke **⌘D** außerhalb eines Textfelds. Die Kopie hat eigene Einstellungen. Sie übernimmt aber auch **Seed** und **Zyklusversatz** und läuft deshalb zunächst deckungsgleich. Ändere den Zyklusversatz, den Seed (bei Variation) oder die Position. Bei einer Pfütze ergibt ein neuer Seed eine andere Form. Eine gemalte Maske ändert sich in der Kopie unabhängig vom Original.
+- **Duplizieren:** Wähle im Kontextmenü der Ebene **Ebene duplizieren** oder drücke **⌘D** außerhalb eines Textfelds. Die Kopie erscheint in der Liste direkt über dem Original und ist ausgewählt. Sie hat eigene Einstellungen. Sie übernimmt aber auch **Seed** und **Zyklusversatz** und läuft deshalb zunächst deckungsgleich. Ändere den Zyklusversatz, den Seed (bei Variation) oder die Position. Bei einer Pfütze ergibt ein neuer Seed eine andere Form. Eine gemalte Maske ändert sich in der Kopie unabhängig vom Original.
 - **Pausieren:** Mit den Schaltflächen **Live-Vorschau pausieren** und **Live-Vorschau wiedergeben** hältst du die Bewegung an.
 - **Einzelbilder:** Bei angehaltener Vorschau gehst du mit **Einzelbild zurück** und **Einzelbild vor** genau durch Abriss, Treffer oder Tiefenwechsel.
 - **Vergrößern:** **Live-Vorschau vergrößern** zeigt Details wie Glanzlichter und Spritzer. **Live-Vorschau in den Editor zurückholen** stellt die normale Ansicht wieder her.
@@ -342,7 +342,7 @@ Läuft der Schleim in die falsche Richtung, wähle bei **Pfadrichtung** **Rückw
 ### 4. Tropfen landen in einer Pfütze
 
 1. Füge **zuerst** eine **Schleimpfütze** hinzu. Bei einem Bild von 1920 × 1080 liegt sie bei **Position X** `960`, **Position Y** `270`, mit `480 × 240`.
-2. Füge danach **Schleim** hinzu und wähle **Direkter Tropfen**. So steht die Pfütze in der Liste über der Quelle.
+2. Füge danach **Schleim** hinzu und wähle **Direkter Tropfen**. So steht die Pfütze in der Liste unter der Quelle.
 3. Setze **Ansatz X** `960` und **Ansatz Y** `620`, **Fallrichtung** `180`, **Fallstrecke ab Ansatz** `400` und **Tropfengröße** `24`.
 4. Lass den **Automatischen Zyklus** gewählt und setze **Zusätzliche Wartezeit** auf `1`.
 5. Wähle die Pfütze. Lass **Reaktion** auf **Weich** und stelle **Wellenperspektive** auf `50 %`.
@@ -372,17 +372,17 @@ Feste Grenzen je Wallpaper:
 | Gleichzeitige Flussabschnitte | 8 je Ebene, 32 in der Szene |
 | Tropfquellen je Rechteck | 4 |
 
-Wupsy rechnet vorsorglich mit dem, was gleichzeitig vorkommen kann, auch bei ausgeblendeten Ebenen. Überschreitet eine Einstellung eine Grenze, wird sie mit einem Hinweis abgelehnt. Sichtbarer Schleim wird nicht stillschweigend weggelassen.
+Wupsy rechnet vorsorglich mit dem, was gleichzeitig vorkommen kann, auch bei ausgeblendeten Ebenen. Überschreitet eine Einstellung eine Grenze, wird sie mit einem Hinweis abgelehnt. Das gilt auch beim Hinzufügen und Duplizieren von Ebenen: Die Meldung nennt die erreichte Grenze, und am Hintergrundbild ändert sich nichts. Sichtbarer Schleim wird nicht stillschweigend weggelassen.
 
 ## Wenn etwas anders aussieht als erwartet
 
-- **Es ist kein Schleim zu sehen.** Prüfe **Sichtbar**, **Deckkraft** und ob eine deckende Ebene weiter unten in der Liste davorliegt. Bei ausgeblendetem Ansatz ist zwischen den Zyklen nichts zu sehen. Direkt nach dem Szenenstart können Rechteckquellen, Emissionsintervall und Oberflächenfluss noch leer sein, auch im Vorschaubild der Mediathek.
+- **Es ist kein Schleim zu sehen.** Prüfe **Sichtbar**, **Deckkraft** und ob eine deckende Ebene weiter oben in der Liste davorliegt. Bei ausgeblendetem Ansatz ist zwischen den Zyklen nichts zu sehen. Direkt nach dem Szenenstart können Rechteckquellen, Emissionsintervall und Oberflächenfluss noch leer sein, auch im Vorschaubild der Mediathek.
 - **Nichts bewegt sich.** Prüfe, ob die Live-Vorschau läuft und **Zyklusgeschwindigkeit** oder **Flussgeschwindigkeit** über `0` liegt. Die Arbeitsfläche zeigt immer nur ruhende Zustände.
 - **Die Ebene lässt sich nicht verschieben.** Doppelklicke sie auf der Arbeitsfläche. Beende vorher die Pfadbearbeitung oder den Pinsel.
 - **Eine sehr flache Quellregion lässt sich schwer greifen.** Zoome in die Arbeitsfläche hinein oder gib **Ansatz X (px)** und **Ansatz Y (px)** ein.
 - **Das Drehen des Ansatzes ändert die Fallrichtung nicht.** Stelle **Fallrichtung im Bild (°)** ein.
 - **Der Faden ist kürzer als eingestellt.** Erhöhe die **Fallstrecke**.
-- **Tropfen fallen durch die Pfütze oder liegen hinter ihr.** Die Pfütze muss in der Liste über der Quelle stehen. Prüfe auch Flugbahn, Fallstrecke, Sichtbarkeit und bei Tiefenwechsel die Seite.
+- **Tropfen fallen durch die Pfütze oder liegen hinter ihr.** Die Pfütze muss in der Liste unter der Quelle stehen. Prüfe auch Flugbahn, Fallstrecke, Sichtbarkeit und bei Tiefenwechsel die Seite.
 - **Es gibt keine Wellen oder Spritzer.** Prüfe **Auf Tropfen reagieren** und **Spritzer erzeugen** und schau in die Live-Vorschau. Probiere eine hellere Material- oder Reflexionsfarbe.
 - **Eine individuelle Pfütze ist unsichtbar.** Die Maske ist noch leer. Male Material oder wähle **Maske füllen**.
 - **Wupsy lehnt eine Einstellung ab.** Lies den Hinweis: Meist hilft ein längeres Intervall, eine kürzere Fallstrecke, weniger Tropfquellen oder beim Oberflächenfluss ein höheres Tempo.

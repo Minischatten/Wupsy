@@ -1,11 +1,12 @@
 import Foundation
 
 extension WSSEditorDocument {
-    var moveEarlierHelp: String {
-        effectAddress == nil ? EditorText.moveLayerEarlier.text : EditorText.moveEffectEarlier.text
+    // Up and down are list directions, see WSSLayerListOrder.
+    var moveUpHelp: String {
+        effectAddress == nil ? EditorText.moveLayerUp.text : EditorText.moveEffectEarlier.text
     }
-    var moveLaterHelp: String {
-        effectAddress == nil ? EditorText.moveLayerLater.text : EditorText.moveEffectLater.text
+    var moveDownHelp: String {
+        effectAddress == nil ? EditorText.moveLayerDown.text : EditorText.moveEffectLater.text
     }
 
     func select(_ target: WSSEditorSelection?) {
@@ -218,11 +219,16 @@ extension WSSEditorDocument {
             }
             let copyID = WSSLayerID()
             let effectIDs = ids.layers[index].effects.map { _ in WSSEffectID() }
-            // The structure list displays manifest order from top to bottom.
+            // After the source in painter order: in front of it, above it in the list.
             model.layers.insert(copy, at: index + 1)
             ids.layers.insert(.init(id: copyID, effects: effectIDs), at: index + 1)
 
-            _ = try model.encoded()
+            if case .slime = copy.content,
+                model.slimeLayerCount > WSSSlimeLayer.maximumLayers
+            {
+                throw WSSSlimeTimingError.layerCapacity
+            }
+            _ = try model.explainingLimits { try model.encoded() }
             let basis = WSSProjectDiskBasis(
                 identity: state.diskBasis.identity, manifest: state.diskBasis.manifest,
                 assets: state.resourceCatalog)
@@ -231,8 +237,12 @@ extension WSSEditorDocument {
             let lease = state.pinPreviewResources(paths)
             defer { withExtendedLifetime(lease) {} }
             // Validate native resource budgets with the existing asset references.
-            _ = try await documentPreviewPreparation.prepare(
-                model, basis: basis, handle: project.handle, sessionAssets: assets)
+            do {
+                _ = try await documentPreviewPreparation.prepare(
+                    model, basis: basis, handle: project.handle, sessionAssets: assets)
+            } catch let error where !(error is CancellationError) {
+                throw model.exceededEditorLimit ?? error
+            }
             guard permitsStructureEditing, state.sessionID == session,
                 state.workingRevision == revision, selection == startingSelection
             else { return }
@@ -274,9 +284,11 @@ extension WSSEditorDocument {
         var ids = identity
         model.layers.remove(at: index)
         ids.layers.remove(at: index)
+        // The next layer below in the list is the previous one in the model; the
+        // bottom layer selects the one above it.
         let next =
             selection?.layer == id
-            ? WSSEditorSelection.layer(ids.layers[min(index, ids.layers.count - 1)].id) : selection
+            ? WSSEditorSelection.layer(ids.layers[max(index - 1, 0)].id) : selection
         try mutate(model, name: EditorText.deleteLayer.text, ids: ids, selected: next)
     }
     func mutate(
@@ -287,7 +299,7 @@ extension WSSEditorDocument {
             model != state.workingModel || (ids != nil && ids != identity)
         else { return }
         guard permitsDocumentChange() else { return }
-        _ = try model.scene()
+        _ = try model.explainingLimits { try model.scene() }
         if undo { registerModelUndo(state.workingModel, name: name) }
         installMutation(model, ids: ids, selected: selected)
     }

@@ -264,9 +264,11 @@ import XCTest
         let marker = try XCTUnwrap(
             find(WSSLayerNameHitRegion.Marker.self, in: window.contentView!))
         let point = marker.convert(NSPoint(x: marker.bounds.midX, y: marker.bounds.midY), to: nil)
+        // The first row of the list is the front layer, the last one in the model.
+        let top = ids.layers.count - 1
         XCTAssertEqual(
-            WSSLayerNameHitRegion.Marker.layer(at: point, in: window.contentView!), ids.layers[0].id
-        )
+            WSSLayerNameHitRegion.Marker.layer(at: point, in: window.contentView!),
+            ids.layers[top].id)
         XCTAssertTrue(window.makeFirstResponder(outline))
         for click in 1...2 {
             func event(_ type: NSEvent.EventType) throws -> NSEvent {
@@ -293,7 +295,7 @@ import XCTest
         XCTAssertTrue(window.makeFirstResponder(canvas))
         try await settle()
         XCTAssertNil(renameField())
-        XCTAssertEqual(doc.state.workingModel.layers[0].name, "Renamed on blur")
+        XCTAssertEqual(doc.state.workingModel.layers[top].name, "Renamed on blur")
         XCTAssertEqual(doc.identity, ids)
         doc.undoManager.undo()
         XCTAssertEqual(doc.state.workingModel, before)

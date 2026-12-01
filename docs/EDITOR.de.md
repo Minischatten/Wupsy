@@ -15,7 +15,7 @@ Drag-and-drop. Bei Teilerfolg nennt der Bericht die importierten Wallpaper
 und die fehlgeschlagenen Quellen. Bestandteile eines fehlgeschlagenen
 Projekts werden als nicht importiert gemeldet.
 
-Die Ebenenliste bestimmt die Zeichenreihenfolge. Füge Bild-, Rain- oder CursorTrail-Ebenen hinzu, ordne sie um, benenne unterstützte Bildebenen um, schalte die Sichtbarkeit um oder lösche Ebenen, solange eine gültige Szene erhalten bleibt. Bildtransformationen verwenden logische Canvas-Koordinaten; das Hinzufügen oder Ersetzen eines Bildes normalisiert PNG/JPEG/HEIC/TIFF-Eingaben zu unabhängig verwalteten PNG-Daten. Beim Ersetzen bleiben die vorhandenen Transformations- und Effektregeln der Ebene erhalten; ihre Felder werden nicht automatisch neu abgetastet.
+Die Ebenenliste bestimmt die Zeichenreihenfolge und zeigt die vorderste Ebene oben: Obere Zeilen liegen vor den unteren. Die Effektzeilen einer Bildebene stehen eingerückt in ihrer Verarbeitungsreihenfolge darunter. Neben der Sichtbarkeitstaste zeigen nur Bildebenen ein Bildsymbol; jede Effektebene (Musiknoten, Sternenfeld, Gewitter, Regen, Maustrail, Nebel, Schleim und Schleimpfütze) zeigt das FX-Zeichen ohne Einzug, Bildeffekte zeigen es eingerückt. Eine ausgeblendete Ebene zeigt kein Symbol. Neue Ebenen erscheinen ganz oben; Pfeiltasten unter der Liste, **⌥↑/⌥↓** und Ziehen verschieben Ebenen in der sichtbaren Richtung. Beim Öffnen ist die oberste Ebene ausgewählt; nach dem Löschen die darunter, sonst die darüber. Das Zurücksetzen auf den gesicherten Stand behält die ausgewählte Ebene, wenn es sie noch gibt, und wählt sonst die oberste; der Transformmodus gehört zur ausgewählten Ebene. Die Szenendatei behält die Zeichenreihenfolge mit der hintersten Ebene zuerst. Füge Bild-, Rain- oder CursorTrail-Ebenen hinzu, ordne sie um, benenne unterstützte Bildebenen um, schalte die Sichtbarkeit um oder lösche Ebenen, solange eine gültige Szene erhalten bleibt. Bildtransformationen verwenden logische Canvas-Koordinaten; das Hinzufügen oder Ersetzen eines Bildes normalisiert PNG/JPEG/HEIC/TIFF-Eingaben zu unabhängig verwalteten PNG-Daten. Beim Ersetzen bleiben die vorhandenen Transformations- und Effektregeln der Ebene erhalten; ihre Felder werden nicht automatisch neu abgetastet.
 
 ## Bildeffekte
 
@@ -124,12 +124,20 @@ Beim Ersetzen bleiben Quell-UUID und aktuelle Mediathekposition erhalten; Favori
 
 Im Kontextmenü einer Ebenenzeile **Ebene duplizieren** wählen oder bei
 ausgewählter Ebene außerhalb eines Textfelds **⌘D** drücken. Die Kopie erscheint
-direkt unter der Originalzeile und wird ausgewählt. Die Liste zeigt weiterhin
-die Manifestreihenfolge. Spätere Zeilen werden über früheren gezeichnet.
+direkt über der Originalzeile, also davor, und wird ausgewählt.
 Position und Einstellungen werden übernommen. Bilder, Masken und Felder
 bleiben gemeinsam referenziert, bis eine Bearbeitung eine eigene
 Ressourcenversion erzeugt. Undo und Redo stellen Ebene und Auswahl gemeinsam
 wieder her.
+
+## Ressourcengrenzen
+
+Ebenen, Sterne, Noten, Maustrail-Partikel, Regentropfen, Durchläufe der
+Bildeffekte und Maskenspeicher sind je Wallpaper begrenzt. Eine Aktion, die eine
+solche Grenze überschreiten würde, wird nicht ausgeführt; die Meldung nennt den
+Effekt, die Grenze und was du ändern kannst. Wo sinnvoll, folgen technische
+Details. Eine ungültige oder bereits zu große Datei gilt beim Öffnen weiterhin
+als ungültig.
 
 ## Schleim
 

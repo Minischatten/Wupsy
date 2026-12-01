@@ -243,6 +243,16 @@ On `main`, not yet released (version still 0.8.0, build 4):
   Masks for other Slime sources and light refraction are deferred, optional
   extensions.
 - Slime user guides in German and English: written and editorially accepted.
+- Editor layer list shows the front layer at the top, without layer numbers
+  ([architecture](docs/ARCHITECTURE.md#layer-list-order)), with indented effect
+  rows and one FX mark for every effect, including the Option-arrow correction
+  (accepted). Stored and drawing order are unchanged. Native alert dialogs keep
+  their leading-aligned titles (decided).
+- Editor actions name an exceeded
+  [resource limit](docs/ARCHITECTURE.md#editor-resource-limits) instead of
+  reporting invalid scene data (accepted; the raindrop limit was also checked
+  manually, some special limits are not confirmed, see
+  [resource limits](docs/ARCHITECTURE.md#editor-resource-limits)).
 - Editor: layer duplication, paused frame stepping, no black image on preview
   resume, and consistent handling of invalid input.
 - Import: grouped WSS sources with partial-result reports; a single HTML file is
@@ -269,6 +279,17 @@ For the next release:
 - Mention in the release notes that earlier single-file imports may contain
   copies of the parent folder.
 - Remove the availability note about 0.8.0 from both Slime user guides.
+- Mention in the release notes the visible change of the editor's layer list:
+  front layer at the top, no layer numbers, copies appear above their source,
+  indented image effects, one FX mark for effect layers and clear messages for
+  resource limits.
+
+Before the next complete CI run: the Swift
+[compatibility check](CONTRIBUTING.md#compiler-compatibility-check) in the
+macOS 26 VM is due.
+
+Separate tasks, not started here: window activation when opening the editor, and
+the CI investigation.
 
 Documentation, later and as separate tasks (technical effect contracts and user
 guides stay separate):
@@ -327,12 +348,6 @@ Open technical points for testing:
   `2563af6`.
 
 Optional improvements, not started:
-
-- **Layer list order** (after the Slime development): examine showing front
-  layers at the top and back layers at the bottom, as in common image editors,
-  keeping the stored and drawing order. Consider drag and drop, insert,
-  duplicate, selection, keyboard, Undo/Redo and depth targets; existing
-  wallpapers must not change visually. Not analyzed.
 
 - **Static Music Notes example pose on the editor Canvas** (quality control,
   Nov 29). A representative arrangement of notes along the movement path,

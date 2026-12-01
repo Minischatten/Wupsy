@@ -85,10 +85,14 @@ extension WSSEditorDocument {
             let basis = WSSProjectDiskBasis(
                 identity: state.diskBasis.identity, manifest: state.diskBasis.manifest,
                 assets: catalog)
-            _ = try model.encoded()
-            // Includes aggregate scalar budgets after shared-resource Copy-on-Write.
-            _ = try await imagePreparation.prepare(
-                model, basis: basis, handle: project.handle, sessionAssets: generations)
+            do {
+                _ = try model.encoded()
+                // Includes aggregate scalar budgets after shared-resource Copy-on-Write.
+                _ = try await imagePreparation.prepare(
+                    model, basis: basis, handle: project.handle, sessionAssets: generations)
+            } catch let error where !(error is CancellationError) {
+                throw model.exceededEditorLimit ?? error
+            }
             guard !closed, state.workingRevision == candidate.revision,
                 try resolveMaskTarget(candidate.resolved.target) == candidate.resolved
             else { throw WSSMaskError.stale }

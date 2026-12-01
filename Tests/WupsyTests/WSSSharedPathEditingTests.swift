@@ -91,6 +91,8 @@ import simd
         try await fixtures.setUp()
         let loaded = try await fixtures.project("WSS-Music-Notes-Paths")
         let document = WSSEditorDocument(project: loaded, save: { _ in throw CancellationError() })
+        // These tests work on the first layer; opening selects the front one.
+        document.select(.layer(document.identity.layers[0].id))
         try await body(document)
         document.close()
         await document.waitForDraftCleanup()

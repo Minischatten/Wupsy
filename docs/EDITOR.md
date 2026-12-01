@@ -16,7 +16,7 @@ imported wallpapers and the failed sources. A component associated with a
 failed project is reported as unimported.
 
 
-The layer list controls painter order. Add image, Rain or CursorTrail layers, reorder them, toggle visibility or delete layers while retaining a valid scene. Image transforms use logical canvas coordinates; image Add/Replace normalizes PNG/JPEG/HEIC/TIFF input to independently owned PNG data. Replacing an image preserves the layer's existing transform/effect semantics rather than automatically resampling its fields.
+The layer list controls painter order and shows the front layer at the top: upper rows appear in front of lower rows. The effect rows of an image layer stay below it, indented, in processing order. Next to the visibility button, only image layers show a picture symbol; every effect layer (Music Notes, Starfield, Storm, Rain, CursorTrail, Fog, Slime and Slime Puddle) shows the FX mark without indentation, and image effects show it indented. A hidden layer shows no symbol. New layers appear at the top, and the arrow buttons, **Option-Up/Down** and drag and drop move layers in the visible direction. A wallpaper opens with the top layer selected; after deleting a layer, the one below it is selected, otherwise the one above. Revert to Saved keeps the selected layer if it still exists and otherwise selects the top layer; the transform mode belongs to the selected layer. The scene file keeps painter order, back layer first. Add image, Rain or CursorTrail layers, reorder them, toggle visibility or delete layers while retaining a valid scene. Image transforms use logical canvas coordinates; image Add/Replace normalizes PNG/JPEG/HEIC/TIFF input to independently owned PNG data. Replacing an image preserves the layer's existing transform/effect semantics rather than automatically resampling its fields.
 
 Select a layer and press Return, or double-click its name, to edit it in place.
 The current name is selected. Return or moving focus away accepts a valid name,
@@ -65,11 +65,18 @@ details show Wupsy CPU and memory figures. Closing diagnostics stops sampling.
 
 Use **Duplicate Layer** in a layer row's context menu, or press **Command-D**
 with a layer selected and focus outside a text field. The copy appears
-immediately below the source row in the list and becomes selected. The list
-continues to show manifest order, with later rows composited above earlier
-rows. The copy retains the source placement and settings. Changes to a shared
+directly above the source row in the list, in front of it, and becomes selected.
+The copy retains the source placement and settings. Changes to a shared
 image, mask or field use the usual independent asset generations. Undo and
 Redo restore the layer and selection together.
+
+## Resource limits
+
+Layers, stars, notes, CursorTrail particles, raindrops, image effect passes and
+mask memory are limited per wallpaper. An action that would exceed such a limit
+is not applied; the message names the effect, the limit and what to change.
+Technical details follow where useful. A file that is invalid or already beyond a
+limit is still reported as invalid data when it is opened.
 
 ## Slime
 

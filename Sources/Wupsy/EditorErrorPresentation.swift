@@ -18,6 +18,8 @@ enum EditorErrorPresentation {
             return error.localized()
         case let error as WSSSlimeTimingError:
             return error.localized(language: presentationLanguage)
+        case let error as WSSEditorLimitError:
+            return detail(error.localized(language: presentationLanguage), error.technicalDetail)
         case is WSSTrailAuthoringError: return text(.trailCapacity)
         case let error as WSSRainAuthoringError:
             switch error {

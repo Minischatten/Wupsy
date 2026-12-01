@@ -180,6 +180,7 @@ final class WSSEditorProjectTests: XCTestCase {
         XCTAssertTrue(editor.layerNames[0].contains(EditorText.imageFilename.format("")))
         XCTAssertTrue(editor.layerNames[1].contains(EditorText.effectRain.text))
         XCTAssertTrue(editor.layerNames[2].contains(EditorText.effectTrail.text))
+        editor.selectedLayer = 0
         var values = editor.inspection.flatMap(\.rows)
         XCTAssertTrue(values.contains { $0.0 == "Filter" && $0.1 == "nearest" })
         XCTAssertTrue(values.contains { $0.0 == "Scale" && $0.1 == "2.0, 3.0" })

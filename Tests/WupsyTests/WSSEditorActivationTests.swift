@@ -56,7 +56,8 @@ import XCTest
         let eyes = buttons(in: controller.window!.contentView!).filter {
             $0.accessibilityLabel() == EditorText.hideLayer.text
         }
-        let eye = try XCTUnwrap(eyes.last)
+        // The top row is the front layer, here the unselected second one.
+        let eye = try XCTUnwrap(eyes.first)
         eye.performClick(nil)
         try await settle()
         XCTAssertEqual(doc.selection, .layer(a))

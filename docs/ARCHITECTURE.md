@@ -245,9 +245,46 @@ once.
 
 Close routes share Save/Don't Save/Cancel, await in-flight Save and recheck later dirty work. Deferred AppKit termination resolves all sessions before desktop cleanup. Cancellation or save failure keeps sessions intact. Save/Save As/Revert/Close must not race an active/finalizing stroke; finish/cancel it first. Undo/Redo operates on immutable generations after the transaction ends.
 
+### Layer list order
+
+Model, identity map, manifest and renderer use painter order, back layer first.
+The editor's structure list shows the front layer at the top.
+`WSSLayerListOrder` is the only translation: it reverses the layer groups (a layer
+with its effect rows, which stay in processing order) and the step direction of
+the layer arrows. List drag boundaries are resolved against the stable IDs of the
+rendered snapshot. Option-Up/Down are handled in the editor window's `sendEvent`
+while the list is first responder, because the native list treats an
+Option-arrow left to it as a jump to its first or last row. Model operations such as move, duplicate and delete take model
+indices. The depth target picker follows the list order.
+
+Marks have one source, `Layer.Content.listSymbol`: image layers carry a picture
+symbol, every other layer type the FX mark of the effect rows, so a new effect
+type needs no list code. Revert keeps a surviving selection and otherwise selects
+the front layer, as opening does.
+
+### Editor resource limits
+
+Scene validation and resource preparation report an excess as invalid data, which
+stays the behavior for files. When an editor action is rejected,
+`exceededEditorLimit` inspects the candidate and replaces the error with the
+typed limit. It only explains a rejection and never decides acceptance. Slime
+and Slime Puddle limits have their own typed errors. A new regular budget in
+validation needs its explanation there.
+
+Not separately confirmed: the Rain mask limit message is neither reproduced nor
+tested. The aggregate vector field budget (128 MiB) still reports the general
+error; it was not reproduced. At the effect count and pass limits the add menu
+entry is disabled without an explanation. The Storm segment budget cannot be
+reached with the layer limits.
+
+Editor messages use native `NSAlert` dialogs with their system layout. Titles
+stay leading-aligned: `NSAlert` offers no alignment, and its views are not
+manipulated.
+
 ### Layer duplication
 
-Duplication is one document transaction. It assigns new editor layer and
+Duplication is one document transaction. The copy follows its source in painter
+order, so the list shows it directly above. It assigns new editor layer and
 image-effect IDs, and a fresh persistent ID to a copied image depth target. A
 copied Music Notes layer keeps its existing target and path. The candidate must
 pass manifest and native resource validation. Copies share immutable assets

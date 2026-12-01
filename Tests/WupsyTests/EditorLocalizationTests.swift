@@ -87,7 +87,8 @@ final class EditorLocalizationTests: XCTestCase {
             XCTAssertTrue(
                 EditorText.previewTitle.format(name, language: language).hasPrefix(name + " — "))
             XCTAssertEqual(
-                EditorText.layerOrdinal.format(2, name, language: language), "2 · " + name)
+                EditorText.depthTargetSameName.format(name, 1, 2, language: language),
+                name + (language == "de" ? " (1 von 2, von oben)" : " (1 of 2 from top)"))
             XCTAssertTrue(EditorText.imageFilename.format(name, language: language).hasSuffix(name))
             let diagnostic = "decoded image budget: /tmp/🖼.png %"
             XCTAssertTrue(
@@ -102,6 +103,24 @@ final class EditorLocalizationTests: XCTestCase {
         }
         XCTAssertEqual(WSSStructureDragPayload.Kind.layer.rawValue, "layer")
         XCTAssertEqual(WSSStructureDragPayload.Kind.effect.rawValue, "effect")
+    }
+
+    func testLayerOrderTextsDescribeTheListFromFrontToBack() {
+        for (resource, english, german) in [
+            (
+                EditorText.layerOrderHint, "Upper layers appear in front of lower layers",
+                "Obere Ebenen liegen vor den unteren Ebenen"
+            ),
+            (.moveLayerUp, "Move layer up", "Ebene nach oben verschieben"),
+            (.moveLayerDown, "Move layer down", "Ebene nach unten verschieben"),
+            (
+                .rainLayerHelp, "Layers higher in the list can cover the rain.",
+                "Ebenen weiter oben in der Liste können den Regen verdecken."
+            ),
+        ] {
+            XCTAssertEqual(resource.localized(language: "en"), english)
+            XCTAssertEqual(resource.localized(language: "de"), german)
+        }
     }
 
     @MainActor func testNativeNamingSheetBothLanguagesPreservesProposedDataAndKeys() throws {

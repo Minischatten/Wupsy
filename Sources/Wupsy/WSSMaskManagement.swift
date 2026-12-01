@@ -148,9 +148,13 @@ extension WSSEditorDocument {
             let basis = WSSProjectDiskBasis(
                 identity: state.diskBasis.identity,
                 manifest: state.diskBasis.manifest, assets: catalog)
-            _ = try model.encoded()
-            _ = try await imagePreparation.prepare(
-                model, basis: basis, handle: project.handle, sessionAssets: generations)
+            do {
+                _ = try model.encoded()
+                _ = try await imagePreparation.prepare(
+                    model, basis: basis, handle: project.handle, sessionAssets: generations)
+            } catch let error where !(error is CancellationError) {
+                throw model.exceededEditorLimit ?? error
+            }
             try Task.checkCancellation()
             guard !closed, revision == state.workingRevision, maskManagementTarget == target,
                 !capturedInput || maskCanvas.ownsSourcePreparation(target, revision: revision)

@@ -6,6 +6,16 @@ enum WSSSlimeText {
     }
 }
 
+extension WSSSceneDocumentV1 {
+    /// Slime layers including hidden ones, without the puddles.
+    var slimeLayerCount: Int {
+        layers.filter {
+            if case .slime = $0.content { return true }
+            return false
+        }.count
+    }
+}
+
 extension WSSEditorDocument {
     func slimeLayer(_ id: WSSLayerID) -> WSSSlimeLayer? {
         guard let index = identity.layers.firstIndex(where: { $0.id == id }),
@@ -19,6 +29,10 @@ extension WSSEditorDocument {
         try maintenance.withMutation {
             var model = state.workingModel
             guard model.layers.count < 128 else { throw WSSImageImportError.layerLimit }
+            // Report the regular limit itself; validation only knows invalid data.
+            guard model.slimeLayerCount < WSSSlimeLayer.maximumLayers else {
+                throw WSSSlimeTimingError.layerCapacity
+            }
             let size = WSSSlimeLayer.referenceSize
             let transform = WSSSceneDocumentV1.Transform(
                 center: [

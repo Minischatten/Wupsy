@@ -349,11 +349,13 @@ drop can reach a puddle; the static Canvas has none. Nothing is stored in WSS.
 
 Which puddle a drop may meet:
 
-- Only a puddle drawn before the drop's source, that is a source above the
-  puddle in the visual layer order.
+- Only a puddle drawn before the drop's source, that is a source in front of the
+  puddle: in painter order the puddle comes first, in the editor's layer list it
+  is below the source.
 - A surface flow with an effective depth control is decided by its sides
-  instead of its own layer: a puddle below the target image is behind, above it
-  in front, and only equal sides meet. Without an effective target the layer
+  instead of its own layer: a puddle drawn before the target image (below it in
+  the layer list) is behind, one drawn after it (above it in the list) is in
+  front, and only equal sides meet. Without an effective target the layer
   order applies.
 - Hidden or fully transparent puddles and sources take no part.
 

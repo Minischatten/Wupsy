@@ -68,10 +68,10 @@ For a single symbol, choose **No rotation**, **Gentle rocking**, or **Rotate con
 
 ## Put notes in front of or behind an image layer
 
-For notes that always pass behind an image, use the layer order. An image layer in front of the notes covers them wherever it is opaque. To switch sides along the route, use **Depth changes**.
+For notes that always pass behind an image, use the layer order. An image layer in front of the notes, that is above the Music Notes layer in the layer list, covers them wherever it is opaque. To switch sides along the route, use **Depth changes**.
 
 1. Choose **Animate along route** and turn on **Path**.
-2. Under **Depth changes**, select the image you want in **Foreground layer**. Make sure **Enable depth changes** is on. To pass behind a person, use a separate foreground layer with the person cut out against a transparent background, such as a PNG. A flat photo covers the notes wherever it is opaque. A foreground layer added with **Add Image…** works as a target.
+2. Under **Depth changes**, select the image you want in **Foreground layer**. The choices follow the order of the layer list, front layer first. If several image layers share a name, each shows its position, for example “Photo (1 of 2 from top)”. Make sure **Enable depth changes** is on. To pass behind a person, use a separate foreground layer with the person cut out against a transparent background, such as a PNG. A flat photo covers the notes wherever it is opaque. A foreground layer added with **Add Image…** works as a target.
 3. Under **At path start**, choose **In front of image layer** or **Behind image layer**.
 4. Click **Add change point**. Enter a **Path position (%)** between the start and end, then choose the side under **After this point**. You can add up to eight change points. Give each point a different value greater than `0` and less than `100`.
 5. To hide the five visible staff lines behind the image as well, choose **Notes and staff lines** under **Apply depth changes to**. With **Notes only**, the lines keep their usual position in the layer order.
@@ -115,7 +115,7 @@ The start and end refer to the curve as drawn. In **Reverse**, the notes travel 
 
 ## If something looks different from what you expected
 
-- **I can’t see any notes.** Check that the Music Notes layer is visible, **Note count** is above `0`, and **Opacity** is high enough. Also check for an opaque layer in front.
+- **I can’t see any notes.** Check that the Music Notes layer is visible, **Note count** is above `0`, and **Opacity** is high enough. Also check for an opaque layer in front, that is above it in the list.
 - **The notes aren’t moving.** Check **Live Preview**, **Speed**, and **Placement**. A freely placed or attached symbol stays in place. The Edit Canvas shows a single symbol in its neutral pose.
 - **Large notes barely get any bigger.** A small movement frame limits the visible size of moving notes and symbols attached to the path. Make the frame larger or try a smaller base size to make the perspective change easier to see.
 - **The restart at the end of the path looks abrupt.** On a short path at high speed, the fade can be hard to see. Reduce **Speed** or lengthen the path. **Closed** paths have no end fade. Different depths at the start and end can still cause a visible change at the join.

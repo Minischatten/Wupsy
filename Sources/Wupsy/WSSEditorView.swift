@@ -74,7 +74,7 @@ struct WSSEditorView: View {
         }
     }
     private var structure: some View {
-        let rows = document.structureRows
+        let rows = document.displayedStructureRows
         let renamingLayer = document.renamingLayer
         let session = document.state.sessionID
         return VStack(alignment: .leading, spacing: 6) {
@@ -181,30 +181,36 @@ struct WSSEditorView: View {
                                 enabled: !document.interactionLocked,
                                 action: { try? document.toggleVisibility(id) }
                             ).wupsyControlFrame(width: 26, height: 26)
-                            if document.canTransform(id) {
-                                Image(
-                                    systemName: document.stormLayer(id) == nil
-                                        ? "photo" : "bolt.fill"
-                                )
-                                .wupsyControlFrame(width: 26, height: 26)
-                                .contentShape(Rectangle())
-                                .help(
-                                    document.transformHelp(for: .layer(id))
-                                        ?? EditorText.transformHint.text
-                                )
-                                .accessibilityLabel(EditorText.transformImage.text)
-                                .simultaneousGesture(
-                                    TapGesture(count: 2).onEnded {
-                                        document.activateStructureRow(row.id)
-                                    }
-                                )
+                            if let symbol = document.layerKindSymbol(id) {
+                                if document.canTransform(id) {
+                                    Image(systemName: symbol)
+                                        .wupsyControlFrame(width: 26, height: 26)
+                                        .contentShape(Rectangle())
+                                        .help(
+                                            document.transformHelp(for: .layer(id))
+                                                ?? EditorText.transformHint.text
+                                        )
+                                        .accessibilityLabel(EditorText.transformImage.text)
+                                        .simultaneousGesture(
+                                            TapGesture(count: 2).onEnded {
+                                                document.activateStructureRow(row.id)
+                                            }
+                                        )
+                                } else {
+                                    // Rain, Cursor Trail and Fog have no transform.
+                                    Image(systemName: symbol)
+                                        .wupsyControlFrame(width: 26, height: 26)
+                                }
                             }
                         } else {
                             Image(systemName: row.symbol)
                         }
                         structureTitle(row, editing: editing)
                     }
-                    .padding(.leading, CGFloat(row.depth) * metrics.spacing(18))
+                    // The width of the parent's visibility button and kind symbol, so
+                    // effects read as part of their image and cannot be taken for
+                    // an FX layer. Row separators follow the text.
+                    .padding(.leading, CGFloat(row.depth) * metrics.spacing(52))
                     .contentShape(Rectangle())
                     .moveDisabled(!document.permitsStructureEditing || editing)
                     .tag(row.id)
@@ -225,18 +231,6 @@ struct WSSEditorView: View {
                 .onDeleteCommand {
                     if structureFocused { document.structureCommands.perform(.delete) }
                 }
-                .onKeyPress(keys: [.upArrow], phases: .down) { key in
-                    guard structureFocused, key.modifiers == .option
-                    else { return .ignored }
-                    try? document.moveSelection(by: -1)
-                    return .handled
-                }
-                .onKeyPress(keys: [.downArrow], phases: .down) { key in
-                    guard structureFocused, key.modifiers == .option
-                    else { return .ignored }
-                    try? document.moveSelection(by: 1)
-                    return .handled
-                }
             Button(EditorText.addImageAction.text) { Task { await document.chooseImage() } }
                 .disabled(
                     document.interactionLocked || document.importingImage
@@ -245,21 +239,21 @@ struct WSSEditorView: View {
                 .wupsyPadding(.horizontal, 10)
             HStack {
                 Button {
-                    try? document.moveSelection(by: -1)
+                    try? document.moveSelectionInList(by: -1)
                 } label: {
                     Image(systemName: "arrow.up")
-                }.help(document.moveEarlierHelp).accessibilityLabel(
-                    document.moveEarlierHelp
+                }.help(document.moveUpHelp).accessibilityLabel(
+                    document.moveUpHelp
                 )
-                .disabled(!document.canMoveSelection(by: -1))
+                .disabled(!document.canMoveSelectionInList(by: -1))
                 Button {
-                    try? document.moveSelection(by: 1)
+                    try? document.moveSelectionInList(by: 1)
                 } label: {
                     Image(systemName: "arrow.down")
-                }.help(document.moveLaterHelp).accessibilityLabel(
-                    document.moveLaterHelp
+                }.help(document.moveDownHelp).accessibilityLabel(
+                    document.moveDownHelp
                 )
-                .disabled(!document.canMoveSelection(by: 1))
+                .disabled(!document.canMoveSelectionInList(by: 1))
                 Spacer()
                 Button {
                     document.structureCommands.performFromControl(.delete)

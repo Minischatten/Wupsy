@@ -16,7 +16,7 @@ extension WSSEditorDocument {
             c.width = Double(model.canvas.width)
             c.height = Double(model.canvas.height)
             model.layers.append(.init(content: .starfield(.init(starfield: c))))
-            _ = try model.encoded()
+            _ = try model.explainingLimits { try model.encoded() }
             var ids = identity
             let id = WSSLayerID()
             ids.layers.append(.init(id: id, effects: []))

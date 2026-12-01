@@ -7,9 +7,31 @@ struct WSSEditorStructureRow: Identifiable {
     let title: String
     let depth: Int
     let symbol: String
+
+    /// The mark of every effect, as its own layer or below an image.
+    static let effectSymbol = "fx"
+}
+
+extension WSSSceneDocumentV1.Layer.Content {
+    /// The one rule of the layer list: only image layers carry the picture symbol,
+    /// every other layer is an effect.
+    var listSymbol: String {
+        if case .image = self { return "photo" }
+        return WSSEditorStructureRow.effectSymbol
+    }
 }
 
 extension WSSEditorDocument {
+    /// The kind symbol next to the visibility button, none for a hidden layer.
+    func layerKindSymbol(_ id: WSSLayerID) -> String? {
+        guard !closed, !interactionLocked,
+            let index = identity.layers.firstIndex(where: { $0.id == id }),
+            workingScene.layers[index].visible
+        else { return nil }
+        return state.workingModel.layers[index].content.listSymbol
+    }
+
+    /// Model (painter) order. The list renders `displayedStructureRows`.
     var structureRows: [WSSEditorStructureRow] {
         var rows: [WSSEditorStructureRow] = []
         let names = layerNames
@@ -29,7 +51,7 @@ extension WSSEditorDocument {
                     WSSEditorStructureRow(
                         id: .effect(ids.id, ids.effects[effectIndex]),
                         title: EditorText.effectOrdinal.format(effectIndex + 1, name), depth: 1,
-                        symbol: "fx"))
+                        symbol: WSSEditorStructureRow.effectSymbol))
             }
         }
         return rows

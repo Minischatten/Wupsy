@@ -23,7 +23,8 @@ import XCTest
     @discardableResult
     private func duplicate(_ id: WSSLayerID) async throws -> WSSLayerID {
         let source = try index(id)
-        let oldRows = doc.structureRows.map(\.id)
+        let oldRows = doc.displayedStructureRows.map(\.id)
+        let oldModelRows = doc.structureRows.map(\.id)
         let oldModel = doc.state.workingModel
         let oldIdentity = doc.identity
         let oldSelection = doc.selection
@@ -32,10 +33,18 @@ import XCTest
         XCTAssertNotEqual(copy, id)
         XCTAssertEqual(try index(id), source)
         XCTAssertEqual(try index(copy), source + 1)
-        let rows = doc.structureRows.map(\.id)
+        // Model order: the copy follows the source and its effects.
+        let modelRows = doc.structureRows.map(\.id)
+        let modelCopyRow = try XCTUnwrap(modelRows.firstIndex(of: .layer(copy)))
+        let modelSourceRow = try XCTUnwrap(oldModelRows.firstIndex(of: .layer(id)))
+        XCTAssertEqual(modelCopyRow, modelSourceRow + 1 + oldIdentity.layers[source].effects.count)
+        XCTAssertEqual(modelRows.filter { $0.layer != copy }, oldModelRows)
+        // Display order: the copy takes the source's row, directly above it.
+        let rows = doc.displayedStructureRows.map(\.id)
         let copyRow = try XCTUnwrap(rows.firstIndex(of: .layer(copy)))
-        let sourceRow = try XCTUnwrap(oldRows.firstIndex(of: .layer(id)))
-        XCTAssertEqual(copyRow, sourceRow + 1 + oldIdentity.layers[source].effects.count)
+        XCTAssertEqual(copyRow, try XCTUnwrap(oldRows.firstIndex(of: .layer(id))))
+        XCTAssertEqual(
+            rows.firstIndex(of: .layer(id)), copyRow + 1 + oldIdentity.layers[source].effects.count)
         XCTAssertEqual(rows.filter { $0.layer != copy }, oldRows)
         XCTAssertEqual(doc.state.workingModel.layers[source], oldModel.layers[source])
         XCTAssertNotNil(doc.state.workingModel.layers[source + 1].name)
@@ -182,7 +191,9 @@ import XCTest
             try await doc.duplicateLayer(id)
             XCTFail("Expected Slime budget rejection")
         } catch {
-            XCTAssertTrue(String(describing: error).contains("slime scene budget"))
+            guard case WSSSlimeTimingError.layerCapacity = error else {
+                return XCTFail("Unexpected error: \(error)")
+            }
         }
         XCTAssertEqual(doc.state.workingModel, model)
         XCTAssertEqual(doc.identity, ids)
@@ -212,6 +223,7 @@ import XCTest
         window.contentView = NSView(frame: window.contentRect(forFrameRect: window.frame))
         defer { window.close() }
         let commands = WSSEditorCommands(document: doc, window: window)
+        // The bottom row of the list, so the copy lands in the middle.
         let source = doc.identity.layers[0]
         doc.select(nil)
         XCTAssertFalse(commands.canPerform(.duplicateLayer(nil)))

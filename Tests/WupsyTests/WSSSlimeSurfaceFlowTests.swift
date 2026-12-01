@@ -341,6 +341,8 @@ import simd
                     snapshot, handle: loaded.handle)
                 return try await store.commitWSSManifest(candidate)
             })
+        // These tests work on the first layer; opening selects the front one.
+        document.select(.layer(document.identity.layers[0].id))
         try await body(document, document.identity.layers[0].id, loaded)
         document.close()
         await document.waitForDraftCleanup()

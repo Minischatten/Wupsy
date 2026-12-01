@@ -44,7 +44,7 @@ All values in **px** are scene pixels, meaning pixels of your wallpaper rather t
 
 Even at opacity `1`, the background shows through very slightly. The highlights are part of the material. They don’t mirror your background image, and slime doesn’t distort what’s behind it. Pick a reflection color that suits the lighting in your picture.
 
-The layer list decides what is in front: **later layers draw above earlier layers.** Further down the list means further to the front. Drag layers in the list to reorder them, or select a row and press **⌥↑** or **⌥↓**. To make slime come out from behind a beam, you need the beam as a separate image layer with a transparent surrounding (**Add Image…**), placed below the Slime layer in the list.
+The layer list decides what is in front: **upper layers appear in front of lower layers.** Higher up the list means further to the front. Drag layers in the list to reorder them, or select a row and press **⌥↑** or **⌥↓**. To make slime come out from behind a beam, you need the beam as a separate image layer with a transparent surrounding (**Add Image…**), placed above the Slime layer in the list.
 
 ## Hanging Thread
 
@@ -204,7 +204,7 @@ To find the right positions:
 
 ## Slime Puddle
 
-Click **+** and choose **Slime Puddle**. It appears in the lower part of the image and rests until something drips into it. If it should take in drops, mind the order in the list: the puddle has to be **above** the Slime source (see [Catching drops](#catching-drops)).
+Click **+** and choose **Slime Puddle**. It appears in the lower part of the image and rests until something drips into it. If it should take in drops, mind the order in the list: the puddle has to be **below** the Slime source (see [Catching drops](#catching-drops)).
 
 ### Position, size and rotation
 
@@ -259,12 +259,12 @@ To make drops and puddle belong together, give both the same material and reflec
 
 Puddles take in suitable drops on their own. There is nothing to link. This works for Hanging Thread, Direct Drop and the drops at the end of a Surface Flow, provided that:
 
-- **Order:** the puddle is **above** the Slime layer in the layer list, so it is drawn behind it. New layers are added at the bottom, so the easiest way is to add the puddle first, or drag it upward.
+- **Order:** the puddle is **below** the Slime layer in the layer list, so it is drawn behind it. New layers are added at the top, so the easiest way is to add the puddle first, or drag it downward.
 - **Path:** the drop’s path meets puddle material, and the **fall distance** reaches far enough into it.
 - **Visibility:** both layers are visible with opacity above `0`, and the source is moving.
 - The drop doesn’t already start over the same patch of material it is supposed to hit.
 
-If the Surface Flow uses **Depth changes**, depth decides for its drops instead: a drop that lets go behind the image can only be taken by a puddle above the target layer in the list. A drop that lets go in front can only be taken by one below it.
+If the Surface Flow uses **Depth changes**, depth decides for its drops instead: a drop that lets go behind the image can only be taken by a puddle below the target layer in the list. A drop that lets go in front can only be taken by one above it.
 
 Each drop lands in at most one puddle. It sinks in near the middle of the area it hits and disappears. The puddle doesn’t grow. Drops that miss behave as if there were no puddle. If another layer between puddle and source covers the landing spot, it hides the drop just before it sinks in.
 
@@ -294,7 +294,7 @@ Splashes are purely decorative: they cause no further hits or waves. They may fl
 
 ## Duplicate, inspect and undo
 
-- **Duplicate:** choose **Duplicate Layer** from the layer’s context menu, or press **⌘D** outside a text field. The copy has its own settings, but it also takes over **Seed** and **Cycle Offset**, so at first it runs in exact step with the original. Change the cycle offset, the seed (when something varies) or the position. For a puddle, a new seed gives a new shape. A painted mask changes in the copy independently of the original.
+- **Duplicate:** choose **Duplicate Layer** from the layer’s context menu, or press **⌘D** outside a text field. The copy appears directly above the original in the list and is selected. It has its own settings, but it also takes over **Seed** and **Cycle Offset**, so at first it runs in exact step with the original. Change the cycle offset, the seed (when something varies) or the position. For a puddle, a new seed gives a new shape. A painted mask changes in the copy independently of the original.
 - **Pause:** use **Pause live preview** and **Play live preview** to stop and start the motion.
 - **Single frames:** while the preview is paused, **Previous frame** and **Next frame** take you precisely through a break-off, a hit or a depth change.
 - **Enlarge:** **Enlarge Live Preview** shows details such as highlights and splashes. **Return Live Preview to Editor** restores the normal view.
@@ -342,7 +342,7 @@ If the slime runs the wrong way, set **Path direction** to **Reverse** and, if n
 ### 4. Drops landing in a puddle
 
 1. Add a **Slime Puddle** **first**. On a 1920 × 1080 image it sits at **Position X** `960` and **Position Y** `270`, sized `480 × 240`.
-2. Then add **Slime** and choose **Direct Drop**. This puts the puddle above the source in the list.
+2. Then add **Slime** and choose **Direct Drop**. This puts the puddle below the source in the list.
 3. Set **Anchor X** to `960`, **Anchor Y** to `620`, the fall direction to `180`, **Fall Distance from Anchor** to `400` and **Drop Size** to `24`.
 4. Keep **Automatic Cycle** and set **Extra Wait** to `1`.
 5. Select the puddle. Leave **Reaction** at **Soft** and set **Wave perspective** to `50 %`.
@@ -372,17 +372,17 @@ Fixed limits per wallpaper:
 | Flow segments at once | 8 per layer, 32 in the scene |
 | Drip sources per rectangle | 4 |
 
-Wupsy plans ahead for everything that could be present at once, including hidden layers. A setting that would exceed a limit is refused with an explanation. Visible slime is never silently left out.
+Wupsy plans ahead for everything that could be present at once, including hidden layers. A setting that would exceed a limit is refused with an explanation. This also applies to adding and duplicating layers: the message names the limit that is reached, and the wallpaper stays unchanged. Visible slime is never silently left out.
 
 ## If something looks different from what you expected
 
-- **I can’t see any slime.** Check **Visible**, **Opacity** and whether an opaque layer further down the list is in front. With the anchor hidden, there is nothing to see between cycles. Right after the scene starts, rectangle sources, Emission Interval and Surface Flow can still be empty, also in the Library thumbnail.
+- **I can’t see any slime.** Check **Visible**, **Opacity** and whether an opaque layer further up the list is in front. With the anchor hidden, there is nothing to see between cycles. Right after the scene starts, rectangle sources, Emission Interval and Surface Flow can still be empty, also in the Library thumbnail.
 - **Nothing moves.** Check that Live Preview is playing and that **Cycle Speed** or **Flow Speed** is above `0`. The Edit Canvas only ever shows resting states.
 - **I can’t move the layer.** Double-click it on the canvas. End path editing or the brush first.
 - **A very flat spawn region is hard to grab.** Zoom in on the Edit Canvas or enter **Anchor X (px)** and **Anchor Y (px)**.
 - **Rotating the anchor doesn’t change the fall direction.** Set **Scene fall direction (°)**.
 - **The filament is shorter than I set it.** Increase the **fall distance**.
-- **Drops fall straight past the puddle or show behind it.** The puddle has to be above the source in the list. Also check the path, fall distance, visibility and, with depth changes, the side.
+- **Drops fall straight past the puddle or show behind it.** The puddle has to be below the source in the list. Also check the path, fall distance, visibility and, with depth changes, the side.
 - **There are no waves or splashes.** Check **React to Drops** and **Generate Splashes**, and look in Live Preview. Try a lighter material or reflection color.
 - **A custom puddle is invisible.** Its mask is still empty. Paint some material or choose **Fill Mask**.
 - **Wupsy refuses a setting.** Read the message: usually a longer interval, a shorter fall distance, fewer drip sources or, for Surface Flow, a higher speed helps.

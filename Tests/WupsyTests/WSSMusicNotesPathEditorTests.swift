@@ -25,6 +25,8 @@ import simd
                     snapshot, handle: project.handle)
                 return try await store.commitWSSManifest(candidate)
             })
+        // These tests work on the first layer; opening selects the front one.
+        doc.select(.layer(doc.identity.layers[0].id))
     }
 
     override func tearDown() async throws {

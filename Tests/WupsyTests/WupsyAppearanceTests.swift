@@ -220,6 +220,8 @@ import XCTest
         let document = WSSEditorDocument(
             project: try await fixtures.project("WSS-Music-Notes-Paths"))
         defer { document.close() }
+        // These tests work on the first layer; opening selects the front one.
+        document.select(.layer(document.identity.layers[0].id))
         let id = try XCTUnwrap(document.selection?.layer)
         let canvas = WSSCanvasScrollView(document: document)
         defer { canvas.shutdown() }

@@ -79,6 +79,7 @@ import XCTest
         defer { try? helper.tearDownWithError() }
         let doc = editor(project)
         defer { doc.close() }
+        doc.selectedLayer = address.layerIndex
         let original = doc.state.workingModel
         doc.beginSlider(.rippleAmplitude, at: address)
         for value in [Float(7), 8, 9, 10] {

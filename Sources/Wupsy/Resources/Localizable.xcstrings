@@ -296,13 +296,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A wallpaper can contain at most 8 slime puddles."
+            "value": "A wallpaper can contain at most 8 slime puddles, hidden ones included. To add another one, delete a puddle first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Wallpaper kann höchstens 8 Schleimpfützen enthalten."
+            "value": "Ein Wallpaper kann höchstens 8 Schleimpfützen enthalten, ausgeblendete mitgezählt. Lösche zuerst eine Pfütze, um eine weitere anzulegen."
           }
         }
       }
@@ -1578,6 +1578,210 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mit diesen Einstellungen muss das Emissionsintervall mindestens %.3f s betragen."
+          }
+        }
+      }
+    },
+    "editor.slime.layerLimit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A wallpaper can contain at most %lld Slime layers, hidden ones included. No further Slime layer was added. To add another one, delete a Slime layer first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Wallpaper kann höchstens %lld Schleimebenen enthalten, ausgeblendete mitgezählt. Es wurde keine weitere Schleimebene angelegt. Lösche zuerst eine Schleimebene, um eine weitere anzulegen."
+          }
+        }
+      }
+    },
+    "editor.limit.effectPasses": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All image effects of a wallpaper can use at most %lld effect passes together, one for each Ripple, Clouds or Flow effect, hidden layers included. This change was not applied. Remove image effects or delete an image layer that has effects, then try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Bildeffekte eines Wallpapers dürfen zusammen höchstens %lld Effektdurchläufe belegen, je einen für jeden Wellen-, Wolken- oder Strömungseffekt, ausgeblendete Ebenen mitgezählt. Die Änderung wurde nicht ausgeführt. Entferne Bildeffekte oder lösche eine Bildebene mit Effekten und versuche es erneut."
+          }
+        }
+      }
+    },
+    "editor.limit.starfieldLayers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A wallpaper can contain at most %lld Starfield layers, hidden ones included. No further Starfield layer was added. To add another one, delete a Starfield layer first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Wallpaper kann höchstens %lld Sternenfeldebenen enthalten, ausgeblendete mitgezählt. Es wurde keine weitere Sternenfeldebene angelegt. Lösche zuerst eine Sternenfeldebene, um eine weitere anzulegen."
+          }
+        }
+      }
+    },
+    "editor.limit.starfieldStars": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Starfield layers of a wallpaper can show at most %lld stars together, hidden ones included. This change was not applied. Reduce the star count of a Starfield layer or delete one first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Sternenfeldebenen eines Wallpapers dürfen zusammen höchstens %lld Sterne enthalten, ausgeblendete mitgezählt. Die Änderung wurde nicht ausgeführt. Verringere zuerst die Sternanzahl einer Sternenfeldebene oder lösche eine."
+          }
+        }
+      }
+    },
+    "editor.limit.stormLayers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A wallpaper can contain at most %lld Storm layers, hidden ones included. No further Storm layer was added. To add another one, delete a Storm layer first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Wallpaper kann höchstens %lld Gewitterebenen enthalten, ausgeblendete mitgezählt. Es wurde keine weitere Gewitterebene angelegt. Lösche zuerst eine Gewitterebene, um eine weitere anzulegen."
+          }
+        }
+      }
+    },
+    "editor.limit.musicNotesLayers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A wallpaper can contain at most %lld Music Notes layers, hidden ones included. No further Music Notes layer was added. To add another one, delete a Music Notes layer first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Wallpaper kann höchstens %lld Musiknotenebenen enthalten, ausgeblendete mitgezählt. Es wurde keine weitere Musiknotenebene angelegt. Lösche zuerst eine Musiknotenebene, um eine weitere anzulegen."
+          }
+        }
+      }
+    },
+    "editor.limit.musicNotes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Music Notes layers of a wallpaper can hold at most %lld notes together, hidden ones included. This change was not applied. Reduce the note count of a Music Notes layer or delete one first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Musiknotenebenen eines Wallpapers dürfen zusammen höchstens %lld Noten enthalten, ausgeblendete mitgezählt. Die Änderung wurde nicht ausgeführt. Verringere zuerst die Anzahl der Noten einer Musiknotenebene oder lösche eine."
+          }
+        }
+      }
+    },
+    "editor.limit.trailParticles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Cursor Trails of a wallpaper can keep at most %lld particles alive together (lifetime × emission rate), hidden ones included. This change was not applied. Shorten the lifetime of a Cursor Trail or delete one first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Maustrails eines Wallpapers dürfen zusammen höchstens %lld gleichzeitige Partikel erzeugen (Lebenszeit × Ausstoßrate), ausgeblendete mitgezählt. Die Änderung wurde nicht ausgeführt. Verkürze zuerst die Lebenszeit eines Maustrails oder lösche einen."
+          }
+        }
+      }
+    },
+    "editor.limit.rippleMasks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Ripple masks of a wallpaper can use at most %lld MiB together; large image layers have large masks. This change was not applied. Remove a Ripple effect or the mask of a Ripple effect first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Wellenmasken eines Wallpapers dürfen zusammen höchstens %lld MiB belegen; große Bildebenen haben große Masken. Die Änderung wurde nicht ausgeführt. Entferne zuerst einen Welleneffekt oder die Maske eines Welleneffekts."
+          }
+        }
+      }
+    },
+    "editor.limit.cloudsMasks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Clouds masks of a wallpaper can use at most %lld MiB together; each Clouds effect has a mask as large as its image layer. This change was not applied. Remove a Clouds effect or the mask of a Clouds effect first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Wolkenmasken eines Wallpapers dürfen zusammen höchstens %lld MiB belegen; jeder Wolkeneffekt hat eine Maske in der Größe seiner Bildebene. Die Änderung wurde nicht ausgeführt. Entferne zuerst einen Wolkeneffekt oder die Maske eines Wolkeneffekts."
+          }
+        }
+      }
+    },
+    "editor.limit.rainMasks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Rain masks of a wallpaper can use at most %lld MiB together. This change was not applied. Delete a Rain layer or remove the mask of a Rain layer first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Regenmasken eines Wallpapers dürfen zusammen höchstens %lld MiB belegen. Die Änderung wurde nicht ausgeführt. Lösche zuerst eine Regenebene oder entferne die Maske einer Regenebene."
+          }
+        }
+      }
+    },
+    "editor.limit.fogMasks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Fog masks of a wallpaper can use at most %lld MiB together; each new Fog layer has a mask as large as the canvas. This change was not applied. Delete a Fog layer or remove the mask of a Fog layer first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Nebelmasken eines Wallpapers dürfen zusammen höchstens %lld MiB belegen; jede neue Nebelebene hat eine Maske in der Größe der Zeichenfläche. Die Änderung wurde nicht ausgeführt. Lösche zuerst eine Nebelebene oder entferne die Maske einer Nebelebene."
           }
         }
       }
@@ -10221,19 +10425,19 @@
       }
     },
     "editor.layerOrderHint": {
-      "comment": "Editor basic interface: layerOrderHint. Presentation only; never a persisted identity.",
+      "comment": "Editor basic interface: layerOrderHint. Presentation only; never a persisted identity. The list shows the front layer at the top.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Later layers draw above earlier layers"
+            "value": "Upper layers appear in front of lower layers"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spätere Ebenen werden über früheren Ebenen angezeigt"
+            "value": "Obere Ebenen liegen vor den unteren Ebenen"
           }
         }
       }
@@ -10488,14 +10692,14 @@
         }
       }
     },
-    "editor.moveLayerEarlier": {
-      "comment": "Editor basic interface: moveLayerEarlier. Presentation only; never a persisted identity. Moves the layer in the ordered list; list direction, not depth relative to the viewer.",
+    "editor.moveLayerUp": {
+      "comment": "Editor basic interface: moveLayerUp. Presentation only; never a persisted identity. Moves the layer up in the list, which is toward the front.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Move layer earlier"
+            "value": "Move layer up"
           }
         },
         "de": {
@@ -10506,14 +10710,14 @@
         }
       }
     },
-    "editor.moveLayerLater": {
-      "comment": "Editor basic interface: moveLayerLater. Presentation only; never a persisted identity. Moves the layer in the ordered list; list direction, not depth relative to the viewer.",
+    "editor.moveLayerDown": {
+      "comment": "Editor basic interface: moveLayerDown. Presentation only; never a persisted identity. Moves the layer down in the list, which is toward the back.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Move layer later"
+            "value": "Move layer down"
           }
         },
         "de": {
@@ -11672,20 +11876,20 @@
         }
       }
     },
-    "editor.layerOrdinal": {
-      "comment": "Editor basic interface: layerOrdinal. Presentation only; never a persisted identity. %@ preserves a user/document/file name or technical diagnostic verbatim; do not translate the inserted value. %ld is the one-based layer position, not a quantity; no plural.",
+    "editor.depthTargetSameName": {
+      "comment": "Depth target picker entry, only for image layers with the same name. %@ is the unchanged layer name; the first %ld is its position among the layers of that name, counted from the top of the layer list; the second %ld is how many share the name.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%ld · %@"
+            "value": "%1$@ (%2$ld of %3$ld from top)"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%ld · %@"
+            "value": "%1$@ (%2$ld von %3$ld, von oben)"
           }
         }
       }
@@ -17100,13 +17304,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Layers later in the list can cover the rain."
+            "value": "Layers higher in the list can cover the rain."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spätere Ebenen in der Liste können den Regen verdecken."
+            "value": "Ebenen weiter oben in der Liste können den Regen verdecken."
           }
         }
       }
@@ -17134,13 +17338,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This change exceeds the rain limit. Reduce the amount, drop size, or number of rain layers."
+            "value": "This change exceeds the limit of 8192 raindrops per wallpaper, counting all Rain layers including hidden ones and the margin outside their areas. Reduce the amount, drop size, or number of rain layers."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Änderung überschreitet die Regengrenze. Reduziere Menge, Tropfengröße oder Anzahl der Regenebenen."
+            "value": "Diese Änderung überschreitet die Grenze von 8192 Regentropfen je Wallpaper; gezählt werden alle Regenebenen einschließlich ausgeblendeter und der Randbereich außerhalb ihrer Flächen. Reduziere Menge, Tropfengröße oder Anzahl der Regenebenen."
           }
         }
       }

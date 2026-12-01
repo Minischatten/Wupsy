@@ -1180,6 +1180,17 @@ final class WSSEditorNativeWindow: NSWindow {
         {
             return
         }
+        // Option-Up/Down move the selected row of the focused layer list, also on key
+        // repeat. Hardware arrow events carry numericPad and function flags, and the
+        // list takes any Option-arrow left to it as "first or last row". So it is
+        // consumed here, also at the list ends. Field editors are not the outline view.
+        if event.type == .keyDown, event.keyCode == 126 || event.keyCode == 125,
+            event.modifierFlags.intersection([.command, .control, .option, .shift]) == .option,
+            firstResponder is NSOutlineView, let document = editorDocument
+        {
+            try? document.moveSelectionInList(by: event.keyCode == 126 ? -1 : 1)
+            return
+        }
         // Track Space without consuming text-field input. A subsequent Canvas down
         // must still pan when the Canvas did not own the preceding key-down.
         if event.type == .keyDown || event.type == .keyUp, event.keyCode == 49 {

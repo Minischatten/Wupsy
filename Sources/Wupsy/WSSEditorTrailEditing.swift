@@ -80,7 +80,7 @@ extension WSSEditorDocument {
             do {
                 _ = try model.scene()
                 _ = try model.encoded()
-            } catch { throw WSSTrailAuthoringError.invalid }
+            } catch { throw model.exceededEditorLimit ?? WSSTrailAuthoringError.invalid }
             var ids = identity
             let id = WSSLayerID()
             ids.layers.append(.init(id: id, effects: []))
@@ -99,7 +99,9 @@ extension WSSEditorDocument {
         try change(&configuration)
         var model = state.workingModel
         model.layers[index].content = .trail(configuration, visible: visible)
-        do { _ = try model.scene() } catch { throw WSSTrailAuthoringError.invalid }
+        do { _ = try model.scene() } catch {
+            throw model.exceededEditorLimit ?? WSSTrailAuthoringError.invalid
+        }
         guard model != state.workingModel else { return }
         try mutate(model, name: name, undo: undo)
     }

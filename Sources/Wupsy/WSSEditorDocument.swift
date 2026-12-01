@@ -273,7 +273,7 @@ import SwiftUI
         let initialIDs = WSSEditorIdentity(project.document)
         snapshot = Snapshot(
             state: WSSEditorDocumentState(model: project.document, diskBasis: project.diskBasis),
-            identity: initialIDs, selection: initialIDs.layers.first.map { .layer($0.id) })
+            identity: initialIDs, selection: initialIDs.layers.last.map { .layer($0.id) })
         savedIdentity = initialIDs
         canvasModel = WSSStaticComposition.model(project.document)
         saveService = save
@@ -284,8 +284,8 @@ import SwiftUI
         previewResources = project.resources
         undoManager.groupsByEvent = false
         self.project = project
-        if let first = project.scene.layers.first, first.visible, first.isPositionableRegion {
-            transformModeLayer = initialIDs.layers.first?.id
+        if let front = project.scene.layers.last, front.visible, front.isPositionableRegion {
+            transformModeLayer = initialIDs.layers.last?.id
         }
         undoManager.hasPendingInteraction = { [weak self] in
             guard let self else { return false }
@@ -665,7 +665,7 @@ import SwiftUI
         registerModelUndo(state.workingModel, name: EditorText.revert.text)
         var selected = selection
         if !savedIdentity.layers.contains(where: { $0.id == selected?.layer }) {
-            selected = savedIdentity.layers.first.map { .layer($0.id) }
+            selected = savedIdentity.layers.last.map { .layer($0.id) }
         }
         if case .effect(let layer, let effect) = selected,
             savedIdentity.address(layer, effect: effect) == nil
@@ -940,10 +940,9 @@ import SwiftUI
         case .trail: return EditorText.effectTrail.text
         }
     }
+    /// In model order.
     var layerNames: [String] {
-        state.workingModel.layers.indices.map {
-            EditorText.layerOrdinal.format($0 + 1, layerDisplayName(at: $0))
-        }
+        state.workingModel.layers.indices.map { layerDisplayName(at: $0) }
     }
     var inspection: [WSSInspectionSection] {
         var sections: [WSSInspectionSection] = []

@@ -70,10 +70,10 @@ Für ein einzelnes Symbol bietet **Drehmodus** die Auswahl **Keine Drehung**, **
 
 ## Noten vor und hinter einem Bildlayer
 
-Für eine durchgehende Verdeckung reicht die Ebenenreihenfolge. Eine Bildebene, die vor den Noten gezeichnet wird, verdeckt sie an ihren deckenden Stellen. Für einen Wechsel entlang der Strecke verwende **Tiefenwechsel**.
+Für eine durchgehende Verdeckung reicht die Ebenenreihenfolge. Eine Bildebene, die vor den Noten gezeichnet wird, also in der Ebenenliste über der Musiknotenebene steht, verdeckt sie an ihren deckenden Stellen. Für einen Wechsel entlang der Strecke verwende **Tiefenwechsel**.
 
 1. Wähle **Entlang der Strecke bewegen** und aktiviere **Pfad**.
-2. Wähle unter **Tiefenwechsel** bei **Vordergrund-Layer** die gewünschte Bildebene. Prüfe, dass **Tiefenwechsel aktivieren** eingeschaltet ist. Für eine Person brauchst du eine eigene Vordergrundebene mit freigestellter Person und transparentem Umfeld, etwa eine PNG-Datei. Ein flaches Foto verdeckt die Noten überall dort, wo es deckend ist. Eine über **Bild hinzufügen …** hinzugefügte Vordergrundebene eignet sich als Ziel.
+2. Wähle unter **Tiefenwechsel** bei **Vordergrund-Layer** die gewünschte Bildebene. Die Auswahl führt die Bildebenen in derselben Reihenfolge wie die Ebenenliste, die vorderste zuerst. Heißen mehrere Bildebenen gleich, steht ihre Position dahinter, zum Beispiel „Foto (1 von 2, von oben)“. Prüfe, dass **Tiefenwechsel aktivieren** eingeschaltet ist. Für eine Person brauchst du eine eigene Vordergrundebene mit freigestellter Person und transparentem Umfeld, etwa eine PNG-Datei. Ein flaches Foto verdeckt die Noten überall dort, wo es deckend ist. Eine über **Bild hinzufügen …** hinzugefügte Vordergrundebene eignet sich als Ziel.
 3. Wähle bei **Am Pfadanfang** die erste Position, **Vor dem Bildlayer** oder **Hinter dem Bildlayer**.
 4. Klicke auf **Wechselpunkt hinzufügen**. Gib eine **Pfadposition (%)** zwischen Anfang und Ende ein und wähle bei **Nach diesem Punkt** die gewünschte Seite. Du kannst bis zu acht Wechselpunkte setzen. Setze jeden Punkt auf einen eigenen Wert größer als `0` und kleiner als `100`.
 5. Wenn auch die fünf sichtbaren Linien hinter dem Bild verschwinden sollen, wähle bei **Tiefenwechsel anwenden auf** den Eintrag **Noten und Notenlinien**. Mit **Nur Noten** behalten die Linien ihre normale Position in der Ebenenreihenfolge.
@@ -117,7 +117,7 @@ Anfang und Ende beziehen sich auf die gezeichnete Kurve. Bei **Rückwärts** dur
 
 ## Wenn etwas anders aussieht als erwartet
 
-- **Es sind keine Noten zu sehen.** Prüfe, ob die Musiknotenebene sichtbar ist, die **Anzahl der Noten** über `0` liegt und die **Deckkraft** hoch genug ist. Prüfe auch, ob eine deckende Ebene davorliegt.
+- **Es sind keine Noten zu sehen.** Prüfe, ob die Musiknotenebene sichtbar ist, die **Anzahl der Noten** über `0` liegt und die **Deckkraft** hoch genug ist. Prüfe auch, ob eine deckende Ebene davorliegt, also in der Liste darüber steht.
 - **Die Noten bewegen sich nicht.** Prüfe die **Live-Vorschau**, die **Geschwindigkeit** und die **Platzierung**. Ein frei platziertes oder befestigtes Symbol bleibt an seinem Ort. Die Arbeitsfläche zeigt bei einem einzelnen Symbol die neutrale Darstellung.
 - **Große Noten wachsen kaum weiter.** Bei bewegten und am Pfad befestigten Symbolen begrenzt ein kleiner Bewegungsrahmen die sichtbare Größe. Vergrößere den Rahmen oder probiere eine kleinere Grundgröße für einen deutlicheren Perspektivverlauf.
 - **Der Neustart am Pfadende wirkt abrupt.** Bei einer kurzen Strecke und hohem Tempo kann die Blende kaum zu sehen sein. Senke die **Geschwindigkeit** oder verlängere den Pfad. Bei **Geschlossen** gibt es keine Endblende. Unterschiedliche Tiefen am Anfang und Ende können an der Verbindungsstelle trotzdem einen sichtbaren Wechsel erzeugen.

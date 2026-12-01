@@ -13,7 +13,7 @@ import XCTest
     func nativeMove(
         _ doc: WSSEditorDocument, source: WSSEditorSelection, before target: WSSEditorSelection
     ) throws -> Bool {
-        let rows = doc.structureRows
+        let rows = doc.displayedStructureRows
         return try doc.moveStructureRows(
             IndexSet(integer: XCTUnwrap(rows.firstIndex { $0.id == source })),
             to: XCTUnwrap(rows.firstIndex { $0.id == target }), rows: rows,
@@ -145,8 +145,12 @@ import XCTest
         let renamed = doc.state.workingModel
         XCTAssertEqual(renamed.layers[0].name, renamed.layers[2].name)
         XCTAssertEqual(doc.identity, ids)
+        // The back of the scene is the end of the displayed list.
+        let rows = doc.displayedStructureRows
         XCTAssertTrue(
-            try nativeMove(doc, source: .layer(trail), before: .layer(first)))
+            try doc.moveStructureRows(
+                IndexSet(integer: XCTUnwrap(rows.firstIndex { $0.id == .layer(trail) })),
+                to: rows.count, rows: rows, session: doc.state.sessionID))
         XCTAssertEqual(doc.identity.layers.map(\.id).first, trail)
         XCTAssertEqual(doc.state.workingModel.layers.first, renamed.layers[2])
         doc.undoManager.undo()
@@ -175,7 +179,7 @@ import XCTest
             XCTAssertNil(doc.structureDropDestination(payload, target: drop))
             XCTAssertFalse(try doc.performStructureDrop(payload, target: drop))
         }
-        let rows = doc.structureRows
+        let rows = doc.displayedStructureRows
         for (sources, boundary, session) in [
             (IndexSet(), 0, doc.state.sessionID),
             (IndexSet([0, 1]), 0, doc.state.sessionID),
@@ -210,7 +214,7 @@ import XCTest
         let ids = doc.identity.layers[1]
         let source = WSSEditorSelection.effect(ids.id, ids.effects[3])
         let payload = try XCTUnwrap(doc.beginStructureDrag(source))
-        let rows = doc.structureRows
+        let rows = doc.displayedStructureRows
         let from = try XCTUnwrap(rows.firstIndex { $0.id == source })
         let to = try XCTUnwrap(rows.firstIndex { $0.id == .effect(ids.id, ids.effects[0]) })
         XCTAssertTrue(
@@ -240,14 +244,14 @@ import XCTest
         ] {
             let doc = try layersDocument()
             defer { doc.close() }
-            let rows = doc.structureRows
+            let rows = doc.displayedStructureRows
             let model = doc.state.workingModel
             let ids = doc.identity
             let source = try XCTUnwrap(rows.firstIndex { $0.id == .layer(ids.layers[from].id) })
             let destination =
-                boundary == ids.layers.count
+                boundary == 0
                 ? rows.count
-                : try XCTUnwrap(rows.firstIndex { $0.id == .layer(ids.layers[boundary].id) })
+                : try XCTUnwrap(rows.firstIndex { $0.id == .layer(ids.layers[boundary - 1].id) })
             XCTAssertTrue(
                 try doc.moveStructureRows(
                     IndexSet(integer: source), to: destination, rows: rows,
@@ -275,11 +279,12 @@ import XCTest
     func testNativeListEffectEndBoundaryAndStableSnapshotIDs() throws {
         let doc = try layersDocument()
         defer { doc.close() }
-        let rows = doc.structureRows
+        let rows = doc.displayedStructureRows
         let ids = doc.identity
         let layer = ids.layers[1]
         let source = try XCTUnwrap(rows.firstIndex { $0.id == .effect(layer.id, layer.effects[0]) })
-        let end = try XCTUnwrap(rows.firstIndex { $0.id == .layer(ids.layers[2].id) })
+        // The next row after this layer's group is the layer behind it.
+        let end = try XCTUnwrap(rows.firstIndex { $0.id == .layer(ids.layers[0].id) })
         // Another action changes current layer indices after this rendered snapshot.
         try doc.moveLayer(layer.id, to: 0)
         doc.undoManager.removeAllActions()
@@ -385,8 +390,12 @@ import XCTest
             try nativeMove(doc, source: source, before: .effect(first.id, first.effects[0])))
         let layerSource = WSSEditorSelection.layer(ids.layers[1].id)
         _ = try XCTUnwrap(doc.beginStructureDrag(layerSource))
+        // Drag the front layer to the end of the list, behind the first one.
+        let layerRows = doc.displayedStructureRows
         XCTAssertTrue(
-            try nativeMove(doc, source: layerSource, before: .layer(first.id)))
+            try doc.moveStructureRows(
+                IndexSet(integer: XCTUnwrap(layerRows.firstIndex { $0.id == layerSource })),
+                to: layerRows.count, rows: layerRows, session: doc.state.sessionID))
         await doc.waitForPreview()
         XCTAssertTrue(doc.previewIsCurrent)
         let final = doc.state.workingModel
@@ -398,7 +407,7 @@ import XCTest
         XCTAssertEqual(doc.selection, layerSource)
         doc.undoManager.undo()
         XCTAssertEqual(doc.state.workingModel, effectOrder)
-        try doc.moveSelection(by: -1)
+        try doc.moveSelectionInList(by: 1)  // The down arrow.
         XCTAssertEqual(doc.state.workingModel, final)
         let copy = try await store.saveWSSAs(
             WSSSaveAsSnapshot(

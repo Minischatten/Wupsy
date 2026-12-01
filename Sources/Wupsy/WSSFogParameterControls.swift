@@ -144,14 +144,16 @@ extension WSSEditorDocument {
                         .init(
                             fog: .defaults,
                             mask: bitmap.definition(path: generation.path)))))
-            let scene = try model.scene()
+            let scene = try model.explainingLimits { try model.scene() }
             _ = try model.encoded()
             try state.diskBasis.verify(project.handle)
             var assets = try model.assetSource(root: project.handle.root)
             assets.sessionAssets = state.sessionAssets
             assets.sessionAssets[generation.path] = generation
-            _ = try WSSStaticResources(
-                scene: scene, assets: assets, device: previewResources.device)
+            _ = try model.explainingLimits {
+                try WSSStaticResources(
+                    scene: scene, assets: assets, device: previewResources.device)
+            }
             try state.diskBasis.verify(project.handle)
             try retainImageGeneration(generation)
             var ids = identity
