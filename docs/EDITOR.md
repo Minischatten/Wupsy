@@ -16,6 +16,22 @@ imported wallpapers and the failed sources. A component associated with a
 failed project is reported as unimported.
 
 
+## Windows and switching
+
+Wupsy has no Dock icon, also while you edit, and it does not appear in the
+Command-Tab application switcher. Its own menu bar is not shown; the menu bar
+keeps showing the previously used app.
+
+- To find a covered editor, use Mission Control or the Wupsy icon in the menu
+  bar: **Open Editors** lists every open editor, including never saved
+  wallpapers. Equal names are numbered. Choosing an entry brings that editor to
+  the front and restores it if minimized.
+- **Command-W** closes only the active Wupsy window (editor, enlarged preview,
+  Library or Settings), like its red close button. An editor with unsaved changes
+  asks first; Cancel keeps it. Wupsy and desktop playback keep running.
+
+## Layers
+
 The layer list controls painter order and shows the front layer at the top: upper rows appear in front of lower rows. The effect rows of an image layer stay below it, indented, in processing order. Next to the visibility button, only image layers show a picture symbol; every effect layer (Music Notes, Starfield, Storm, Rain, CursorTrail, Fog, Slime and Slime Puddle) shows the FX mark without indentation, and image effects show it indented. A hidden layer shows no symbol. New layers appear at the top, and the arrow buttons, **Option-Up/Down** and drag and drop move layers in the visible direction. A wallpaper opens with the top layer selected; after deleting a layer, the one below it is selected, otherwise the one above. Revert to Saved keeps the selected layer if it still exists and otherwise selects the top layer; the transform mode belongs to the selected layer. The scene file keeps painter order, back layer first. Add image, Rain or CursorTrail layers, reorder them, toggle visibility or delete layers while retaining a valid scene. Image transforms use logical canvas coordinates; image Add/Replace normalizes PNG/JPEG/HEIC/TIFF input to independently owned PNG data. Replacing an image preserves the layer's existing transform/effect semantics rather than automatically resampling its fields.
 
 Select a layer and press Return, or double-click its name, to edit it in place.

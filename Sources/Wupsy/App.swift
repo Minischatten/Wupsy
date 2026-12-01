@@ -78,14 +78,14 @@ struct WupsyApp: App {
         _editors = StateObject(
             wrappedValue: WSSEditorCoordinator(
                 lookup: { try library.wallpaperForEditor(id: $0) },
+                libraryTitle: { id in library.items.first { $0.id == id }?.title },
                 save: { try await library.saveWSSManifest($0) },
                 saveAs: { try await library.saveWSSAs($0) },
                 publishDraft: { try await library.publishWSSDraft($0) },
                 onTermination: {
                     library.closePerformancePanel()
                     library.stop(preserveSelection: true)
-                },
-                presentation: .live()))
+                }))
         _playlist = StateObject(
             wrappedValue: WallpaperPlaylist(
                 library: library, storage: playlistURL,
@@ -128,6 +128,8 @@ struct WupsyApp: App {
                 }.disabled(editorHasFocus || !maintenance.allowsNewOperations).keyboardShortcut("o")
             }
             CommandGroup(replacing: .saveItem) {
+                CloseWindowCommand()
+                Divider()
                 Button(ProductText.save.text) { editors.activeCommands?.perform(.save) }
                     .keyboardShortcut("s")
                     .disabled(editors.activeCommands?.canPerform(.save) != true)
@@ -180,7 +182,7 @@ struct WupsyApp: App {
         }
         MenuBarExtra {
             WupsyMenu().environmentObject(library).environmentObject(widgets)
-                .environmentObject(updates)
+                .environmentObject(updates).environmentObject(editors)
         } label: {
             Image(nsImage: MenuBarIcon.image).renderingMode(.template)
                 .accessibilityLabel("Wupsy")
@@ -194,6 +196,7 @@ struct WupsyMenu: View {
     @ObservedObject private var maintenance = MaintenanceCoordinator.shared
     @EnvironmentObject private var widgets: DesktopWidgets
     @EnvironmentObject private var library: Library
+    @EnvironmentObject private var editors: WSSEditorCoordinator
     @Environment(\.openWindow) private var openWindow
 
     static func playbackAction(manuallyPaused: Bool) -> ProductText {
@@ -213,7 +216,20 @@ struct WupsyMenu: View {
         Button(widgets.editing ? ProductText.widgetsFinish.text : ProductText.widgetsEdit.text) {
             widgets.setEditing(!widgets.editing)
         }.disabled(!maintenance.allowsNewOperations)
-        Divider()
+        let openEditors = editors.openEditors
+        // A menu section draws its own separators.
+        if openEditors.isEmpty {
+            Divider()
+        } else {
+            Section(ProductText.openEditors.text) {
+                ForEach(openEditors) { editor in
+                    Button(editor.name) {
+                        NSApp.activate(ignoringOtherApps: true)
+                        editors.showEditor(editor.id)
+                    }
+                }
+            }
+        }
         SettingsLink { Text(ProductText.openSettings.text) }
         Button(UpdateText.checkNow.text()) { updates.checkNow() }
             .disabled(maintenance.state != .normal)

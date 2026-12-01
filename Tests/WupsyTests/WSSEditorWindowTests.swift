@@ -15,14 +15,15 @@ import XCTest
     func close() { onClose() }
 }
 
-@MainActor final class WSSEditorAppPresentationTests: XCTestCase {
-    func testSessionsAndShutdownOwnPolicyNotFocusOrPreview() async throws {
+@MainActor final class WSSEditorWindowTests: XCTestCase {
+    func testSessionsFocusAndPreviewNeverChangeTheActivationPolicy() async throws {
         let (helper, project) = try await WSSEditorEditingTests().fixture()
         defer { try? helper.tearDownWithError() }
         var second = project.handle.wallpaper
         second.id = UUID()
         let entries = [project.handle.id: project.handle.wallpaper, second.id: second]
-        var policies: [NSApplication.ActivationPolicy] = []
+        _ = NSApplication.shared
+        let policy = NSApp.activationPolicy()
         var windows: [PresentationWindow] = []
         let coordinator = WSSEditorCoordinator(
             lookup: { try XCTUnwrap(entries[$0]) },
@@ -38,18 +39,14 @@ import XCTest
                 let window = PresentationWindow(document, close)
                 windows.append(window)
                 return window
-            },
-            presentation: WSSEditorAppPresentation {
-                policies.append($0)
-                return true
             })
         try await coordinator.open(wallpaperID: project.handle.id)
-        XCTAssertEqual(policies, [.regular])
+        XCTAssertEqual(NSApp.activationPolicy(), policy)
         try await coordinator.open(wallpaperID: project.handle.id)
         XCTAssertEqual(windows[0].focuses, 2)
         XCTAssertEqual(windows.count, 1)
         try await coordinator.open(wallpaperID: second.id)
-        XCTAssertEqual(policies, [.regular])
+        XCTAssertEqual(NSApp.activationPolicy(), policy)
         let controller = WSSEditorWindowController(document: windows[1].document, onClose: {})
         let host = WSSPreviewHost(document: windows[1].document)
         controller.window?.contentView = host
@@ -58,54 +55,52 @@ import XCTest
         XCTAssertTrue(
             WSSEditorCoordinator.document(in: host.expandedWindow) === windows[1].document)
         XCTAssertEqual(coordinator.openIDs.count, 2)
-        XCTAssertEqual(policies, [.regular])
+        XCTAssertEqual(NSApp.activationPolicy(), policy)
         host.restore()
-        XCTAssertEqual(policies, [.regular])
+        XCTAssertEqual(NSApp.activationPolicy(), policy)
         host.shutdown()
         controller.window?.miniaturize(nil)
         XCTAssertEqual(coordinator.openIDs.count, 2)
         coordinator.close(wallpaperID: project.handle.id)
-        XCTAssertEqual(policies, [.regular])
+        XCTAssertEqual(NSApp.activationPolicy(), policy)
         coordinator.close(wallpaperID: second.id)
-        XCTAssertEqual(policies, [.regular, .accessory])
+        XCTAssertEqual(NSApp.activationPolicy(), policy)
         controller.window?.close()
         try await coordinator.open(wallpaperID: project.handle.id)
-        XCTAssertEqual(policies, [.regular, .accessory, .regular])
+        XCTAssertEqual(NSApp.activationPolicy(), policy)
         coordinator.shutdown()
-        XCTAssertEqual(policies, [.regular, .accessory, .regular])
+        XCTAssertEqual(NSApp.activationPolicy(), policy)
     }
 
-    func testPendingAndFailedOpenNeverPromote() async throws {
+    func testPendingAndFailedOpenShowNoWindow() async throws {
         let (helper, project) = try await WSSEditorEditingTests().fixture()
         defer { try? helper.tearDownWithError() }
         var continuation: CheckedContinuation<WSSLoadedEditorProject, Error>?
-        var policies: [NSApplication.ActivationPolicy] = []
+        var windows = 0
         let coordinator = WSSEditorCoordinator(
             lookup: { _ in project.handle.wallpaper },
             load: { _ in try await withCheckedThrowingContinuation { continuation = $0 } },
-            makeWindow: { PresentationWindow($0, $1) },
-            presentation: WSSEditorAppPresentation {
-                policies.append($0)
-                return true
+            makeWindow: { document, close in
+                windows += 1
+                return PresentationWindow(document, close)
             })
         let request = Task { try await coordinator.open(wallpaperID: project.handle.id) }
         while continuation == nil { await Task.yield() }
         XCTAssertTrue(coordinator.openIDs.isEmpty)
-        XCTAssertTrue(policies.isEmpty)
+        XCTAssertEqual(windows, 0)
         continuation?.resume(throwing: WSSEditorOpenError.unavailable)
         do {
             try await request.value
             XCTFail("Expected failed open")
         } catch {}
-        XCTAssertTrue(policies.isEmpty)
+        XCTAssertEqual(windows, 0)
         XCTAssertTrue(coordinator.openIDs.isEmpty)
         coordinator.shutdown()
     }
 
-    func testCancelledCloseFailedSaveAndCancelledQuitKeepRegular() async throws {
+    func testCancelledCloseFailedSaveAndCancelledQuitKeepTheEditor() async throws {
         let (helper, project) = try await WSSEditorEditingTests().fixture()
         defer { try? helper.tearDownWithError() }
-        var policies: [NSApplication.ActivationPolicy] = []
         var controller: WSSEditorWindowController!
         let coordinator = WSSEditorCoordinator(
             lookup: { _ in project.handle.wallpaper },
@@ -113,10 +108,6 @@ import XCTest
             makeWindow: { document, close in
                 controller = WSSEditorWindowController(document: document, onClose: close)
                 return controller
-            },
-            presentation: WSSEditorAppPresentation {
-                policies.append($0)
-                return true
             })
         defer { coordinator.shutdown() }
         try await coordinator.open(wallpaperID: project.handle.id)
@@ -127,42 +118,22 @@ import XCTest
         doc.chooseClose = { await withCheckedContinuation { choice = $0 } }
         controller.close()
         while choice == nil { await Task.yield() }
-        XCTAssertEqual(policies, [.regular])
         XCTAssertEqual(coordinator.openIDs.count, 1)
         choice?.resume(returning: .cancel)
         while doc.isResolvingClose { await Task.yield() }
-        XCTAssertEqual(policies, [.regular])
         choice = nil
         controller.close()
         while choice == nil { await Task.yield() }
         choice?.resume(returning: .save)
         while doc.isResolvingClose { await Task.yield() }
-        XCTAssertEqual(policies, [.regular])
         XCTAssertEqual(coordinator.openIDs.count, 1)
         doc.chooseClose = { .cancel }
         let approved = await coordinator.approveTermination()
         XCTAssertFalse(approved)
-        XCTAssertEqual(policies, [.regular])
         XCTAssertFalse(doc.closed)
         doc.chooseClose = { .discard }
         controller.close()
         while !coordinator.openIDs.isEmpty { await Task.yield() }
-        XCTAssertEqual(policies, [.regular, .accessory])
-    }
-
-    func testPolicyFailureIsRecordedWithoutRetryLoops() {
-        var calls: [NSApplication.ActivationPolicy] = []
-        let presentation = WSSEditorAppPresentation {
-            calls.append($0)
-            return false
-        }
-        presentation.synchronize(hasEditors: true)
-        XCTAssertEqual(presentation.failedPolicy, .regular)
-        presentation.synchronize(hasEditors: true)
-        XCTAssertEqual(calls, [.regular])
-        presentation.synchronize(hasEditors: false)
-        XCTAssertEqual(calls, [.regular, .accessory])
-        XCTAssertEqual(presentation.failedPolicy, .accessory)
     }
 
     func testCommandsRouteToTheirWindowAndRespectTextSelectionAndModalBounds() async throws {
@@ -266,7 +237,7 @@ import XCTest
     }
 }
 
-extension WSSEditorAppPresentationTests {
+extension WSSEditorWindowTests {
     func testSaveCapturesFrontmostDocumentAndToolbarSharesValidation() async throws {
         _ = NSApplication.shared
         let (helper, project) = try await WSSEditorEditingTests().fixture()
@@ -349,174 +320,7 @@ extension WSSEditorAppPresentationTests {
     }
 }
 
-extension WSSEditorAppPresentationTests {
-    func testActiveAccessoryWaitsForResignationBeforeEditorOnlyPresentation() async throws {
-        _ = NSApplication.shared
-        let previousMenu = NSApp.mainMenu
-        let menu = NSMenu()
-        for title in ["File", "Edit", "View"] {
-            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-            item.submenu = NSMenu(title: title)
-            menu.addItem(item)
-        }
-        NSApp.mainMenu = menu
-        defer { NSApp.mainMenu = previousMenu }
-        let (helper, project) = try await WSSEditorEditingTests().fixture()
-        defer { try? helper.tearDownWithError() }
-        let notifications = NotificationCenter()
-        var active = true
-        var policies: [NSApplication.ActivationPolicy] = []
-        var window: PresentationWindow!
-        let presentation = WSSEditorAppPresentation(
-            isActive: { active }, notifications: notifications,
-            setPolicy: {
-                policies.append($0)
-                return true
-            })
-        let coordinator = WSSEditorCoordinator(
-            lookup: { _ in project.handle.wallpaper }, load: { _ in project },
-            makeWindow: { document, closed in
-                window = PresentationWindow(document, closed)
-                return window
-            }, presentation: presentation)
-        defer { coordinator.shutdown() }
-        try await coordinator.open(wallpaperID: project.handle.id)
-        XCTAssertEqual(policies, [.prohibited])
-        XCTAssertEqual(window.focuses, 0)
-        XCTAssertEqual(coordinator.openIDs, [project.handle.id])
-        XCTAssertTrue(NSApp.mainMenu === menu)
-        active = false
-        notifications.post(name: NSApplication.didResignActiveNotification, object: NSApp)
-        // The observer must finish before the regular presentation starts.
-        XCTAssertEqual(policies, [.prohibited])
-        for _ in 0..<1000 {
-            if window.focuses == 1 { break }
-            await Task.yield()
-        }
-        XCTAssertEqual(policies, [.prohibited, .regular])
-        XCTAssertEqual(window.focuses, 1)
-        XCTAssertTrue(NSApp.mainMenu === menu)
-        XCTAssertEqual(menu.items.map(\.title), ["File", "Edit", "View"])
-        notifications.post(name: NSApplication.didResignActiveNotification, object: NSApp)
-        await Task.yield()
-        XCTAssertEqual(window.focuses, 1)
-        try await coordinator.open(wallpaperID: project.handle.id)
-        XCTAssertEqual(window.focuses, 2)
-        XCTAssertEqual(policies, [.prohibited, .regular])
-        coordinator.close(wallpaperID: project.handle.id)
-        XCTAssertEqual(policies, [.prohibited, .regular, .accessory])
-    }
-
-    func testPendingActivationCannotPresentAfterLastCloseOrShutdown() async throws {
-        let (helper, project) = try await WSSEditorEditingTests().fixture()
-        defer { try? helper.tearDownWithError() }
-        for shuttingDown in [false, true] {
-            for notificationAlreadyPosted in [false, true] {
-                let notifications = NotificationCenter()
-                var policies: [NSApplication.ActivationPolicy] = []
-                var window: PresentationWindow!
-                let presentation = WSSEditorAppPresentation(
-                    isActive: { true }, notifications: notifications,
-                    setPolicy: {
-                        policies.append($0)
-                        return true
-                    })
-                let coordinator = WSSEditorCoordinator(
-                    lookup: { _ in project.handle.wallpaper }, load: { _ in project },
-                    makeWindow: { document, closed in
-                        window = PresentationWindow(document, closed)
-                        return window
-                    }, presentation: presentation)
-                try await coordinator.open(wallpaperID: project.handle.id)
-                XCTAssertEqual(policies, [.prohibited])
-                if notificationAlreadyPosted {
-                    notifications.post(name: NSApplication.didResignActiveNotification, object: nil)
-                }
-                if shuttingDown {
-                    coordinator.shutdown()
-                } else {
-                    coordinator.close(wallpaperID: project.handle.id)
-                }
-                notifications.post(name: NSApplication.didResignActiveNotification, object: nil)
-                for _ in 0..<10 { await Task.yield() }
-                XCTAssertEqual(policies, shuttingDown ? [.prohibited] : [.prohibited, .accessory])
-                XCTAssertEqual(window.focuses, 0)
-                XCTAssertTrue(coordinator.openIDs.isEmpty)
-                coordinator.shutdown()
-            }
-        }
-    }
-
-    func testOnlySurvivingEditorPresentsAfterSharedActivationTransition() async throws {
-        let (helper, project) = try await WSSEditorEditingTests().fixture()
-        defer { try? helper.tearDownWithError() }
-        var other = project.handle.wallpaper
-        other.id = UUID()
-        let entries = [project.handle.id: project.handle.wallpaper, other.id: other]
-        let notifications = NotificationCenter()
-        var policies: [NSApplication.ActivationPolicy] = []
-        var windows: [PresentationWindow] = []
-        let coordinator = WSSEditorCoordinator(
-            lookup: { try XCTUnwrap(entries[$0]) },
-            load: { item in
-                WSSLoadedEditorProject(
-                    handle: WSSProjectHandle(
-                        wallpaper: item, root: project.handle.root,
-                        entry: project.handle.entry, origin: .native),
-                    document: project.document, scene: project.scene, assets: project.assets,
-                    resources: project.resources, diskBasis: project.diskBasis)
-            },
-            makeWindow: { document, closed in
-                let window = PresentationWindow(document, closed)
-                windows.append(window)
-                return window
-            },
-            presentation: WSSEditorAppPresentation(
-                isActive: { true }, notifications: notifications,
-                setPolicy: {
-                    policies.append($0)
-                    return true
-                }))
-        defer { coordinator.shutdown() }
-        try await coordinator.open(wallpaperID: project.handle.id)
-        try await coordinator.open(wallpaperID: other.id)
-        XCTAssertEqual(policies, [.prohibited])
-        coordinator.close(wallpaperID: project.handle.id)
-        XCTAssertEqual(policies, [.prohibited])
-        notifications.post(name: NSApplication.didResignActiveNotification, object: nil)
-        for _ in 0..<1000 {
-            if windows[1].focuses == 1 { break }
-            await Task.yield()
-        }
-        XCTAssertEqual(windows[0].focuses, 0)
-        XCTAssertEqual(windows[1].focuses, 1)
-        XCTAssertEqual(policies, [.prohibited, .regular])
-        coordinator.close(wallpaperID: other.id)
-        XCTAssertEqual(policies, [.prohibited, .regular, .accessory])
-    }
-
-    func testRejectedActivationHandoffDoesNotWaitOrRetry() async {
-        let notifications = NotificationCenter()
-        var policies: [NSApplication.ActivationPolicy] = []
-        var presented = 0
-        let presentation = WSSEditorAppPresentation(
-            isActive: { true }, notifications: notifications,
-            setPolicy: {
-                policies.append($0)
-                return false
-            })
-        presentation.synchronize(hasEditors: true, present: { presented += 1 })
-        XCTAssertEqual(policies, [.prohibited])
-        XCTAssertEqual(presentation.failedPolicy, .prohibited)
-        XCTAssertEqual(presented, 1)
-        notifications.post(name: NSApplication.didResignActiveNotification, object: nil)
-        await Task.yield()
-        XCTAssertEqual(policies, [.prohibited])
-        XCTAssertEqual(presented, 1)
-    }
-}
-
-extension WSSEditorAppPresentationTests {
+extension WSSEditorWindowTests {
     func testStandardDeleteResponderRoutesTypedTargetAndPreservesTextDeletion() async throws {
         _ = NSApplication.shared
         let (helper, project) = try await WSSEditorEditingTests().fixture()

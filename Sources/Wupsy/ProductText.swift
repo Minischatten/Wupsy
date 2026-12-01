@@ -4,6 +4,8 @@ enum ProductText: String, CaseIterable {
     case menuBackup = "core.menuBackup"
     case menuRestore = "core.menuRestore"
     case openSettings = "core.openSettings"
+    case openEditors = "core.openEditors"
+    case closeWindow = "core.closeWindow"
     case widgetsFinish = "core.widgetsFinish"
     case widgetsEdit = "core.widgetsEdit"
     case settingsPlayback = "core.settingsPlayback"

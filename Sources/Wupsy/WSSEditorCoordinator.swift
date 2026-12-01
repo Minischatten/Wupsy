@@ -21,7 +21,14 @@ extension WSSEditorWindow {
         let token: UUID
         let task: Task<Void, Error>
     }
+    /// One entry of the menu bar list. `id` is the session's opening order and
+    /// survives Save As and the first save of a draft.
+    struct OpenEditor: Identifiable, Equatable {
+        let id: Int
+        let name: String
+    }
     private struct Session {
+        let order: Int
         let document: WSSEditorDocument
         let window: any WSSEditorWindow
         let observation: AnyCancellable
@@ -38,12 +45,15 @@ extension WSSEditorWindow {
     private let save: WSSEditorDocument.Save?
     @Published private(set) var quitting = false
     private let lookup: (UUID) throws -> Wallpaper
+    private let libraryTitle: (UUID) -> String?
     private let load: Load
     private let makeWindow: MakeWindow
     private var pending: [UUID: Pending] = [:]
     private var saveAsReservations: Set<UUID> = []
-    private var sessions: [UUID: Session] = [:]
-    private let presentation: WSSEditorAppPresentation?
+    private var sessions: [UUID: Session] = [:] {
+        willSet { objectWillChange.send() }
+    }
+    private var sessionOrder = 0
     private let keyWindow: @MainActor () -> NSWindow?
     private var terminated = false
     private var maintenanceClosed = false
@@ -59,21 +69,22 @@ extension WSSEditorWindow {
 
     init(
         maintenance: MaintenanceCoordinator? = nil,
-        lookup: @escaping (UUID) throws -> Wallpaper, save: WSSEditorDocument.Save? = nil,
+        lookup: @escaping (UUID) throws -> Wallpaper,
+        libraryTitle: @escaping (UUID) -> String? = { _ in nil },
+        save: WSSEditorDocument.Save? = nil,
         saveAs: SaveAs? = nil, publishDraft: SaveAs? = nil,
         onTermination: @escaping () -> Void = {},
         load: Load? = nil, makeWindow: MakeWindow? = nil,
-        presentation: WSSEditorAppPresentation? = nil,
         keyWindow: @escaping @MainActor () -> NSWindow? = { NSApp?.keyWindow }
     ) {
         self.maintenance = maintenance ?? .shared
         self.keyWindow = keyWindow
-        self.presentation = presentation
         self.onTermination = onTermination
         self.save = save
         self.saveAs = saveAs
         self.publishDraft = publishDraft
         self.lookup = lookup
+        self.libraryTitle = libraryTitle
         let loader = WSSEditorProjectLoader()
         self.load = load ?? { try await loader.load($0) }
         self.makeWindow = makeWindow ?? { WSSEditorWindowController(document: $0, onClose: $1) }
@@ -250,11 +261,7 @@ extension WSSEditorWindow {
             await document.waitForDraftCleanup()
             throw error
         }
-        sessions[id] = Session(
-            document: document, window: window,
-            observation: document.objectWillChange.sink { [weak self] _ in
-                self?.objectWillChange.send()
-            })
+        sessions[id] = makeSession(document, window)
         if let session = sessions[id] { present(session) }
     }
     func open(wallpaperID id: UUID) async throws {
@@ -315,11 +322,7 @@ extension WSSEditorWindow {
                     let window = try makeWindow(document) { [weak self] in
                         self?.windowClosed(wallpaperID: id)
                     }
-                    sessions[id] = Session(
-                        document: document, window: window,
-                        observation: document.objectWillChange.sink { [weak self] _ in
-                            self?.objectWillChange.send()
-                        })
+                    sessions[id] = makeSession(document, window)
                     pending[id] = nil
                     if let session = sessions[id] { present(session) }
                 } catch {
@@ -332,18 +335,43 @@ extension WSSEditorWindow {
 
         }
     }
+    private func makeSession(
+        _ document: WSSEditorDocument, _ window: any WSSEditorWindow, order: Int? = nil
+    ) -> Session {
+        if order == nil { sessionOrder += 1 }
+        return Session(
+            order: order ?? sessionOrder, document: document, window: window,
+            observation: document.objectWillChange.sink { [weak self] _ in
+                self?.objectWillChange.send()
+            })
+    }
     private func present(_ session: Session) {
-        let focus = { [weak self] in
-            guard let self, !self.terminated, !session.document.closed,
-                self.sessions.values.contains(where: { $0.document === session.document })
-            else { return }
-            session.window.focus()
+        guard !terminated, !session.document.closed else { return }
+        session.window.focus()
+    }
+    /// Open editors in opening order. Equal names are numbered so each stays selectable.
+    var openEditors: [OpenEditor] {
+        var used: Set<String> = []
+        return sessions.sorted { $0.value.order < $1.value.order }.map { id, session in
+            // The Library name wins, so a rename there is visible; a draft has no record.
+            // Only the in-memory list is read: this runs on every menu update.
+            let document = session.document
+            let base =
+                libraryTitle(document.libraryImageSource?.id ?? id)
+                ?? document.project.handle.wallpaper.title
+            var name = base
+            var number = 1
+            while !used.insert(name).inserted {
+                number += 1
+                name = "\(base) (\(number))"
+            }
+            return OpenEditor(id: session.order, name: name)
         }
-        if let presentation {
-            presentation.synchronize(hasEditors: !sessions.isEmpty, present: focus)
-        } else {
-            focus()
-        }
+    }
+    /// Brings an existing editor forward; never opens or reloads one.
+    func showEditor(_ id: Int) {
+        guard let session = sessions.values.first(where: { $0.order == id }) else { return }
+        present(session)
     }
     private func configureSaveAs(_ document: WSSEditorDocument) {
         document.maintenance = maintenance
@@ -462,11 +490,8 @@ extension WSSEditorWindow {
                         throw error
                     }
                     sessions.removeValue(forKey: sourceID)
-                    sessions[targetID] = Session(
-                        document: replacement, window: session.window,
-                        observation: replacement.objectWillChange.sink { [weak self] _ in
-                            self?.objectWillChange.send()
-                        })
+                    sessions[targetID] = makeSession(
+                        replacement, session.window, order: session.order)
                     document.close()
                     documentDrains.track(Task { await document.closeAndDrainForMaintenance() })
                     if !receipt.warnings.isEmpty {
@@ -499,7 +524,6 @@ extension WSSEditorWindow {
             document.close()
             documentDrains.track(Task { await document.closeAndDrainForMaintenance() })
         }
-        if !terminated { presentation?.synchronize(hasEditors: !sessions.isEmpty) }
     }
     func close(wallpaperID id: UUID) {
         pending[id]?.task.cancel()
@@ -603,7 +627,6 @@ extension WSSEditorWindow {
                 await self.maintenance.drainMutations()
                 guard beforeClosing() else { return .cancelled }
                 self.maintenanceClosed = true
-                self.presentation?.cancelPendingPresentation()
                 let approved = self.sessions
                 self.sessions.removeAll()
                 for session in approved.values {
@@ -630,7 +653,6 @@ extension WSSEditorWindow {
         guard !terminated else { return }
         terminated = true
         creationTask?.cancel()
-        presentation?.cancelPendingPresentation()
         onTermination()
         for request in pending.values { request.task.cancel() }
         // Pending entries remove themselves only when their tasks actually end.

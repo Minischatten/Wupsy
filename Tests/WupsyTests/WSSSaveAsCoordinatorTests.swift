@@ -27,7 +27,6 @@ import XCTest
     private var windows: [CopyWindow] = []
     var storage: URL!
     var calls = 0
-    var policies: [NSApplication.ActivationPolicy] = []
     override func setUp() async throws {
         helper = WSSEditorWorkspaceTests()
         try await helper.setUp()
@@ -66,10 +65,6 @@ import XCTest
                 let window = CopyWindow(document, callback)
                 self.windows.append(window)
                 return window
-            },
-            presentation: WSSEditorAppPresentation { policy in
-                self.policies.append(policy)
-                return true
             })
         try await coordinator.open(wallpaperID: helper.item.id)
         let document = windows[0].document
@@ -276,6 +271,7 @@ import XCTest
         let a = try await open()
         let callbackA = windows[0].callback
         let sessionA = a.state.sessionID
+        let entry = coordinator.openEditors
         let success = await a.requestSaveAs?()
         XCTAssertEqual(success, true)
         let b = windows[0].document
@@ -287,13 +283,14 @@ import XCTest
         XCTAssertFalse(b.undoManager.canRedo)
         XCTAssertEqual(coordinator.openIDs, [b.project.handle.id])
         XCTAssertEqual(windows.count, 1)
-        XCTAssertEqual(policies, [.regular])
+        // The menu entry stays the same editor and takes the copy's name.
+        XCTAssertEqual(coordinator.openEditors.map(\.id), entry.map(\.id))
+        XCTAssertEqual(coordinator.openEditors.map(\.name), [b.project.handle.wallpaper.title])
         callbackA()
         XCTAssertEqual(coordinator.openIDs, [b.project.handle.id])
         windows[0].close()
         XCTAssertTrue(b.closed)
         XCTAssertTrue(coordinator.openIDs.isEmpty)
-        XCTAssertEqual(policies, [.regular, .accessory])
     }
     func testUnexpectedUnderlyingErrorsDoNotExposePrivatePaths() async throws {
         let a = try await open(service: { _ in

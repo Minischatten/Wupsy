@@ -327,8 +327,7 @@ import XCTest
 
     func testRestoreAndQuitWarnAndCancelPreservesTheDraft() async throws {
         let coordinator = WSSEditorCoordinator(
-            lookup: { _ in throw WSSEditorOpenError.unavailable },
-            presentation: WSSEditorAppPresentation { _ in true })
+            lookup: { _ in throw WSSEditorOpenError.unavailable })
         defer { coordinator.shutdown() }
         // The document path shared by quit, restore and the window close button.
         let (input, editor) = try await edit("999999999")
@@ -362,7 +361,7 @@ import XCTest
                     appearance: .init(defaults: defaults))
                 opened = controller
                 return controller
-            }, presentation: WSSEditorAppPresentation { _ in true })
+            })
         defer { coordinator.shutdown() }
         try await coordinator.open(wallpaperID: project.handle.id)
         // Point the helpers at the coordinator's own real window and document.
@@ -501,7 +500,7 @@ import XCTest
                     appearance: .init(defaults: defaults))
                 opened = controller
                 return controller
-            }, presentation: WSSEditorAppPresentation { _ in true })
+            })
         try await coordinator.open(wallpaperID: helper.item.id)
         let own = controller
         controller = try XCTUnwrap(opened)

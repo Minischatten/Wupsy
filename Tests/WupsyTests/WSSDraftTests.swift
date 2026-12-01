@@ -900,28 +900,21 @@ extension WSSDraftTests {
         } catch {}
         XCTAssertEqual(try Data(contentsOf: store.storage), Data("winner".utf8))
     }
-    func testEditorFailureCleansOwnedDraftAndDoesNotPromoteAppMode() async throws {
+    func testEditorFailureCleansOwnedDraft() async throws {
         var abandoned: WSSEditorDocument?
-        var policies = 0
-        let presentation = WSSEditorAppPresentation(setPolicy: { _ in
-            policies += 1
-            return true
-        })
         let coordinator = WSSEditorCoordinator(
             lookup: { _ in throw WSSEditorOpenError.unavailable },
             publishDraft: { _ in throw WSSSaveAsError.storage },
             makeWindow: { document, _ in
                 abandoned = document
                 throw WSSSaveAsError.invalid
-            },
-            presentation: presentation)
+            })
         var errors = 0
         coordinator.presentCreationError = { _ in errors += 1 }
         let source = try image()
         coordinator.chooseNewImage = { source }
         await coordinator.newWallpaper()
         XCTAssertEqual(errors, 1)
-        XCTAssertEqual(policies, 0)
         XCTAssertTrue(coordinator.openIDs.isEmpty)
         let failed = try XCTUnwrap(abandoned)
         XCTAssertTrue(failed.closed)

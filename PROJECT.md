@@ -220,6 +220,10 @@ published 2026-11-26, ARM64, ad-hoc signed. See the
 
 On `main`, not yet released (version still 0.8.0, build 4):
 
+- **No Dock icon while editing**, **Open Editors** in the menu bar extra and a
+  working Command-W ([architecture](docs/ARCHITECTURE.md#windows-and-activation)):
+  window activation phase 2 completed, manual acceptance passed on 2026-12-01.
+  Spaces and App Exposé were not checked.
 - **Slime**, a new native effect ([contract and plan](docs/effects/SLIME.md)):
   its planned development is provisionally complete (phases 1 to 5.5 and the
   [final measurement](docs/SLIME-PERFORMANCE.md#abschlussmessung-phase-46) 4.6,
@@ -274,6 +278,11 @@ On `main`, not yet released (version still 0.8.0, build 4):
 
 For the next release:
 
+- Highlight **Open Editors** as a user feature of its own, prominently in the
+  German and English release notes, README files and WSS website product
+  description: covered, minimized and never saved editors are directly
+  reachable from the menu bar icon. Also cover running without a Dock icon (no
+  Command-Tab entry) and the corrected standard Command-W.
 - Update README.md and README.de.md: a single HTML file is imported alone, and
   web projects with local resources need folder import.
 - Mention in the release notes that earlier single-file imports may contain
@@ -288,8 +297,7 @@ Before the next complete CI run: the Swift
 [compatibility check](CONTRIBUTING.md#compiler-compatibility-check) in the
 macOS 26 VM is due.
 
-Separate tasks, not started here: window activation when opening the editor, and
-the CI investigation.
+Separate task, not started here: the CI investigation.
 
 Documentation, later and as separate tasks (technical effect contracts and user
 guides stay separate):
@@ -380,6 +388,7 @@ Deferred: automatic fullscreen pause (no reliable signal yet).
 
 ## Known limitations
 
+- Running without a Dock icon: behavior with Spaces and App Exposé is unchecked.
 - Web wallpaper scripts may access the network (B1, see [security](SECURITY.md));
   web wallpapers unload during pause.
 - The macOS color panel can intermittently fail to deliver a new

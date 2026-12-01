@@ -344,6 +344,22 @@ AppKit stores the expanded open-panel size in the app preferences
 (`NSNavPanelExpandedSizeForOpenMode`), so a width once forced by a long message
 persists. The app does not migrate that value.
 
+## Windows and activation
+
+Wupsy is an accessory app (`LSUIElement`) for its whole run. Opening or closing
+editors never changes the activation policy: switching it while the app was
+active made macOS activate the previous app. Consequences: no Dock icon, no
+Command-Tab entry and no visible Wupsy menu bar; menu key equivalents still work.
+`WSSEditorCoordinator` shows an editor through `focus()` (restore, order front,
+activate). Its `openEditors` list feeds the menu bar extra: opening order, the
+in-memory Library title or the document title for drafts, numbered when equal.
+It reads no files, since menus update on every document change. Command-W is
+`CloseWindowCommand` (`performClose` on the key window), because the custom save
+command group replaces the standard Close item.
+
+Only the separate alert-only processes for startup recovery errors and restore
+restart set `.regular`, so their dialog is reachable without a running app.
+
 ## App settings, errors and interface size
 
 Settings opens from the menu bar extra or the Library's three-dot menu.

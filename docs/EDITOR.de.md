@@ -15,6 +15,24 @@ Drag-and-drop. Bei Teilerfolg nennt der Bericht die importierten Wallpaper
 und die fehlgeschlagenen Quellen. Bestandteile eines fehlgeschlagenen
 Projekts werden als nicht importiert gemeldet.
 
+## Fenster und Wechseln
+
+Wupsy hat auch beim Bearbeiten kein Dock-Symbol und erscheint nicht im
+Programmumschalter (⌘-Tab). Eine eigene Menüleiste wird nicht angezeigt; dort
+steht weiterhin das zuvor benutzte Programm.
+
+- Einen verdeckten Editor findest du über Mission Control oder über das
+  Wupsy-Symbol in der Menüleiste: **Offene Editoren** listet jeden geöffneten
+  Editor, auch noch nie gesicherte Wallpaper. Gleiche Namen werden
+  durchnummeriert. Die Auswahl holt diesen Editor nach vorn und stellt ihn aus
+  dem Dock wieder her, falls er minimiert ist.
+- **⌘W** schließt nur das aktive Wupsy-Fenster (Editor, vergrößerte Vorschau,
+  Mediathek oder Einstellungen), genau wie der rote Knopf. Ein Editor mit
+  ungesicherten Änderungen fragt vorher; Abbrechen behält ihn. Wupsy und die
+  Desktop-Wiedergabe laufen weiter.
+
+## Ebenen
+
 Die Ebenenliste bestimmt die Zeichenreihenfolge und zeigt die vorderste Ebene oben: Obere Zeilen liegen vor den unteren. Die Effektzeilen einer Bildebene stehen eingerückt in ihrer Verarbeitungsreihenfolge darunter. Neben der Sichtbarkeitstaste zeigen nur Bildebenen ein Bildsymbol; jede Effektebene (Musiknoten, Sternenfeld, Gewitter, Regen, Maustrail, Nebel, Schleim und Schleimpfütze) zeigt das FX-Zeichen ohne Einzug, Bildeffekte zeigen es eingerückt. Eine ausgeblendete Ebene zeigt kein Symbol. Neue Ebenen erscheinen ganz oben; Pfeiltasten unter der Liste, **⌥↑/⌥↓** und Ziehen verschieben Ebenen in der sichtbaren Richtung. Beim Öffnen ist die oberste Ebene ausgewählt; nach dem Löschen die darunter, sonst die darüber. Das Zurücksetzen auf den gesicherten Stand behält die ausgewählte Ebene, wenn es sie noch gibt, und wählt sonst die oberste; der Transformmodus gehört zur ausgewählten Ebene. Die Szenendatei behält die Zeichenreihenfolge mit der hintersten Ebene zuerst. Füge Bild-, Rain- oder CursorTrail-Ebenen hinzu, ordne sie um, benenne unterstützte Bildebenen um, schalte die Sichtbarkeit um oder lösche Ebenen, solange eine gültige Szene erhalten bleibt. Bildtransformationen verwenden logische Canvas-Koordinaten; das Hinzufügen oder Ersetzen eines Bildes normalisiert PNG/JPEG/HEIC/TIFF-Eingaben zu unabhängig verwalteten PNG-Daten. Beim Ersetzen bleiben die vorhandenen Transformations- und Effektregeln der Ebene erhalten; ihre Felder werden nicht automatisch neu abgetastet.
 
 ## Bildeffekte
