@@ -417,6 +417,8 @@ Optional improvements, not started:
   WebKit snapshot APIs, the existing preview/cache architecture, bounded load
   times, no permanent extra WebViews, existing security requirements, a fallback
   on failure and already imported wallpapers.
+- **Optional brightness control per wallpaper** as a possible future design
+  option (not started).
 - **Seed reroll button** for all native effects with a numeric seed, designed
   uniformly, with manual entry retained.
 - Confirmation or limits for very large web folder imports, see
