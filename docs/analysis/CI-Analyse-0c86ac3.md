@@ -1,8 +1,9 @@
 # CI-Lauf 0c86ac3: Laufzeit, Dialogtest und Zeitlimit
 
 Stand: 1. Dezember 2026. Phase 1 (Analyse) ausgewertet, Phase 2 (Dialogtest und
-Zeitlimit) abgenommen und abgeschlossen. Ein CI-Lauf mit der Korrektur steht noch
-aus.
+Zeitlimit) abgenommen und abgeschlossen. Der CI-Lauf mit der Korrektur
+(`1ce93ea`, 1. Dezember) war erfolgreich: 1966 Tests, 22 übersprungen, 0 Fehler,
+Testausführung 3450 s, Job rund 69 Minuten.
 
 Grundlage: CI-Logs vom 30.11. (`0c86ac3`) und 28.11. (`ecb07d8`), Quellstände aus
 Git, lokale Gegenproben auf `a608d3c` (M4 Max, Swift 6.4.2).
@@ -198,6 +199,12 @@ zusätzlich erfasste Stellen für die spätere Warnungsbereinigung:
 | `WSSEditorLayerOrderTests.swift` | 205 | veraltetes `accessibilitySetValue(_:forAttribute:)` |
 | `WSSEditorLayerOrderTests.swift` | 223, 234, 238 | `Selector("…")` statt `#selector` |
 
+Stand der Bereinigung (1. Dezember 2026, Mac Studio, Swift 6.4.2): 21 der 28
+Stellen sind beseitigt. Die sieben Aufrufe von
+`accessibilitySetValue(_:forAttribute:)` sind in einem gemeinsamen Testhelfer
+zusammengefasst. Damit bleibt eine bewusst akzeptierte Warnung, siehe
+[Compiler warnings](../../CONTRIBUTING.md#compiler-warnings).
+
 ## Workflow und Zeitlimit
 
 Geschätzter Bedarf eines vollständigen Laufs: 63 bis 67 Minuten (13 Minuten bis
@@ -227,7 +234,7 @@ Noch offen, jeweils als eigene Phase. Geschätzte Werte sind nicht gemessen.
 | `validatedNeutrality()` auch unoptimiert schnell, abhängig vom Versuch | geschätzt mehrere bis über 10 Minuten | klein bis mittel | Produktcode; gleiche Prüfungen und Meldungen, Vergleichstest |
 | `assertContents` vergleicht das ganze Datenfeld bytegenau | geschätzt unter 30 s | sehr klein | sehr gering |
 | Feste Pausen in den Tests für ungültige Eingaben messen und ersetzen | unbekannt | mittel | neue Wettläufe möglich; nach jeder Aktion weiter prüfen |
-| Compilerwarnungen in Testdateien bereinigen | keine Laufzeit | klein | gering |
+| Öffentlichen Ersatz für die eine akzeptierte Accessibility-Warnung übernehmen, falls verfügbar | keine Laufzeit | klein | gering |
 | CI-Zeitlimit nach belegter Beschleunigung neu bewerten | | sehr klein | |
 
 Nicht empfohlen: weniger Striche oder Generationen, Tests überspringen oder den

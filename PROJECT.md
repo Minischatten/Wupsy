@@ -270,22 +270,17 @@ On `main`, not yet released (version still 0.8.0, build 4):
 - Desktop pause corrected (accepted): no time jump after cover; scene time and
   CursorTrail freeze at the last submitted frame
   ([architecture](docs/ARCHITECTURE.md#native-desktop-pause)).
-- CI test corrections up to `3b08305`. The complete GitHub CI run for that state
-  passed (reported by the project lead on 2026-11-29).
-- Compile fix for Swift 6.3.3 after the CI failure on `c75e159` (accepted);
-  no complete CI run has passed since.
-- CI run on `0c86ac3`
-  [analyzed](docs/analysis/CI-Analyse-0c86ac3.md): it reached the 60-minute job
-  limit, and one dialog test very likely failed through a race in the test
-  (reproduced locally, not proven on the runner). Test corrected and limit raised
-  to 90 minutes (accepted); no CI run since.
+- Last complete GitHub CI run: passed on `1ce93ea` on 2026-12-01 (Swift 6.3.3,
+  1966 tests, 22 skipped, 0 failures, job about 69 minutes of the 90-minute
+  limit). It includes the corrections after the
+  [analyzed](docs/analysis/CI-Analyse-0c86ac3.md) run on `0c86ac3`.
 - Last successful Swift
   [compatibility check](CONTRIBUTING.md#compiler-compatibility-check): `23d3c44`
   on 2026-12-01 (Swift 6.3.3, release app and test targets).
 - DMG layout tools updated to ds-store 1.3.4 and mac-alias 2.2.4, which require
   Python 3.11+ ([distribution](DISTRIBUTION.md); macOS requirements unchanged).
   Local DMG build, technical verification and manual visual check passed on
-  2026-12-01; no CI run with them yet.
+  2026-12-01; no CI run with them yet (the run on `1ce93ea` predates them).
 
 ## Open work
 
@@ -314,7 +309,6 @@ CI runtime follow-ups, each a separate phase
   builds.
 - Compare large data fields as a whole, byte for byte, in `assertContents`.
 - Examine the fixed waits in the extensive invalid editor input tests.
-- Clean up the compiler warnings in test files.
 - Reassess the CI time limit after a proven speed-up.
 
 Documentation, later and as separate tasks (technical effect contracts and user
@@ -367,10 +361,11 @@ Possible later Slime performance examinations, none currently required
 
 Open technical points for testing:
 
+- The test code keeps one accepted deprecation
+  [warning](CONTRIBUTING.md#compiler-warnings); the Swift 6.3.3 check of the
+  warning cleanup is outstanding.
 - VM synchronization leaves files behind that were deleted or renamed in the
   repository. A reliable synchronization including deletions is to be examined.
-- The CI job is limited to 90 minutes; a complete run is estimated at 63 to 67
-  minutes (not yet measured).
 
 Optional improvements, not started:
 

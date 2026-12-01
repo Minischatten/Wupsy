@@ -437,13 +437,13 @@ import simd
             window.contentView = host
             window.orderFrontRegardless()
             defer { window.close() }
-            func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
-            func field(_ key: String) -> Bool {
+            @MainActor func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+            @MainActor func field(_ key: String) -> Bool {
                 all(host).contains {
                     ($0 as? NSTextField)?.accessibilityLabel() == WSSMusicNotesText.text(key)
                 }
             }
-            func settle(_ present: Bool) async throws {
+            @MainActor func settle(_ present: Bool) async throws {
                 for _ in 0..<100 {
                     host.layoutSubtreeIfNeeded()
                     if field("perspectiveStart") == present { break }

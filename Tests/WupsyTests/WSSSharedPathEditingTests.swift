@@ -166,7 +166,7 @@ import simd
             let window = try XCTUnwrap(controller.window)
             let content = try XCTUnwrap(window.contentView)
             content.layoutSubtreeIfNeeded()
-            func find(in view: NSView) -> WSSCanvasScrollView? {
+            @MainActor func find(in view: NSView) -> WSSCanvasScrollView? {
                 if let canvas = view as? WSSCanvasScrollView { return canvas }
                 return view.subviews.lazy.compactMap { find(in: $0) }.first
             }

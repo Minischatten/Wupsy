@@ -202,7 +202,7 @@ import XCTest
         let controller = WSSEditorWindowController(document: doc, onClose: {})
         defer { controller.close() }
         controller.showWindow(nil)
-        NSApp.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
+        enableEnhancedUserInterface()
         let content = try XCTUnwrap(controller.window?.contentView)
         func settle() async throws {
             content.layoutSubtreeIfNeeded()
@@ -220,7 +220,7 @@ import XCTest
             {
                 return object
             }
-            guard object.responds(to: Selector(("accessibilityChildren"))),
+            guard object.responds(to: #selector(NSAccessibilityProtocol.accessibilityChildren)),
                 let children = object.value(forKey: "accessibilityChildren") as? [Any]
             else { return nil }
             for child in children {
@@ -231,11 +231,11 @@ import XCTest
         doc.select(.layer(listed[0]))
         try await settle()
         let down = try XCTUnwrap(button(EditorText.moveLayerDown.text, in: content), "down")
-        _ = down.perform(Selector(("accessibilityPerformPress")))
+        _ = down.perform(#selector(NSAccessibilityProtocol.accessibilityPerformPress))
         try await settle()
         XCTAssertEqual(listedLayers, [listed[1], listed[0], listed[2]])
         let up = try XCTUnwrap(button(EditorText.moveLayerUp.text, in: content), "up")
-        _ = up.perform(Selector(("accessibilityPerformPress")))
+        _ = up.perform(#selector(NSAccessibilityProtocol.accessibilityPerformPress))
         try await settle()
         XCTAssertEqual(listedLayers, listed)
     }

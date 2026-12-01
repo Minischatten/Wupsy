@@ -12,7 +12,7 @@ import XCTest
     private var defaults: UserDefaults!
     private var doc: WSSEditorDocument { fixture.doc }
     private var window: NSWindow { controller.window! }
-    private static let arrows: NSEvent.ModifierFlags = [.numericPad, .function]
+    private nonisolated static let arrows: NSEvent.ModifierFlags = [.numericPad, .function]
 
     override func setUp() async throws {
         _ = NSApplication.shared

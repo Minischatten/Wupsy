@@ -30,6 +30,20 @@ Tests must not assume a confirmation, a fixed delay for bounded
 retries (wait for `isEditorFrameSettled`), or that two directly consecutive
 accessibility actions add up.
 
+### Compiler warnings
+
+Product and test sources should compile without warnings. Fix the cause instead
+of suppressing a warning. Local helper functions in tests that touch AppKit need
+`@MainActor`, and known accessibility selectors are written with
+`#selector(NSAccessibilityProtocol.…)`.
+
+One warning is deliberately accepted: `enableEnhancedUserInterface()` in
+[AccessibilityTestSupport.swift](Tests/WupsyTests/AccessibilityTestSupport.swift)
+calls the deprecated `NSApp.accessibilitySetValue(_:forAttribute:)`, which some
+SwiftUI editor tests need. Its documentation gives the reason and the
+alternatives already tried. Use this helper instead of calling the API directly,
+and adopt a suitable public replacement there.
+
 ## macOS 26 test VM
 
 **Internal WirdSchonSoftware development and test environment.** It is not

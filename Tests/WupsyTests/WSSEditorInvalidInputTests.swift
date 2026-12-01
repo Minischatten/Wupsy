@@ -761,12 +761,12 @@ import XCTest
     private func accessibility(_ role: NSAccessibility.Role) -> NSObject? {
         func find(_ any: Any, _ depth: Int) -> NSObject? {
             guard depth < 40, let object = any as? NSObject else { return nil }
-            if object.responds(to: Selector(("accessibilityRole"))),
+            if object.responds(to: #selector(NSAccessibilityProtocol.accessibilityRole)),
                 object.value(forKey: "accessibilityRole") as? String == role.rawValue
             {
                 return object
             }
-            guard object.responds(to: Selector(("accessibilityChildren"))),
+            guard object.responds(to: #selector(NSAccessibilityProtocol.accessibilityChildren)),
                 let children = object.value(forKey: "accessibilityChildren") as? [Any]
             else { return nil }
             return children.lazy.compactMap { find($0, depth + 1) }.first
@@ -775,13 +775,12 @@ import XCTest
     }
 
     func testCollapsingTheAdvancedSectionNeverDropsARejectedValue() async throws {
-        NSApp.accessibilitySetValue(
-            true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
+        enableEnhancedUserInterface()
         doc.select(effect)
         try await settle()
         func toggle() async throws {
             let triangle = try XCTUnwrap(accessibility(.disclosureTriangle))
-            _ = triangle.perform(Selector(("accessibilityPerformPress")))
+            _ = triangle.perform(#selector(NSAccessibilityProtocol.accessibilityPerformPress))
             for _ in 0..<5 {
                 try await settle()
                 try await Task.sleep(for: .milliseconds(40))
@@ -914,7 +913,7 @@ import XCTest
             }
         }
         defer { NotificationCenter.default.removeObserver(observer) }
-        _ = popup.perform(Selector(("accessibilityPerformPress")))
+        _ = popup.perform(#selector(NSAccessibilityProtocol.accessibilityPerformPress))
         for _ in 0..<5 {
             try await settle()
             try await Task.sleep(for: .milliseconds(40))
@@ -924,13 +923,13 @@ import XCTest
     private var popups: [NSObject] {
         func find(_ any: Any, _ depth: Int) -> [NSObject] {
             guard depth < 40, let object = any as? NSObject else { return [] }
-            if object.responds(to: Selector(("accessibilityRole"))),
+            if object.responds(to: #selector(NSAccessibilityProtocol.accessibilityRole)),
                 object.value(forKey: "accessibilityRole") as? String
                     == NSAccessibility.Role.popUpButton.rawValue
             {
                 return [object]
             }
-            guard object.responds(to: Selector(("accessibilityChildren"))),
+            guard object.responds(to: #selector(NSAccessibilityProtocol.accessibilityChildren)),
                 let children = object.value(forKey: "accessibilityChildren") as? [Any]
             else { return [] }
             return children.flatMap { find($0, depth + 1) }
@@ -943,8 +942,7 @@ import XCTest
 
     /// These pickers remove numeric fields, which would drop a rejected draft.
     func testPickersThatRemoveFieldsAreRefusedAndKeepShowingTheModel() async throws {
-        NSApp.accessibilitySetValue(
-            true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
+        enableEnhancedUserInterface()
         try doc.addSlime()
         let id = try XCTUnwrap(doc.selection?.layer)
         try doc.changeSlime(id, name: "setup") {
@@ -1007,7 +1005,7 @@ import XCTest
                 role)
             {
                 let value =
-                    object.responds(to: Selector(("accessibilityValue")))
+                    object.responds(to: #selector(NSAccessibilityProtocol.accessibilityValue))
                     ? String(describing: object.value(forKey: "accessibilityValue") ?? "") : ""
                 let label = [
                     text(object, "accessibilityLabel"), text(object, "accessibilityTitle"),
@@ -1015,7 +1013,7 @@ import XCTest
                 .joined()
                 return [Control(object: object, role: role, label: label, value: value)]
             }
-            guard object.responds(to: Selector(("accessibilityChildren"))),
+            guard object.responds(to: #selector(NSAccessibilityProtocol.accessibilityChildren)),
                 let children = object.value(forKey: "accessibilityChildren") as? [Any]
             else { return [] }
             return children.flatMap { find($0, depth + 1) }
@@ -1165,8 +1163,7 @@ import XCTest
 
     /// Sweeps every slider, switch, menu, button and color well of every inspector.
     func testNoControlChangesTheDocumentWhileADraftIsRejected() async throws {
-        NSApp.accessibilitySetValue(
-            true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
+        enableEnhancedUserInterface()
         var operated: [String: Int] = [:]
         var effective: [String: Int] = [:]
         for (name, add) in layerKinds {
@@ -1260,8 +1257,7 @@ import XCTest
 
     /// The same controls work again once the value is corrected.
     func testControlsWorkAfterTheDraftIsCorrected() async throws {
-        NSApp.accessibilitySetValue(
-            true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
+        enableEnhancedUserInterface()
         for (name, add) in layerKinds where name != "image" {
             _ = window.makeFirstResponder(nil)
             try add()
@@ -1312,13 +1308,12 @@ import XCTest
         controls().first { $0.role == "AXButton" && $0.label.contains(label) }?.object
     }
     private func enableAccessibility() async throws {
-        NSApp.accessibilitySetValue(
-            true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
+        enableEnhancedUserInterface()
         try await idle()
     }
     private func pressTrash() async throws {
         let trash = try XCTUnwrap(axButton(doc.deleteSelectionTitle), "trash button")
-        _ = trash.perform(Selector(("accessibilityPerformPress")))
+        _ = trash.perform(#selector(NSAccessibilityProtocol.accessibilityPerformPress))
         try await idle()
     }
     private func imageCenterX(_ index: Int) -> Float {
@@ -1416,7 +1411,7 @@ import XCTest
         doc.select(effect)
         try await idle()
         let triangle = try XCTUnwrap(accessibility(.disclosureTriangle))
-        _ = triangle.perform(Selector(("accessibilityPerformPress")))
+        _ = triangle.perform(#selector(NSAccessibilityProtocol.accessibilityPerformPress))
         try await idle()
         let input = try XCTUnwrap(
             parameterInputs.first { $0.accessibilityLabel() == EditorText.rippleSeed.text })

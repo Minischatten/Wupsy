@@ -454,14 +454,14 @@ import simd
             window.contentView = host
             window.orderFrontRegardless()
             defer { window.close() }
-            func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
-            func positions() -> Int {
+            @MainActor func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+            @MainActor func positions() -> Int {
                 all(host).filter {
                     ($0 as? NSTextField)?.accessibilityLabel()
                         == WSSMusicNotesText.text("depthPosition")
                 }.count
             }
-            func wait(_ count: Int) async throws {
+            @MainActor func wait(_ count: Int) async throws {
                 for _ in 0..<100 {
                     host.layoutSubtreeIfNeeded()
                     if positions() == count { break }

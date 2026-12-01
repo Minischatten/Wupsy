@@ -224,7 +224,7 @@ import XCTest
         let controller = WSSEditorWindowController(document: doc, onClose: {})
         defer { controller.close() }
         controller.showWindow(nil)
-        NSApp.accessibilitySetValue(true, forAttribute: .init(rawValue: "AXEnhancedUserInterface"))
+        enableEnhancedUserInterface()
         let content = try XCTUnwrap(controller.window?.contentView)
         for _ in 0..<5 {
             await doc.waitForPreview()
