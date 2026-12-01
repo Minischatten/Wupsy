@@ -282,6 +282,10 @@ On `main`, not yet released (version still 0.8.0, build 4):
 - Last successful Swift
   [compatibility check](CONTRIBUTING.md#compiler-compatibility-check): `23d3c44`
   on 2026-12-01 (Swift 6.3.3, release app and test targets).
+- DMG layout tools updated to ds-store 1.3.4 and mac-alias 2.2.4, which require
+  Python 3.11+ ([distribution](DISTRIBUTION.md); macOS requirements unchanged).
+  Local DMG build, technical verification and manual visual check passed on
+  2026-12-01; no CI run with them yet.
 
 ## Open work
 

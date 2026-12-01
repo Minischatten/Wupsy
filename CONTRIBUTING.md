@@ -4,7 +4,7 @@ Wupsy is a native macOS app derived from Ambient. Keep upstream copyright and li
 
 ## Development and checks
 
-Use Xcode with a Swift 6 toolchain, selected by xcode-select. The package uses Swift 5 language mode and system frameworks. Python 3.10+ is needed only for packaging layout tools and the standalone procedural fixture generators.
+Use Xcode with a Swift 6 toolchain, selected by xcode-select. The package uses Swift 5 language mode and system frameworks. Python is needed only for the packaging layout tools (3.11+) and the standalone procedural fixture generators (3.10+).
 
 ```sh
 bash scripts/format.sh --check

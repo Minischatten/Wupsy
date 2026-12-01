@@ -86,7 +86,7 @@ open dist/Wupsy.app
 
 The package uses Swift 5 language mode and macOS system frameworks, including system libarchive. Packaging targets arm64; Intel distribution is not tested. Version is read from VERSION; build number is configured in scripts/config.sh.
 
-For optional disk-image packaging, Python 3.10+ and the pinned layout tools are required:
+For optional disk-image packaging, Python 3.11+ and the pinned layout tools are required:
 
 ```sh
 python3 -m venv .venv

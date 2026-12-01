@@ -1,6 +1,6 @@
 # Distribution and signing
 
-The DMG layout tools require Python 3.10 or newer (including the interpreter used to create `.venv`).
+The DMG layout tools require Python 3.11 or newer (including the interpreter used to create `.venv`).
 
 `VERSION` is the single release-version source. `scripts/config.sh` defines paths and an optional `BUILD_NUMBER`. Builds write only to `dist/` unless `DIST_DIR` is explicitly supplied. Wupsy uses `com.wirdschonsoftware.wupsy`, its own Application Support and cache roots, and a fresh preference domain. There is no Ambient data migration.
 

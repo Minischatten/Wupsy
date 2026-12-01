@@ -86,7 +86,7 @@ open dist/Wupsy.app
 
 Das Paket verwendet den Swift-5-Sprachmodus und macOS-Systemframeworks einschließlich der systemeigenen libarchive. Die Paketierung zielt auf arm64; die Bereitstellung für Intel ist nicht getestet. Die Version wird aus VERSION gelesen; die Buildnummer wird in scripts/config.sh festgelegt.
 
-Für die optionale Paketierung als Disk-Image werden Python 3.10+ und die auf feste Versionen gesetzten Layout-Werkzeuge benötigt:
+Für die optionale Paketierung als Disk-Image werden Python 3.11+ und die auf feste Versionen gesetzten Layout-Werkzeuge benötigt:
 
 ```sh
 python3 -m venv .venv
