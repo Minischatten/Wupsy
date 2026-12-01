@@ -52,10 +52,12 @@ With **Refraction** on, the slime bends whatever lies behind it, following its o
 
 - It works for all modes and for the Slime Puddle, but not for splashes, which stay undistorted.
 - It only bends what lies **behind** the slime in the layer list. Layers above it stay sharp. With depth changes, a part of a flow behind an image bends what is behind that image, a part in front also bends the image.
+- The effect is most visible with see-through slime in front of a structured background, such as lines, patterns or text. On a plain single-colour area there is nothing to bend.
+- Color, opacity and gloss still apply: the material color tints the bent picture, opacity decides how much of it shows through, and the highlights sit on top.
 - It needs a see-through material. At opacity `1` the body is nearly opaque, so very little shows; try an opacity of `0.4` to `0.7`.
 - `100 %` bends by up to 30 scene pixels, `50 %` by half of that. A thin thread bends proportionally less, so it never shows a distant part of the picture. The distortion looks the same at every render resolution and preview size.
 - With Refraction off, or at `0 %`, Wupsy renders exactly as before and needs no extra memory or time.
-- It costs a little extra graphics work for every refracting layer, in particular on large screens. Switch it on only for the layers that need it.
+- Active Refraction needs extra graphics memory for intermediate buffers. Further refracting layers add graphics work but share the same buffers, so memory use does not grow with the number of layers. Especially on large screens, switch it on only for the layers that need it.
 
 The layer list decides what is in front: **upper layers appear in front of lower layers.** Higher up the list means further to the front. Drag layers in the list to reorder them, or select a row and press **⌥↑** or **⌥↓**. To make slime come out from behind a beam, you need the beam as a separate image layer with a transparent surrounding (**Add Image…**), placed above the Slime layer in the list.
 
@@ -316,7 +318,7 @@ Splashes are purely decorative: they cause no further hits or waves. They may fl
 
 The Edit Canvas shows resting states: the anchor, a resting flow segment and the puddle without waves. Motion appears in Live Preview and on the desktop. For number fields, rejected input and saving, see the [editor guide](../EDITOR.md).
 
-## Four examples to try
+## Five examples to try
 
 These values are starting points for an image of about 1920 × 1080 pixels, not settings that are right for every wallpaper. Adjust sizes, distances and colors to suit yours. Leave settings that aren’t mentioned at their defaults.
 
@@ -363,6 +365,17 @@ If the slime runs the wrong way, set **Path direction** to **Reverse** and, if n
 6. Turn on **Generate Splashes** with **Splash Style** **Subtle**.
 7. Check in **Live Preview** that the drop sinks in around the middle of the puddle. If not, move the anchor or puddle or change the fall distance.
 
+### 5. Transparent slime puddle with refraction
+
+1. Set up a background image with clear structure, such as text, stripes or a pattern. On a plain single-colour area the effect would not be visible.
+2. Add a **Slime Puddle**. On a 1920 × 1080 image use **Position X** `960`, **Position Y** `540`, sized `640 × 320`.
+3. Set the **Material color** to a light green and **Opacity (0–1)** to `0.5`. At `1` very little would show.
+4. Turn on **Refraction**. The picture behind the puddle now bends with its surface, most where it is curved.
+5. Compare the strength: set **Strength (%)** to `20`, then `50`, then `100`, checking the enlarged **Live Preview** each time. At `0` the effect is off.
+6. Optional: then add **Slime** with **Direct Drop** (**Anchor X** `960`, **Anchor Y** `890`, fall direction `180`, **Fall Distance from Anchor** `400`; the drop then hits the puddle around its middle). This puts the puddle below the source. Watch how the waves make the picture behind ripple after each hit.
+
+For everyday use, middle values usually work best. Switch Refraction on only for the layers where you can see it.
+
 ## Use effects in measure and know the limits
 
 A few well-placed sources often look more natural than many. How demanding a scene is depends on your Mac, your screen resolution and the whole scene. Check complex scenes with the performance diagnostics (the gauge in Live Preview).
@@ -372,7 +385,8 @@ The main things that add work are:
 - many Slime layers, drip sources and short emission intervals,
 - long fall distances with many drops in the air at once,
 - many flow segments at the same time, especially with merging and depth changes,
-- large or numerous puddles with reactions and splashes.
+- large or numerous puddles with reactions and splashes,
+- Refraction switched on, especially with several refracting layers on large screens.
 
 A resting puddle with no hits and a source at speed `0` don’t move.
 

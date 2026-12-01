@@ -52,10 +52,12 @@ Mit eingeschalteter **Lichtbrechung** verbiegt der Schleim, was hinter ihm liegt
 
 - Sie funktioniert in allen Modi und bei der Schleimpfütze, nicht aber bei Spritzern, die unverzerrt bleiben.
 - Sie verbiegt nur, was in der Ebenenliste **hinter** dem Schleim liegt. Ebenen darüber bleiben scharf. Bei Tiefenwechseln verbiegt ein Abschnitt hinter einem Bild, was hinter diesem Bild liegt, ein Abschnitt davor auch das Bild.
+- Die Wirkung zeigt sich besonders bei durchscheinendem Schleim vor einem strukturierten Hintergrund, etwa mit Linien, Mustern oder Text. Auf einer einfarbigen Fläche ist nichts zu sehen, weil es nichts zu verbiegen gibt.
+- Farbe, Deckkraft und Glanz bleiben unverändert wirksam: Die Materialfarbe tönt das verbogene Bild, die Deckkraft bestimmt, wie viel davon durchscheint, und die Glanzlichter liegen darüber.
 - Sie braucht ein durchscheinendes Material. Bei Deckkraft `1` ist der Körper fast undurchsichtig und es zeigt sich kaum etwas; probiere `0,4` bis `0,7`.
 - `100 %` verbiegt um bis zu 30 Szenenpixel, `50 %` um die Hälfte. Ein dünner Faden verbiegt entsprechend weniger, damit er nie einen weit entfernten Bildteil zeigt. Die Verzerrung sieht bei jeder Renderauflösung und Vorschaugröße gleich aus.
 - Bei ausgeschalteter Lichtbrechung oder bei `0 %` rendert Wupsy genau wie bisher und braucht weder zusätzlichen Speicher noch Zeit.
-- Jede brechende Ebene kostet etwas zusätzliche Grafikarbeit, besonders auf großen Bildschirmen. Schalte sie nur dort ein, wo du sie brauchst.
+- Aktive Lichtbrechung braucht zusätzlichen Grafikspeicher für Zwischenpuffer. Weitere brechende Ebenen erhöhen die Grafikarbeit, nutzen aber dieselben Zwischenpuffer gemeinsam, der Speicherbedarf wächst also nicht mit der Ebenenzahl. Besonders auf großen Bildschirmen lohnt es sich, sie nur dort einzuschalten, wo du sie brauchst.
 
 Die Ebenenliste bestimmt, was vorne liegt: **Obere Ebenen liegen vor den unteren.** Weiter oben in der Liste heißt also weiter vorne im Bild. Du verschiebst Ebenen durch Ziehen in der Liste oder bei markierter Zeile mit **⌥↑** und **⌥↓**. Soll Schleim hinter einem Balken hervorkommen, brauchst du den Balken als eigene Bildebene mit transparentem Umfeld (**Bild hinzufügen …**), die in der Liste über der Schleimebene steht.
 
@@ -316,7 +318,7 @@ Spritzer sind reine Zierde: Sie lösen keine weiteren Treffer oder Wellen aus. S
 
 Die Arbeitsfläche zeigt ruhende Zustände: den Ansatz, den ruhenden Abschnitt eines Flusses und die Pfütze ohne Wellen. Bewegung siehst du in der Live-Vorschau und auf dem Desktop. Näheres zu Zahlenfeldern, ungültigen Eingaben und Sichern steht in der [Editor-Anleitung](../EDITOR.de.md).
 
-## Vier Beispiele zum Nachmachen
+## Fünf Beispiele zum Nachmachen
 
 Die Werte sind Ausgangspunkte für ein Bild von etwa 1920 × 1080 Pixeln, keine allgemein richtigen Einstellungen. Passe Größen, Strecken und Farben an dein Wallpaper an. Nicht genannte Einstellungen bleiben auf der Vorgabe.
 
@@ -363,6 +365,17 @@ Läuft der Schleim in die falsche Richtung, wähle bei **Pfadrichtung** **Rückw
 6. Schalte **Spritzer erzeugen** ein, mit **Spritzervariante** **Dezent**.
 7. Prüfe in der **Live-Vorschau**, ob der Tropfen etwa in der Mitte der Pfütze eintaucht. Wenn nicht, verschiebe Ansatz oder Pfütze oder ändere die Fallstrecke.
 
+### 5. Transparente Schleimpfütze mit Lichtbrechung
+
+1. Lege ein Hintergrundbild mit klarer Struktur an, etwa Text, Streifen oder ein Muster. Auf einer einfarbigen Fläche wäre die Wirkung nicht zu sehen.
+2. Füge eine **Schleimpfütze** hinzu, bei einem Bild von 1920 × 1080 mit **Position X** `960`, **Position Y** `540` und `640 × 320`.
+3. Stelle die **Materialfarbe** auf ein helles Grün und die **Deckkraft (0–1)** auf `0,5`. Bei `1` wäre kaum etwas zu sehen.
+4. Schalte **Lichtbrechung** ein. Das Bild hinter der Pfütze verbiegt sich nun mit ihrer Oberfläche, am stärksten dort, wo sie gekrümmt ist.
+5. Vergleiche die Stärke: Setze **Stärke (%)** nacheinander auf `20`, `50` und `100` und schaue jeweils in die vergrößerte **Live-Vorschau**. Bei `0` ist die Wirkung ausgeschaltet.
+6. Optional: Füge danach **Schleim** mit **Direkter Tropfen** hinzu (**Ansatz X** `960`, **Ansatz Y** `890`, **Fallrichtung** `180`, **Fallstrecke ab Ansatz** `400`; der Tropfen trifft die Pfütze dann etwa in der Mitte). So steht die Pfütze unter der Quelle. Beobachte, wie die Wellen nach jedem Treffer das Bild dahinter wabern lassen.
+
+Wähle für den Alltag eher mittlere Werte. Schalte die Lichtbrechung nur bei den Ebenen ein, bei denen du sie siehst.
+
 ## Sinnvoll dosieren und Grenzen kennen
 
 Wenige gut platzierte Quellen wirken oft natürlicher als viele. Wie viel Leistung eine Szene braucht, hängt von deinem Mac, der Bildschirmauflösung und der gesamten Szene ab. Prüfe anspruchsvolle Szenen mit der Performance-Diagnose (Tachometersymbol in der Live-Vorschau).
@@ -372,7 +385,8 @@ Aufwendiger wird eine Szene vor allem durch:
 - viele Schleimebenen, Tropfquellen und kurze Emissionsintervalle,
 - lange Fallstrecken, bei denen viele Tropfen gleichzeitig unterwegs sind,
 - viele gleichzeitige Flussabschnitte, besonders mit Verschmelzung und Tiefenwechsel,
-- große oder zahlreiche Pfützen mit Reaktionen und Spritzern.
+- große oder zahlreiche Pfützen mit Reaktionen und Spritzern,
+- eingeschaltete Lichtbrechung, besonders bei mehreren brechenden Ebenen auf großen Bildschirmen.
 
 Eine ruhende Pfütze ohne Treffer und eine Quelle mit Geschwindigkeit `0` bewegen sich nicht.
 
