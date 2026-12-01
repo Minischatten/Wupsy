@@ -22,6 +22,11 @@ final class WSSStormLightingRenderContext: @unchecked Sendable {
     private var slots: [Slot]
     private var failedSize: SIMD2<Int>?
     private var retryAfter = 0.0
+    /// The copies of the scene that light refraction reads. They are kept apart
+    /// from the scene textures, because a frame holds one of each at the same
+    /// time. Nil in the pool itself. Created only when refraction asks for it.
+    private let makeBackdropPool: (() -> WSSStormLightingRenderContext)?
+    private var backdropStorage: WSSStormLightingRenderContext?
     init(
         device: MTLDevice, inFlightCount: Int = 2, byteLimit: Int = 256 * 1024 * 1024,
         allocate: ((MTLTextureDescriptor) -> MTLTexture?)? = nil,
@@ -32,15 +37,43 @@ final class WSSStormLightingRenderContext: @unchecked Sendable {
         self.allocate = allocate ?? { device.makeTexture(descriptor: $0) }
         self.now = now
         slots = Array(repeating: Slot(), count: max(1, min(2, inFlightCount)))
+        makeBackdropPool = {
+            WSSStormLightingRenderContext(
+                device: device, inFlightCount: inFlightCount, byteLimit: byteLimit,
+                allocate: allocate, now: now, isBackdropPool: true)
+        }
+    }
+    private init(
+        device: MTLDevice, inFlightCount: Int, byteLimit: Int,
+        allocate: ((MTLTextureDescriptor) -> MTLTexture?)?, now: @escaping () -> Double,
+        isBackdropPool: Bool
+    ) {
+        self.device = device
+        self.byteLimit = byteLimit
+        self.allocate = allocate ?? { device.makeTexture(descriptor: $0) }
+        self.now = now
+        slots = Array(repeating: Slot(), count: max(1, min(2, inFlightCount)))
+        makeBackdropPool = nil
+    }
+    /// The pool of the refraction copies, created on first use.
+    var backdropPool: WSSStormLightingRenderContext? {
+        lock.lock()
+        defer { lock.unlock() }
+        if backdropStorage == nil { backdropStorage = makeBackdropPool?() }
+        return backdropStorage
     }
     var textureBytes: Int {
         lock.lock()
-        defer { lock.unlock() }
-        return slots.reduce(0) { $0 + ($1.texture?.allocatedSize ?? 0) }
+        let own = slots.reduce(0) { $0 + ($1.texture?.allocatedSize ?? 0) }
+        let pool = backdropStorage
+        lock.unlock()
+        return own + (pool?.textureBytes ?? 0)
     }
     func discardResources() {
         lock.lock()
+        let pool = backdropStorage
         defer { lock.unlock() }
+        pool?.discardResources()
         failedSize = nil
         for i in slots.indices {
             if slots[i].busy { slots[i].retire = true } else { slots[i].texture = nil }

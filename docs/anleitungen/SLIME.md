@@ -41,8 +41,21 @@ All values in **px** are scene pixels, meaning pixels of your wallpaper rather t
 | **Reflection color** | Color of the highlights | Very pale green by default |
 | **Opacity (0–1)** | `0` is invisible, `1` is full opacity | Default `1` |
 | **Gloss (Factor)** | Strength of the highlights. At `0`, the reflection color has no effect | `0` to `2`, default `1` |
+| **Refraction** | Distorts what is behind the slime, like a transparent liquid | Off by default |
+| **Strength (%)** | How strongly the picture behind bends. Only available while Refraction is on; the value is kept when you switch it off | `0` to `100`, default `50` |
 
-Even at opacity `1`, the background shows through very slightly. The highlights are part of the material. They don’t mirror your background image, and slime doesn’t distort what’s behind it. Pick a reflection color that suits the lighting in your picture.
+Even at opacity `1`, the background shows through very slightly. The highlights are part of the material. They don’t mirror your background image. Pick a reflection color that suits the lighting in your picture.
+
+#### Refraction
+
+With **Refraction** on, the slime bends whatever lies behind it, following its own surface: a drop works like a small lens, a puddle bends the picture more where its surface is curved, and waves of a puddle make the picture ripple. The bending fades out towards the contour, so there is no visible edge, and nothing outside the slime changes. The picture itself is never altered.
+
+- It works for all modes and for the Slime Puddle, but not for splashes, which stay undistorted.
+- It only bends what lies **behind** the slime in the layer list. Layers above it stay sharp. With depth changes, a part of a flow behind an image bends what is behind that image, a part in front also bends the image.
+- It needs a see-through material. At opacity `1` the body is nearly opaque, so very little shows; try an opacity of `0.4` to `0.7`.
+- `100 %` bends by up to 30 scene pixels, `50 %` by half of that. A thin thread bends proportionally less, so it never shows a distant part of the picture. The distortion looks the same at every render resolution and preview size.
+- With Refraction off, or at `0 %`, Wupsy renders exactly as before and needs no extra memory or time.
+- It costs a little extra graphics work for every refracting layer, in particular on large screens. Switch it on only for the layers that need it.
 
 The layer list decides what is in front: **upper layers appear in front of lower layers.** Higher up the list means further to the front. Drag layers in the list to reorder them, or select a row and press **⌥↑** or **⌥↓**. To make slime come out from behind a beam, you need the beam as a separate image layer with a transparent surrounding (**Add Image…**), placed above the Slime layer in the list.
 
@@ -252,6 +265,7 @@ Both shapes are kept. You can switch between **Generated Shape** and **Custom Sh
 | **Surface undulation** | Gentle bumps that don’t move | `0` to `200 %`, default `100 %` |
 | **Material color**, **Reflection color** | As for Slime | Same defaults |
 | **Opacity (0–1)**, **Gloss (Factor)** | As for Slime | `0` to `1` and `0` to `2`, default `1` |
+| **Refraction**, **Strength (%)** | As for Slime, see [Refraction](#refraction). Dents and waves bend the picture along with the surface | Off, `50` |
 
 To make drops and puddle belong together, give both the same material and reflection colors.
 

@@ -1354,3 +1354,64 @@ Quality control and the project lead accepted 4.6 A and B on 2026-11-30,
 including the known limits of the measurement. No further measurement or
 optimization is required. The planned Slime development is provisionally
 complete; deferred ideas stay deferred.
+
+## Phase 6, optional light refraction
+
+Numbers 1 to 5.5 were taken; the phase kept the number 6 originally planned for
+it. The deferred extension was taken up on 2026-12-01 from `639b8f9`.
+
+### 6.1, feasibility analysis
+
+Read only. The composition draws the whole scene in one encoder into the output,
+so no earlier content can be read. Variants: A image bound (wrong for several
+images, other effects and depth changes), B scene bound and C its local form.
+Recommended: B in the form C on the scene texture that the Storm lighting
+already uses, with the offset from the slope and coverage that all Slime shaders
+compute. Accepted.
+
+### 6.2, visual prototype
+
+An isolated debug window with four fields (off, weak, medium, strong), over an
+artificial background, for drop, flow and puddle with waves. The scene went into
+its own texture, only the area of the layer was copied, and the shaders shifted
+their lookup into the copy. Measured in a 1200 × 900 window: 4 passes instead of
+1 with one field, 10 with four, GPU 0.09 to 0.33 ms, 60 presented fps in all
+cases. Accepted visually; the prototype was removed in 6.3.
+
+### 6.3, integration
+
+- Settings `refraction` and `refractionStrength` for Slime and puddles, file,
+  inspector (German and English), see the [contract](../effects/SLIME.md#light-refraction).
+- The prototype's replacing write was changed to framebuffer fetch: overlapping
+  parts of one layer kept each other, and the shader returns the target where
+  nothing is drawn (a first version wrote black over tiles without slime; found
+  in review pictures, now covered by a test).
+- Composition, copy areas, depth changes, Storm lighting and leases as described
+  in the contract. Area of the copy: from the geometry (flow capsules plus tile
+  reach, thread and drop quads, puddle rectangle with padding) plus the largest
+  offset.
+- Tests: `WSSSlimeRefractionTests` (file, off and zero strength equal and without
+  textures, distortion only inside the contour, strength, resolutions, layer
+  order, overlaps, depth changes, puddle reactions, Storm lighting, lease
+  release), the editor test (undo, redo, duplicate, save, invalid values), the
+  acceptance wallpapers and a refracting preview transfer test.
+- Release comparison at 2560 × 1440, Balanced, 30 fps:
+  [measurement](../SLIME-PERFORMANCE.md#messung-phase-63).
+
+### 6.4, memory investigation
+
+With refraction active the process footprint rose by about 165 MiB of graphics
+memory, while the reported Metal allocation rose by about 30 MiB. Measured over
+repeated activations in one session: the amount is the same in every cycle, is
+released on deactivation and in full when the renderer stops, and is the same for
+a puddle and for drops. About 29 MiB are the two known textures; about 135 MiB
+are not attributed. Shader and pipeline compilation is ruled out as the main
+cause. The measurement was short, so no general guarantee of freedom from leaks
+follows. Accepted for now; a cross-effect memory investigation is deferred (see
+`PROJECT.md`). Details: [performance report](../SLIME-PERFORMANCE.md#speicheruntersuchung-phase-64).
+
+### Completion of phase 6
+
+Phases 6.1 to 6.4 were accepted on 2026-12-01 and committed together as "Add
+optional scene refraction to slime materials". Light refraction is noted for the
+next release. The planned Slime development is again provisionally complete.

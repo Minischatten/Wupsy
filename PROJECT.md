@@ -255,8 +255,16 @@ On `main`, not yet released (version still 0.8.0, build 4):
   [independent drip sources](docs/effects/SLIME.md#independent-formations)
   within a source rectangle (accepted). 5.5 added optional
   [splashes](docs/effects/SLIME.md#splashes) of puddles (accepted).
-  Masks for other Slime sources and light refraction are deferred, optional
-  extensions.
+  Scalar masks for other Slime sources are a deferred, optional extension.
+  Phase 6 (accepted and committed 2026-12-01) added optional
+  [light refraction](docs/effects/SLIME.md#light-refraction): refraction and
+  strength settings for Slime and puddles, scene texture with a copy of the area
+  of each refracting layer, depth changes on both sides, Storm lighting shared.
+  Measurements: [performance report](docs/SLIME-PERFORMANCE.md#messung-phase-63)
+  and [memory investigation](docs/SLIME-PERFORMANCE.md#speicheruntersuchung-phase-64)
+  (about 165 MiB more graphics memory while active, accepted for now). Measurement
+  data: `/Volumes/Daten/Projekte/Wupsy-Messdaten/Slime-Phase-6.3-6.4_Lichtbrechung_639b8f9/`.
+  Slime development is provisionally complete again.
 - Slime user guides in German and English: written and editorially accepted.
 - Editor layer list shows the front layer at the top, without layer numbers
   ([architecture](docs/ARCHITECTURE.md#layer-list-order)), with indented effect
@@ -310,10 +318,29 @@ For the next release:
 - Mention in the release notes that earlier single-file imports may contain
   copies of the parent folder.
 - Remove the availability note about 0.8.0 from both Slime user guides.
+- New feature for the release notes: optional Slime light refraction (Refraction
+  and Strength in the material settings of Slime and puddles, off by default).
+  The Slime user guides, editor guides and the Slime contract already describe
+  it; the README files stay limited to released features.
 - Mention in the release notes the visible change of the editor's layer list:
   front layer at the top, no layer numbers, copies appear above their source,
   indented image effects, one FX mark for effect layers and clear messages for
   resource limits.
+
+Deferred, no obstacle for the next release: one cross-effect memory
+investigation of the unexplained memory observations. They are listed
+separately and need no common cause; their figures stay in the technical
+documents and are not to be added up:
+
+- Generally animated rendering against a static picture.
+- Additional process memory in Slime surface flow.
+- Additional graphics memory with light refraction
+  ([6.4](docs/SLIME-PERFORMANCE.md#speicheruntersuchung-phase-64)).
+- Process memory that remains after wallpaper changes (newly observed in 6.4).
+
+Counter-checks proposed in 6.4 for it: Metal allocation counters and the leases
+held at the same time, the influence of additional render passes, of framebuffer
+fetch, and of the intermediate buffers and their resource management.
 
 Documentation, later and as separate tasks (technical effect contracts and user
 guides stay separate):
@@ -327,7 +354,7 @@ guides stay separate):
 
 No further development step is approved.
 
-Closed Slime paths, scalar masks for surface flow, light refraction and the
+Closed Slime paths, scalar masks for surface flow and the
 other documented later Slime ideas are deferred, not required.
 
 Open investigations:

@@ -147,6 +147,10 @@ struct WSSSlimePuddleConfiguration: Codable, Equatable {
     var splashStrength: Float = 1
     /// Heavy splashes lower and slower, ringing higher and finer.
     var splashAdapts = true
+    /// Optional light refraction, as for the other Slime; off by default.
+    var refraction = false
+    var refractionStrength = WSSSlimeConfiguration.defaultRefractionStrength
+    var refracts: Bool { refraction && refractionStrength > 0 }
 
     enum Value: String, CaseIterable {
         case irregularity, doming, rimWidth, undulation, opacity, gloss, reactionStrength,
@@ -181,7 +185,7 @@ struct WSSSlimePuddleConfiguration: Codable, Equatable {
     private enum Key: String, CodingKey, CaseIterable {
         case irregularity, seed, doming, rimWidth, undulation, color, reflectionColor, opacity,
             gloss, impactReactions, reaction, reactionStrength, wavePerspective, splashes,
-            splashStyle, splashStrength, splashAdapts
+            splashStyle, splashStrength, splashAdapts, refraction, refractionStrength
     }
 
     init() {}
@@ -221,6 +225,10 @@ struct WSSSlimePuddleConfiguration: Codable, Equatable {
         if c.contains(.splashAdapts) {
             splashAdapts = try c.decode(Bool.self, forKey: .splashAdapts)
         }
+        if c.contains(.refraction) { refraction = try c.decode(Bool.self, forKey: .refraction) }
+        if c.contains(.refractionStrength) {
+            refractionStrength = try c.decode(Float.self, forKey: .refractionStrength)
+        }
         try validate()
     }
 
@@ -258,6 +266,10 @@ struct WSSSlimePuddleConfiguration: Codable, Equatable {
         if splashAdapts != defaults.splashAdapts {
             try c.encode(splashAdapts, forKey: .splashAdapts)
         }
+        if refraction != defaults.refraction { try c.encode(refraction, forKey: .refraction) }
+        if refractionStrength != defaults.refractionStrength {
+            try c.encode(refractionStrength, forKey: .refractionStrength)
+        }
     }
 
     func validate() throws {
@@ -266,6 +278,9 @@ struct WSSSlimePuddleConfiguration: Codable, Equatable {
             guard number.isFinite, value.range.contains(number) else {
                 throw WSSSceneError.invalid("slimePuddle \(value.rawValue)")
             }
+        }
+        guard WSSSlimeConfiguration.refractionRange.contains(refractionStrength) else {
+            throw WSSSceneError.invalid("slimePuddle refractionStrength")
         }
         for tint in [color, reflectionColor] {
             guard [tint.red, tint.green, tint.blue].allSatisfy({ (0...1).contains($0) }) else {

@@ -683,14 +683,21 @@ struct WSSSlimePrototype {
 struct WSSSlimePrototypeRenderer {
     private let pipeline: MTLRenderPipelineState
 
-    init(device: MTLDevice) throws {
-        let library = try device.makeLibrary(source: Self.shader, options: nil)
+    init(device: MTLDevice, refraction: Bool = false) throws {
+        var options: MTLCompileOptions?
+        if refraction {
+            let variant = MTLCompileOptions()
+            variant.preprocessorMacros = ["SLIME_REFRACT": NSNumber(value: 1)]
+            options = variant
+        }
+        let library = try device.makeLibrary(source: Self.shader, options: options)
         let descriptor = MTLRenderPipelineDescriptor()
         descriptor.vertexFunction = library.makeFunction(name: "slimeVertex")
         descriptor.fragmentFunction = library.makeFunction(name: "slimeFragment")
         let attachment = descriptor.colorAttachments[0]!
         attachment.pixelFormat = .bgra8Unorm
-        attachment.isBlendingEnabled = true
+        // Refraction composes the result itself, from the target it reads.
+        attachment.isBlendingEnabled = !refraction
         attachment.sourceRGBBlendFactor = .one
         attachment.sourceAlphaBlendFactor = .one
         attachment.destinationRGBBlendFactor = .oneMinusSourceAlpha
@@ -719,7 +726,60 @@ struct WSSSlimePrototypeRenderer {
             SIMD4(canvas.x, canvas.y, crop.x, crop.y),
         ]
         // Each event is drawn in its own local quads around its own anchor.
-        func draw(_ frame: WSSSlimePrototype.Frame, event: UInt64, detached: Bool) {
+        Self.visit(
+            at: time, configuration: configuration, drawing: drawing, takes: takes
+        ) { frame, detached in
+            let center = placement.center + frame.origin
+            projection[0] = SIMD4(center.x, center.y, anchor.x, anchor.y)
+            projection.withUnsafeBytes {
+                encoder.setVertexBytes($0.baseAddress!, length: $0.count, index: 1)
+            }
+            self.draw(
+                frame, detached: detached, material: material, configuration: configuration,
+                drawing: drawing, encoder: encoder)
+        }
+    }
+
+    /// The box in scene pixels around everything `encode` draws, or nil for nothing.
+    /// Shares the walk over the events with `encode`.
+    static func sceneBounds(
+        at time: Double, configuration: WSSSlimeConfiguration, transform: WSSImageTransform,
+        canvas: SIMD2<Float>, takes: [UInt64: WSSSlimePuddleTake] = [:]
+    ) -> (low: SIMD2<Float>, high: SIMD2<Float>)? {
+        let anchor = WSSSlimePrototype.anchor
+        let drawing = WSSSlimePrototype.Placement(transform, direction: configuration.direction)
+        var low = SIMD2<Float>(repeating: .greatestFiniteMagnitude)
+        var high = -low
+        visit(at: time, configuration: configuration, drawing: drawing, takes: takes) {
+            frame, detached in
+            let center = transform.center + frame.origin
+            let boxes =
+                detached
+                ? [dropBounds(frame.drop)] : drawBounds(frame: frame, drawing: drawing)
+            for box in boxes {
+                for corner in [
+                    SIMD2(box.x, box.y), SIMD2(box.z, box.y), SIMD2(box.x, box.w),
+                    SIMD2(box.z, box.w),
+                ] {
+                    let local = corner - anchor
+                    let point =
+                        center + drawing.axisX * local.x + drawing.axisY * local.y
+                    low = simd_min(low, point)
+                    high = simd_max(high, point)
+                }
+            }
+        }
+        return low.x <= high.x ? (low, high) : nil
+    }
+
+    /// Calls `draw` for every shape of every formation, in drawing order, with the
+    /// frame as it is drawn and whether it is a detached drop.
+    private static func visit(
+        at time: Double, configuration: WSSSlimeConfiguration,
+        drawing: WSSSlimePrototype.Placement, takes: [UInt64: WSSSlimePuddleTake],
+        draw: (WSSSlimePrototype.Frame, Bool) -> Void
+    ) {
+        func shape(_ frame: WSSSlimePrototype.Frame, event: UInt64, detached: Bool) {
             var detached = detached
             var frame = frame
             // Only the free drop changes: a puddle draws a taken one.
@@ -733,14 +793,7 @@ struct WSSSlimePrototypeRenderer {
                 detached = frame.padVisibility <= 0
                 if detached, frame.visibility <= 0 { return }
             }
-            let center = placement.center + frame.origin
-            projection[0] = SIMD4(center.x, center.y, anchor.x, anchor.y)
-            projection.withUnsafeBytes {
-                encoder.setVertexBytes($0.baseAddress!, length: $0.count, index: 1)
-            }
-            self.draw(
-                frame, detached: detached, material: material, configuration: configuration,
-                drawing: drawing, encoder: encoder)
+            draw(frame, detached)
         }
         // Every formation draws its earlier drops and its current shape, above
         // the formations before it.
@@ -750,9 +803,9 @@ struct WSSSlimePrototypeRenderer {
                 let frames = WSSSlimePrototype.fixedFrames(
                     at: time, configuration: own, drawing: drawing)
                 for (drop, index) in zip(frames.previousDrops, frames.previousEvents) {
-                    draw(drop, event: WSSSlimeFormation.event(formation, index), detached: true)
+                    shape(drop, event: WSSSlimeFormation.event(formation, index), detached: true)
                 }
-                draw(
+                shape(
                     frames.source,
                     event: WSSSlimeFormation.event(formation, frames.sourceEvent), detached: false)
             } else {
@@ -773,8 +826,7 @@ struct WSSSlimePrototypeRenderer {
                     ? 0
                     : WSSSlimePrototype.cycleEvent(
                         at: time, configuration: own, drawing: drawing)
-                draw(
-                    frame, event: WSSSlimeFormation.event(formation, index), detached: false)
+                shape(frame, event: WSSSlimeFormation.event(formation, index), detached: false)
             }
         }
     }
@@ -879,6 +931,39 @@ struct WSSSlimePrototypeRenderer {
             float3 color = mix(body, reflection, gloss);
             return float4(color * alpha, alpha);
         }
+
+        #ifdef SLIME_REFRACT
+        // Light refraction: the scene behind the surface, seen through it. `backdrop`
+        // is a copy of the target from before the layer. `current` is the target
+        // itself, which holds earlier parts of the same layer; the shifted lookup only
+        // adds its change against the unshifted one to it, so that overlapping parts
+        // of one layer keep each other and nothing outside the shape changes.
+        // `refraction`: x the strength 0…1, y output pixels per scene pixel.
+        // `range` is the local radius in scene pixels; it bounds the offset and the
+        // fade towards the contour.
+        float4 refractedMaterial(
+            float4 shaded, float4 current, float distance, float range, float2 slope,
+            float coverage, float2 pixel, texture2d<float> backdrop, constant float4 &refraction
+        ) {
+            constexpr sampler scene(coord::pixel, filter::linear, address::clamp_to_edge);
+            float depth = saturate(-distance / max(range, 1.0f));
+            float edge = smoothstep(0.0f, 0.55f, depth) * coverage;
+            float2 bent = slope * rsqrt(max(1.0f, dot(slope, slope)));
+            float reach = min(30.0f, 1.5f * range) * refraction.x * refraction.y;
+            float3 shifted = backdrop.sample(scene, pixel - bent * (reach * edge)).rgb;
+            float3 straight = backdrop.sample(scene, pixel).rgb;
+            float3 color = shaded.rgb + (current.rgb + shifted - straight) * (1.0f - shaded.a);
+            return float4(saturate(color), shaded.a + current.a * (1.0f - shaded.a));
+        }
+        #define SLIME_REFRACTED(shaded, distance, range, slope, coverage) refractedMaterial(shaded, current, distance, range, slope, coverage, in.position.xy, backdrop, refraction)
+        #define SLIME_REFRACT_ARGUMENTS , texture2d<float> backdrop [[texture(12)]], constant float4 &refraction [[buffer(12)]], float4 current [[color(0)]]
+        // Where nothing is drawn, a refracting pipeline keeps the target as it is.
+        #define SLIME_NOTHING current
+        #else
+        #define SLIME_NOTHING float4(0)
+        #define SLIME_REFRACTED(shaded, distance, range, slope, coverage) (shaded)
+        #define SLIME_REFRACT_ARGUMENTS
+        #endif
         """
 
     private static let shader = """
@@ -928,7 +1013,7 @@ struct WSSSlimePrototypeRenderer {
 
         fragment float4 slimeFragment(
             Raster in [[stage_in]], constant float4 *stem [[buffer(0)]],
-            constant float4 *params [[buffer(1)]]
+            constant float4 *params [[buffer(1)]] SLIME_REFRACT_ARGUMENTS
         ) {
             float2 p = in.p;
             if (params[3].w < 0) {
@@ -936,8 +1021,10 @@ struct WSSSlimePrototypeRenderer {
                 float aa = max(length(dfdx(p)) + length(dfdy(p)), 0.001) * 0.5;
                 float coverage = (1 - smoothstep(-aa, aa, drop.distance)) * params[3].x;
                 float thickness = smoothstep(0.0, 9.0, drop.radius);
-                return shadeMaterial(drop, params[2], coverage, thickness, params[3].y, params[4].rgb)
-                    * params[3].z;
+                return SLIME_REFRACTED(
+                    shadeMaterial(drop, params[2], coverage, thickness, params[3].y, params[4].rgb)
+                        * params[3].z,
+                    drop.distance, drop.radius, drop.slope, coverage);
             }
             float2 anchor = float2(240, 83);
             float2 relative = p - anchor;
@@ -987,8 +1074,10 @@ struct WSSSlimePrototypeRenderer {
             }
             float coverage = max(bodyCoverage, dropCoverage);
             float thickness = smoothstep(0.0, 9.0, surface.radius);
-            return shadeMaterial(surface, material, coverage, thickness, params[3].y, params[4].rgb)
-                * params[3].z;
+            return SLIME_REFRACTED(
+                shadeMaterial(surface, material, coverage, thickness, params[3].y, params[4].rgb)
+                    * params[3].z,
+                surface.distance, surface.radius, surface.slope, coverage);
         }
         """
 }

@@ -428,6 +428,15 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     /// Surface flow with perspective: attenuate the material by its size.
     var perspectiveAttenuation = true
 
+    /// Optional light refraction: the scene behind the material is distorted by
+    /// its surface slope. Off by default. The strength is kept while it is off.
+    static let refractionRange: ClosedRange<Float> = 0...1
+    static let defaultRefractionStrength: Float = 0.5
+    var refraction = false
+    var refractionStrength = Self.defaultRefractionStrength
+    /// Whether the refraction draws at all; a strength of zero is the same as off.
+    var refracts: Bool { refraction && refractionStrength > 0 }
+
     /// The settings of surface flow. All are optional in a manifest.
     enum FlowValue: String, CodingKey, CaseIterable {
         case flowSpeed, flowWidth, segmentLength, headBulge, tailTaper, irregularity
@@ -581,7 +590,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     private enum ModeKey: String, CodingKey, CaseIterable {
         case mode, timing, dropInterval, intervalVariation, extraWait, sizeVariation, variationSeed
         case spawnRegion, regionWidth, regionHeight, flowEnd, perspectiveAttenuation
-        case showAnchor, formations
+        case showAnchor, formations, refraction, refractionStrength
     }
 
     init() {}
@@ -607,6 +616,12 @@ struct WSSSlimeConfiguration: Codable, Equatable {
         }
         if modes.contains(.formations) {
             formations = try modes.decode(Int.self, forKey: .formations)
+        }
+        if modes.contains(.refraction) {
+            refraction = try modes.decode(Bool.self, forKey: .refraction)
+        }
+        if modes.contains(.refractionStrength) {
+            refractionStrength = try modes.decode(Float.self, forKey: .refractionStrength)
         }
         if modes.contains(.timing) { timing = try modes.decode(Timing.self, forKey: .timing) }
         if modes.contains(.dropInterval) {
@@ -656,7 +671,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
         if mode != .hangingThread || timing != .automaticCycle
             || dropInterval != Self.defaultInterval || storesSeed || storesRegion
             || flowEnd != .shrink || !perspectiveAttenuation || !showsAnchor
-            || formations != 1
+            || formations != 1 || refraction || refractionStrength != Self.defaultRefractionStrength
         {
             var modes = encoder.container(keyedBy: ModeKey.self)
             if mode != .hangingThread { try modes.encode(mode, forKey: .mode) }
@@ -666,6 +681,10 @@ struct WSSSlimeConfiguration: Codable, Equatable {
             }
             if !showsAnchor { try modes.encode(showsAnchor, forKey: .showAnchor) }
             if formations != 1 { try modes.encode(formations, forKey: .formations) }
+            if refraction { try modes.encode(refraction, forKey: .refraction) }
+            if refractionStrength != Self.defaultRefractionStrength {
+                try modes.encode(refractionStrength, forKey: .refractionStrength)
+            }
             if timing != .automaticCycle { try modes.encode(timing, forKey: .timing) }
             if dropInterval != Self.defaultInterval {
                 try modes.encode(dropInterval, forKey: .dropInterval)
@@ -708,6 +727,9 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     func validate() throws {
         guard WSSSlimeFormation.range.contains(formations) else {
             throw WSSDocumentError.invalid("slime.formations")
+        }
+        guard Self.refractionRange.contains(refractionStrength) else {
+            throw WSSDocumentError.invalid("slime.refractionStrength")
         }
         for parameter in FlowValue.allCases
         where !parameter.range.contains(self[keyPath: parameter.keyPath]) {

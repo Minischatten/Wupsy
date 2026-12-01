@@ -24,8 +24,9 @@ The approved sequence is:
 6. Final targeted performance measurement of Slime (step 4.6 below). Done.
 
 Optional later extensions, deferred and not required for the first complete
-Slime version: scalar masks for surface flow, and local background distortion
-(light refraction).
+Slime version: scalar masks for surface flow. Local background distortion
+(light refraction) was taken up again in phase 6 (6.1 analysis, 6.2 visual
+prototype, 6.3 integration) and is described in [Light refraction](#light-refraction).
 
 Phases 1 to 3.4.1, the phase 4 steps 4.1 to 4.6 and the steps 5.1 to 5.5 are
 complete and accepted. **The planned Slime development is provisionally
@@ -157,6 +158,7 @@ before them load and save unchanged; all other keys are required:
 | `reactionStrength` | 0.25…2 | 1 | Optional. Factor on the strength from drop size and speed; below a quarter nothing shows. |
 | `wavePerspective` | 0.25…1 | 1 | Optional. Below a quarter the rings read as lines. |
 | `splashes`, `splashStyle`, `splashStrength`, `splashAdapts` | | off, `subtle`, 1, true | Optional, see [Splashes](#splashes). |
+| `refraction`, `refractionStrength` | | off, 0.5 | Optional, as for Slime, see [Light refraction](#light-refraction). Omitted at their defaults. |
 
 - Width and height (size times scale) 16…4096 px: below, the shape cannot be
   seen; above, the local surface is coarser than four scene pixels.
@@ -588,6 +590,7 @@ Defaults apply when adding Slime in the editor.
 | `regionHeight` | 24 | Optional. 4…8192 scene px across it. |
 | `formations` | 1 | Optional. Integer 1…4, see [Independent formations](#independent-formations). Kept without effect with a point source and in surface flow; omitted at 1. |
 | `showAnchor` | true | Optional, boolean. Hanging filament only, see [Show Anchor](#show-anchor). Kept in other modes; omitted while true. |
+| `refraction`, `refractionStrength` | false, 0.5 | Optional, see [Light refraction](#light-refraction). The flag is written only while true, the strength only when not 0.5, 0…1. The inspector edits 0…100 % in whole percent. |
 | `sizeVariation` | 0 | Optional. 0…0.5, a fraction of `dropSize`. The inspector edits 0…50%. |
 | `color` | `{red:0.13, green:0.26, blue:0.15}` | SDR sRGB components, each 0…1 |
 | `reflectionColor` | `{red:0.87, green:0.97, blue:0.93}` | Optional SDR sRGB components, each 0…1. Tints both reflection zones. |
@@ -1368,3 +1371,71 @@ drops. The
 compares size gradients, both materials, reverse travel, overlap and drip. The
 [depth fixture](../../Test-Wallpaper/WSS-Slime-Surface-Flow-Depth-v1/scene.wss.json)
 routes flows around synthetic images.
+
+## Light refraction
+
+Optional since phase 6.3 for every Slime mode and for puddles, generated and
+painted. The material shows the scene behind it, shifted along its surface
+slope. Off by default; a file without the keys, `refraction` false or a strength
+of 0 renders as before.
+
+Settings (Slime and puddle): `refraction` (Bool, default false) and
+`refractionStrength` (0…1, default 0.5, kept while the refraction is off). Both
+are optional, `refraction` is written only while true and the strength only when
+it is not 0.5. Older readers reject the unknown keys, so a wallpaper that uses
+the feature needs a reader that knows them. Out of range or non finite
+strengths are invalid.
+
+**Scaling rule.** The offset is `slope × strength × min(30, 1.5 × r)` scene
+pixels, where `r` is the local radius of the material (a puddle counts as 20).
+It is converted to output pixels with the output pixels per scene pixel of the
+current render (`WSSSlimeRefractionKit.scalePixels`), so that every render
+resolution and preview size shows the same distortion. It fades from zero at the
+contour to full strength about half a radius inside, and is multiplied by the
+coverage. 100 % corresponds to variant D of the prototype, 50 % to variant C.
+
+**Surface data.** The shaders reuse the slope and coverage that `shadeMaterial`
+already uses (thread, drop and puddle in `WSSSlimePrototype.swift`, surface flow
+in `WSSSlimeFlowRenderer.swift`, puddle with dent, wave and contour bulge in
+`WSSSlimePuddleRenderer.swift`). No new geometry or material parameter exists.
+Splashes are not refracted.
+
+**Inactive path.** Without a visible refracting layer
+(`WSSScene.hasSlimeRefraction`) the single direct pass is used: no scene
+texture, no copy, no extra pass, no compiled pipeline. The refracting shader
+variants (`SLIME_REFRACT`) are compiled on first use.
+
+**Composition.** A scene with refraction is composed into a leased scene texture
+(the one of the Storm lighting) and copied into the output at the end, because
+the drawable cannot be read. Before each refracting layer the encoder ends, only
+the area of the layer plus the largest offset is copied into a second leased
+texture, and the layer is drawn again over its own copy with the refracting
+pipelines. They read the copy and the target (framebuffer fetch): the result is
+`shaded + (target + shifted − straight) × (1 − alpha)`, so that overlapping parts
+of one layer keep each other, nothing outside the shape changes, and no
+opacity is added. Every refracting layer has its own copy, so only what lies
+behind it in the layer order is bent, layers in front stay sharp, and stacked
+refracting layers see each other.
+
+**Depth changes.** A refracting surface flow copies before the part behind the
+target and again before the part in front of it, so that the front part also
+bends the target image and what lies below it.
+
+**Resources.** Scene and copy textures are leased per frame (two in flight each)
+from `WSSStormLightingRenderContext`, the copies from its own pool, limited by
+the same byte limit and released with the context when neither Storm lighting nor
+refraction is in the scene. If a lease fails, the scene is drawn without
+refraction.
+
+Memory. With refraction active the process holds about 165 MiB more graphics
+memory (measured at 2560 × 1440), of which about 29 MiB are the two textures and
+about 135 MiB are not attributed. It is the same in every cycle, is released when
+refraction is switched off or the renderer stops, and does not come from shader
+compilation; see the [measurement](../SLIME-PERFORMANCE.md#speicheruntersuchung-phase-64).
+
+Limits. Refraction needs a translucent material to show; splashes and the
+shadow lift of the Storm lighting are not bent; thin threads bend less by the
+scaling rule; the first frame with refraction compiles the pipelines.
+Acceptance wallpapers: [depth](../../Test-Wallpaper/WSS-Slime-Refraction-Depth-v1/scene.wss.json)
+and [puddles](../../Test-Wallpaper/WSS-Slime-Refraction-Puddles-v1/scene.wss.json),
+generated by `scripts/generate-wss-slime-refraction-fixtures.py`.

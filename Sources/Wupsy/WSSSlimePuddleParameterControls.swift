@@ -123,6 +123,7 @@ struct WSSSlimePuddleParameterControls: View {
                         puddle.configuration[keyPath: parameter.keyPath], parameter.range, unit: nil
                     ) { $0.configuration[keyPath: parameter.keyPath] = $1 }
                 }
+                refractionControls(puddle.configuration)
                 reactionControls(puddle)
                 Text(WSSSlimePuddleText.text("help")).wupsyFont(.caption)
                     .foregroundStyle(.secondary)
@@ -286,6 +287,30 @@ struct WSSSlimePuddleParameterControls: View {
             toggle(
                 "splashAdapts", \.splashAdapts, identifier: "wss.slimePuddle.splashAdapts")
         }
+    }
+
+    // The same two settings and texts as the other Slime; the strength stays while off.
+    @ViewBuilder private func refractionControls(_ configuration: WSSSlimePuddleConfiguration)
+        -> some View
+    {
+        let title = WSSSlimeText.text("refraction")
+        Toggle(
+            title,
+            isOn: Binding(
+                get: { document.slimePuddleLayer(layer)?.configuration.refraction ?? false },
+                set: { value in
+                    guard document.finishEditing() else { return }
+                    change(title) { $0.configuration.refraction = value }
+                })
+        )
+        .help(WSSSlimeText.text("refractionHelp"))
+        .accessibilityIdentifier("wss.slimePuddle.refraction")
+        .accessibilityHint(WSSSlimeText.text("refractionHelp"))
+        titledField(
+            WSSSlimeText.text("refractionStrength"), (configuration.refractionStrength * 100).rounded(),
+            0...100, unit: nil
+        ) { $0.configuration.refractionStrength = $1.rounded() / 100 }
+        .disabled(!configuration.refraction)
     }
 
     private func toggle(

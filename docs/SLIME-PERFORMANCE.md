@@ -613,3 +613,69 @@ Langzeitverhalten.
 Rohdaten, Bedingungen, Prüfsummen, der gemessene Build und das Messprogramm
 liegen außerhalb des Repositorys auf dem Mess-Mac unter
 `Wupsy-Messdaten/Slime-Phase-4.6_173046d`.
+
+## Messung Phase 6.3
+
+Kurzer Vergleich der optionalen Lichtbrechung am 01.12.2026 im ARM64-Release
+(`dist/slime-phase-6.3`, Stand `639b8f9` mit den Änderungen von 6.3), Mac Studio
+M4 Max, Balanced, 30 FPS, interne Renderfläche 2560 × 1440. `--benchmark`,
+3 s Aufwärmen, 12 s je Szene, ein Lauf je Szene, kein weiteres Wallpaper aktiv.
+Alle Werte sind **gemessen**, außer den als berechnet gekennzeichneten.
+
+| Szene | Präsentierte FPS | CPU-Kodierung | GPU | Prozess-CPU | Metal-Speicher | Spitze Prozessspeicher | Zwischentexturen |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| ohne Lichtbrechung | 29,9 | 0,72 ms | 0,17 ms | 7,3 % | 36,9 MiB | 292 MiB | 0 |
+| eine Fläche | 30,0 | 0,95 ms | 0,27 ms | 7,6 % | 66,2 MiB | 458 MiB | 29,3 MiB |
+| vier Flächen | 30,1 | 1,10 ms | 0,40 ms | 8,6 % | 66,2 MiB | 458 MiB | 29,3 MiB |
+| kombiniert (Tiefenwechsel, Sturm-Beleuchtung) | 30,0 | 2,06 ms | 1,51 ms | 12,3 % | 69,1 MiB | 527 MiB | 29,3 MiB |
+
+- Durchgänge je Frame (aus dem Code, nicht gezählt): 1 ohne Lichtbrechung;
+  mit Lichtbrechung 1 Szenendurchgang, je brechender Ebene 1 Kopie und 1
+  fortgesetzter Durchgang, am Ende 1 Kopie in das Ziel: 4 bei einer, 10 bei
+  vier Flächen.
+- Zusätzliche Texturen: zwei in Ausgabegröße (Szene und Kopie, je 14,1 MiB), je
+  einmal angelegt und über die Frames wiederverwendet.
+- Kopierte Fläche je Puddle (berechnet aus der Geometrie, nicht gezählt): etwa
+  0,32 Mpx, bei vier Puddles etwa 1,3 Mpx von 3,7 Mpx.
+- Der Prozessspeicher stieg mit Lichtbrechung um etwa 165 MiB bei einem
+  ausgewiesenen Metal-Zuwachs von etwa 30 MiB; siehe [Speicheruntersuchung 6.4](#speicheruntersuchung-phase-64).
+- Theoretischer Speicherverkehr (nicht gemessen): jeder Encoder-Wechsel speichert
+  und lädt die Szenentextur, bei 2560 × 1440 etwa 2 × 14,1 MiB, bei 30 FPS rund
+  0,85 GiB/s je brechender Ebene, bei 3840 × 2160 das 2,25-Fache.
+
+## Speicheruntersuchung Phase 6.4
+
+Erhoben am 01.12.2026 im ARM64-Release von 6.3 (Balanced, 2560 × 1440) mit einer
+temporären Diagnosefunktion (nicht im Repository): Wallpaper wurden in einer
+Sitzung nacheinander angewendet, je 6 s Wartezeit, danach Prozess-Footprint und
+`vmmap -summary`. Die Messdauer war kurz (einige Zyklen, je Zustand eine
+Stichprobe); daraus folgt **keine allgemeine Garantie der Leckfreiheit**.
+Messdaten: `Wupsy-Messdaten/Slime-Phase-6.3-6.4_Lichtbrechung_639b8f9`.
+
+| Zustand | Footprint | Graphikspeicher („owned unmapped (graphics)“) |
+|---|---:|---:|
+| Wallpaper ohne Lichtbrechung | 292 MiB | 199,5 MiB |
+| erstmals mit Lichtbrechung | 501 MiB | 364,7 MiB |
+| zurück ohne | 350 MiB | 199,5 MiB |
+| weitere vier An/Aus-Zyklen | 357 / 523 MiB abwechselnd | 199,5 / 364,7 MiB |
+| Renderer gestoppt | 112 MiB | 0 |
+
+**Belegt**
+- Rund 165 MiB zusätzlicher Graphikspeicher bei aktiver Lichtbrechung, in jedem
+  Zyklus gleich groß, für Pfütze und für Tropfen identisch.
+- Rund 29 MiB davon sind durch die beiden bekannten Rendertexturen (Szene und
+  Kopie, je etwa 14,6 MiB wie die Textur der Sturm-Beleuchtung allein) erklärbar.
+  Rund 135 MiB sind bislang nicht eindeutig zugeordnet.
+- Kein fortlaufendes Wachstum innerhalb der untersuchten Zyklen.
+- Der zusätzliche Graphikspeicher wird bei Deaktivierung und Wallpaper-Wechsel
+  freigegeben, der gemessene Graphikspeicher beim Stoppen des Renderers
+  vollständig.
+- Shader- und Pipeline-Kompilierung erklären den Mehrverbrauch nicht: der erste
+  Einsatz einer weiteren Form mit eigener Pipeline kostete weniger als 1 MiB.
+- Davon unabhängig: Nach dem ersten Wallpaper-Wechsel bleiben etwa 58 MiB
+  Prozessspeicher bestehen, auch bei der Sturm-Beleuchtung allein.
+
+**Nicht belegt:** ein Zusammenhang der 135 MiB mit Renderdurchgängen,
+Framebuffer-Fetch oder Treiberallokationen. Der Mehrverbrauch ist ausdrücklich
+vorerst akzeptiert; die weitere Untersuchung ist als effektübergreifende
+Speicheruntersuchung zurückgestellt (siehe PROJECT.md).

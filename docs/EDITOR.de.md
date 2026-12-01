@@ -175,6 +175,13 @@ Tropfendurchmesser beim Abriss sind ebenfalls in Szenenpixeln angegeben. Umbenen
 Sichtbarkeit, Ebenenreihenfolge, Undo/Redo und Speichern verwenden die
 gewohnten Ebenenwerkzeuge. Wertebereiche stehen im [Slime-Vertrag](effects/SLIME.md).
 
+**Lichtbrechung** und **Stärke (%)** in den Materialeinstellungen einer
+Schleim- oder Schleimpfützen-Ebene verzerren den dahinterliegenden Szeneninhalt
+entsprechend der Oberflächenform (Vorgabe aus, Stärke 0–100 %, Vorgabe 50 %).
+Die Stärke ist bei ausgeschalteter Lichtbrechung nicht bedienbar und behält ihren
+Wert. Verzerrt wird nur, was in der Ebenenliste hinter der Ebene liegt. Siehe
+[Lichtbrechung](effects/SLIME.md#light-refraction).
+
 In beiden Modi wählt „Startregion“ zwischen Punkt und Rechteck. Im Rechteck
 beginnt jeder Faden oder Tropfen an einer eigenen, vom Seed bestimmten Position
 mit eigenem Ansatz, der ein- und ausgeblendet wird. Ein hängender Faden zieht

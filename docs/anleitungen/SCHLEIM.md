@@ -41,8 +41,21 @@ Alle Angaben in **px** sind Szenenpixel, also Pixel deines Wallpapers, nicht dei
 | **Reflexionsfarbe** | Farbe der Glanzlichter | Vorgabe sehr helles Grün |
 | **Deckkraft (0–1)** | `0` unsichtbar, `1` volle Deckkraft | Vorgabe `1` |
 | **Glanz (Faktor)** | Stärke der Glanzlichter. Bei `0` hat die Reflexionsfarbe keine Wirkung | `0` bis `2`, Vorgabe `1` |
+| **Lichtbrechung** | Verzerrt, was hinter dem Schleim liegt, wie bei einer durchsichtigen Flüssigkeit | Vorgabe aus |
+| **Stärke (%)** | Wie stark sich das Bild dahinter verbiegt. Nur bei eingeschalteter Lichtbrechung bedienbar; der Wert bleibt beim Ausschalten erhalten | `0` bis `100`, Vorgabe `50` |
 
-Auch bei Deckkraft `1` schimmert der Hintergrund ganz leicht durch. Die Glanzlichter sind Teil des Materials. Sie spiegeln nicht dein Hintergrundbild, und der Hintergrund wird durch den Schleim nicht verzerrt. Wähle deshalb eine Reflexionsfarbe, die zur Beleuchtung im Bild passt.
+Auch bei Deckkraft `1` schimmert der Hintergrund ganz leicht durch. Die Glanzlichter sind Teil des Materials. Sie spiegeln nicht dein Hintergrundbild. Wähle deshalb eine Reflexionsfarbe, die zur Beleuchtung im Bild passt.
+
+#### Lichtbrechung
+
+Mit eingeschalteter **Lichtbrechung** verbiegt der Schleim, was hinter ihm liegt, entsprechend seiner eigenen Oberfläche: Ein Tropfen wirkt wie eine kleine Linse, eine Pfütze verbiegt das Bild dort stärker, wo ihre Oberfläche gekrümmt ist, und Wellen der Pfütze lassen das Bild wabern. Die Verzerrung läuft zur Kontur hin aus, es gibt also keine sichtbare Kante, und außerhalb des Schleims ändert sich nichts. Das Bild selbst wird nie verändert.
+
+- Sie funktioniert in allen Modi und bei der Schleimpfütze, nicht aber bei Spritzern, die unverzerrt bleiben.
+- Sie verbiegt nur, was in der Ebenenliste **hinter** dem Schleim liegt. Ebenen darüber bleiben scharf. Bei Tiefenwechseln verbiegt ein Abschnitt hinter einem Bild, was hinter diesem Bild liegt, ein Abschnitt davor auch das Bild.
+- Sie braucht ein durchscheinendes Material. Bei Deckkraft `1` ist der Körper fast undurchsichtig und es zeigt sich kaum etwas; probiere `0,4` bis `0,7`.
+- `100 %` verbiegt um bis zu 30 Szenenpixel, `50 %` um die Hälfte. Ein dünner Faden verbiegt entsprechend weniger, damit er nie einen weit entfernten Bildteil zeigt. Die Verzerrung sieht bei jeder Renderauflösung und Vorschaugröße gleich aus.
+- Bei ausgeschalteter Lichtbrechung oder bei `0 %` rendert Wupsy genau wie bisher und braucht weder zusätzlichen Speicher noch Zeit.
+- Jede brechende Ebene kostet etwas zusätzliche Grafikarbeit, besonders auf großen Bildschirmen. Schalte sie nur dort ein, wo du sie brauchst.
 
 Die Ebenenliste bestimmt, was vorne liegt: **Obere Ebenen liegen vor den unteren.** Weiter oben in der Liste heißt also weiter vorne im Bild. Du verschiebst Ebenen durch Ziehen in der Liste oder bei markierter Zeile mit **⌥↑** und **⌥↓**. Soll Schleim hinter einem Balken hervorkommen, brauchst du den Balken als eigene Bildebene mit transparentem Umfeld (**Bild hinzufügen …**), die in der Liste über der Schleimebene steht.
 
@@ -252,6 +265,7 @@ Beide Formen bleiben gespeichert. Du kannst zwischen **Generierte Form** und **I
 | **Oberflächenwellung** | Sanfte, unbewegte Unebenheiten | `0` bis `200 %`, Vorgabe `100 %` |
 | **Materialfarbe**, **Reflexionsfarbe** | Wie beim Schleim | Gleiche Vorgaben |
 | **Deckkraft (0–1)**, **Glanz (Faktor)** | Wie beim Schleim | `0` bis `1` und `0` bis `2`, Vorgabe `1` |
+| **Lichtbrechung**, **Stärke (%)** | Wie beim Schleim, siehe [Lichtbrechung](#lichtbrechung). Dellen und Wellen verbiegen das Bild mit der Oberfläche | Aus, `50` |
 
 Damit Tropfen und Pfütze zusammengehören, gib beiden dieselben Material- und Reflexionsfarben.
 

@@ -16,6 +16,12 @@ import XCTest
         try await exerciseTransfer(effect: .surfaceFlow)
     }
 
+    /// Light refraction renders through the scene textures and must not change how
+    /// the preview keeps its playhead, its pause and its presentation.
+    func testRefractingSlimeTransferPreservesPlayheadPauseAndPresentation() async throws {
+        try await exerciseTransfer(effect: .slimeRefraction)
+    }
+
     func testStarfieldTransferStillRenewsPlayer() async throws {
         try await exerciseTransfer(effect: .starfield)
     }
@@ -25,7 +31,7 @@ import XCTest
     }
 
     private enum TransferEffect {
-        case slime, slimeThread, surfaceFlow, starfield, musicNotes
+        case slime, slimeThread, surfaceFlow, slimeRefraction, starfield, musicNotes
     }
 
     private func exerciseTransfer(effect: TransferEffect) async throws {
@@ -43,6 +49,13 @@ import XCTest
     private func exerciseTransfer(_ doc: WSSEditorDocument, effect: TransferEffect) async throws {
         switch effect {
         case .slime, .slimeThread, .surfaceFlow: try doc.addSlime()
+        case .slimeRefraction:
+            try doc.addSlime()
+            let id = try XCTUnwrap(doc.selection?.layer)
+            try doc.changeSlime(id, name: "Refraction") {
+                $0.configuration.refraction = true
+                $0.configuration.opacity = 0.6
+            }
         case .starfield:
             try doc.addStarfield()
             let id = try XCTUnwrap(doc.selection?.layer)
@@ -69,7 +82,8 @@ import XCTest
         // Starfield and Music Notes transfers require no presentation.
         let presents =
             PresentationWindows.isRequired
-            && (effect == .slime || effect == .slimeThread || effect == .surfaceFlow)
+            && (effect == .slime || effect == .slimeThread || effect == .surfaceFlow
+                || effect == .slimeRefraction)
         if presents { await windows.establish(window, "normal preview") }
         for _ in 0..<100 where host.surface.player?.view.isPaused != false {
             try await Task.sleep(for: .milliseconds(10))

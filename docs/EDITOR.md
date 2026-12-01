@@ -111,6 +111,12 @@ and release diameter also use scene-image pixels and remain independent of
 the attachment size. Slime layers can be named, hidden, reordered, undone,
 and saved through the usual layer tools. See the [Slime contract](effects/SLIME.md).
 
+**Refraction** and **Strength (%)** in the material settings of a Slime or Slime
+Puddle layer distort the scene content behind the material along its surface
+shape (off by default, strength 0–100 %, default 50 %). The strength is greyed
+out while Refraction is off and keeps its value. Only what lies behind the layer
+in the layer list is distorted. See [Light refraction](effects/SLIME.md#light-refraction).
+
 Surface Flow, the third mode, lets one material segment run along a path. The
 first switch creates a straight path over the whole image. Outside path
 editing, drag the movement rectangle to move it, and drag a corner or edge to

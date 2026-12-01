@@ -315,7 +315,9 @@ import os
         fogDragPreview = nil
         if resources !== candidate { resetPerformanceWindow() }
         resources = candidate
-        if !resources.scene.hasEffectiveStormIllumination { lightingContext.discardResources() }
+        if !resources.scene.hasEffectiveStormIllumination && !resources.scene.hasSlimeRefraction {
+            lightingContext.discardResources()
+        }
         if !paused {
             let onDemand = !resources.isAnimated
             if view.enableSetNeedsDisplay != onDemand { view.enableSetNeedsDisplay = onDemand }

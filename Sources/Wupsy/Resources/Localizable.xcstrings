@@ -868,6 +868,57 @@
         }
       }
     },
+    "editor.slime.refraction": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refraction"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lichtbrechung"
+          }
+        }
+      }
+    },
+    "editor.slime.refractionStrength": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strength (%)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stärke (%)"
+          }
+        }
+      }
+    },
+    "editor.slime.refractionHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distorts the scene content behind the slime according to its surface shape."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verzerrt den hinter dem Schleim liegenden Szeneninhalt entsprechend seiner Oberflächenform."
+          }
+        }
+      }
+    },
     "editor.slime.formations": {
       "extractionState": "manual",
       "localizations": {

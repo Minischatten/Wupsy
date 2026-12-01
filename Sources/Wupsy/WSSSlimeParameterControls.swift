@@ -118,6 +118,7 @@ struct WSSSlimeParameterControls: View {
                 } else {
                     fallControls(slime)
                 }
+                refractionControls(slime.configuration)
                 field(
                     "cycleOffset", min(99, slime.configuration.cycleOffset * 100), 0...99, unit: "%"
                 ) {
@@ -487,6 +488,37 @@ struct WSSSlimeParameterControls: View {
         )
         .wupsyFont(.caption)
         .foregroundStyle(.secondary)
+    }
+
+    // The strength stays stored while the refraction is off.
+    @ViewBuilder private func refractionControls(_ configuration: WSSSlimeConfiguration)
+        -> some View
+    {
+        Toggle(
+            WSSSlimeText.text("refraction"),
+            isOn: Binding(
+                get: { document.slimeLayer(layer)?.configuration.refraction ?? false },
+                set: { enabled in
+                    guard document.finishEditing() else { return }
+                    do {
+                        try document.changeSlime(layer, name: WSSSlimeText.text("refraction")) {
+                            $0.configuration.refraction = enabled
+                        }
+                        editError = nil
+                    } catch {
+                        editError = EditorErrorPresentation.message(error)
+                    }
+                })
+        )
+        .help(WSSSlimeText.text("refractionHelp"))
+        .accessibilityIdentifier("wss.slime.refraction")
+        .accessibilityHint(WSSSlimeText.text("refractionHelp"))
+        field(
+            "refractionStrength", (configuration.refractionStrength * 100).rounded(), 0...100
+        ) {
+            $0.configuration.refractionStrength = $1.rounded() / 100
+        }
+        .disabled(!configuration.refraction)
     }
 
     // The anchor's position and size above stay in effect while it is hidden.

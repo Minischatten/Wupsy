@@ -175,24 +175,34 @@ struct WSSSlimePuddleRenderer {
     private let splash: MTLRenderPipelineState
     private let device: MTLDevice
 
-    init(device: MTLDevice) throws {
+    init(device: MTLDevice, refraction: Bool = false) throws {
         self.device = device
-        let library = try device.makeLibrary(source: Self.shader, options: nil)
-        func state(_ vertex: String, _ fragment: String) throws -> MTLRenderPipelineState {
+        var options: MTLCompileOptions?
+        if refraction {
+            let variant = MTLCompileOptions()
+            variant.preprocessorMacros = ["SLIME_REFRACT": NSNumber(value: 1)]
+            options = variant
+        }
+        let library = try device.makeLibrary(source: Self.shader, options: options)
+        func state(_ vertex: String, _ fragment: String, refracts: Bool = false)
+            throws -> MTLRenderPipelineState
+        {
             let descriptor = MTLRenderPipelineDescriptor()
             descriptor.vertexFunction = library.makeFunction(name: vertex)
             descriptor.fragmentFunction = library.makeFunction(name: fragment)
             let attachment = descriptor.colorAttachments[0]!
             attachment.pixelFormat = .bgra8Unorm
-            attachment.isBlendingEnabled = true
+            // The refracting fragments compose the result themselves, from the
+            // target they read. Drops beyond the puddle and splashes still blend.
+            attachment.isBlendingEnabled = !(refraction && refracts)
             attachment.sourceRGBBlendFactor = .one
             attachment.sourceAlphaBlendFactor = .one
             attachment.destinationRGBBlendFactor = .oneMinusSourceAlpha
             attachment.destinationAlphaBlendFactor = .oneMinusSourceAlpha
             return try device.makeRenderPipelineState(descriptor: descriptor)
         }
-        pipeline = try state("slimePuddleVertex", "slimePuddleFragment")
-        taking = try state("slimePuddleVertex", "slimePuddleTakingFragment")
+        pipeline = try state("slimePuddleVertex", "slimePuddleFragment", refracts: true)
+        taking = try state("slimePuddleVertex", "slimePuddleTakingFragment", refracts: true)
         beyond = try state("slimePuddleDropVertex", "slimePuddleDropFragment")
         splash = try state("slimeSplashVertex", "slimeSplashFragment")
     }
@@ -438,7 +448,7 @@ struct WSSSlimePuddleRenderer {
 
         fragment float4 slimePuddleFragment(
             Raster in [[stage_in]], constant float4 *params [[buffer(0)]],
-            texture2d<float> field [[texture(0)]]
+            texture2d<float> field [[texture(0)]] SLIME_REFRACT_ARGUMENTS
         ) {
             constexpr sampler linear(coord::normalized, filter::linear, address::clamp_to_edge);
             float4 value = field.sample(linear, in.uv);
@@ -454,9 +464,10 @@ struct WSSSlimePuddleRenderer {
             surface.distance = distance;
             surface.radius = 0;
             surface.slope = float2(normal.x, -normal.y);
-            return shadeMaterial(
-                    surface, params[4], coverage, value.w, params[5].w, params[5].rgb)
-                * params[6].x;
+            return SLIME_REFRACTED(
+                shadeMaterial(surface, params[4], coverage, value.w, params[5].w, params[5].rgb)
+                    * params[6].x,
+                distance, 20.0f, surface.slope, coverage);
         }
 
         // An impact: position, age and strength, then area and drop radius.
@@ -589,7 +600,7 @@ struct WSSSlimePuddleRenderer {
             constant Drop *drops [[buffer(1)]], constant Capsule *capsules [[buffer(2)]],
             constant float4 &count [[buffer(3)]], constant Wave *waves [[buffer(4)]],
             constant float4 *reaction [[buffer(5)]], texture2d<float> field [[texture(0)]],
-            texture2d<uint> areas [[texture(1)]]
+            texture2d<uint> areas [[texture(1)]] SLIME_REFRACT_ARGUMENTS
         ) {
             constexpr sampler linear(coord::normalized, filter::linear, address::clamp_to_edge);
             float4 value = field.sample(linear, in.uv);
@@ -673,7 +684,7 @@ struct WSSSlimePuddleRenderer {
                 color = addDrop(color, p, drops[i], capsules, pixel, params, under);
             }
             if (color.a <= 0) { discard_fragment(); }
-            return color;
+            return SLIME_REFRACTED(color, merged, 20.0f, under, coverage);
         }
 
         struct DropRaster {

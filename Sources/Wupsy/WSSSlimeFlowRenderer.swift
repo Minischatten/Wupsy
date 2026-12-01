@@ -40,12 +40,15 @@ struct WSSSlimeFlowRenderer {
         var route: Route
     }
 
-    init(device: MTLDevice, depth: Bool = false) throws {
+    init(device: MTLDevice, depth: Bool = false, refraction: Bool = false) throws {
         self.device = device
         var options: MTLCompileOptions?
-        if depth {
+        if depth || refraction {
             let variant = MTLCompileOptions()
-            variant.preprocessorMacros = ["SLIME_DEPTH": NSNumber(value: 1)]
+            var macros: [String: NSNumber] = [:]
+            if depth { macros["SLIME_DEPTH"] = NSNumber(value: 1) }
+            if refraction { macros["SLIME_REFRACT"] = NSNumber(value: 1) }
+            variant.preprocessorMacros = macros
             options = variant
         }
         let library = try device.makeLibrary(source: Self.shader, options: options)
@@ -57,7 +60,8 @@ struct WSSSlimeFlowRenderer {
             descriptor.fragmentFunction = library.makeFunction(name: fragment)
             let attachment = descriptor.colorAttachments[0]!
             attachment.pixelFormat = .bgra8Unorm
-            attachment.isBlendingEnabled = true
+            // Refraction composes the result itself, from the target it reads.
+            attachment.isBlendingEnabled = !refraction
             attachment.sourceRGBBlendFactor = .one
             attachment.sourceAlphaBlendFactor = .one
             attachment.destinationRGBBlendFactor = .oneMinusSourceAlpha
@@ -292,6 +296,7 @@ struct WSSSlimeFlowRenderer {
         #ifdef SLIME_DEPTH
             , constant float4 *progress [[buffer(3)]], constant DepthRoute &route [[buffer(4)]]
         #endif
+            SLIME_REFRACT_ARGUMENTS
         ) {
             float2 p = in.p;
             float margin = params[2].w;
@@ -305,7 +310,7 @@ struct WSSSlimeFlowRenderer {
                     highest = max(highest, hit.height);
                 }
             }
-            if (nearest >= aa) return float4(0);
+            if (nearest >= aa) return SLIME_NOTHING;
             // Shade the tallest surfaces and blend them, so that joints, tight
             // turns and crossings have no creases.
             float2 slope = float2(0);
@@ -329,7 +334,7 @@ struct WSSSlimeFlowRenderer {
                     total += weight;
                 }
             }
-            if (total <= 0) return float4(0);
+            if (total <= 0) return SLIME_NOTHING;
             slope /= total;
             radius /= total;
             // Where opposing flanks meet in a crease, their blend seems to face
@@ -350,7 +355,8 @@ struct WSSSlimeFlowRenderer {
             result = depthSplit(
                 result, p, in.first, in.count, capsules, indices, progress, route);
         #endif
-            return result;
+            return SLIME_REFRACTED(
+                result, surface.distance, surface.radius, surface.slope, coverage);
         }
 
         // Several segments of one layer as one merged surface. Each is first shaded
@@ -383,6 +389,7 @@ struct WSSSlimeFlowRenderer {
         #ifdef SLIME_DEPTH
             , constant float4 *progress [[buffer(3)]], constant DepthRoute &route [[buffer(4)]]
         #endif
+            SLIME_REFRACT_ARGUMENTS
         ) {
             float2 p = in.p;
             float margin = params[2].w;
@@ -493,7 +500,7 @@ struct WSSSlimeFlowRenderer {
                 body.fade = fade;
                 bodies[count++] = body;
             }
-            if (count == 0 || distance >= aa) return float4(0);
+            if (count == 0 || distance >= aa) return SLIME_NOTHING;
 
             float2 slope = float2(0);
             float radius = 0;
@@ -529,7 +536,7 @@ struct WSSSlimeFlowRenderer {
                 squaredSlope += dot(bounded, bounded) * weight;
                 total += weight;
             }
-            if (total <= 0) return float4(0);
+            if (total <= 0) return SLIME_NOTHING;
             slope /= total;
             radius /= total;
             reflectivity /= total;
@@ -555,7 +562,8 @@ struct WSSSlimeFlowRenderer {
             result = depthSplit(
                 result, p, in.first, in.count, capsules, indices, progress, route);
         #endif
-            return result;
+            return SLIME_REFRACTED(
+                result, surface.distance, surface.radius, surface.slope, coverage);
         }
         """
 }

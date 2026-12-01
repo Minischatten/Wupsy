@@ -24,6 +24,8 @@ final class WSSStaticResources: @unchecked Sendable {
     /// Prepared only where surface flow goes behind or in front of an image.
     let slimeDepth: WSSSlimeFlowRenderer?
     let slimePuddle: WSSSlimePuddleRenderer?
+    /// The refracting variants of the Slime renderers, built when first used.
+    let slimeRefraction: WSSSlimeRefractionKit
     /// Prepared puddle surfaces by scene layer index.
     let slimePuddles: [Int: WSSSlimePuddlePrepared]
     /// Nil where no drop of the scene can reach a puddle.
@@ -253,6 +255,7 @@ final class WSSStaticResources: @unchecked Sendable {
         }
         slimePuddles = puddles
         slimePuddle = puddles.isEmpty ? nil : try WSSSlimePuddleRenderer(device: device)
+        slimeRefraction = WSSSlimeRefractionKit(device: device)
         puddleInteraction =
             staticCanvas ? nil : try WSSSlimePuddleInteraction(scene: scene, surfaces: puddles)
         fogMasks = try WSSFogMasks(scene: scene, assets: assets, device: device)
@@ -384,6 +387,7 @@ final class WSSStaticResources: @unchecked Sendable {
         starfield = original.starfield
         slime = original.slime
         slimePuddle = original.slimePuddle
+        slimeRefraction = original.slimeRefraction
         slimePuddles = puddles ?? original.slimePuddles
         puddleInteraction = interaction ?? original.puddleInteraction
         slimeFlow = slimeFlowRenderer ?? original.slimeFlow
@@ -634,10 +638,13 @@ final class WSSStaticResources: @unchecked Sendable {
     private func encodeSlimeDepth(
         _ layer: WSSSlimeLayer, side: WSSMusicNotesDepth.Side, time: Double,
         canvas: SIMD2<Float>, crop: SIMD2<Float>, outputWidth: Float,
-        takes: [UInt64: WSSSlimePuddleTake], encoder: MTLRenderCommandEncoder
+        takes: [UInt64: WSSSlimePuddleTake], refracting: WSSSlimeFlowRenderer? = nil,
+        encoder: MTLRenderCommandEncoder
     ) throws {
         guard layer.configuration.opacity > 0, let depth = layer.depth else { return }
-        guard let slimeDepth else { throw WSSSceneError.invalid("missing slime depth renderer") }
+        guard let slimeDepth = refracting ?? slimeDepth else {
+            throw WSSSceneError.invalid("missing slime depth renderer")
+        }
         let course = try layer.flow(canvasHeight: canvas.y).course
         let frames = try layer.flowFrames(at: time, canvasHeight: canvas.y, takes: takes)
         let drawn = WSSSlimeDepth.pieces(
@@ -757,9 +764,15 @@ final class WSSStaticResources: @unchecked Sendable {
         stormContext: WSSStormRenderContext? = nil,
         lightingContext: WSSStormLightingRenderContext? = nil
     ) throws {
-        if !scene.hasEffectiveStormIllumination { lightingContext?.discardResources() }
+        // The scene textures serve the storm lighting and the light refraction. Both
+        // are off for most scenes, which then keep the single direct pass.
+        let refracts = scene.hasSlimeRefraction
+        if !scene.hasEffectiveStormIllumination && !refracts {
+            lightingContext?.discardResources()
+        }
         let frame = WSSStormLightingFrame.illumination(scene: scene, at: time)
-        guard frame.isEffective, let stormLighting,
+        let lights = frame.isEffective && stormLighting != nil
+        guard lights || refracts,
             descriptor.colorAttachments[0].loadAction == .clear,
             let output = descriptor.colorAttachments[0].texture,
             size == CGSize(width: output.width, height: output.height),
@@ -773,6 +786,16 @@ final class WSSStaticResources: @unchecked Sendable {
             return
         }
         let context = lightingContext ?? WSSStormLightingRenderContext(device: device)
+        // Without storm lighting the scene is copied into the output at the end, which
+        // needs the copy pipeline; without it the scene is drawn directly, unrefracted.
+        let copyPipeline = lights ? nil : slimeRefraction.copy
+        if !lights && copyPipeline == nil {
+            try encodeComposition(
+                command: command, descriptor: descriptor, size: size, time: time,
+                rippleContext: rippleContext, trailContext: trailContext, pointer: pointer,
+                projection: projection, advanceTrail: advanceTrail, stormContext: stormContext)
+            return
+        }
         guard let lease = context.acquire(output: output, inputs: effectInputs) else {
             try encodeComposition(
                 command: command, descriptor: descriptor, size: size, time: time,
@@ -781,7 +804,16 @@ final class WSSStaticResources: @unchecked Sendable {
             return
         }
         var completionOwnsLease = false
-        defer { if !completionOwnsLease { context.release(lease) } }
+        // The refraction reads a copy of the scene, kept apart from the scene itself.
+        // Where no copy is available the Slime draws as it always did.
+        let backdropPool = refracts ? context.backdropPool : nil
+        let backdropLease = backdropPool?.acquire(
+            output: output, inputs: effectInputs + [lease.texture])
+        func releaseLeases() {
+            context.release(lease)
+            if let backdropPool, let backdropLease { backdropPool.release(backdropLease) }
+        }
+        defer { if !completionOwnsLease { releaseLeases() } }
         let composition = MTLRenderPassDescriptor()
         composition.colorAttachments[0].texture = lease.texture
         composition.colorAttachments[0].loadAction = .clear
@@ -790,17 +822,29 @@ final class WSSStaticResources: @unchecked Sendable {
         try encodeComposition(
             command: command, descriptor: composition, size: size, time: time,
             rippleContext: rippleContext, trailContext: trailContext, pointer: pointer,
-            projection: projection, advanceTrail: advanceTrail, stormContext: stormContext)
-        if !stormLighting.encode(
-            command: command, descriptor: descriptor, input: lease.texture, frame: frame)
+            projection: projection, advanceTrail: advanceTrail, stormContext: stormContext,
+            backdrop: backdropLease?.texture)
+        var written = false
+        if lights, let stormLighting {
+            written = stormLighting.encode(
+                command: command, descriptor: descriptor, input: lease.texture, frame: frame)
+        } else if let copyPipeline,
+            let encoder = command.makeRenderCommandEncoder(descriptor: descriptor)
         {
+            encoder.setRenderPipelineState(copyPipeline)
+            encoder.setFragmentTexture(lease.texture, index: 0)
+            encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+            encoder.endEncoding()
+            written = true
+        }
+        if !written {
             // A final encoder failure must not advance mutable Trail history twice.
             try encodeComposition(
                 command: command, descriptor: descriptor, size: size, time: time,
                 rippleContext: rippleContext, trailContext: trailContext, pointer: nil,
                 projection: projection, advanceTrail: false, stormContext: stormContext)
         }
-        command.addCompletedHandler { _ in context.release(lease) }
+        command.addCompletedHandler { _ in releaseLeases() }
         completionOwnsLease = true
     }
     private func encodeComposition(
@@ -808,7 +852,7 @@ final class WSSStaticResources: @unchecked Sendable {
         time: Double, rippleContext: WSSRippleRenderContext?,
         trailContext: WSSTrailRenderContext?, pointer: SIMD2<Float>?,
         projection: WSSRenderProjection, advanceTrail: Bool,
-        stormContext: WSSStormRenderContext?
+        stormContext: WSSStormRenderContext?, backdrop: MTLTexture? = nil
     ) throws {
         guard time.isFinite, time >= 0 else { throw WSSSceneError.invalid("playback time") }
         guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0,
@@ -910,10 +954,85 @@ final class WSSStaticResources: @unchecked Sendable {
                         ? layer.depth : nil)
             }
         }
-        guard let encoder = command.makeRenderCommandEncoder(descriptor: descriptor) else {
+        guard var encoder = command.makeRenderCommandEncoder(descriptor: descriptor) else {
             throw WSSSceneError.invalid("image encoder")
         }
         encoder.setCullMode(.none)
+        // Light refraction ends the encoder and resumes it, so an encoder that could
+        // not be resumed must not be ended twice.
+        var encoderEnded = false
+        func closeEncoder() {
+            if !encoderEnded { encoder.endEncoding() }
+            encoderEnded = true
+        }
+        let outputPixels = SIMD2(output.width, output.height)
+        let sceneCanvas = SIMD2(Float(scene.width), Float(scene.height))
+        let pixelScale = WSSSlimeRefractionKit.scalePixels(
+            canvas: sceneCanvas, crop: crop, output: outputPixels)
+        /// Copies the area of the scene drawn so far and resumes the layer over it,
+        /// with the refracting shaders reading that copy. Returns whether it did.
+        func startRefraction(strength: Float, area: WSSSlimeRefractionKit.Area?) throws -> Bool {
+            guard let backdrop, let area, strength > 0 else { return false }
+            encoder.endEncoding()
+            encoderEnded = true
+            guard let blit = command.makeBlitCommandEncoder() else {
+                throw WSSSceneError.invalid("refraction copy encoder")
+            }
+            blit.copy(
+                from: output, sourceSlice: 0, sourceLevel: 0,
+                sourceOrigin: MTLOrigin(x: area.x, y: area.y, z: 0),
+                sourceSize: MTLSize(width: area.width, height: area.height, depth: 1),
+                to: backdrop, destinationSlice: 0, destinationLevel: 0,
+                destinationOrigin: MTLOrigin(x: area.x, y: area.y, z: 0))
+            blit.endEncoding()
+            let resumed = descriptor.copy() as! MTLRenderPassDescriptor
+            resumed.colorAttachments[0].loadAction = .load
+            guard let next = command.makeRenderCommandEncoder(descriptor: resumed) else {
+                throw WSSSceneError.invalid("refraction resume encoder")
+            }
+            encoder = next
+            encoderEnded = false
+            encoder.setCullMode(.none)
+            encoder.setFragmentTexture(backdrop, index: 12)
+            var parameters = SIMD4<Float>(strength, pixelScale, 0, 0)
+            encoder.setFragmentBytes(&parameters, length: MemoryLayout<SIMD4<Float>>.stride, index: 12)
+            return true
+        }
+        // The area of the output that a layer draws in, with the largest offset.
+        func flowArea(_ frames: [WSSSlimeFlow.Frame], blend: Float) -> WSSSlimeRefractionKit.Area? {
+            var low = SIMD2<Float>(repeating: .greatestFiniteMagnitude)
+            var high = -low
+            for frame in frames where frame.visibility > 0 {
+                for capsule in frame.capsules {
+                    for end in [capsule.a, capsule.b] {
+                        low = simd_min(low, SIMD2(end.x, end.y) - end.z)
+                        high = simd_max(high, SIMD2(end.x, end.y) + end.z)
+                    }
+                }
+            }
+            // The tiles reach beyond the capsules by the margin and the merge reach.
+            let reach = WSSSlimeFlow.tileSize + 2 * max(2, blend) + 6
+            return WSSSlimeRefractionKit.area(
+                low: low - reach, high: high + reach, yDown: true, canvas: sceneCanvas,
+                crop: crop, output: outputPixels)
+        }
+        func puddleArea(
+            _ layer: WSSSlimePuddleLayer, surface: WSSSlimePuddlePrepared
+        ) -> WSSSlimeRefractionKit.Area? {
+            guard let transform = try? layer.nativeTransform() else { return nil }
+            let cover = surface.size / surface.key.size
+            let halfX = transform.axisX * cover.x / 2
+            let halfY = transform.axisY * cover.y / 2
+            let corners = [
+                transform.center + halfX + halfY, transform.center + halfX - halfY,
+                transform.center - halfX + halfY, transform.center - halfX - halfY,
+            ]
+            // Waves bulge the contour a few pixels.
+            return WSSSlimeRefractionKit.area(
+                low: corners.reduce(corners[0], simd_min) - 8,
+                high: corners.reduce(corners[0], simd_max) + 8, yDown: false,
+                canvas: sceneCanvas, crop: crop, output: outputPixels)
+        }
         let storms = stormContext ?? WSSStormRenderContext()
         // One evaluation of the drop events serves every puddle and source.
         let taking = puddleInteraction?.frame(at: time)
@@ -921,10 +1040,23 @@ final class WSSStaticResources: @unchecked Sendable {
         func drawDepthSources(_ sources: [Int], side: WSSMusicNotesDepth.Side) throws {
             for source in sources {
                 if case .slime(let layer) = scene.layers[source] {
+                    // A refracting layer sees the scene as it is at this side of the
+                    // target: its own copy before each of the two draws.
+                    var refracting: WSSSlimeFlowRenderer?
+                    if layer.configuration.refracts, layer.configuration.opacity > 0,
+                        let bent = slimeRefraction.depth,
+                        let frames = try? layer.flowFrames(
+                            at: time, canvasHeight: canvas.y, takes: taking?.takes[source] ?? [:]),
+                        try startRefraction(
+                            strength: layer.configuration.refractionStrength,
+                            area: flowArea(frames, blend: layer.flowBlend))
+                    {
+                        refracting = bent
+                    }
                     try encodeSlimeDepth(
                         layer, side: side, time: time, canvas: canvas, crop: crop,
                         outputWidth: Float(size.width), takes: taking?.takes[source] ?? [:],
-                        encoder: encoder)
+                        refracting: refracting, encoder: encoder)
                     continue
                 }
                 guard case .musicNotes(let layer) = scene.layers[source] else { continue }
@@ -966,26 +1098,56 @@ final class WSSStaticResources: @unchecked Sendable {
                             throw WSSSceneError.invalid("missing slime flow renderer")
                         }
                         let canvas = SIMD2(Float(scene.width), Float(scene.height))
-                        slimeFlow.encode(
-                            try layer.flowFrames(
-                                at: time, canvasHeight: canvas.y,
-                                takes: taking?.takes[index] ?? [:]),
+                        let frames = try layer.flowFrames(
+                            at: time, canvasHeight: canvas.y, takes: taking?.takes[index] ?? [:])
+                        var drawer = slimeFlow
+                        if configuration.refracts, let bent = slimeRefraction.flow,
+                            try startRefraction(
+                                strength: configuration.refractionStrength,
+                                area: flowArea(frames, blend: layer.flowBlend))
+                        {
+                            drawer = bent
+                        }
+                        drawer.encode(
+                            frames,
                             look: .init(configuration), canvas: canvas,
                             blend: layer.flowBlend, crop: crop,
                             pixelSize: canvas.x * crop.x / max(1, Float(size.width)),
                             encoder: encoder)
                     } catch {
-                        encoder.endEncoding()
+                        closeEncoder()
                         throw error
                     }
                     continue
                 }
                 guard let slime, let transform = try? layer.nativeTransform() else {
-                    encoder.endEncoding()
+                    closeEncoder()
                     throw WSSSceneError.invalid("missing or invalid slime render resources")
                 }
                 let color = configuration.color
-                slime.encode(
+                let takes = taking?.takes[index] ?? [:]
+                var drawer = slime
+                if configuration.refracts, let bent = slimeRefraction.drop {
+                    let bounds = WSSSlimePrototypeRenderer.sceneBounds(
+                        at: time, configuration: configuration, transform: transform,
+                        canvas: canvas, takes: takes)
+                    let area = bounds.flatMap {
+                        WSSSlimeRefractionKit.area(
+                            low: $0.low - 3, high: $0.high + 3, yDown: false, canvas: canvas,
+                            crop: crop, output: outputPixels)
+                    }
+                    do {
+                        if try startRefraction(
+                            strength: configuration.refractionStrength, area: area)
+                        {
+                            drawer = bent
+                        }
+                    } catch {
+                        closeEncoder()
+                        throw error
+                    }
+                }
+                drawer.encode(
                     at: time,
                     material: .init(
                         tintAndOpacity: SIMD4(color.red, color.green, color.blue, 0.87)),
@@ -998,13 +1160,22 @@ final class WSSStaticResources: @unchecked Sendable {
                     guard let slimePuddle, let surface = slimePuddles[index] else {
                         throw WSSSceneError.invalid("missing slime puddle resources")
                     }
-                    try slimePuddle.encode(
+                    var drawer = slimePuddle
+                    if layer.configuration.refracts, layer.configuration.opacity > 0,
+                        let bent = slimeRefraction.puddle,
+                        try startRefraction(
+                            strength: layer.configuration.refractionStrength,
+                            area: puddleArea(layer, surface: surface))
+                    {
+                        drawer = bent
+                    }
+                    try drawer.encode(
                         layer, surface: surface,
                         canvas: SIMD2(Float(scene.width), Float(scene.height)), crop: crop,
                         drops: taking?.drops[index] ?? [], waves: taking?.waves[index] ?? [],
                         encoder: encoder)
                 } catch {
-                    encoder.endEncoding()
+                    closeEncoder()
                     throw error
                 }
                 continue
@@ -1018,7 +1189,7 @@ final class WSSStaticResources: @unchecked Sendable {
                         crop: crop, time: time, encoder: encoder,
                         mask: layer.mask.flatMap { fogMasks.masks[$0.asset] })
                 } catch {
-                    encoder.endEncoding()
+                    closeEncoder()
                     throw error
                 }
                 continue
@@ -1033,7 +1204,7 @@ final class WSSStaticResources: @unchecked Sendable {
                         canvas: SIMD2(Float(scene.width), Float(scene.height)), crop: crop,
                         drawableSize: size, time: time, milkyWay: milkyWay)
                 } catch {
-                    encoder.endEncoding()
+                    closeEncoder()
                     throw error
                 }
                 continue
@@ -1046,7 +1217,7 @@ final class WSSStaticResources: @unchecked Sendable {
                         context: storms, time: time,
                         canvas: SIMD2(Float(scene.width), Float(scene.height)), crop: crop)
                 } catch {
-                    encoder.endEncoding()
+                    closeEncoder()
                     throw error
                 }
                 continue
@@ -1062,7 +1233,7 @@ final class WSSStaticResources: @unchecked Sendable {
                         canvas: SIMD2(Float(scene.width), Float(scene.height)), crop: crop,
                         advance: advanceTrail)
                 } catch {
-                    encoder.endEncoding()
+                    closeEncoder()
                     throw error
                 }
                 continue
@@ -1075,7 +1246,7 @@ final class WSSStaticResources: @unchecked Sendable {
             }
             guard case .image(let layer) = node else { continue }
             guard let image = images[layer.asset] else {
-                encoder.endEncoding()
+                closeEncoder()
                 throw WSSSceneError.invalid("missing prepared image")
             }
             do {
@@ -1104,11 +1275,11 @@ final class WSSStaticResources: @unchecked Sendable {
                     try drawDepthSources(sources, side: .inFront)
                 }
             } catch {
-                encoder.endEncoding()
+                closeEncoder()
                 throw error
             }
         }
-        encoder.endEncoding()
+        closeEncoder()
         if let lease, let rippleContext {
             command.addCompletedHandler { _ in rippleContext.release(lease) }
             completionOwnsLease = true
