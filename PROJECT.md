@@ -189,6 +189,13 @@ procedure is in [distribution](DISTRIBUTION.md#github-releases).
 - The CI test step uses the optimized debug build
   `-Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug`; never plain `-O`
   ([rules](CONTRIBUTING.md#optimized-test-build)). Local builds stay unoptimized.
+  `AssertionConfigurationGuardTests` guards the test and the product module
+  independently. After a toolchain change repeat the guard tests and the safety
+  counter-checks. Optimization finished and successful
+  ([analysis](docs/analysis/CI-Analyse-0c86ac3.md#abschließender-github-ci-vergleich-44fd643)):
+  the time limit stays 90 minutes, no further test speed-ups without a concrete
+  reason. Measurement data:
+  `/Volumes/Daten/Projekte/Wupsy-Messdaten/CI-Optimierung_2026-12-01_4e230f3/`.
 - GitHub workflows stay manually triggered (`workflow_dispatch`); there are no
   automatic runs on push.
 - Additional manual CI runs follow larger completed development phases and
@@ -273,10 +280,10 @@ On `main`, not yet released (version still 0.8.0, build 4):
 - Desktop pause corrected (accepted): no time jump after cover; scene time and
   CursorTrail freeze at the last submitted frame
   ([architecture](docs/ARCHITECTURE.md#native-desktop-pause)).
-- Last complete GitHub CI run: passed on `1ce93ea` on 2026-12-01 (Swift 6.3.3,
-  1966 tests, 22 skipped, 0 failures, job about 69 minutes of the 90-minute
-  limit). It includes the corrections after the
-  [analyzed](docs/analysis/CI-Analyse-0c86ac3.md) run on `0c86ac3`.
+- Last complete GitHub CI run: passed on `44fd643` on 2026-12-01 with the
+  optimized debug test build (Swift 6.3.3, 1968 tests, 22 skipped, 0 failures, job
+  about 37 minutes of the 90-minute limit; one run, not a guaranteed run time;
+  the unoptimized run on `1ce93ea` took about 69 minutes).
 - Last successful Swift
   [compatibility check](CONTRIBUTING.md#compiler-compatibility-check): `28aa65b`
   on 2026-12-01 (Swift 6.3.3, release app and test targets; the three editor test
@@ -307,19 +314,6 @@ For the next release:
   front layer at the top, no layer numbers, copies appear above their source,
   indented image effects, one FX mark for effect layers and clear messages for
   resource limits.
-
-CI runtime follow-ups, each a separate phase
-([analysis](docs/analysis/CI-Analyse-0c86ac3.md#optimierungen-und-reihenfolge)):
-
-- Optimized test build (`-O` with `-assert-config Debug`): integrated in `ci.yml`
-  and guarded by `AssertionConfigurationGuardTests` (accepted). The final
-  CI comparison run is started by the project lead; the actual run time is still
-  open ([analysis](docs/analysis/CI-Analyse-0c86ac3.md#phase-33-c-dauerhafte-integration),
-  [rules](CONTRIBUTING.md#optimized-test-build)).
-- Deferred: make `validatedNeutrality()` faster in unoptimized builds.
-- Compare large data fields as a whole, byte for byte, in `assertContents`.
-- Examine the fixed waits in the extensive invalid editor input tests.
-- Reassess the CI time limit after the first CI run with the optimized build.
 
 Documentation, later and as separate tasks (technical effect contracts and user
 guides stay separate):

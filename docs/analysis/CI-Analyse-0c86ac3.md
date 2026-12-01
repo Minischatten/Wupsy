@@ -1,9 +1,11 @@
 # CI-Lauf 0c86ac3: Laufzeit, Dialogtest und Zeitlimit
 
-Stand: 1. Dezember 2026. Phase 1 (Analyse) ausgewertet, Phase 2 (Dialogtest und
-Zeitlimit) abgenommen und abgeschlossen. Der CI-Lauf mit der Korrektur
-(`1ce93ea`, 1. Dezember) war erfolgreich: 1966 Tests, 22 übersprungen, 0 Fehler,
-Testausführung 3450 s, Job rund 69 Minuten.
+Stand: 1. Dezember 2026. Die gesamte Untersuchung ist abgeschlossen: Phase 1
+(Analyse), Phase 2 (Dialogtest und Zeitlimit) und die CI-Optimierung (Phasen 3.1
+bis 3.3 C, [Abschluss](#abschließender-github-ci-vergleich-44fd643)). Der
+unoptimierte Referenzlauf (`1ce93ea`, 1. Dezember) war erfolgreich: 1966 Tests, 22
+übersprungen, 0 Fehler, Testausführung 3450 s, Job rund 69 Minuten. Der erste Lauf
+mit der optimierten Testkompilierung (`44fd643`) brauchte rund 37 Minuten.
 
 Grundlage: CI-Logs vom 30.11. (`0c86ac3`) und 28.11. (`ecb07d8`), Quellstände aus
 Git, lokale Gegenproben auf `a608d3c` (M4 Max, Swift 6.4.2).
@@ -964,3 +966,133 @@ Quelle überein, `shasum -c` meldet keine Abweichung. Die temporären Ablagen
 Abgenommen. Als Nächstes der vollständige CI-Lauf, den die Projektleitung
 auslöst. Dessen Laufzeit, Kompilierzeit und das Zeitlimit von 90 Minuten werden
 anschließend bewertet.
+
+## Abschließender GitHub-CI-Vergleich (`44fd643`)
+
+Stand: 1. Dezember 2026. Ausgewertet: die vollständigen Protokolle `0_verify.txt`
+des Referenzlaufs `1ce93ea` (unoptimiert, 15:18 bis 16:27 UTC) und des Laufs
+`44fd643` (optimiert, 20:31 bis 21:08 UTC), je ein Lauf. Die Untersuchung ist
+damit erfolgreich abgeschlossen.
+
+### Ergebnis
+
+- Gesamtlaufzeit 69:17 auf 36:41 Minuten: **minus 32:36 Minuten (47,0 %), Faktor
+  1,89**.
+- Reine Testausführung 3449,5 s auf 1174,0 s: minus 2275,5 s (66,0 %), Faktor 2,94.
+- Die Testkompilierung wurde länger: 252,3 s auf 613,7 s (plus 361,4 s, Faktor 2,43).
+- Alle Tests bestanden, die Testabdeckung und die Übersprünge sind unverändert.
+- Die Laufzeit ist das Ergebnis eines einzelnen Laufs und keine garantierte
+  Laufzeit künftiger Läufe. Der unveränderte Release-Build schwankte zwischen den
+  Läufen um 9 % (338,6 s und 306,6 s).
+
+### Gegenüberstellung
+
+| | `1ce93ea` unoptimiert | `44fd643` optimiert | Unterschied |
+| --- | --- | --- | --- |
+| Runner-Image | `macos-26-arm64` 20261123.0526.1 | gleich | |
+| Toolchain | Swift 6.3.3 (`swiftlang-6.3.3.1.3`), swift-driver 1.148.6 | gleich | |
+| Python-Abhängigkeiten | ds-store 1.3.3, mac-alias 2.2.3 | ds-store 1.3.4, mac-alias 2.2.4 | wie vorgesehen aktualisiert |
+| Checkout, Toolchain, Format, Python | 26,0 s | 25,7 s | gleich |
+| Release-Kompilierung | 338,6 s | 306,6 s | minus 32,0 s (Schwankung) |
+| App- und DMG-Erstellung mit Prüfung | 53,6 s | 44,2 s | minus 9,4 s |
+| Testkompilierung | 252,3 s | 613,7 s | plus 361,4 s |
+| Testausführung (XCTest) | 3449,5 s | 1174,0 s | minus 2275,5 s |
+| Schritt „Tests“ gesamt | 61:46 | 29:51 | minus 31:55 |
+| **Gesamtlaufzeit** | **69:17** | **36:41** | **minus 32:36** |
+| Zeitlimit 90 Minuten ausgeschöpft | 77 % | 41 % | |
+
+Die Schrittzeiten stammen aus den Zeitstempeln der Schrittanfänge. Die
+Release-Kompilierung steht in „Build complete“ des Release-Builds, die
+Testkompilierung in „Build complete“ des Testschritts.
+
+### Tests
+
+| | `1ce93ea` | `44fd643` |
+| --- | --- | --- |
+| Ausgeführt | 1966 | 1968 (1966 plus 2 Schutztests) |
+| Bestanden | 1944 | 1946 |
+| Übersprungen | 22 | 22 |
+| Fehlgeschlagen | 0 | 0 |
+| Compilerwarnungen | 29 Warnzeilen (vor der Bereinigung) | 1 (bekannte Accessibility-Warnung) |
+
+- Beide Schutztests wurden ausgeführt und bestanden
+  (`AssertionConfigurationGuardTests.testAssertionsAreEvaluatedInTheProductModule`
+  und `…InTheTestModule`).
+- Alle 1966 bisherigen Testnamen sind in beiden Läufen vorhanden, kein Ergebnis
+  weicht ab. Die 22 Übersprünge sind dieselben mit denselben Begründungen
+  (11 optionale Diagnosetests mit Umgebungsvariablen, die übrigen Metal-Präsentation
+  nicht bestätigt, Tastaturnavigation in den Systemeinstellungen).
+- Keine neuen Compilerwarnungen: Im neuen Lauf bleibt nur die bewusst akzeptierte
+  Warnung. Die Zeilen des Referenzlaufs sind die später bereinigten.
+- Die Zählweise: die Ergebniszeilen liegen mit 1969 um eins über den 1968
+  ausgeführten Tests, weil `testFourVariantsAndExternalClient` einen Unterlauf
+  startet (wie in Phase 3.3 B erklärt).
+- Release-Build, DMG-Verifikation (`hdiutil verify` gültig, „Verified DMG: … arm64
+  … one app bundle“) und der Upload des Artefakts `Wupsy-development` (2 Dateien)
+  waren erfolgreich.
+
+### Größte Unterschiede einzelner Tests (Sekunden)
+
+| Test | `1ce93ea` | `44fd643` |
+| --- | --- | --- |
+| `testAlternatingRealCanvasStrokes…` | 441,7 | 18,2 |
+| `testUniqueHistoryTrimsToQuota…` | 424,5 | 71,8 |
+| `testMetalSegmentsAppearAndVanishWithinOverlapsWithoutJumps` | 303,9 | 3,6 |
+| `testScalarMaskBudgetsOfFogCloudsAndRipple` | 124,4 | 14,4 |
+| `testQuotaWriteFailure…` | 115,1 | 19,6 |
+| `testInFlightSnapshots…` | 110,3 | 17,1 |
+| `testFullWidth4K500…` | 104,6 | 2,5 |
+| `testNoControlChanges…` (UI) | 212,5 | 220,2 |
+| `test99Then100Then101Then250…` | 51,1 | 51,7 |
+
+Die wartezeitgeprägten Tests wurden nicht schneller (UI-Test plus 7,7 s, ein
+Videotest plus 1,4 s; beides im Rahmen der Schwankung). Alle 1967 Zeiten:
+`ci-compare-per-test.tsv`.
+
+### Einordnung gegenüber den Hochrechnungen
+
+| Quelle | Erwartung netto | Gesamtlaufzeit | tatsächlich |
+| --- | --- | --- | --- |
+| Phase 3.2 (vier Tests, zwei Klassen) | 10 bis 15 Minuten weniger | 55 bis 60 Minuten | 32,6 Minuten weniger, 36,7 Minuten |
+| Phase 3.3 A (vollständige lokale Suite) | 11 bis 26 Minuten weniger | 43 bis 58 Minuten | |
+
+Der Lauf liegt besser als die optimistische Hochrechnung (43 Minuten). Belegt ist:
+- Testausführung: erwartet höchstens minus 33,5 Minuten (Verhältnis des
+  Referenzlaufs zum lokalen Lauf), erreicht minus 37,9 Minuten. Die
+  rechenintensiven Tests dauerten auf dem Runner 1,9- bis 2,5-mal so lange wie auf
+  dem Mac (`testUniqueHistory…` 424,5 zu 219,3 s, `testAlternatingRealCanvasStrokes…`
+  441,7 zu 173,9 s), der wartezeitgeprägte UI-Test nur 1,5-mal (212,5 zu 140,3 s).
+  Die Ersparnis liegt zu einem größeren Teil in den Tests, die auf dem Runner
+  besonders langsam sind.
+- Kompilierung: erwartet plus 470 s (lokaler Faktor 2,7), erreicht plus 361 s
+  (Faktor 2,43).
+
+Nicht belegt: ob der langsamere Runner die Rechenzeit der Tests erklärt und warum
+der Kompilierfaktor kleiner ausfiel. Dafür liegt nur ein Lauf je Variante vor.
+
+### Entscheidungen
+
+- Das Zeitlimit bleibt bei 90 Minuten.
+- Keine separate Optimierung von `validatedNeutrality()`.
+- Keine weitere Optimierung bestehender Testwartezeiten ohne konkreten Anlass.
+  Die Idee, `assertContents` als Ganzes zu vergleichen (geschätzt unter 30 s), wird
+  nicht weiterverfolgt.
+- Keine Verringerung der Testabdeckung, keine Änderung der manuellen CI-Strategie.
+- Das Dependabot-Thema ist abgeschlossen.
+
+### Einschränkungen
+
+- Je ein CI-Lauf je Variante. Die Laufzeit des optimierten Laufs ist nicht
+  garantiert.
+- Nach jedem Toolchain-Wechsel die Schutztests und die Sicherheitsgegenproben
+  wiederholen (`-assert-config` ist keine zugesicherte Schnittstelle).
+- Der Referenzlauf ist `1ce93ea`, nicht der Lauf auf `4e230f3` (es gab keinen);
+  zwischen beiden liegen die Warnungsbereinigung und das Aktualisieren der
+  Python-Abhängigkeiten, die die Laufzeit nicht messbar beeinflussen.
+
+### Daten
+
+Dauerhaft in
+`/Volumes/Daten/Projekte/Wupsy-Messdaten/CI-Optimierung_2026-12-01_4e230f3/phase-4-github-ci/`:
+beide vollständigen Protokolle (`0_verify.txt` und der Ordner `verify/` je Lauf),
+`analyze.py`, `analysis-output.txt`, `ci-compare-per-test.tsv`.
