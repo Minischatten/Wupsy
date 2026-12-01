@@ -275,8 +275,12 @@ On `main`, not yet released (version still 0.8.0, build 4):
   limit). It includes the corrections after the
   [analyzed](docs/analysis/CI-Analyse-0c86ac3.md) run on `0c86ac3`.
 - Last successful Swift
-  [compatibility check](CONTRIBUTING.md#compiler-compatibility-check): `23d3c44`
-  on 2026-12-01 (Swift 6.3.3, release app and test targets).
+  [compatibility check](CONTRIBUTING.md#compiler-compatibility-check): `28aa65b`
+  on 2026-12-01 (Swift 6.3.3, release app and test targets; the three editor test
+  classes using the accessibility test helper also passed there).
+- Compiler warning cleanup completed (accepted 2026-12-01), confirmed with Swift
+  6.4.2 and 6.3.3. One deliberately accepted accessibility
+  [warning](CONTRIBUTING.md#compiler-warnings) remains in the test code.
 - DMG layout tools updated to ds-store 1.3.4 and mac-alias 2.2.4, which require
   Python 3.11+ ([distribution](DISTRIBUTION.md); macOS requirements unchanged).
   Local DMG build, technical verification and manual visual check passed on
@@ -362,8 +366,7 @@ Possible later Slime performance examinations, none currently required
 Open technical points for testing:
 
 - The test code keeps one accepted deprecation
-  [warning](CONTRIBUTING.md#compiler-warnings); the Swift 6.3.3 check of the
-  warning cleanup is outstanding.
+  [warning](CONTRIBUTING.md#compiler-warnings).
 - VM synchronization leaves files behind that were deleted or renamed in the
   repository. A reliable synchronization including deletions is to be examined.
 
