@@ -174,13 +174,17 @@ final class WSSSlimeFixedIntervalTests: XCTestCase {
             try decoder.decode(WSSSlimeConfiguration.self, from: encoder.encode(automatic)),
             automatic)
         for (language, labels) in [
-            ("de", ["Automatischer Zyklus", "Emissionsintervall", "Emissionsintervall (s)"]),
-            ("en", ["Automatic Cycle", "Emission Interval", "Emission Interval (s)"]),
+            ("de", ["Automatischer Zyklus", "Emissionsintervall", "Intervall (s)"]),
+            ("en", ["Automatic Cycle", "Emission Interval", "Interval (s)"]),
         ] {
             for (key, label) in zip(["automaticCycle", "fixedInterval", "dropInterval"], labels) {
                 XCTAssertEqual(
                     Localization.string(key: "editor.slime." + key, language: language), label)
             }
+            // Surface flow labels the same field through its own key.
+            XCTAssertEqual(
+                Localization.string(key: "editor.slime.emissionInterval", language: language),
+                labels[2])
         }
     }
 

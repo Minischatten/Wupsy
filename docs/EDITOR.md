@@ -73,6 +73,9 @@ Redo restore the layer and selection together.
 
 ## Slime
 
+The [Slime user guide](anleitungen/SLIME.md) covers all modes, the Slime Puddle
+and examples to try.
+
 Choose **Slime** in the layer add menu. Select the layer and drag its resting
 anchor in the Canvas. The transform handles resize and rotate the
 attachment to match the surface. The fall direction stays relative to the scene.

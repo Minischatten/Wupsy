@@ -181,7 +181,7 @@ werden im Canvas gezogen. Dabei bleiben ihre Koordinaten Szenenwerte.
 | Maximale Fadenlänge (px) / Maximum Filament Length (px) | 24…300 | S Länge der segmentierten Mittellinie beim Abriss, bei kurzer Fallstrecke begrenzt | C in E.2 umgesetzt |
 | Zyklusgeschwindigkeit (Faktor) / Cycle Speed (Factor) | 0…3 | F Multiplikator der Zyklusuhr, 0 ruht | A Faktor |
 | Zyklusversatz / Cycle Offset | [0,1), UI 0…99 % | N Anteil am vollständigen Zyklus | A Prozent |
-| Emissionsintervall (s) / Emission Interval (s) | 0,1…3600 | F Nennabstand der Ereignisse bei „Emissionsintervall“ (fallende Modi) | A Szenensekunden |
+| Intervall (s) / Interval (s) | 0,1…3600 | F Nennabstand der Ereignisse bei „Emissionsintervall“ (fallende Modi) | A Szenensekunden |
 | Intervallvariation (±%) / Interval Variation (±%) | 0…50 % | N Anteil am Emissionsintervall | A Prozent |
 | Zusätzliche Wartezeit, max. (s) / Extra Wait, max. (s) | 0…3600 | F Obergrenze der zusätzlichen Wartezeit nach einem automatischen Zyklus | A Szenensekunden |
 | Seed / Seed | UInt32 | F deterministischer Seed der Zeit-, Größen- und Positionsvariation | A Seed |
@@ -203,5 +203,5 @@ werden im Canvas gezogen. Dabei bleiben ihre Koordinaten Szenenwerte.
 | Tiefenwechsel (Ziel, Seite, bis 8 Punkte) / Depth Changes | Pfadposition (%) | N Anteil an der Bogenlänge des gezeichneten Pfades, wie Music Notes | A Prozent |
 | Verhalten am Pfadende / End Behavior | Schrumpfen, Tropfen | N Auswahl im Oberflächenfluss | — |
 | Fallstrecke ab Pfadende (px) / Fall Distance from Path End (px) | 24…9159, UI dynamisch | S Projektion vom Pfadende zum endgültigen Tropfenmittelpunkt (nur Tropfen; Tropfengröße und Fallrichtung wie oben) | C Szenen-px |
-| Emissionsintervall (s) / Emission Interval (s) | 0,1…3600 | F Nennabstand neuer Flussabschnitte | A Szenensekunden |
+| Intervall (s) / Interval (s) | 0,1…3600 | F Nennabstand neuer Flussabschnitte | A Szenensekunden |
 | Breitenvariation (±%) / Width Variation (±%) | 0…50 % | N Anteil an der Flussbreite | A Prozent |

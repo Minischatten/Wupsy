@@ -81,6 +81,8 @@ historical and are not current technical rules.
   [Editor (Deutsch)](docs/EDITOR.de.md).
 - User guide for Music Notes: [English](docs/anleitungen/MUSIC-NOTES.md),
   [Deutsch](docs/anleitungen/MUSIKNOTEN.md).
+- User guide for Slime (unreleased feature):
+  [English](docs/anleitungen/SLIME.md), [Deutsch](docs/anleitungen/SCHLEIM.md).
 - Ownership, save/preview, lifecycle, pause, import, settings and performance
   diagnostics: [architecture](docs/ARCHITECTURE.md).
 - Inspector units inventory: [Inspector units](docs/INSPECTOR-UNITS.md).
@@ -240,6 +242,7 @@ On `main`, not yet released (version still 0.8.0, build 4):
   [splashes](docs/effects/SLIME.md#splashes) of puddles (accepted).
   Masks for other Slime sources and light refraction are deferred, optional
   extensions.
+- Slime user guides in German and English: written and editorially accepted.
 - Editor: layer duplication, paused frame stepping, no black image on preview
   resume, and consistent handling of invalid input.
 - Import: grouped WSS sources with partial-result reports; a single HTML file is
@@ -265,6 +268,7 @@ For the next release:
   web projects with local resources need folder import.
 - Mention in the release notes that earlier single-file imports may contain
   copies of the parent folder.
+- Remove the availability note about 0.8.0 from both Slime user guides.
 
 Documentation, later and as separate tasks (technical effect contracts and user
 guides stay separate):
@@ -275,7 +279,6 @@ guides stay separate):
   English one describes Starfield under the “Storm” heading.
 - Where needed, write standalone German and English user guides for released
   native effects, modeled on the Music Notes guides.
-- Write the full Slime user guide, as its own task.
 
 No further development step is approved.
 

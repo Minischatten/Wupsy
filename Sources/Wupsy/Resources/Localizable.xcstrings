@@ -1333,13 +1333,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Emission Interval (s)"
+            "value": "Interval (s)"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Emissionsintervall (s)"
+            "value": "Intervall (s)"
           }
         }
       }
@@ -1809,13 +1809,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Emission Interval (s)"
+            "value": "Interval (s)"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Emissionsintervall (s)"
+            "value": "Intervall (s)"
           }
         }
       }

@@ -133,6 +133,9 @@ wieder her.
 
 ## Schleim
 
+Die [Benutzeranleitung für Schleim](anleitungen/SCHLEIM.md) erklärt alle Modi,
+die Schleimpfütze und Beispiele zum Nachmachen.
+
 Über das Hinzufügen-Menü der Ebenen **Schleim** wählen. Die Ebene auswählen
 und den ruhenden Ansatz im Canvas verschieben. Die Transformationsgriffe
 ändern die Größe und Drehung des Ansatzes passend zur Oberfläche. Die
