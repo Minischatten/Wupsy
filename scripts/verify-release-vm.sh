@@ -1,5 +1,6 @@
 #!/bin/bash
 # Run from the transferred checkout on an Apple silicon macOS VM.
+# Usage: verify-release-vm.sh <full commit SHA> [version] [build]
 set -u
 set -o pipefail
 umask 077
@@ -10,9 +11,13 @@ while IFS= read -r name; do
 done < <(compgen -e)
 unset BUILD_NUMBER SIGNING_IDENTITY
 
-EXPECTED_HEAD="${1:-cce284863797acf05d9f31092734239d688341fa}"
-EXPECTED_VERSION="${2:-0.8.0}"
-EXPECTED_BUILD="${3:-4}"
+if [ -z "${1:-}" ]; then
+    printf 'Aufruf: %s <vollständiger Commit-SHA> [Version] [Build]\n' "$0" >&2
+    exit 2
+fi
+EXPECTED_HEAD="$1"
+EXPECTED_VERSION="${2:-0.9.0}"
+EXPECTED_BUILD="${3:-5}"
 ROOT="$(git rev-parse --show-toplevel)" || exit 1
 cd "$ROOT" || exit 1
 LOG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/wupsy-release-vm.XXXXXXXX")" || exit 1

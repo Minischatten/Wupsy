@@ -3,7 +3,7 @@
 <p align="center"><img src="Brand/Wupsy-Logo-v2.png" width="112" alt="Wupsy-Symbol"></p>
 <h1 align="center">Wupsy</h1>
 
-Wupsy ist eine native macOS-App für animierte Wallpaper, eigene Szenen und Desktop-Widgets. Spiele Videos, GIFs oder lokale Webprojekte ab, gestalte aus deinen Bildern animierte Wallpaper im eingebauten Editor und organisiere sie in einer Mediathek mit Favoriten und Wiedergabelisten.
+Wupsy ist eine native macOS-App für animierte Wallpaper, eigene Szenen und Desktop-Widgets. Spiele Videos, GIFs oder lokale Webprojekte ab, gestalte aus deinen Bildern animierte Wallpaper im eingebauten Editor und organisiere sie in einer Mediathek mit Favoriten und Wiedergabelisten. Wupsy lebt in der Menüleiste und braucht kein Dock-Symbol.
 
 ## Download und Installation
 
@@ -20,9 +20,15 @@ Wupsy setzt **Apple silicon (ARM64)** voraus und ist für **macOS 14 oder neuer*
 
 Du kannst Wupsy auch [aus dem Quellcode bauen](#build).
 
+## Offene Editoren: jeder Editor in der Menüleiste
+
+Wähle im Wupsy-Symbol der Menüleiste **Offene Editoren**, um direkt zu jedem geöffneten Editor zu springen. Das Menü listet verdeckte und minimierte Editoren ebenso wie noch nie gesicherte Wallpaper, nummeriert gleiche Namen durch, holt deine Auswahl nach vorn und stellt sie wieder her, falls sie minimiert ist.
+
+Wupsy läuft ohne Dock-Symbol, auch beim Bearbeiten. Es erscheint nicht im Programmumschalter (⌘-Tab), und die Menüleiste zeigt weiterhin das zuvor benutzte Programm. **⌘W** schließt nur das aktive Wupsy-Fenster, genau wie der rote Knopf. Ein Editor mit ungesicherten Änderungen fragt vorher, und die Desktop-Wiedergabe läuft weiter.
+
 ## Mediathek und Desktop-Wiedergabe
 
-- **Importieren und organisieren.** Wähle **Hintergrundbild hinzufügen** oder ziehe Dateien in die Mediathek. Durchsuche und filtere deine Sammlung, markiere Favoriten, benenne ein ausgewähltes Wallpaper mit der Eingabetaste um und ändere die gespeicherte Reihenfolge durch Ziehen der Karten. Wenn das Raster den Fokus hat, ändern die Pfeiltasten die Auswahl und aktualisieren die Vorschau. Das Raster scrollt mit, damit die Auswahl sichtbar bleibt. Der Import kopiert Inhalte in die verwaltete Mediathek. Ein erneuter Import legt eine separate Kopie an. Beim Entfernen eines verwalteten Eintrags wird seine lokale Kopie gelöscht.
+- **Importieren und organisieren.** Wähle **Hintergrundbild hinzufügen** oder ziehe Dateien in die Mediathek. Durchsuche und filtere deine Sammlung, markiere Favoriten, benenne ein ausgewähltes Wallpaper mit der Eingabetaste um und ändere die gespeicherte Reihenfolge durch Ziehen der Karten. Wenn das Raster den Fokus hat, ändern die Pfeiltasten die Auswahl und aktualisieren die Vorschau. Das Raster scrollt mit, damit die Auswahl sichtbar bleibt. Der Import kopiert Inhalte in die verwaltete Mediathek. Ein WSS-Projekt, das du zusammen mit von ihm verwendeten Dateien auswählst, wird einmal importiert, und bei einem teilweisen Import siehst du, was gelungen und was fehlgeschlagen ist. Ein erneuter Import legt eine separate Kopie an. Beim Entfernen eines verwalteten Eintrags wird seine lokale Kopie gelöscht.
 - **Wiedergabelisten.** Erstelle benannte Listen mit eigenem Intervall und sequenzieller oder zufälliger Wiedergabe. Zur Aktivierung müssen mindestens zwei verschiedene Wallpaper verfügbar sein. Pausieren hält die verbleibende Zeit an. Das ausdrückliche Aktivieren einer Wiedergabeliste hebt die manuelle Pause auf. Systembedingte Pausen gelten weiterhin. Manuelles Anwenden oder Stoppen beendet die Rotation und erhält die Liste. Beim Löschen einer Liste bleiben ihre Wallpaper in der Mediathek.
 - **Wiedergabe.** Wende ein Wallpaper in der Mediathek an und nutze Pause oder Fortsetzen über die Menüleiste. Die Pause hält bei nativen WSS-Szenen, statischen Bildern, Videos und animierten GIFs das sichtbare Desktop-Bild fest. Animationen und Videos laufen ab der eingefrorenen Position weiter. Lokale Web-Wallpaper werden beim Pausieren entladen und beim Fortsetzen neu geladen. Mediathek- und Editor-Vorschau laufen unabhängig davon. Stopp ist in der Mediathek verfügbar. Beim Schließen der Mediathek läuft die Wiedergabe weiter. Beende Wupsy über die Menüleiste, um sie zu stoppen. Bei geeigneten Bild- und WSS-Wechseln behält Wupsy bei einem Vorbereitungsfehler das bisherige Wallpaper bei. Bei Problemen kann die Videowiedergabe begrenzte Wiederherstellungsversuche ausführen.
 - **Displays und Einstellungen.** Nutze das Hauptdisplay oder aktiviere **Alle Displays**. Die Wiedergabe reagiert auf Ruhezustand, Aufwachen und Display-Wechsel, auch wenn Displays beim Aufwachen vorübergehend verschwinden. In den Einstellungen findest du die Pause bei Batteriebetrieb, den Energiesparmodus, den Start bei der Anmeldung, die Updateprüfung und Oberflächengrößen von 100 %, 125 % und 150 %. In der Mediathek kannst du Videoqualität, WSS-Auflösung und Bildrate einstellen.
@@ -35,10 +41,12 @@ Du kannst Wupsy auch [aus dem Quellcode bauen](#build).
 | Statisches Bild | PNG, JPEG / JPG, HEIC, TIFF | Statisches Wallpaper |
 | Animiertes GIF | GIF | Animiertes Wallpaper |
 | Video | MP4, MOV, M4V | Endloswiedergabe mit Original, Ausgewogen und Effizient |
-| Lokales Webprojekt | HTML-Datei oder Ordner mit `index.html` | HTML, CSS, JavaScript und lokale Ressourcen |
+| Lokales Webprojekt | Eine einzelne eigenständige HTML-Datei oder ein Projektordner mit `index.html` auf oberster Ebene | HTML, CSS und JavaScript; lokale Ressourcen beim Ordnerimport |
 | Native WSS-Szene | Projektordner mit `scene.wss.json` oder die Manifestdatei mit ihren Projektressourcen | Nativer Editor, Live-Vorschau und animierte Desktop-Wiedergabe |
 
 GIF-Animationen, MP4-Wiedergabe mit Qualitätsstufen und lokale Web-Wallpaper wurden unter macOS 26 und 27 geprüft. PNG und JPEG wurden auch beim automatischen Wallpaperwechsel getestet. Videos benötigen einen von macOS unterstützten Codec wie H.264 oder HEVC. Der Import akzeptiert MOV und M4V, deren Wiedergabe bisher praktisch ungeprüft ist. Die Stufen Ausgewogen und Effizient können optimierte Kopien in einem größenbegrenzten Cache ablegen.
+
+Eine ausgewählte HTML-Datei wird **allein** importiert; aus ihrem Ordner wird nichts weiter kopiert. Verwendet ein Web-Wallpaper weitere lokale Dateien wie Stylesheets, Skripte oder Bilder, importiere den ganzen Projektordner mit `index.html` auf oberster Ebene. Der Ordnerimport kopiert alles darin, wähle also nur einen Ordner, der zum Wallpaper gehört.
 
 Web-Wallpaper spielen lokale Projekte auf dem Desktop ab. Ihre Skripte können auf das Netzwerk zugreifen. WSS-Projekte benötigen ihre referenzierten Ressourcen. WSS-Fehlermeldungen beim Import, beim Vorbereiten der Wiedergabe oder beim Öffnen im Editor geben Hinweise und bieten kopierbare technische Details. Wallpaper-Engine-Projekte, PKG/TEX-Dateien und beliebige externe Shader werden nicht unterstützt. Ältere Wupsy-Versionen können Szenen mit neueren Funktionen ablehnen. Verwende nur Inhalte, zu deren Nutzung du berechtigt bist. Persönliche Wallpaper-Fotos und Masken sind nicht enthalten. [Szenenunterstützung](SCENE-SUPPORT.md) · [WSS-Format](WSS-SCENE-FORMAT.md)
 
@@ -46,7 +54,9 @@ Web-Wallpaper spielen lokale Projekte auf dem Desktop ab. Ihre Skripte können a
 
 Erstelle eine WSS-Szene, öffne ein vorhandenes Projekt oder bearbeite ein verwaltetes statisches Wallpaper als Entwurf. Der Editor akzeptiert PNG-, JPEG-, HEIC- und TIFF-Dateien, die genau ein Bild enthalten. Er wandelt sie in Standard-sRGB-PNG um. Dabei gehen HDR und erweiterter Farbumfang verloren. Beim ersten Sichern eines Entwurfs kannst du eine neue Szene hinzufügen oder den bisherigen Mediathekseintrag ersetzen. Beim Ersetzen bleiben Reihenfolge, Favoritenstatus und Verweise in Wiedergabelisten erhalten. Importierte Originale bleiben unverändert.
 
-Ordne Ebenen an, benenne sie um und blende sie ein oder aus. Verschiebe, skaliere und drehe Bildebenen, passe ihre Deckkraft an und kombiniere Bildeffekte in einer festgelegten Reihenfolge. Male Masken, um die Wirkungsbereiche unterstützter Effekte festzulegen. Für Flow kannst du zusätzlich Bewegungsrichtungen und Regionen malen. Nutze die statische Arbeitsfläche für das Layout und die Live-Vorschau zum Prüfen der Animation. Rückgängig und Wiederholen helfen beim Überarbeiten. Mit „Anker glätten“ richtest du die Griffe eines ausgewählten Bézierankers auf einem Musiknotenpfad aus. Sichern aktualisiert das Projekt, Sichern unter erstellt eine unabhängige Kopie und Zurücksetzen stellt den zuletzt gesicherten Stand wieder her. Gelegentlich übergibt das macOS-Farbpanel eine neu gewählte Starfield-Farbe nicht an den Editor. [Editor-Anleitung](docs/EDITOR.de.md)
+Ordne Ebenen an, benenne oder dupliziere sie und blende sie ein oder aus. Die Ebenenliste zeigt die vorderste Ebene oben: Obere Zeilen liegen vor den unteren. Verschiebe, skaliere und drehe Bildebenen, passe ihre Deckkraft an und kombiniere Bildeffekte in einer festgelegten Reihenfolge. Male Masken, um die Wirkungsbereiche unterstützter Effekte festzulegen. Für Flow kannst du zusätzlich Bewegungsrichtungen und Regionen malen. Nutze die statische Arbeitsfläche für das Layout und die Live-Vorschau zum Prüfen der Animation; angehalten kannst du sie Bild für Bild durchgehen. Rückgängig und Wiederholen helfen beim Überarbeiten. Mit „Anker glätten“ richtest du die Griffe eines ausgewählten Bézierankers auf einem Musiknotenpfad aus. Sichern aktualisiert das Projekt, Sichern unter erstellt eine unabhängige Kopie und Zurücksetzen stellt den zuletzt gesicherten Stand wieder her. Gelegentlich übergibt das macOS-Farbpanel eine neu gewählte Starfield-Farbe nicht an den Editor. [Editor-Anleitung](docs/EDITOR.de.md)
+
+**Magnetisches Ausrichten** hilft beim Platzieren von Bildern: Beim Verschieben rastet eine Bildebene an den Rändern und Mittellinien der Arbeitsfläche ein. Standardmäßig zählt nur der sichtbare Inhalt, transparente Ränder bleiben also außen vor. Du kannst auf die ganze Bildfläche umstellen, das Ausrichten mit der Magnettaste abschalten oder es beim Ziehen mit gedrückter **⌘**-Taste aussetzen.
 
 Über das Tachometersymbol in der Live-Vorschau kannst du die optionale Diagnose für Frame-Zeiten, CPU und Speicher öffnen. Sie misst unabhängig von der Desktop-Diagnose und endet beim Schließen.
 
@@ -60,9 +70,20 @@ Ordne Ebenen an, benenne sie um und blende sie ein oder aus. Verschiebe, skalier
 | **Storm** | Blitze mit optionaler Aufhellung der gesamten Szene |
 | **Starfield** | Funkelnde, driftende Sterne, optionale Sternschnuppen und eine prozedurale Milchstraße |
 | **Music Notes** | Animierte Noten und optionale Notenlinien auf geraden, elliptischen oder bearbeitbaren Bézierpfaden mit Tiefe relativ zu einer Bildebene und Perspektive entlang offener Pfade |
+| **Schleim** | Zähe hängende Fäden, einzelne fallende Tropfen oder Schleim, der einem eigenen Pfad folgt |
+| **Schleimpfütze** | Eine Lache mit generierter oder gemalter Form, die Tropfen aufnimmt und auf sie reagiert |
 | **CursorTrail** | Eine Spur, die dem Mauszeiger in der Live-Vorschau oder bei der Wiedergabe folgt und auf ihrem Display ausblendet, sobald der Zeiger es verlässt |
 
-[Effektindex](WSS-EFFECTS.md) · [Musiknoten-Anleitung](docs/anleitungen/MUSIKNOTEN.md) · [CursorTrail](WSS-TRAIL.md)
+### Schleim und Schleimpfütze
+
+- **Schleim** hat drei Modi. **Hängender Faden** lässt einen Faden wachsen, der abreißt und sich zurückzieht, mit ausblendbarem Ansatz. **Direkter Tropfen** lässt einzelne Tropfen fallen. **Oberflächenfluss** läuft an einem bearbeitbaren Pfad entlang, mit Perspektive, Wechseln vor und hinter eine Bildebene und Schrumpfen oder Tropfen am Ende.
+- Gestalte Aussehen und Rhythmus mit Farben, Deckkraft, Glanz, Größen, Zeitsteuerung und Zufallsvariation. Tropfen entstehen an einem Punkt oder verteilt in einem Rechteck mit mehreren unabhängigen Tropfquellen.
+- Eine **Schleimpfütze** nimmt fallende Tropfen auf, die sie treffen, wenn sie in der Ebenenliste unter deren Quelle steht. Male eine eigene Form oder nutze eine generierte, wähle eine weiche, schwere oder klingende Reaktion und ergänze auf Wunsch Spritzer.
+- Die optionale **Lichtbrechung** mit einstellbarer Stärke verbiegt, was hinter Schleim und Pfützen liegt. Sie ist standardmäßig aus, wirkt am besten mit durchscheinendem Material vor strukturiertem Hintergrund und braucht zusätzlichen Grafikspeicher.
+
+Ältere Wupsy-Versionen ohne diese Ebenen können Szenen, die sie verwenden, nicht öffnen.
+
+[Schleim-Anleitung](docs/anleitungen/SCHLEIM.md) · [Musiknoten-Anleitung](docs/anleitungen/MUSIKNOTEN.md) · [Effektindex](WSS-EFFECTS.md) · [CursorTrail](WSS-TRAIL.md)
 
 ## Desktop-Widgets
 

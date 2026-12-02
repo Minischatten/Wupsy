@@ -63,9 +63,9 @@ import XCTest
 
     func testBuildMetadataDefaults() throws {
         XCTAssertEqual(
-            try source("VERSION").trimmingCharacters(in: .whitespacesAndNewlines), "0.8.0")
+            try source("VERSION").trimmingCharacters(in: .whitespacesAndNewlines), "0.9.0")
         XCTAssertTrue(
-            try source("scripts/config.sh").contains("BUILD_NUMBER=\"${BUILD_NUMBER:-4}\""))
+            try source("scripts/config.sh").contains("BUILD_NUMBER=\"${BUILD_NUMBER:-5}\""))
         XCTAssertTrue(
             try source("scripts/build-app.sh").contains(
                 "<key>CFBundleVersion</key><string>$BUILD_NUMBER</string>"))

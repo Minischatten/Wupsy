@@ -4,7 +4,7 @@
 
 With Slime you can hang gooey filaments from a ceiling, let drops fall, send slime crawling along a surface and have it land in a puddle. Use the Edit Canvas to arrange your scene. In **Live Preview**, you can see the motion, the hits on puddles and how the layers overlap.
 
-> **A note on availability.** Slime and Slime Puddle are part of the current development version of Wupsy. The released Wupsy 0.8.0 doesn’t include them yet and can’t open scenes that contain these layers.
+> **A note on compatibility.** Slime and Slime Puddle are available from Wupsy 0.9.0. Older versions can’t open scenes that contain these layers.
 
 ## The building blocks at a glance
 

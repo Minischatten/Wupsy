@@ -122,7 +122,8 @@ python3 scripts/sync-vm.py --check
 - The synchronized copy is no Git checkout and serves checks of the working tree.
   `scripts/verify-release-vm.sh` needs a Git checkout: run it in a separate
   checkout of the release commit beside it, never in `~/WupsyVM/Wupsy`
-  (`sync-vm.py` refuses a destination with `.git`).
+  (`sync-vm.py` refuses a destination with `.git`). Pass the full commit SHA as
+  the first argument; version and build default to the release being prepared.
 
 ### Compiler compatibility check
 

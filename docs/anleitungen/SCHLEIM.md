@@ -4,7 +4,7 @@
 
 Mit Schleim lässt du zähe Fäden von einer Decke hängen, Tropfen fallen, Schleim an einer Oberfläche entlanglaufen und in einer Pfütze landen. Die Arbeitsfläche hilft dir beim Anordnen. In der **Live-Vorschau** siehst du die Bewegung, die Treffer auf Pfützen und das Zusammenspiel der Ebenen.
 
-> **Hinweis zum Versionsstand.** Schleim und Schleimpfütze gehören zum aktuellen Entwicklungsstand von Wupsy. Das veröffentlichte Wupsy 0.8.0 enthält sie noch nicht und kann Szenen mit diesen Ebenen nicht öffnen.
+> **Hinweis zur Kompatibilität.** Schleim und Schleimpfütze gibt es ab Wupsy 0.9.0. Ältere Versionen können Szenen mit diesen Ebenen nicht öffnen.
 
 ## Die Bausteine im Überblick
 

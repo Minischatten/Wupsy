@@ -73,7 +73,7 @@ The repository map is in [contributing](CONTRIBUTING.md#code-and-documentation-m
 - Editor: [English](docs/EDITOR.md), [Deutsch](docs/EDITOR.de.md),
   [inspector units](docs/INSPECTOR-UNITS.md).
 - User guides: Music Notes ([English](docs/anleitungen/MUSIC-NOTES.md),
-  [Deutsch](docs/anleitungen/MUSIKNOTEN.md)), Slime, unreleased
+  [Deutsch](docs/anleitungen/MUSIKNOTEN.md)), Slime
   ([English](docs/anleitungen/SLIME.md), [Deutsch](docs/anleitungen/SCHLEIM.md)).
 - Ownership, lifecycle, pause, import and diagnostics:
   [architecture](docs/ARCHITECTURE.md).
@@ -219,8 +219,13 @@ Binding for all agents and contributors:
 Latest release:
 [Wupsy 0.8.0 (Build 4)](https://github.com/Minischatten/Wupsy/releases/tag/v0.8.0),
 published 2026-11-26, ARM64, ad-hoc signed
-([release record](docs/releases/0.8.0-RECORD.md)). `VERSION` and the build number
-are unchanged on `main`.
+([release record](docs/releases/0.8.0-RECORD.md)).
+
+Next release: **0.9.0 (build 5)**, development scope frozen at `d01ef84`.
+`VERSION`, build number, [release text](docs/releases/0.9.0-DRAFT.md), both
+README files and the Slime guides were accepted on 2026-12-02. Compatibility,
+CI, DMG and publication results are pending
+([release record](docs/releases/0.9.0-RECORD.md)); no tag or release exists yet.
 
 Accepted on `main`, not yet released:
 
@@ -270,36 +275,17 @@ needs separate work orders.
 
 ### Version 0.9.0
 
-All tasks below are planned for 0.9.0.
+Open release tasks, each with its own order:
 
-Release:
-
-- Set version and build number, and prepare release notes and a release record.
-  Pass version, build and commit to `scripts/verify-release-vm.sh`; its defaults
-  still describe 0.8.0.
-- README.md and README.de.md: add Slime and Slime Puddle including refraction,
-  magnetic snapping (including transparent margins) and **Open Editors**; state
-  that a single HTML file is imported alone and that web projects with local
-  resources need folder import.
-- Highlight **Open Editors** as a user feature of its own, prominently in the
-  German and English release notes, README files and WSS website product
-  description: covered, minimized and never saved editors are directly reachable
-  from the menu bar icon. Also cover running without a Dock icon (no Command-Tab
-  entry) and the corrected standard Command-W.
-- Release notes cover every change under [Current state](#current-state),
-  including: light refraction (Refraction and Strength, off by default); the
-  changed layer list (front layer at the top, no layer numbers, copies above their
-  source, indented image effects, one FX mark for effect layers); resource limit
-  messages; earlier single-file HTML imports may contain copies of the parent
-  folder; older versions may reject scenes with new features.
-- Remove the availability note about 0.8.0 from both Slime user guides.
 - Run the VM compatibility check (release task A1), including the new
   Objective-C target `WupsyObjC`, then a complete CI run on the release state.
   Keep the synchronized working copy and the separate Git checkout for
   `scripts/verify-release-vm.sh` apart
   ([source synchronization](CONTRIBUTING.md#source-synchronization)).
 - Accept the release DMG manually, including the update from 0.8.0.
-- Publish and update the website as described in [Releases](#releases).
+- Publish, complete the [release record](docs/releases/0.9.0-RECORD.md) and
+  update the website as described in [Releases](#releases), with **Open Editors**
+  highlighted as a user feature of its own in both languages.
 
 ### Version 0.9.1
 

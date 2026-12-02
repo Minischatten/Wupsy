@@ -4,6 +4,9 @@ Historical record of acceptances that are not documented elsewhere. Current rule
 are in the technical contracts; open work is in the
 [project guide](../../PROJECT.md#release-plan).
 
+- Release preparation for 0.9.0 (version and build number, release text and
+  record, README files, Slime guides): manual acceptance of the release app and
+  approval of both README files on 2026-12-02.
 - Diagnosis label `sceneShader`, custom widget WebView safeguard (analysis finding
   B2), VM source synchronization, plain Starfield help texts and the format
   corrections in the Slime refraction files: manual acceptance of app and texts on
