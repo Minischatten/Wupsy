@@ -37,24 +37,13 @@ comes first.
 
 ## Read only what the task needs
 
-Nur die für den aktuellen Auftrag erforderlichen Dokumente lesen.
-Zusätzliche Dokumentation ausschließlich bei konkretem Bedarf.
-Nicht vorsorglich alle Effektverträge laden.
-
-This guide is a documentation entry point; it is not automatically loaded by Codex.
-For an effect task, use the index, then open only the relevant effect contract.
-Follow its shared/specialist links when the task requires that detail.
-Documents under `docs/history/`, `docs/analysis/` and release records are
-historical and are not current technical rules.
-
-## Repository map
-
-- `Sources/Wupsy`: app UI, library, native document/renderer, editor and lifecycle.
-- `Sources/CArchive`: ABI declarations for system libarchive.
-- `Tests`: isolated unit, filesystem, renderer, editor and recovery checks.
-- `Test-Wallpaper`: synthetic fixtures and their parameter/rights descriptions.
-- `scripts`: formatting, build/packaging and deterministic fixture generation.
-- `docs`: architecture, editor, effects, guides, releases, analyses and history.
+Nur die für den aktuellen Auftrag erforderlichen Dokumente lesen. Zusätzliche
+Dokumentation ausschließlich bei konkretem Bedarf. Nicht vorsorglich alle
+Effektverträge laden. For an effect task, use the index, then open only the
+relevant effect contract and, if needed, its shared or specialist links. Codex
+does not load this guide automatically. Documents under `docs/history/`,
+`docs/analysis/` and release records are historical, not current technical rules.
+The repository map is in [contributing](CONTRIBUTING.md#code-and-documentation-map).
 
 ## User files, resources and safety
 
@@ -77,49 +66,54 @@ historical and are not current technical rules.
 
 ## Documentation routes
 
-- Product, usage and content: [README](README.md), [scene support](SCENE-SUPPORT.md).
-- One effect/layer: [effect index](WSS-EFFECTS.md).
-- Image-effect coordinates/stacks: [shared contracts](docs/effects/COMMON.md).
-- JSON, assets, validation and codec: [scene format](WSS-SCENE-FORMAT.md).
-- Editor workflows and input behavior: [editor](docs/EDITOR.md),
-  [Editor (Deutsch)](docs/EDITOR.de.md).
-- User guide for Music Notes: [English](docs/anleitungen/MUSIC-NOTES.md),
-  [Deutsch](docs/anleitungen/MUSIKNOTEN.md).
-- User guide for Slime (unreleased feature):
-  [English](docs/anleitungen/SLIME.md), [Deutsch](docs/anleitungen/SCHLEIM.md).
-- Ownership, save/preview, lifecycle, pause, import, settings and performance
-  diagnostics: [architecture](docs/ARCHITECTURE.md).
-- Inspector units inventory: [Inspector units](docs/INSPECTOR-UNITS.md).
-- Backup and restore: [backup format](BACKUP-FORMAT.md),
+- Product and content: [README](README.md), [scene support](SCENE-SUPPORT.md),
+  [widgets](WIDGETS.md).
+- Effects: [index](WSS-EFFECTS.md), [shared contracts](docs/effects/COMMON.md),
+  [scene format](WSS-SCENE-FORMAT.md).
+- Editor: [English](docs/EDITOR.md), [Deutsch](docs/EDITOR.de.md),
+  [inspector units](docs/INSPECTOR-UNITS.md).
+- User guides: Music Notes ([English](docs/anleitungen/MUSIC-NOTES.md),
+  [Deutsch](docs/anleitungen/MUSIKNOTEN.md)), Slime, unreleased
+  ([English](docs/anleitungen/SLIME.md), [Deutsch](docs/anleitungen/SCHLEIM.md)).
+- Ownership, lifecycle, pause, import and diagnostics:
+  [architecture](docs/ARCHITECTURE.md).
+- Backup: [format](BACKUP-FORMAT.md),
   [restore transaction](RESTORE-TRANSACTION.md).
-- Development, test commands and macOS 26 VM: [contributing](CONTRIBUTING.md).
-- Performance: [short benchmarks](docs/BENCHMARKS.md),
-  [Slime measurements](docs/SLIME-PERFORMANCE.md),
-  [diagnostics overhead](docs/DIAGNOSTICS-PERFORMANCE.md).
-- Metal presentation behavior and presentation tests:
-  [Metal presentation](docs/METAL-PRESENTATION.md),
-  [analysis (German)](docs/analysis/Metal-Praesentationsanalyse.md),
-  [desktop pause analysis (German)](docs/analysis/Desktop-Pause-Analyse.md).
-- Library reorder checklist: [reorder QA](docs/LIBRARY-REORDER-QA.md).
-- Packaging, signing and GitHub releases: [distribution](DISTRIBUTION.md).
-- Widget packages: [widgets](WIDGETS.md).
-- Security reporting: [security](SECURITY.md).
-- Attribution/history: [third-party notices](THIRD-PARTY-NOTICES.md).
-- Branding rights: [Deutsch](BRANDING.md), [English](BRANDING.en.md).
-- Release texts: [docs/releases](docs/releases);
-  [0.8.0 release record](docs/releases/0.8.0-RECORD.md).
-- Independent analysis (German, snapshot of `7943738`):
-  [report](docs/analysis/Wupsy-Analysebericht-0.8.0.md),
-  [follow-up](docs/analysis/Wupsy-Analysebericht-0.8.0-Nachtrag.md).
-- CI failure analyses (German):
-  [ecb07d8](docs/analysis/CI-Analyse-ecb07d8.md),
-  [2563af6](docs/analysis/CI-Analyse-2563af6.md),
-  [failure A on macOS 26](docs/analysis/CI-Analyse-FehlerA-macOS26.md),
-  [c75e159](docs/analysis/CI-Analyse-c75e159.md),
-  [0c86ac3](docs/analysis/CI-Analyse-0c86ac3.md) (runtime and time limit).
-- Development history: [Slime](docs/history/SLIME-DEVELOPMENT.md),
-  [editor input validation](docs/history/EDITOR-INPUT-VALIDATION.md),
-  [image replacement acceptance](docs/history/EDITOR-IMAGE-REPLACEMENT.md).
+- Development, tests and macOS 26 VM: [contributing](CONTRIBUTING.md),
+  [reorder QA](docs/LIBRARY-REORDER-QA.md).
+- Performance: [benchmarks](docs/BENCHMARKS.md),
+  [Slime](docs/SLIME-PERFORMANCE.md),
+  [diagnostics overhead](docs/DIAGNOSTICS-PERFORMANCE.md),
+  [Metal presentation](docs/METAL-PRESENTATION.md).
+- Packaging and releases: [distribution](DISTRIBUTION.md),
+  [release texts and records](docs/releases).
+- Legal and security: [security](SECURITY.md),
+  [third-party notices](THIRD-PARTY-NOTICES.md), branding
+  ([Deutsch](BRANDING.md), [English](BRANDING.en.md)).
+- Feature ideas: [future ideas](docs/FUTURE-IDEAS.md).
+- Historical records: [analyses](docs/analysis) (CI, pause, presentation and the
+  [independent analysis of `7943738`](docs/analysis/Wupsy-Analysebericht-0.8.0.md)
+  with [follow-up](docs/analysis/Wupsy-Analysebericht-0.8.0-Nachtrag.md)) and
+  [development history](docs/history), including
+  [acceptances after 0.8.0](docs/history/UNRELEASED-ACCEPTANCE.md).
+
+## Key architecture decisions
+
+Contracts and reasons are in [architecture](docs/ARCHITECTURE.md) and the
+[scene format](WSS-SCENE-FORMAT.md).
+
+- Native WSS scenes only: typed, strictly validated documents; no conversion or
+  fallback for unsupported data.
+- Imports are copied into the managed library; editor assets are immutable
+  generations, and save, apply and restore have separate commit points.
+- Effects are native Metal renderers driven by the scene clock; per-event
+  attributes are deterministic functions of persisted seeds.
+- Wupsy runs as an accessory app for its whole run, without a Dock icon
+  ([windows and activation](docs/ARCHITECTURE.md#windows-and-activation)).
+- Web wallpapers are trusted content with unrestricted network access; custom
+  widgets run offline without scripts ([security](SECURITY.md)).
+- Releases are ad-hoc signed, without Developer ID or notarization
+  ([distribution](DISTRIBUTION.md)).
 
 ## Development rules
 
@@ -190,15 +184,11 @@ procedure is in [distribution](DISTRIBUTION.md#github-releases).
 
 - Run targeted local tests and checks after each implementation, not repeated
   full runs. Report skipped checks. See [contributing](CONTRIBUTING.md).
-- The CI test step uses the optimized debug build
-  `-Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug`; never plain `-O`
-  ([rules](CONTRIBUTING.md#optimized-test-build)). Local builds stay unoptimized.
-  `AssertionConfigurationGuardTests` guards the test and the product module
-  independently. After a toolchain change repeat the guard tests and the safety
-  counter-checks. Optimization finished and successful
-  ([analysis](docs/analysis/CI-Analyse-0c86ac3.md#abschließender-github-ci-vergleich-44fd643)):
-  the time limit stays 90 minutes, no further test speed-ups without a concrete
-  reason.
+- The CI test step uses the optimized debug build, never plain `-O`; local builds
+  stay unoptimized. After a toolchain change repeat the guard tests and safety
+  counter-checks ([rules](CONTRIBUTING.md#optimized-test-build)).
+- The CI time limit stays 90 minutes; no further test speed-ups without a
+  concrete reason.
 - GitHub workflows stay manually triggered (`workflow_dispatch`); there are no
   automatic runs on push.
 - Additional manual CI runs follow larger completed development phases and
@@ -224,219 +214,166 @@ Binding for all agents and contributors:
 - Do not repeat extensive series in full after every small change.
 - Measurement processes must not depend on an AI conversation staying active.
 
-## Current release
+## Current state
 
+Latest release:
 [Wupsy 0.8.0 (Build 4)](https://github.com/Minischatten/Wupsy/releases/tag/v0.8.0),
-published 2026-11-26, ARM64, ad-hoc signed. See the
-[release record](docs/releases/0.8.0-RECORD.md).
+published 2026-11-26, ARM64, ad-hoc signed
+([release record](docs/releases/0.8.0-RECORD.md)). `VERSION` and the build number
+are unchanged on `main`.
 
-## Development state
+Accepted on `main`, not yet released:
 
-On `main`, not yet released (version still 0.8.0, build 4):
-
-- **No Dock icon while editing**, **Open Editors** in the menu bar extra and a
-  working Command-W ([architecture](docs/ARCHITECTURE.md#windows-and-activation)):
-  window activation phase 2 completed, manual acceptance passed on 2026-12-01.
-  Spaces and App Exposé were not checked.
-- **Slime**, a new native effect ([contract and plan](docs/effects/SLIME.md)):
-  its planned development is provisionally complete (phases 1 to 5.5 and the
-  [final measurement](docs/SLIME-PERFORMANCE.md#abschlussmessung-phase-46) 4.6,
-  accepted without need for optimization).
-  Surface flow is the third Slime mode, with several segments that merge visually
-  and an optional falling drop at the path end. 4.5.2 added surface flow
-  [perspective](docs/effects/SLIME.md#perspective) and an open arc template,
-  4.5.3 [depth control](docs/effects/SLIME.md#depth-control) shared with Music
-  Notes. Phase 5.2 added the [Slime Puddle layer](docs/effects/SLIME.md#slime-puddle)
-  (generated shape, resting; accepted with 5.2.1); 5.3 A to B.1 added automatic
-  [hits and taking up drops](docs/effects/SLIME.md#hits-and-taking-drops) and
-  fixed the puddle's missing rotation handle (accepted). 5.3 C added the impact
-  reactions (accepted with the label correction C.1). 5.4 added painted
-  [custom shapes](docs/effects/SLIME.md#custom-shape) of puddles (accepted
-  with 5.4 A and B). 5.4.1 added the optional
-  [anchor visibility](docs/effects/SLIME.md#show-anchor) of the hanging
-  filament (accepted). 5.4.2 added up to four
-  [independent drip sources](docs/effects/SLIME.md#independent-formations)
-  within a source rectangle (accepted). 5.5 added optional
-  [splashes](docs/effects/SLIME.md#splashes) of puddles (accepted).
-  Scalar masks for other Slime sources are a deferred, optional extension.
-  Phase 6 (accepted and committed 2026-12-01) added optional
-  [light refraction](docs/effects/SLIME.md#light-refraction): refraction and
-  strength settings for Slime and puddles, scene texture with a copy of the area
-  of each refracting layer, depth changes on both sides, Storm lighting shared.
-  Measurements: [performance report](docs/SLIME-PERFORMANCE.md#messung-phase-63)
-  and [memory investigation](docs/SLIME-PERFORMANCE.md#speicheruntersuchung-phase-64)
-  (about 165 MiB more graphics memory while active, accepted for now).
-  Slime development is provisionally complete again.
-- Editor [magnetic snapping](docs/ARCHITECTURE.md#editor-magnetic-snapping) of
-  moved image layers to canvas edges and middle lines, with visible-content or
-  full image bounds ([guide](docs/EDITOR.md#magnetic-snapping)): completed,
-  manual acceptance passed on 2026-12-02, including thresholds and guide design.
-- Slime user guides in German and English: written and editorially accepted.
-- Editor layer list shows the front layer at the top, without layer numbers
-  ([architecture](docs/ARCHITECTURE.md#layer-list-order)), with indented effect
-  rows and one FX mark for every effect, including the Option-arrow correction
-  (accepted). Stored and drawing order are unchanged. Native alert dialogs keep
-  their leading-aligned titles (decided).
-- Editor actions name an exceeded
-  [resource limit](docs/ARCHITECTURE.md#editor-resource-limits) instead of
-  reporting invalid scene data (accepted; the raindrop limit was also checked
-  manually, some special limits are not confirmed, see
-  [resource limits](docs/ARCHITECTURE.md#editor-resource-limits)).
-- Editor: layer duplication, paused frame stepping, no black image on preview
-  resume, and consistent handling of invalid input.
+- New effects **Slime** and **Slime Puddle**, including optional
+  [light refraction](docs/effects/SLIME.md#light-refraction)
+  ([contract](docs/effects/SLIME.md); guides [English](docs/anleitungen/SLIME.md),
+  [Deutsch](docs/anleitungen/SCHLEIM.md)). Development is provisionally complete;
+  about 165 MiB more graphics memory with active refraction is accepted for now.
+- Editor: [magnetic snapping](docs/ARCHITECTURE.md#editor-magnetic-snapping),
+  [front layer on top](docs/ARCHITECTURE.md#layer-list-order) in the layer list,
+  clear [resource limit](docs/ARCHITECTURE.md#editor-resource-limits) messages,
+  layer duplication, paused frame stepping, no black image on preview resume and
+  consistent handling of invalid input.
+- Windows: no Dock icon while editing, **Open Editors** in the menu bar extra and
+  a working Command-W ([architecture](docs/ARCHITECTURE.md#windows-and-activation)).
 - Import: grouped WSS sources with partial-result reports; a single HTML file is
-  imported alone (A2).
-- Desktop occlusion observer fix (A1).
-- Metal presentation investigation closed (accepted): covered windows caused the
-  reproduced failures, no renderer fault was found, and presentation tests and
-  benchmark validation were hardened
-  ([Metal presentation](docs/METAL-PRESENTATION.md)). App code unchanged.
-- Desktop pause corrected (accepted): no time jump after cover; scene time and
-  CursorTrail freeze at the last submitted frame
-  ([architecture](docs/ARCHITECTURE.md#native-desktop-pause)).
-- Last complete GitHub CI run: passed on `44fd643` on 2026-12-01 with the
-  optimized debug test build (Swift 6.3.3, 1968 tests, 22 skipped, 0 failures, job
-  about 37 minutes of the 90-minute limit; one run, not a guaranteed run time;
-  the unoptimized run on `1ce93ea` took about 69 minutes).
-- Last successful Swift
-  [compatibility check](CONTRIBUTING.md#compiler-compatibility-check): `28aa65b`
-  on 2026-12-01 (Swift 6.3.3, release app and test targets; the three editor test
-  classes using the accessibility test helper also passed there).
-- Compiler warning cleanup completed (accepted 2026-12-01), confirmed with Swift
-  6.4.2 and 6.3.3. One deliberately accepted accessibility
-  [warning](CONTRIBUTING.md#compiler-warnings) remains in the test code.
-- DMG layout tools updated to ds-store 1.3.4 and mac-alias 2.2.4, which require
-  Python 3.11+ ([distribution](DISTRIBUTION.md); macOS requirements unchanged).
-  Local DMG build, technical verification and manual visual check passed on
-  2026-12-01; no CI run with them yet (the run on `1ce93ea` predates them).
+  imported alone.
+- Playback fixes: desktop occlusion observer, and no time jump after a
+  [covered desktop pause](docs/ARCHITECTURE.md#native-desktop-pause).
+- Quality: hardened [Metal presentation](docs/METAL-PRESENTATION.md) tests,
+  compiler warnings cleaned up (one accepted), optimized CI test build.
 
-## Open work
+Verification state:
 
-For the next release:
+- Last complete GitHub CI run: passed on `44fd643` (2026-12-01,
+  [analysis](docs/analysis/CI-Analyse-0c86ac3.md#abschließender-github-ci-vergleich-44fd643)).
+- Last successful
+  [compatibility check](CONTRIBUTING.md#compiler-compatibility-check):
+  `28aa65b` (2026-12-01, Swift 6.3.3).
+- Light refraction and magnetic snapping are newer than both and not yet checked
+  in the VM or in CI.
+- The updated DMG layout tools ([distribution](DISTRIBUTION.md), Python 3.11+)
+  passed a local DMG build and visual check; no CI run has used them yet.
 
+## Release plan
+
+Priorities decided by management and project lead on 2026-12-02. Implementation
+needs separate work orders.
+
+### Version 0.9.0
+
+All tasks below are planned for 0.9.0. Preparation has not started.
+
+Improvements, before the release checks:
+
+- Correct the CI steps in [distribution](DISTRIBUTION.md#github-releases), which
+  no longer match the workflow (step order, optimized test build).
+- Editor guides: add Storm, Starfield and interface size to the German guide;
+  move Starfield out of the “Storm” heading in the English one.
+- Check behavior without a Dock icon with Spaces and App Exposé, before writing
+  the release texts.
+- Correct the diagnosis label `sceneShader`, which reports “WSS clouds v1” for
+  pure Slime scenes.
+- Secure the private WebView key used by custom widgets (analysis finding B2).
+- Make the VM synchronization handle deleted and renamed files, before the VM
+  check.
+
+Release, after the improvements:
+
+- Set version and build number, and prepare release notes and a release record.
+  Pass version, build and commit to `scripts/verify-release-vm.sh`; its defaults
+  still describe 0.8.0.
+- README.md and README.de.md: add Slime and Slime Puddle including refraction,
+  magnetic snapping (including transparent margins) and **Open Editors**; state
+  that a single HTML file is imported alone and that web projects with local
+  resources need folder import.
 - Highlight **Open Editors** as a user feature of its own, prominently in the
   German and English release notes, README files and WSS website product
-  description: covered, minimized and never saved editors are directly
-  reachable from the menu bar icon. Also cover running without a Dock icon (no
-  Command-Tab entry) and the corrected standard Command-W.
-- Update README.md and README.de.md: a single HTML file is imported alone, and
-  web projects with local resources need folder import.
-- Mention in the release notes that earlier single-file imports may contain
-  copies of the parent folder.
+  description: covered, minimized and never saved editors are directly reachable
+  from the menu bar icon. Also cover running without a Dock icon (no Command-Tab
+  entry) and the corrected standard Command-W.
+- Release notes cover every change under [Current state](#current-state),
+  including: light refraction (Refraction and Strength, off by default); the
+  changed layer list (front layer at the top, no layer numbers, copies above their
+  source, indented image effects, one FX mark for effect layers); resource limit
+  messages; earlier single-file HTML imports may contain copies of the parent
+  folder; older versions may reject scenes with new features.
 - Remove the availability note about 0.8.0 from both Slime user guides.
-- New feature for the release notes: optional Slime light refraction (Refraction
-  and Strength in the material settings of Slime and puddles, off by default).
-  The Slime user guides, editor guides and the Slime contract already describe
-  it; the README files stay limited to released features.
-- New feature for the release notes and, at release time, the README files:
-  magnetic snapping in the editor, including transparent margins.
-- Mention in the release notes the visible change of the editor's layer list:
-  front layer at the top, no layer numbers, copies appear above their source,
-  indented image effects, one FX mark for effect layers and clear messages for
-  resource limits.
+- Run the VM compatibility check, then a complete CI run on the release state.
+- Accept the release DMG manually, including the update from 0.8.0.
+- Publish and update the website as described in [Releases](#releases).
 
-Deferred, no obstacle for the next release: one cross-effect memory
-investigation of the unexplained memory observations. They are listed
-separately and need no common cause; their figures stay in the technical
-documents and are not to be added up:
+### Version 0.9.1
 
-- Generally animated rendering against a static picture.
-- Additional process memory in Slime surface flow.
-- Additional graphics memory with light refraction
+Maintenance and comfort update: bug hunting and stability, memory and resource
+management, sensible improvements of existing features, ease of use and further
+documentation. No new effects. The actual scope is set after the 0.9.0 release,
+according to the available test options. Unconfirmed suspicions are investigated
+first and not treated as confirmed defects. Hardware-dependent checks happen only
+when test options are available.
+
+Planned features ([details](docs/FUTURE-IDEAS.md#planned-for-091)): web wallpaper
+thumbnails in the Library, and a static display of Music Notes on the editor
+Canvas.
+
+Candidates, memory investigation (separate observations that need no common
+cause; do not add up their figures):
+
+- A running frame loop against a static scene, also without visible Slime, and
+  the sharp footprint drop during pause at almost unchanged Metal allocation
+  ([performance report](docs/SLIME-PERFORMANCE.md#bewertung-des-optimierungsbedarfs)).
+- Additional process memory in Slime surface flow
+  ([later examinations](docs/SLIME-PERFORMANCE.md#mögliche-spätere-untersuchungspunkte)).
+- Additional graphics memory with light refraction and process memory remaining
+  after wallpaper changes, with proposed counter-checks
   ([6.4](docs/SLIME-PERFORMANCE.md#speicheruntersuchung-phase-64)).
-- Process memory that remains after wallpaper changes (newly observed in 6.4).
+- The unexplained difference between manual and benchmark pause readings
+  ([0.8.0 record](docs/releases/0.8.0-RECORD.md)).
 
-Counter-checks proposed in 6.4 for it: Metal allocation counters and the leases
-held at the same time, the influence of additional render passes, of framebuffer
-fetch, and of the intermediate buffers and their resource management.
+Candidates, investigations and stability:
 
-Documentation, later and as separate tasks (technical effect contracts and user
-guides stay separate):
-
-- Review the German and English user guides: missing translations, outdated or
-  incomplete feature descriptions, matching content and clear structure. Known:
-  the German editor guide lacks Storm, Starfield and interface size, and the
-  English one describes Starfield under the “Storm” heading.
-- Where needed, write standalone German and English user guides for released
-  native effects, modeled on the Music Notes guides.
-
-No further development step is approved.
-
-Closed Slime paths, scalar masks for surface flow and the
-other documented later Slime ideas are deferred, not required.
-
-Open investigations:
-
-- macOS 14 and 15 are unverified (B3).
 - GIF size limits (B7), concurrent video cache export (C1), GPU counter on a
-  stalled command buffer (C2), decode cost of very large images (C3).
-  Details: [analysis report](docs/analysis/Wupsy-Analysebericht-0.8.0.md).
-- Wired multi-display topologies beyond the tested HDMI setup are unverified.
-- Unexplained: the footprint difference between manual and benchmark pause
-  readings, and an earlier library window visibility issue after wake.
-- Unconfirmed, from code reading: a visibility notification during the third
-  outstanding attempt of a paused preview frame would be ignored
+  stalled command buffer (C2), decode cost of very large images (C3); finding
+  numbers from the
+  [analysis report](docs/analysis/Wupsy-Analysebericht-0.8.0.md).
+- Widget timer rate and frequent window observers (analysis findings B5, B6).
+- Wired multi-display topologies beyond the tested HDMI setup, and an earlier
+  library window visibility issue after wake.
+- From code reading: a visibility notification during the third outstanding
+  attempt of a paused preview frame would be ignored
   ([Metal presentation](docs/METAL-PRESENTATION.md#limits-and-open-findings)).
-- A running 30 FPS frame loop uses about 212 MiB more physical footprint than a
-  static scene (about 315 against 103 MiB), also without visible Slime. Cause
-  unknown.
-- During pause the footprint drops sharply (about 315 to 121 MiB) while Metal
-  allocation stays largely unchanged (49.9 MiB).
-- The diagnosis label `sceneShader` reports “WSS clouds v1” for pure Slime scenes.
-- Unexplained, not investigated: one uncaptured Starfield authoring test failure
-  on 2026-11-28, and two window miniaturize timeouts in
-  `WidgetWindowLifecycleTests` in large runs (the suite passed alone).
+- Unexplained test observations, to follow up if they recur: one uncaptured
+  Starfield authoring failure and two window miniaturize timeouts in
+  `WidgetWindowLifecycleTests` in large runs.
+- Later Slime performance examinations
+  ([details](docs/SLIME-PERFORMANCE.md#mögliche-spätere-untersuchungspunkte)):
+  double frame computation in surface flow with depth control, preparation time of
+  the largest painted puddle mask, slightly higher CPU in the complex 3.4
+  reference scene, and further [benchmarks](docs/BENCHMARKS.md).
 
-Possible later Slime performance examinations, none currently required
-([details](docs/SLIME-PERFORMANCE.md#mögliche-spätere-untersuchungspunkte)):
+Candidates, ease of use and documentation:
 
-- Surface flow with depth control computes its frames twice per frame (code
-  reading; its share of the cost is not measured).
-- Surface flow adds about 57 MiB of process footprint at unchanged reported
-  Metal allocation (cause unknown).
-- Preparing the largest painted puddle mask takes about 152 ms.
-- The complex 3.4 reference scene needs slightly more CPU than before (+0.41
-  points of a core, +0.077 ms encoding).
+- Confirmation or limits for very large web folder imports
+  ([web import boundaries](docs/ARCHITECTURE.md#web-import-boundaries)).
+- Editor limit messages that are unconfirmed or still general
+  ([resource limits](docs/ARCHITECTURE.md#editor-resource-limits)).
+- The editor items under [Known limitations](#known-limitations).
+- Review the remaining German and English user guides for missing translations,
+  outdated or incomplete descriptions, matching content and clear structure.
+- Where needed, write German and English user guides for released native effects,
+  modeled on the Music Notes guides.
 
-Open technical points for testing:
+### Not scheduled
 
-- The test code keeps one accepted deprecation
-  [warning](CONTRIBUTING.md#compiler-warnings).
-- VM synchronization leaves files behind that were deleted or renamed in the
-  repository. A reliable synchronization including deletions is to be examined.
-
-Optional improvements, not started:
-
-- **Static Music Notes example pose on the editor Canvas** (quality control,
-  Nov 29). A representative arrangement of notes along the movement path,
-  visible whether or not the layer is selected, like the resting pose of Slime
-  surface flow. Playback and Live Preview stay unchanged.
-
-- **Easier Bézier path editing** (quality control, Nov 29, not binding):
-  drawing nicely curved paths is rather laborious for Music Notes and Slime. To
-  examine later: smoothing a whole path, coupled grips, freehand drawing with
-  curve fitting, and parametric path generators for spatial movement, such as an
-  open spiral around an arm or another elongated object (start and end, width at
-  both, number and sense of turns, generated anchors and depth changes), then
-  editable with the existing tools, possibly shared by Slime and Music Notes and
-  within the anchor and depth change limits.
-- **Web wallpaper thumbnails.** Imported HTML wallpapers have no regular Library
-  preview. To examine: static previews for single files and projects via public
-  WebKit snapshot APIs, the existing preview/cache architecture, bounded load
-  times, no permanent extra WebViews, existing security requirements, a fallback
-  on failure and already imported wallpapers.
-- **Optional brightness control per wallpaper** as a possible future design
-  option (not started).
-- **Seed reroll button** for all native effects with a numeric seed, designed
-  uniformly, with manual entry retained.
-- Confirmation or limits for very large web folder imports, see
-  [web import boundaries](docs/ARCHITECTURE.md#web-import-boundaries).
-- Findings B2, B5, B6 and section D of the analysis report. B4 is covered by the
-  CI strategy above.
-- Benchmarks beyond the desktop measurement, see
-  [short benchmarks](docs/BENCHMARKS.md).
-
-Deferred: automatic fullscreen pause (no reliable signal yet).
+- macOS 14 and 15 remain practically unverified (analysis finding B3) while no
+  test environments are available; keep the README compatibility note.
+- Automatic fullscreen pause stays deferred without a reliable public interface.
+- Developer ID and notarization are a separate business decision.
+- Later versions: [other future ideas](docs/FUTURE-IDEAS.md#later-versions),
+  further [Slime extensions](docs/effects/SLIME.md) such as closed paths, scalar
+  masks and a continuous stream, [Storm](docs/effects/STORM.md) phase
+  synchronization between displays and event jitter, and section D of the
+  analysis report.
 
 ## Known limitations
 
@@ -447,9 +384,9 @@ Deferred: automatic fullscreen pause (no reliable signal yet).
   [Starfield color](docs/effects/STARFIELD.md#known-limitation-color-picker-delivery).
 - Single frames at scene time zero can show nothing for a Slime spawn rectangle;
   very flat regions are hard to grab ([Slime](docs/effects/SLIME.md)).
-- Editor: Cmd+D alert in text fields, no text undo in numeric fields, no Revert
-  or Save As for never saved wallpapers, and unconfirmed Starfield/Storm names
-  are not applied by mouse delete or duplicate
+- Editor: Cmd+D alert in text fields, no text undo in numeric fields, no Revert or
+  Save As for never saved wallpapers, and unconfirmed Starfield/Storm names are
+  not applied by mouse delete or duplicate
   ([rejected input](docs/EDITOR.md#rejected-input)).
-- Releases are ad-hoc signed, without Developer ID or notarization
-  ([distribution](DISTRIBUTION.md)).
+- One accepted deprecation [warning](CONTRIBUTING.md#compiler-warnings) remains
+  in the test code.

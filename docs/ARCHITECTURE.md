@@ -271,6 +271,8 @@ typed limit. It only explains a rejection and never decides acceptance. Slime
 and Slime Puddle limits have their own typed errors. A new regular budget in
 validation needs its explanation there.
 
+The raindrop limit message was also checked manually.
+
 Not separately confirmed: the Rain mask limit message is neither reproduced nor
 tested. The aggregate vector field budget (128 MiB) still reports the general
 error; it was not reproduced. At the effect count and pass limits the add menu
@@ -382,6 +384,8 @@ command group replaces the standard Close item.
 
 Only the separate alert-only processes for startup recovery errors and restore
 restart set `.regular`, so their dialog is reachable without a running app.
+
+Behavior with Spaces and App Exposé is unchecked.
 
 ## App settings, errors and interface size
 
