@@ -262,16 +262,12 @@ needs separate work orders.
 
 ### Version 0.9.0
 
-All tasks below are planned for 0.9.0. Preparation has not started.
+All tasks below are planned for 0.9.0.
 
 Improvements, before the release checks:
 
-- Correct the CI steps in [distribution](DISTRIBUTION.md#github-releases), which
-  no longer match the workflow (step order, optimized test build).
-- Editor guides: add Storm, Starfield and interface size to the German guide;
-  move Starfield out of the “Storm” heading in the English one.
-- Check behavior without a Dock icon with Spaces and App Exposé, before writing
-  the release texts.
+- Small localization fix, noted for the upcoming work order B4–B6: German
+  Starfield help texts still say “Starfield” and “Live Preview”.
 - Correct the diagnosis label `sceneShader`, which reports “WSS clouds v1” for
   pure Slime scenes.
 - Secure the private WebView key used by custom widgets (analysis finding B2).
@@ -377,7 +373,10 @@ Candidates, ease of use and documentation:
 
 ## Known limitations
 
-- Running without a Dock icon: behavior with Spaces and App Exposé is unchecked.
+- A jump back to the previous Space after choosing an editor under
+  **Open Editors** was observed, but could not be reproduced afterwards. The cause
+  is unexplained; investigate again only if it recurs
+  ([windows](docs/ARCHITECTURE.md#windows-and-activation)).
 - Web wallpaper scripts may access the network (B1, see [security](SECURITY.md));
   web wallpapers unload during pause.
 - The macOS color panel can intermittently fail to deliver a new

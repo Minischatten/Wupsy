@@ -51,19 +51,41 @@ Do not commit certificates, private keys, provisioning files, Keychain databases
 
 ## GitHub releases
 
-The `macOS` workflow in `.github/workflows/ci.yml` runs only through `workflow_dispatch`; pushes and pull requests do not start it. To build a release candidate:
+The `macOS` workflow in `.github/workflows/ci.yml` runs only through `workflow_dispatch`; pushes and pull requests do not start it. The project lead triggers runs; development agents never start, query, monitor or wait for them ([binding rules](PROJECT.md#testing-and-github-ci)). A complete run is mandatory before every release.
 
-1. Push the intended source commit to `main` and note its full SHA.
-2. In GitHub, open **Actions → macOS → Run workflow**, select `main` and start one run. Confirm that the run's commit matches the intended SHA.
-3. Wait for the `verify` job to finish successfully. On `macos-26`, it checks formatting, runs `swift test --build-system swiftbuild --jobs 2`, installs the pinned DMG layout tools and runs `scripts/build-dmg.sh` to build and verify the ARM64 app and DMG.
-4. Download the `Wupsy-development` artifact from that run before its seven-day retention expires. Extract `Wupsy-0.5.0.dmg` and `Wupsy-0.5.0.dmg.sha256` for version 0.5.0; filenames follow `VERSION` for future releases.
-5. In the directory containing both extracted files, verify the checksum:
+The single `verify` job runs on `macos-26` with a 90-minute time limit; a newer run on the same ref cancels the one in progress. Its steps, in this order:
+
+1. Check out the commit and print the Swift and swift-format versions.
+2. Check formatting (`scripts/format.sh --check`).
+3. Create `.venv` and install the pinned DMG layout tools (`scripts/requirements-dmg.txt`).
+4. Run `scripts/build-dmg.sh`. It builds the ARM64 Release app through `build-app.sh` and creates the DMG ([release artifacts](#release-artifact-checks)).
+5. Register the built `dist/Wupsy.app` with Launch Services, so that the tests, which run outside the app bundle, find its document and drag types.
+6. Run the [optimized debug test build](CONTRIBUTING.md#optimized-test-build): `swift test --build-system swiftbuild --jobs 2 -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug`. Assertions and standard library debug checks stay active; never use plain `-O`.
+7. Upload the DMG and its checksum as the `Wupsy-development` artifact, kept for seven days.
+
+A failed step ends the run, so a DMG already built in step 4 is not uploaded when the tests fail.
+
+### Release artifact checks
+
+The build scripts fail unless these checks pass:
+
+- App (`build-app.sh`): arm64 only, macOS minimum and SDK version in the executable, product identity and required resources (`verify-app.py`), English and German localization, and a strict signature check.
+- DMG (`build-dmg.sh`): image verification, then on the read-only mounted image its layout, contents and app identity (`verify-dmg.py`) and the embedded app signature. The `.sha256` file is written afterwards.
+
+### Building a release candidate
+
+1. If Swift code changed since the last successful check, run the [compiler compatibility check](CONTRIBUTING.md#compiler-compatibility-check) in the macOS 26 VM first.
+2. Push the intended source commit to `main` and note its full SHA.
+3. In GitHub, open **Actions → macOS → Run workflow**, select `main` and start one run. Confirm that the run's commit matches the intended SHA.
+4. Wait for the `verify` job to finish successfully.
+5. Download the `Wupsy-development` artifact from that run before its retention expires. It contains `Wupsy-<Version>.dmg` and `Wupsy-<Version>.dmg.sha256`, with the version taken from `VERSION`.
+6. In the directory containing both extracted files, verify the checksum:
 
    ```sh
-   shasum -a 256 -c Wupsy-0.5.0.dmg.sha256
+   shasum -a 256 -c Wupsy-*.dmg.sha256
    ```
 
-Test the downloaded DMG's installation and app startup before release. A maintainer then creates the release tag at the exact source commit used by the successful run and uploads the verified DMG and its matching `.sha256` file to the GitHub release, rather than uploading the enclosing Actions artifact ZIP. The checksum refers to the DMG, not the artifact ZIP.
+Test the downloaded DMG's installation and app startup before release. A maintainer then creates the release tag at the exact source commit used by the successful run and uploads the verified DMG and its matching `.sha256` file to the GitHub release, rather than uploading the enclosing Actions artifact ZIP. The checksum refers to the DMG, not the artifact ZIP. Further release obligations (README files, website) are in [PROJECT.md](PROJECT.md#releases).
 
 CI uses no signing secrets. It uploads development artifacts only; it does not create tags, publish GitHub releases or notarize the app. Preview releases must say they are ad-hoc signed, not Developer ID signed and not notarized. Verify that no personal wallpaper assets or local paths enter the archive. The local build procedure above remains an alternative for maintainers.
 

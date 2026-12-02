@@ -210,7 +210,7 @@ fields. The speed readout follows the slider as you drag. Live Preview may skip
 intermediate positions. Releasing the slider applies the final drift as one Undo
 step. See the [Fog contract](effects/FOG.md).
 
-## Rain and CursorTrail
+## Rain and Cursor Trail
 
 [Rain](effects/RAIN.md) is a separate rectangular scene layer. Adjust its region
 and rain controls, and place it between images for foreground occlusion. The Rain
@@ -274,61 +274,70 @@ Image replacement keeps the source UUID and its current library position, so fav
 
 ## Storm
 
-Add a native Storm layer for visible lightning. Its inspector supports rename
-(Return or Rename), exact numeric position, direction, RGB, geometry and event
-controls and the native macOS color picker. Accepted edits use document Undo/Redo.
-Selecting Storm shows a fixed authoring frame in the static Edit Canvas; move it,
-use corners to scale (Shift: independent axes), or the round handle to rotate.
-The frame maps to the existing position/direction/length/spread parameters.
-Storm animation appears in Live Preview and desktop playback.
-See [Storm](effects/STORM.md) for bounds, timing and compatibility.
+Choose **Storm** in the layer add menu for lightning. Enter a name under
+**Layer name** and apply it with Return or **Rename**. **Visible lightning**
+switches the bolt, and **Lightning color** opens the native macOS color picker.
+Numeric fields set **Position X** and **Position Y**, **Direction (°)** (0° points
+down, 90° right), **Length**, **Spread**, **Bolt Thickness**, **Glow width**,
+**Brightness**, **Branch depth (0–3)**, **Event interval (s)**,
+**Pulse duration (s)**, **Flashes (1–3)**, **Pulse gap (s)** and **Seed**. Pulses
+are displayed for at least 0.05 s, and a complete event must fit within 75% of
+its interval. Accepted edits use document Undo/Redo.
 
-Storm also offers independent Visible lightning and Storm illumination switches.
-Use the existing impulse duration/flashes/interval for both. The separate Light
-color picker, exposure intensity and shadow lift affect the complete wallpaper,
-including foreground layers. Old projects open with illumination disabled.
+**Storm illumination** is an independent switch, off for new layers and old
+projects, with its own **Light color**, **Light intensity (EV)** and
+**Shadow lift**. It follows the same event timing as the bolt, also while
+**Visible lightning** is off, and brightens the complete wallpaper including
+foreground layers.
 
-Starfield adds a seeded rectangular sky, a free RGB picker, controlled color
-variation, optional twinkling and X/Y drift. Select the layer to move/resize its
-frame (Shift: independent axes); rotation is unavailable. Actual stars appear in
-Live Preview, while the editing canvas remains image-only. See the
+Selecting Storm shows a frame on the static Edit Canvas: drag it to move it, use
+the corners to scale length and spread (Shift: independent axes), or the round
+handle to rotate. Lightning appears only in Live Preview and desktop playback;
+branches and glow may reach beyond the frame. See [Storm](effects/STORM.md) for
+bounds, timing and compatibility.
+
+## Starfield
+
+Choose **Starfield** in the layer add menu. It adds a seeded rectangular sky
+that first covers the whole canvas. Enter a name under **Layer name** and apply
+it with Return or **Rename**. **Base color** opens the native color picker, and
+**Twinkling** switches the flicker set by **Twinkle intensity** and
+**Twinkle speed (Hz)**. Numeric fields set **Region X**, **Region Y**,
+**Region width**, **Region height**, **Star count**, **Star size**,
+**Brightness**, **Color variation (0–1)**, **Seed**,
+**Horizontal drift (units/s)** and **Vertical drift (units/s)**.
+
+Select the layer to move or resize its frame on the Edit Canvas (Shift:
+independent axes); rotation is unavailable. The stars appear in Live Preview and
+desktop playback, while the editing canvas shows only images and the frame.
+
+The **Milky Way** section is off by default and has its own **Milky Way color**
+and **Milky Way seed**. **Position X (0–1)** and **Position Y (0–1)** are
+fractions of the region, **Band width (0.03–1)** is a fraction of its shorter
+side, and **Band angle (°)** is counterclockwise (0° horizontal, 90° vertical).
+**Intensity**, **Structure** and **Dust lanes** affect only the Milky Way. It
+leaves the star and shooting star distributions unchanged and follows the star
+drift periodically; with no other animation it remains static.
+
+**Shooting stars** are off by default. **Shooting stars per 10 minutes** takes
+0…120, fractions allowed: 1 means one event per ten minutes on average, 10 one
+per minute and 0 none. The scene file keeps rates per minute. Further fields are
+**Speed (units/s)**, **Tail length**, **Brightness**, **Direction (°)** and
+**Direction variation (±°)**, applied to both sides. Eight arrow buttons select
+compass directions, while the degree field and the center arrow show
+intermediate angles exactly: 0° right, 90° up, 180° left, 270° down. Shooting
+stars use the base color and move independently of the star drift. See the
 [Starfield contract](effects/STARFIELD.md).
-
-The Starfield inspector also offers optional Shooting stars, disabled by default.
-Frequency is shown as shooting stars per 10 minutes (0…120, fractions allowed);
-stored rates remain per minute for compatibility. For example, 1 means one event
-per ten minutes and 10 means one per minute. Speed and tail length use scene units.
-Eight arrow buttons select compass directions; the numeric degree field and center
-arrow show precise intermediate angles. Direction is 0° right, 90° up and 270° down,
-with symmetric direction variation.
-Meteors use the base color and are independent of the slow star drift.
-
-Starfield also has an optional Milky Way section, off by default, with its own
-native color picker and seed. Position X/Y are fractions of the region, band width
-is a fraction of its shorter side, and angle is counterclockwise (0° horizontal,
-90° vertical). Intensity, structure and dust lanes affect only the Milky Way.
-Existing star and meteor distributions stay unchanged. The band follows star drift
-periodically; with no other animation it remains static. Use Live Preview for the
-rendered field; the existing Canvas rectangle controls the complete Starfield.
 
 ## Interface size
 
-Choose Wupsy → Settings → Appearance to select 100%, 125% or 150%.
-The setting is stored as the integer `interfaceScale` in the app's preferences.
-Missing or invalid values use 100%. Change it while the Library, editor or a
-Wupsy panel is open. The windows observe the same setting without reopening
-documents. Preference changes do not enter the scene manifest or Undo history.
+Choose **Settings…** in the menu of the Wupsy menu bar icon, or open Settings
+from the Library's three-dot menu. Under **Appearance**, set **Interface Size**
+to 100%, 125% or 150%. The change applies at once, also while the Library, an
+editor or a Wupsy panel is open, without reopening documents. It is an app
+setting, not part of the wallpaper or its Undo history.
 
-SwiftUI reads the shared metrics from its environment, including at the
-roots of separately hosted AppKit windows. Shared typography, controls and
-padding grow in logical points. Native input fields, their validation hints
-and the application-owned Canvas controls consume the same metrics. The
-Library's adaptive columns reflow, and the editor keeps its inspector and
-layer list scrollable. Window limits and saved positions and sizes are still
-in AppKit points. Native menus, file pickers and OS tooltips use system sizing.
-
-The Library's image preview dimensions and the wallpaper resolution setting
-are independent of interface size. Split-view changes may change the display
-space available for an image. Canvas fit, zoom, panning and the Retina render
-pixel conversion retain their existing policy. Larger Canvas handles and hit
-areas share the original geometry centers, including Bézier anchors and grips.
+Text, controls and spacing grow. The Library's columns reflow, the editor's
+inspector and layer list stay scrollable, and Canvas handles get larger. Canvas
+zoom, wallpaper resolution and the Library's image preview size are independent
+of it. Native menus, file pickers and system tooltips keep the system size.

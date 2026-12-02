@@ -385,7 +385,12 @@ command group replaces the standard Close item.
 Only the separate alert-only processes for startup recovery errors and restore
 restart set `.regular`, so their dialog is reachable without a running app.
 
-Behavior with Spaces and App Exposé is unchecked.
+Spaces, Mission Control and App Exposé were checked manually. Once, choosing an
+editor on another Space under **Open Editors** switched there and immediately
+back; repeated trials did not reproduce it, and the cause is unexplained.
+Investigate again only if it recurs. In successful switches from an inactive
+Wupsy, AppKit can briefly make the previously key window key before the chosen
+editor, so that sequence alone does not indicate the fault.
 
 ## App settings, errors and interface size
 
@@ -398,6 +403,13 @@ update check, About and Quit. Picture quality, scene resolution, frame rate and
 Stop stay in the Library window. Interface sizing (100%, 125%, 150%) is one
 live, UserDefaults-backed setting; canvas coordinates, zoom and wallpaper
 rendering keep their units, see [interface size](EDITOR.md#interface-size).
+The setting is the integer `interfaceScale` in the app's preferences; missing or
+invalid values use 100%. SwiftUI reads the shared metrics from its environment,
+also at the roots of separately hosted AppKit windows, and native input fields,
+validation hints and app-owned Canvas controls consume the same metrics. Window
+limits and saved positions and sizes stay in AppKit points. Canvas fit, zoom,
+panning and Retina pixel conversion are unaffected, and larger handles and hit
+areas keep the original geometry centers, including Bézier anchors and grips.
 Library arrow keys follow the visible grid and change selection and preview
 without applying.
 

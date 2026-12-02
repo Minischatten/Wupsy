@@ -5,7 +5,9 @@ are in the technical contracts; open work is in the
 [project guide](../../PROJECT.md#release-plan).
 
 - Window activation (no Dock icon while editing, Open Editors, Command-W): manual
-  acceptance on 2026-12-01. Spaces and App Exposé were not checked.
+  acceptance on 2026-12-01. Spaces, Mission Control and App Exposé: manual
+  acceptance on 2026-12-02; a one-time return to the previous Space was not
+  reproducible and stays unexplained.
 - Editor magnetic snapping: manual acceptance on 2026-12-02, including
   thresholds and guide design.
 - Editor layer list order, including the Option-arrow correction: accepted.
