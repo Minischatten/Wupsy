@@ -226,9 +226,11 @@ Next release: **0.9.0 (build 5)**, development scope frozen at `d01ef84`.
 README files and the Slime guides were accepted on 2026-12-02. Practical editing
 of the candidate `1848738` then ran out of file descriptors; the
 [correction](docs/releases/0.9.0-RECORD.md#correction-file-descriptors-of-editor-generations)
-was accepted manually on 2026-12-02. The compatibility check must be repeated for
-the corrected candidate; CI, DMG and publication results are pending
-([release record](docs/releases/0.9.0-RECORD.md)); no tag or release exists yet.
+was accepted manually on 2026-12-02. Release commit `5c8fa7f` passed the
+compatibility check (A1), GitHub CI (A2) and the acceptance of its CI DMG with
+the update from 0.8.0 (A6), including a final acceptance of that artifact on a
+physical Mac. The publication is approved and still to be recorded
+([release record](docs/releases/0.9.0-RECORD.md)).
 
 Accepted on `main`, not yet released:
 
@@ -261,19 +263,17 @@ Accepted on `main`, not yet released:
 
 Verification state:
 
-- Last complete GitHub CI run: passed on `44fd643` (2026-12-01,
-  [analysis](docs/analysis/CI-Analyse-0c86ac3.md#abschließender-github-ci-vergleich-44fd643)).
+- Last complete GitHub CI run: passed on `5c8fa7f` (2026-12-02,
+  [result](docs/releases/0.9.0-RECORD.md#github-ci-on-5c8fa7f)).
 - Last successful
   [compatibility check](CONTRIBUTING.md#compiler-compatibility-check):
-  `1848738` (2026-12-02, Swift 6.3.3,
-  [result](docs/releases/0.9.0-RECORD.md#a1-on-1848738)). It does not cover the
-  later descriptor correction.
-- Light refraction, magnetic snapping and the maintenance changes, including the
-  Objective-C target `WupsyObjC`, are newer than the last CI run.
+  `5c8fa7f` (2026-12-02, Swift 6.3.3,
+  [result](docs/releases/0.9.0-RECORD.md#a1-on-5c8fa7f)).
+- The CI runner and the test VM use virtualized GPUs without reliable on-screen
+  Metal presentation ([presentation tests](docs/METAL-PRESENTATION.md)); macOS 14
+  and 15 are not practically verified.
 - The [source synchronization](CONTRIBUTING.md#source-synchronization) was
   verified against the VM copy on 2026-12-02.
-- The updated DMG layout tools ([distribution](DISTRIBUTION.md), Python 3.11+)
-  passed a local DMG build and visual check; no CI run has used them yet.
 
 ## Release plan
 
@@ -284,13 +284,6 @@ needs separate work orders.
 
 Open release tasks, each with its own order:
 
-- Repeat the VM compatibility check (release task A1) on the corrected
-  candidate, including the Objective-C target `WupsyObjC`, then a complete CI run
-  on the release state.
-  Keep the synchronized working copy and the separate Git checkout for
-  `scripts/verify-release-vm.sh` apart
-  ([source synchronization](CONTRIBUTING.md#source-synchronization)).
-- Accept the release DMG manually, including the update from 0.8.0.
 - Publish, complete the [release record](docs/releases/0.9.0-RECORD.md) and
   update the website as described in [Releases](#releases), with **Open Editors**
   highlighted as a user feature of its own in both languages.
@@ -324,6 +317,9 @@ cause; do not add up their figures):
 
 Candidates, investigations and stability:
 
+- Small maintenance task: a check mode in `scripts/verify-release-vm.sh` for an
+  existing CI release artifact, without a new build and a full test run
+  ([0.9.0 record](docs/releases/0.9.0-RECORD.md#verification-script)).
 - More robust long-term management of temporary editor files: a staging file
   removed from the temporary directory by macOS or another process is lost, since
   no descriptor keeps it
