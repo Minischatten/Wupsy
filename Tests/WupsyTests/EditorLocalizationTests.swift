@@ -22,6 +22,21 @@ final class EditorLocalizationTests: XCTestCase {
         }
     }
 
+    func testGermanStarfieldHelpTextsUseGermanTerms() throws {
+        let path = try XCTUnwrap(Localization.bundle.path(forResource: "de", ofType: "lproj"))
+        let bundle = try XCTUnwrap(Bundle(path: path))
+        for (key, term) in [
+            ("editor.starfield.help", "Live-Vorschau"),
+            ("editor.starfield.shootingStars.color.help", "Grundfarbe des Sternenfelds"),
+            ("editor.starfield.milkyWay.help", "im Sternenfeld"),
+        ] {
+            let text = bundle.localizedString(forKey: key, value: "__missing__", table: nil)
+            XCTAssertTrue(text.contains(term), key)
+            XCTAssertFalse(text.contains("Starfield"), key)
+            XCTAssertFalse(text.contains("Live Preview"), key)
+        }
+    }
+
     func testBasicSurfaceCommandsAndAccessibilityTerminology() {
         let pairs: [(EditorText, String, String)] = [
             (.canvas, "Edit Canvas", "Arbeitsfläche"),

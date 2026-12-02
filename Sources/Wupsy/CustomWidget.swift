@@ -1,5 +1,6 @@
 import AppKit
 import WebKit
+import WupsyObjC
 
 struct CustomWidgetPackage: Codable, Equatable {
     var version = 1
@@ -38,14 +39,18 @@ struct CustomWidgetPackage: Codable, Equatable {
         }
         return self
     }
-    var document: String {
+    var document: String { document(opaqueBackground: false) }
+    /// With `opaqueBackground` the page paints its own dark surface. It replaces the
+    /// transparent background where WebKit would otherwise draw white behind it.
+    func document(opaqueBackground: Bool) -> String {
         // Content is deliberately offline. No page scripts, remote resources, frames or file access.
-        """
-        <!doctype html><html><head><meta charset="utf-8">
-        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; script-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-        <style>html,body{margin:0;background:transparent;color:white;font-family:system-ui;overflow:hidden}*{box-sizing:border-box}</style>
-        <style>\(css)</style></head><body>\(html)</body></html>
-        """
+        let fallback = opaqueBackground ? "html{background:#1c1826}" : ""
+        return """
+            <!doctype html><html><head><meta charset="utf-8">
+            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; script-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+            <style>html,body{margin:0;background:transparent;color:white;font-family:system-ui;overflow:hidden}*{box-sizing:border-box}\(fallback)</style>
+            <style>\(css)</style></head><body>\(html)</body></html>
+            """
     }
 }
 
@@ -56,16 +61,19 @@ struct CustomWidgetPackage: Codable, Equatable {
     private var failed = false
     private var didLoadInitialDocument = false
     var error: ((String) -> Void)?
-    init(package: CustomWidgetPackage, size: NSSize, scale: Double) {
+    init(
+        package: CustomWidgetPackage, size: NSSize, scale: Double,
+        disableBackground: (NSObject) -> Bool = { WupsyDisableViewBackground($0) }
+    ) {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         configuration.defaultWebpagePreferences.allowsContentJavaScript = false
         view = WKWebView(frame: NSRect(origin: .zero, size: size), configuration: configuration)
         super.init()
         view.navigationDelegate = self
-        view.setValue(false, forKey: "drawsBackground")
+        let transparent = disableBackground(view)
         view.pageZoom = scale
-        view.loadHTMLString(package.document, baseURL: nil)
+        view.loadHTMLString(package.document(opaqueBackground: !transparent), baseURL: nil)
     }
     func update(_ readings: SystemReadings) {
         guard ready, !updating, !failed else { return }

@@ -87,23 +87,42 @@ Mac and CI and replaces neither.
   repository is only read.
 - Check the environment first: `sw_vers`, `xcodebuild -version`,
   `swift --version` (Nov 29: macOS 26.6.2, Xcode 26.6, Swift 6.3.3).
-- Synchronize from the repository root and compare checksums; both outputs must
-  match:
-
-  ```bash
-  git ls-files -z | rsync -a --checksum --from0 --files-from=- ./ wupsy-vm:WupsyVM/Wupsy/
-  git ls-files -z | xargs -0 shasum | shasum
-  git ls-files -z | ssh wupsy-vm 'cd ~/WupsyVM/Wupsy && xargs -0 shasum | shasum'
-  ```
-
-  Only files known to Git are copied: add a new file to the index first. Files
-  deleted or renamed in the repository stay in the copy until removed there.
+- Synchronize from the repository, see [source synchronization](#source-synchronization).
 - In `~/WupsyVM/Wupsy`: `swift build --build-tests --build-system swiftbuild
   --jobs 4`, then `swift test --skip-build --build-system swiftbuild --filter …`.
 - Graphical AppKit, SwiftUI and Metal tests run directly over SSH while the user
   is logged in and the screen unlocked; an Aqua session run gave the same results.
 - Only the project lead starts and shuts down the VM. Both software departments
   may use it, never the same working copy at the same time.
+
+### Source synchronization
+
+```bash
+python3 scripts/sync-vm.py
+python3 scripts/sync-vm.py --check
+```
+
+- Source state: the working tree content of every file in the Git index,
+  including uncommitted changes. Add new files to the index first; unknown files
+  in build directories (`Sources`, `Tests`, `scripts`, `Test-Wallpaper`,
+  `Package*.swift`) stop the run. The script prints commit, uncommitted changes
+  and a digest of the file contents.
+- The destination is fixed to `~/WupsyVM/Wupsy`. Deleted and renamed files are
+  removed there only if an earlier run recorded them in `.wupsy-sync/`. Build
+  folders, logs and other directories stay.
+- Unknown files in build directories of the copy (for example leftovers of the
+  earlier procedure) also stop the run. Check them, then use
+  `--quarantine-extras`, which moves them to `~/WupsyVM/quarantine/`.
+- Success ends with `OK` and exit code 0; every copied file is then verified by
+  SHA-256. After a failure the copy is marked incomplete. Run `--check` before a
+  build if the copy or the source may have changed since.
+- The incremental `.build` folder can keep removed bundle resources; delete it
+  after removing or renaming resource files.
+- Tests without a VM: `python3 scripts/test-sync-vm.py`.
+- The synchronized copy is no Git checkout and serves checks of the working tree.
+  `scripts/verify-release-vm.sh` needs a Git checkout: run it in a separate
+  checkout of the release commit beside it, never in `~/WupsyVM/Wupsy`
+  (`sync-vm.py` refuses a destination with `.git`).
 
 ### Compiler compatibility check
 
@@ -125,6 +144,7 @@ Start with [PROJECT.md](PROJECT.md) and read only the contracts needed for the c
 
 - Sources/Wupsy: SwiftUI/AppKit UI, managed library, native document/renderer, editor, widgets and lifecycle.
 - Sources/CArchive: public ABI declarations for the dynamically linked system libarchive, not a vendored implementation.
+- Sources/WupsyObjC: the few calls that need Objective-C exception handling.
 - Tests: isolated unit, filesystem, renderer, editor, playback and recovery checks.
 - Test-Wallpaper: self-generated fixtures and their parameter/rights descriptions.
 - scripts: build/verification, formatting and deterministic fixture generation.

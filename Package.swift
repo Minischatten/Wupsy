@@ -6,8 +6,9 @@ let package = Package(
     products: [.executable(name: "Wupsy", targets: ["Wupsy"])],
     targets: [
         .systemLibrary(name: "CArchive"),
+        .target(name: "WupsyObjC"),
         .executableTarget(
-            name: "Wupsy", dependencies: ["CArchive"],
+            name: "Wupsy", dependencies: ["CArchive", "WupsyObjC"],
             resources: [.process("Resources")]),
-        .testTarget(name: "WupsyTests", dependencies: ["Wupsy"]),
+        .testTarget(name: "WupsyTests", dependencies: ["Wupsy", "WupsyObjC"]),
     ])

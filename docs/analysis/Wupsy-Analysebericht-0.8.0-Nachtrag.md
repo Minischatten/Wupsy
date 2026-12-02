@@ -12,7 +12,8 @@
 | A1, occlusion observer removed | Corrected and accepted on 2026-11-28. User impact unconfirmed. |
 | A2, single HTML import copied the parent folder | Corrected and accepted on 2026-11-28, with A2.1. |
 | B1, web wallpaper scripts and network access | Known limitation, documented in [SECURITY.md](../../SECURITY.md). |
-| B2, private WebView key; B5, widget timer rate; B6, window update observers; section D | Optional, not implemented. |
+| B2, private WebView key | Secured and accepted on 2026-12-02; limitation in [widgets](../../WIDGETS.md). |
+| B5, widget timer rate; B6, window update observers; section D | Optional, not implemented. |
 | B3, macOS 14/15 unverified | Open investigation. |
 | B4, no automatic regression run | The CI strategy is decided: workflows stay manual, see [PROJECT.md](../../PROJECT.md#testing-and-github-ci). The report's recommendation of checks on every push was not adopted. |
 | B7, GIF size limits | Open investigation. |

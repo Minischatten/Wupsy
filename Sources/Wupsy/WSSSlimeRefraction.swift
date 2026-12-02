@@ -59,7 +59,9 @@ final class WSSSlimeRefractionKit: @unchecked Sendable {
     }
 
     var drop: WSSSlimePrototypeRenderer? {
-        lazy("drop", &dropRenderer) { try WSSSlimePrototypeRenderer(device: device, refraction: true) }
+        lazy("drop", &dropRenderer) {
+            try WSSSlimePrototypeRenderer(device: device, refraction: true)
+        }
     }
     var flow: WSSSlimeFlowRenderer? {
         lazy("flow", &flowRenderer) { try WSSSlimeFlowRenderer(device: device, refraction: true) }
@@ -109,7 +111,8 @@ final class WSSSlimeRefractionKit: @unchecked Sendable {
         }
         let a = pixel(low)
         let b = pixel(high)
-        let margin = ceil(maximumOffset * scalePixels(canvas: canvas, crop: crop, output: output))
+        let margin =
+            ceil(maximumOffset * scalePixels(canvas: canvas, crop: crop, output: output))
             + 3 + extra
         let lowest = simd_min(a, b) - margin
         let highest = simd_max(a, b) + margin

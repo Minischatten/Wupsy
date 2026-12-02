@@ -307,7 +307,8 @@ struct WSSSlimePuddleParameterControls: View {
         .accessibilityIdentifier("wss.slimePuddle.refraction")
         .accessibilityHint(WSSSlimeText.text("refractionHelp"))
         titledField(
-            WSSSlimeText.text("refractionStrength"), (configuration.refractionStrength * 100).rounded(),
+            WSSSlimeText.text("refractionStrength"),
+            (configuration.refractionStrength * 100).rounded(),
             0...100, unit: nil
         ) { $0.configuration.refractionStrength = $1.rounded() / 100 }
         .disabled(!configuration.refraction)

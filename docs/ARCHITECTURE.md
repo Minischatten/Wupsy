@@ -698,6 +698,14 @@ average uses valid samples only and the new `sceneGPUValidSamples` reports the
 denominator. Missing values use JSON `null`. An uninterrupted sample with no
 completions reports a frame count and rate of zero.
 
+`sceneShader` is a diagnostic label only; it selects no renderer and no tool
+evaluates it. The first match wins: prepared storm, flow, rain, ripple or fog
+resources name `WSS storm v1` to `WSS fog v1`. Otherwise visible clouds report
+`WSS clouds v1`; a scene whose visible effect layers are only Slime and Slime
+Puddle reports `WSS slime v1` (also while a puddle rests); other animated scenes
+report `WSS effects v1`, and everything else `WSS static images`. Older reports
+may name any other animated scene `WSS clouds v1`.
+
 `sceneDrawableWidth` and `sceneDrawableHeight` retain the configured target
 size. The new `sceneSubmittedDrawableWidth` and
 `sceneSubmittedDrawableHeight` report the most recently submitted drawable

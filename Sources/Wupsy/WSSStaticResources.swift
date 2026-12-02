@@ -995,7 +995,8 @@ final class WSSStaticResources: @unchecked Sendable {
             encoder.setCullMode(.none)
             encoder.setFragmentTexture(backdrop, index: 12)
             var parameters = SIMD4<Float>(strength, pixelScale, 0, 0)
-            encoder.setFragmentBytes(&parameters, length: MemoryLayout<SIMD4<Float>>.stride, index: 12)
+            encoder.setFragmentBytes(
+                &parameters, length: MemoryLayout<SIMD4<Float>>.stride, index: 12)
             return true
         }
         // The area of the output that a layer draws in, with the largest offset.

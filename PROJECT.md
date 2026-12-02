@@ -242,6 +242,11 @@ Accepted on `main`, not yet released:
   [covered desktop pause](docs/ARCHITECTURE.md#native-desktop-pause).
 - Quality: hardened [Metal presentation](docs/METAL-PRESENTATION.md) tests,
   compiler warnings cleaned up (one accepted), optimized CI test build.
+- Maintenance: custom widgets no longer depend on a private WebView key being
+  present ([widgets](WIDGETS.md)), corrected `sceneShader`
+  [diagnosis label](docs/ARCHITECTURE.md#cli-benchmark-output), plain Starfield
+  help texts and a mirroring
+  [VM synchronization](CONTRIBUTING.md#source-synchronization).
 
 Verification state:
 
@@ -250,8 +255,11 @@ Verification state:
 - Last successful
   [compatibility check](CONTRIBUTING.md#compiler-compatibility-check):
   `28aa65b` (2026-12-01, Swift 6.3.3).
-- Light refraction and magnetic snapping are newer than both and not yet checked
-  in the VM or in CI.
+- Light refraction, magnetic snapping and the maintenance changes, including the
+  new Objective-C target `WupsyObjC`, are newer than both and not yet built or
+  tested in the VM or in CI.
+- The [source synchronization](CONTRIBUTING.md#source-synchronization) was
+  verified against the VM copy on 2026-12-02.
 - The updated DMG layout tools ([distribution](DISTRIBUTION.md), Python 3.11+)
   passed a local DMG build and visual check; no CI run has used them yet.
 
@@ -264,17 +272,7 @@ needs separate work orders.
 
 All tasks below are planned for 0.9.0.
 
-Improvements, before the release checks:
-
-- Small localization fix, noted for the upcoming work order B4–B6: German
-  Starfield help texts still say “Starfield” and “Live Preview”.
-- Correct the diagnosis label `sceneShader`, which reports “WSS clouds v1” for
-  pure Slime scenes.
-- Secure the private WebView key used by custom widgets (analysis finding B2).
-- Make the VM synchronization handle deleted and renamed files, before the VM
-  check.
-
-Release, after the improvements:
+Release:
 
 - Set version and build number, and prepare release notes and a release record.
   Pass version, build and commit to `scripts/verify-release-vm.sh`; its defaults
@@ -295,7 +293,11 @@ Release, after the improvements:
   messages; earlier single-file HTML imports may contain copies of the parent
   folder; older versions may reject scenes with new features.
 - Remove the availability note about 0.8.0 from both Slime user guides.
-- Run the VM compatibility check, then a complete CI run on the release state.
+- Run the VM compatibility check (release task A1), including the new
+  Objective-C target `WupsyObjC`, then a complete CI run on the release state.
+  Keep the synchronized working copy and the separate Git checkout for
+  `scripts/verify-release-vm.sh` apart
+  ([source synchronization](CONTRIBUTING.md#source-synchronization)).
 - Accept the release DMG manually, including the update from 0.8.0.
 - Publish and update the website as described in [Releases](#releases).
 
@@ -377,6 +379,8 @@ Candidates, ease of use and documentation:
   **Open Editors** was observed, but could not be reproduced afterwards. The cause
   is unexplained; investigate again only if it recurs
   ([windows](docs/ARCHITECTURE.md#windows-and-activation)).
+- Custom widget transparency: a future macOS that still accepts the private
+  WebView key but ignores it would go unnoticed ([widgets](WIDGETS.md)).
 - Web wallpaper scripts may access the network (B1, see [security](SECURITY.md));
   web wallpapers unload during pause.
 - The macOS color panel can intermittently fail to deliver a new

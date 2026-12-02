@@ -122,6 +122,30 @@ struct WSSScene {
         }
     }
 
+    /// Diagnostic shader label of a scene without storm, flow, rain, ripple or fog
+    /// resources. Names only what is visible; it selects no renderer.
+    func remainingDiagnosticLabel(isAnimated: Bool) -> String {
+        let hasClouds = imageLayers.contains {
+            $0.visible
+                && $0.effects.contains {
+                    if case .clouds = $0 { return true }
+                    return false
+                }
+        }
+        if hasClouds { return "WSS clouds v1" }
+        var slime = false
+        var otherEffects = false
+        for layer in layers where layer.visible {
+            switch layer {
+            case .image: break
+            case .slime, .slimePuddle: slime = true
+            default: otherEffects = true
+            }
+        }
+        if slime && !otherEffects { return "WSS slime v1" }
+        return isAnimated ? "WSS effects v1" : "WSS static images"
+    }
+
     func validate(allowEmpty: Bool = false) throws {
         guard (1...8192).contains(width), (1...8192).contains(height),
             width * height <= 32 * 1024 * 1024,

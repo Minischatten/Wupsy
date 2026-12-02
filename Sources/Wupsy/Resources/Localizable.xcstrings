@@ -18636,13 +18636,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drag the frame to move; use corners to resize (Shift: independent axes). Stars appear in Live Preview."
+            "value": "Drag the frame to move the Starfield, or a corner to resize it. Hold Shift to change width and height independently. Stars appear in Live Preview."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rahmen verschieben; Ecken skalieren (Umschalt: unabhängige Achsen). Sterne erscheinen in der Live Preview."
+            "value": "Ziehe den Rahmen, um das Sternenfeld zu verschieben, oder eine Ecke, um seine Größe zu ändern. Mit gedrückter Umschalttaste änderst du Breite und Höhe unabhängig voneinander. Die Sterne erscheinen in der Live-Vorschau."
           }
         }
       }
@@ -18823,13 +18823,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uses the Starfield base color."
+            "value": "Shooting stars use the base color of the Starfield."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verwendet die Starfield-Grundfarbe."
+            "value": "Sternschnuppen leuchten in der Grundfarbe des Sternenfelds."
           }
         }
       }
@@ -19197,13 +19197,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Position is relative to the Starfield rectangle. Width is a fraction of its shorter side. 0° horizontal, 90° vertical. Uses the same slow drift; no independent animation."
+            "value": "Position and band width set where the Milky Way lies within the Starfield and how wide it is. At a band angle of 0° it is horizontal, at 90° vertical. If a drift is set, it moves along with the stars."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Position relativ zum Starfield-Rechteck. Breite als Anteil der kürzeren Seite. 0° waagerecht, 90° senkrecht. Folgt derselben langsamen Drift; keine eigene Animation."
+            "value": "Position und Bandbreite legen fest, wo die Milchstraße im Sternenfeld liegt und wie breit sie ist. Beim Bandwinkel 0° liegt sie waagerecht, bei 90° senkrecht. Ist eine Drift eingestellt, bewegt sie sich zusammen mit den Sternen."
           }
         }
       }

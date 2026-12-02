@@ -27,4 +27,11 @@ CSS variables `--cpu` and `--memory` are percentages, suitable for bar widths. H
 
 Rendering uses an ephemeral WebKit view. Network requests, page JavaScript, frames, navigation and local-file access are not supported. Inline CSS and data-URL images/fonts are supported. Wupsy updates DOM text in an isolated script world; widget code receives no native command or filesystem bridge. A custom widget costs more memory than the native clock/system monitor. Applying code reloads the view; the 500 ms updates do not reload the HTML.
 
+The transparent area around widget content relies on WebKit's undocumented
+`drawsBackground` key, because macOS 14 offers no public replacement. It is set
+through a small Objective-C wrapper that catches the exception and reads the value
+back. If a future macOS no longer accepts it, the widget stays usable on an opaque
+dark rectangle instead of crashing. A key that is still accepted and reads back
+correctly but no longer has any visible effect cannot be detected.
+
 This is a local exchange format, not a hosted registry or a compatibility promise for arbitrary Rainmeter/Wallpaper Engine widgets. data-ambient is the retained binding attribute name, not a dependency on an Ambient installation. Imported HTML/CSS and embedded assets remain subject to their owners' rights.

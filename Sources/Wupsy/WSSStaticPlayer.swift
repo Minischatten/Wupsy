@@ -129,8 +129,8 @@ import os
                             ? "WSS ripple v1"
                             : resources.fog != nil
                                 ? "WSS fog v1"
-                                : (resources.isAnimated
-                                    ? "WSS clouds v1" : "WSS static images")))
+                                : resources.scene.remainingDiagnosticLabel(
+                                    isAnimated: resources.isAnimated)))
     }
     init(
         resources: WSSStaticResources, size: CGSize, scale: CGFloat, maxDimension: Int, fps: Int,

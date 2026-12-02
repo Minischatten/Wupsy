@@ -95,7 +95,8 @@ final class WSSSlimeRefractionTests: XCTestCase {
         -> [(x: Int, y: Int)]
     {
         var result: [(Int, Int)] = []
-        for index in 0..<(a.count / 4) where a[index * 4..<index * 4 + 4] != b[index * 4..<index * 4 + 4] {
+        for index in 0..<(a.count / 4)
+        where a[index * 4..<index * 4 + 4] != b[index * 4..<index * 4 + 4] {
             result.append((index % width, index / width))
         }
         return result
@@ -159,10 +160,14 @@ final class WSSSlimeRefractionTests: XCTestCase {
     // MARK: Rendering
 
     func testOffAndZeroStrengthKeepTheDirectPathWithoutTextures() throws {
-        let off = try resources(base([puddle(), flowing(refraction: false), dropping(refraction: false)]))
+        let off = try resources(
+            base([puddle(), flowing(refraction: false), dropping(refraction: false)]))
         let zero = try resources(
             base([
-                puddle { $0.refraction = true; $0.refractionStrength = 0 },
+                puddle {
+                    $0.refraction = true
+                    $0.refractionStrength = 0
+                },
                 flowing(refraction: true, strength: 0), dropping(refraction: false),
             ]))
         XCTAssertFalse(off.scene.hasSlimeRefraction)
@@ -177,7 +182,13 @@ final class WSSSlimeRefractionTests: XCTestCase {
 
     func testRefractionDistortsOnlyInsideTheContourAndKeepsTheAlpha() throws {
         let plain = try resources(base([puddle()]))
-        let bent = try resources(base([puddle { $0.refraction = true; $0.refractionStrength = 1 }]))
+        let bent = try resources(
+            base([
+                puddle {
+                    $0.refraction = true
+                    $0.refractionStrength = 1
+                }
+            ]))
         XCTAssertTrue(bent.scene.hasSlimeRefraction)
         let context = WSSStormLightingRenderContext(device: bent.device)
         let a = try render(plain, context: context)
@@ -202,7 +213,12 @@ final class WSSSlimeRefractionTests: XCTestCase {
         for strength in [Float(0.25), 0.5, 1] {
             let plain = try resources(base([puddle()]))
             let bent = try resources(
-                base([puddle { $0.refraction = true; $0.refractionStrength = strength }]))
+                base([
+                    puddle {
+                        $0.refraction = true
+                        $0.refractionStrength = strength
+                    }
+                ]))
             let a = try render(plain, context: context)
             let b = try render(bent, context: context)
             var sum = 0
@@ -217,7 +233,13 @@ final class WSSSlimeRefractionTests: XCTestCase {
 
     func testTheDistortionIsConsistentAcrossRenderResolutions() throws {
         let plain = try resources(base([puddle()]))
-        let bent = try resources(base([puddle { $0.refraction = true; $0.refractionStrength = 1 }]))
+        let bent = try resources(
+            base([
+                puddle {
+                    $0.refraction = true
+                    $0.refractionStrength = 1
+                }
+            ]))
         func amount(_ scale: Int) throws -> Double {
             let a = try render(plain, scale: scale)
             let b = try render(bent, scale: scale)
@@ -241,7 +263,10 @@ final class WSSSlimeRefractionTests: XCTestCase {
             base([puddle(), image("base", center: [80, 60], size: [160, 40])]))
         let bent = try resources(
             base([
-                puddle { $0.refraction = true; $0.refractionStrength = 1 },
+                puddle {
+                    $0.refraction = true
+                    $0.refractionStrength = 1
+                },
                 image("base", center: [80, 60], size: [160, 40]),
             ]))
         // The strip lies above the puddle and covers its middle, so only what is
@@ -259,8 +284,14 @@ final class WSSSlimeRefractionTests: XCTestCase {
     }
 
     func testOverlappingRefractingLayersKeepEachOther() throws {
-        let one = puddle([60, 60]) { $0.refraction = true; $0.refractionStrength = 1 }
-        let two = puddle([100, 60]) { $0.refraction = true; $0.refractionStrength = 1 }
+        let one = puddle([60, 60]) {
+            $0.refraction = true
+            $0.refractionStrength = 1
+        }
+        let two = puddle([100, 60]) {
+            $0.refraction = true
+            $0.refractionStrength = 1
+        }
         let both = try resources(base([one, two]))
         let first = try resources(base([one]))
         let image = try render(both)
@@ -470,7 +501,13 @@ final class WSSSlimeRefractionTests: XCTestCase {
                 .write(to: URL(fileURLWithPath: folder + "/" + name + ".png"))
         }
         for (name, off, on, time) in [
-            ("puddle", puddle(), puddle { $0.refraction = true; $0.refractionStrength = 1 }, 1.0),
+            (
+                "puddle", puddle(),
+                puddle {
+                    $0.refraction = true
+                    $0.refractionStrength = 1
+                }, 1.0
+            ),
             ("flow", flowing(refraction: false), flowing(refraction: true), 0.8),
             ("drop", dropping(refraction: false), dropping(refraction: true), 0.8),
         ] {
@@ -486,7 +523,12 @@ final class WSSSlimeRefractionTests: XCTestCase {
         let layers: [WSSSceneLayer] = base([.storm(.init(storm: storm))])
         let lit = try resources(layers)
         let both = try resources(
-            layers + [puddle { $0.refraction = true; $0.refractionStrength = 1 }])
+            layers + [
+                puddle {
+                    $0.refraction = true
+                    $0.refractionStrength = 1
+                }
+            ])
         let plainPuddle = try resources(layers + [puddle()])
         let context = WSSStormLightingRenderContext(device: lit.device)
         let a = try render(plainPuddle, context: context)
@@ -580,7 +622,9 @@ final class WSSSlimeRefractionTests: XCTestCase {
             project: try await WSSEditorProjectLoader().load(helper.helper.item))
         XCTAssertEqual(reopened.state.workingModel, doc.state.workingModel)
         let strengths = reopened.state.workingModel.layers.compactMap { node -> Float? in
-            if case .slime(let layer) = node.content { return layer.configuration.refractionStrength }
+            if case .slime(let layer) = node.content {
+                return layer.configuration.refractionStrength
+            }
             return nil
         }
         XCTAssertEqual(strengths, [0.7, 0.7])

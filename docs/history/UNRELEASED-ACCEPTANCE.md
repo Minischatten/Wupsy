@@ -4,6 +4,13 @@ Historical record of acceptances that are not documented elsewhere. Current rule
 are in the technical contracts; open work is in the
 [project guide](../../PROJECT.md#release-plan).
 
+- Diagnosis label `sceneShader`, custom widget WebView safeguard (analysis finding
+  B2), VM source synchronization, plain Starfield help texts and the format
+  corrections in the Slime refraction files: manual acceptance of app and texts on
+  2026-12-02. The synchronization was verified against the real VM copy
+  (macOS 26.6.2): all 736 files matched by checksum and no leftovers were found.
+  Nothing was built or tested in the VM. A key that WebKit accepts but ignores
+  remains undetectable ([widgets](../../WIDGETS.md)).
 - Window activation (no Dock icon while editing, Open Editors, Command-W): manual
   acceptance on 2026-12-01. Spaces, Mission Control and App Exposé: manual
   acceptance on 2026-12-02; a one-time return to the previous Space was not
