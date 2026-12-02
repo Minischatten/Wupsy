@@ -223,8 +223,8 @@ Latest release:
 published 2026-12-02, ARM64, ad-hoc signed
 ([release record](docs/releases/0.9.0-RECORD.md),
 [release text](docs/releases/0.9.0-DRAFT.md)). The tag `v0.9.0` points to the
-release commit `5c8fa7f`. The website upload and its public verification are
-open. No accepted functional change is unreleased.
+release commit `5c8fa7f`. The website is updated and publicly verified; the
+0.9.0 release is closed. No accepted functional change is unreleased.
 
 Verification state:
 
@@ -244,11 +244,6 @@ Verification state:
 
 Priorities decided by management and project lead on 2026-12-02. Implementation
 needs separate work orders.
-
-### Version 0.9.0
-
-Published. Open until the release is closed: upload the updated website and have
-its public German and English pages verified, see [Releases](#releases).
 
 ### Version 0.9.1
 
