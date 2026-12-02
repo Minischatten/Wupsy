@@ -173,9 +173,11 @@ documentation.
 Every release must include an update to the official
 [WirdSchonSoftware website](https://wirdschonsoftware.com/). Update the
 displayed Wupsy version in both German and English for each published
-version. Update both feature descriptions when the release changes the
-features covered by the website. After the FTP upload, have quality
-control verify the public site in both languages before closing the release.
+version. The site carries a general product description that holds across
+versions: adjust it only where a release changes stated facts, such as the number
+of effects, and present new features only on GitHub in the release notes. After
+the FTP upload, have quality control verify the public site in both languages
+before closing the release.
 
 A complete GitHub CI run is mandatory before every release. The release
 procedure is in [distribution](DISTRIBUTION.md#github-releases).
@@ -217,49 +219,12 @@ Binding for all agents and contributors:
 ## Current state
 
 Latest release:
-[Wupsy 0.8.0 (Build 4)](https://github.com/Minischatten/Wupsy/releases/tag/v0.8.0),
-published 2026-11-26, ARM64, ad-hoc signed
-([release record](docs/releases/0.8.0-RECORD.md)).
-
-Next release: **0.9.0 (build 5)**, development scope frozen at `d01ef84`.
-`VERSION`, build number, [release text](docs/releases/0.9.0-DRAFT.md), both
-README files and the Slime guides were accepted on 2026-12-02. Practical editing
-of the candidate `1848738` then ran out of file descriptors; the
-[correction](docs/releases/0.9.0-RECORD.md#correction-file-descriptors-of-editor-generations)
-was accepted manually on 2026-12-02. Release commit `5c8fa7f` passed the
-compatibility check (A1), GitHub CI (A2) and the acceptance of its CI DMG with
-the update from 0.8.0 (A6), including a final acceptance of that artifact on a
-physical Mac. The publication is approved and still to be recorded
-([release record](docs/releases/0.9.0-RECORD.md)).
-
-Accepted on `main`, not yet released:
-
-- New effects **Slime** and **Slime Puddle**, including optional
-  [light refraction](docs/effects/SLIME.md#light-refraction)
-  ([contract](docs/effects/SLIME.md); guides [English](docs/anleitungen/SLIME.md),
-  [Deutsch](docs/anleitungen/SCHLEIM.md)). Development is provisionally complete;
-  about 165 MiB more graphics memory with active refraction is accepted for now.
-- Editor: [magnetic snapping](docs/ARCHITECTURE.md#editor-magnetic-snapping),
-  [front layer on top](docs/ARCHITECTURE.md#layer-list-order) in the layer list,
-  clear [resource limit](docs/ARCHITECTURE.md#editor-resource-limits) messages,
-  layer duplication, paused frame stepping, no black image on preview resume and
-  consistent handling of invalid input.
-- Windows: no Dock icon while editing, **Open Editors** in the menu bar extra and
-  a working Command-W ([architecture](docs/ARCHITECTURE.md#windows-and-activation)).
-- Import: grouped WSS sources with partial-result reports; a single HTML file is
-  imported alone.
-- Editor stability: temporary editor files are
-  [no longer held open](docs/FLOW-RESOURCE-LIFETIME.md#staging-files-and-descriptors),
-  and failed mask operations log their cause.
-- Playback fixes: desktop occlusion observer, and no time jump after a
-  [covered desktop pause](docs/ARCHITECTURE.md#native-desktop-pause).
-- Quality: hardened [Metal presentation](docs/METAL-PRESENTATION.md) tests,
-  compiler warnings cleaned up (one accepted), optimized CI test build.
-- Maintenance: custom widgets no longer depend on a private WebView key being
-  present ([widgets](WIDGETS.md)), corrected `sceneShader`
-  [diagnosis label](docs/ARCHITECTURE.md#cli-benchmark-output), plain Starfield
-  help texts and a mirroring
-  [VM synchronization](CONTRIBUTING.md#source-synchronization).
+[Wupsy 0.9.0 (Build 5)](https://github.com/Minischatten/Wupsy/releases/tag/v0.9.0),
+published 2026-12-02, ARM64, ad-hoc signed
+([release record](docs/releases/0.9.0-RECORD.md),
+[release text](docs/releases/0.9.0-DRAFT.md)). The tag `v0.9.0` points to the
+release commit `5c8fa7f`. The website upload and its public verification are
+open. No accepted functional change is unreleased.
 
 Verification state:
 
@@ -282,17 +247,14 @@ needs separate work orders.
 
 ### Version 0.9.0
 
-Open release tasks, each with its own order:
-
-- Publish, complete the [release record](docs/releases/0.9.0-RECORD.md) and
-  update the website as described in [Releases](#releases), with **Open Editors**
-  highlighted as a user feature of its own in both languages.
+Published. Open until the release is closed: upload the updated website and have
+its public German and English pages verified, see [Releases](#releases).
 
 ### Version 0.9.1
 
 Maintenance and comfort update: bug hunting and stability, memory and resource
 management, sensible improvements of existing features, ease of use and further
-documentation. No new effects. The actual scope is set after the 0.9.0 release,
+documentation. No new effects. The actual scope is still to be set,
 according to the available test options. Unconfirmed suspicions are investigated
 first and not treated as confirmed defects. Hardware-dependent checks happen only
 when test options are available.
