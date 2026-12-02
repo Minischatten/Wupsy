@@ -46,6 +46,33 @@ inspector displays the current percentage, and the Live Preview updates as you
 drag. A continuous drag is one Undo step. The setting affects both Live Preview
 sizes and the saved desktop wallpaper.
 
+## Magnetic snapping
+
+While you move an image layer on the Edit Canvas, it snaps to the left, right,
+top and bottom canvas edges and to both canvas middle lines, each axis on its
+own. It catches within 7 screen points and lets go beyond 11, at every zoom.
+Magenta lines show the active targets. Snapping applies only to moving image
+layers, not to scaling, rotating, other layer types or numeric fields.
+
+The magnet button beside the zoom menu switches snapping on or off. Hold **⌘**
+while dragging to suspend it; pressing or releasing the key works also while the
+mouse rests. The arrow beside the magnet chooses the bounds:
+
+- **Visible content** (default): pixels with an alpha value of at least 8 of 255
+  count, including soft shadows and half transparent areas from that value on.
+  Transparent margins are ignored, and the middle lines align the middle of the
+  visible content. A rotated image snaps with its outermost visible pixels. A
+  thin dashed frame shows the bounds in use during the move. An image without
+  any visible pixel uses its full bounds.
+- **Full image bounds**: the whole image including transparent areas; a rotated
+  image uses the upright box around its corners.
+
+Layer opacity, effects and effect masks do not change the bounds, and image
+files are never cropped or changed. The visible content is determined once per
+image in the background. A move that starts before this has finished does not
+snap; the next one does. Both settings apply to all editors and are not stored
+in the wallpaper.
+
 ## Image effects
 
 Add Ripple, Clouds or Flow to the selected image, then select an effect to edit its

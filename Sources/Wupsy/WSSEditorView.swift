@@ -47,6 +47,8 @@ struct WSSEditorView: View {
                     }.fixedSize().accessibilityLabel(EditorText.canvasZoom.text).disabled(
                         document.canvasTransform != nil || document.musicNotesPathGesture != nil
                             || document.hasActivePaintInteraction)
+                    WSSSnappingControl(settings: document.snapping).disabled(
+                        document.canvasTransform != nil)
                 }.wupsyPadding(.all, 10)
                 WSSMaskCanvasTools(document: document)
                 WSSDirectionBrushTools(document: document)

@@ -19,6 +19,7 @@ import XCTest
         try await fixture.setUp()
         suite = "Wupsy-InvalidInput-" + UUID().uuidString
         defaults = UserDefaults(suiteName: suite)!
+        doc.snapping = WSSSnappingSettings(defaults: defaults)
         controller = WSSEditorWindowController(
             document: doc, onClose: {},
             sizePreferences: .init(defaults: defaults), appearance: .init(defaults: defaults))
@@ -1044,13 +1045,15 @@ import XCTest
             ("trail", { try self.doc.addTrail() }),
         ]
     }
-    /// Playback, frame stepping, preview size and diagnostics never change the document.
+    /// Playback, frame stepping, preview size, diagnostics and the snapping preferences
+    /// never change the document.
     private func isDisplayOnly(_ label: String) -> Bool {
         [
             EditorText.playPreview.text, EditorText.pausePreview.text,
             EditorText.previousFrame.text,
             EditorText.nextFrame.text, EditorText.enlargePreview.text,
             EditorText.returnPreview.text,
+            EditorText.snapping.text, EditorText.snappingBounds.text,
         ].contains { label.contains($0) } || label.contains("Performance")
             || label.contains("diagnos") || isBrushSetting(label)
     }
@@ -1159,6 +1162,31 @@ import XCTest
                 try await restore(model, "\(name): color well \(index)")
             }
         }
+    }
+
+    func testSnappingSwitchWorksWithoutTouchingARejectedDraft() async throws {
+        enableEnhancedUserInterface()
+        _ = window.makeFirstResponder(nil)
+        doc.select(.layer(doc.identity.layers[0].id))
+        try await idle()
+        let input = try XCTUnwrap(parameterInputs.filter(\.isEnabled).last)
+        XCTAssertTrue(window.makeFirstResponder(input))
+        let editor = try XCTUnwrap(input.currentEditor() as? NSTextView)
+        editor.setSelectedRange(NSRange(location: 0, length: editor.string.utf16.count))
+        editor.insertText("999999999999", replacementRange: editor.selectedRange())
+        confirm(editor)
+        try await idle()
+        let model = doc.state.workingModel
+        XCTAssertTrue(doc.snapping.enabled)
+        let magnet = try XCTUnwrap(
+            controls().first { $0.label == EditorText.snapping.text })
+        _ = magnet.object.perform(Selector(("accessibilityPerformPress")))
+        try await idle()
+        XCTAssertFalse(doc.snapping.enabled)
+        XCTAssertEqual(doc.state.workingModel, model)
+        XCTAssertTrue(window.firstResponder === editor)
+        XCTAssertEqual(input.stringValue, "999999999999")
+        XCTAssertNil(window.attachedSheet)
     }
 
     /// Sweeps every slider, switch, menu, button and color well of every inspector.

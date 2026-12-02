@@ -307,6 +307,29 @@ A CPU stroke freezes target revision/resource and settings. Per-texel maximum co
 
 Cancel restores exact pre-stroke bytes; no-op finish creates no generation/history. Changed results encode/stage/validate asynchronously, then recheck session/revision/resource before one catalog/model/Undo adoption. Shared originals and other slot references are unchanged. Undo retains generations rather than replaying pointer events. CPU full pre/result R8 plus Float coverage storage can approach 192 MiB at the scalar pixel limit, excluding codec/renderer allocations; this is separate from the vector-paint 128-MiB work ceiling. Pending preparation pointer input is bounded; no per-pointer-event project file writes or encoded PNG publication occur.
 
+## Editor magnetic snapping
+
+Snapping is an editor aid in the canvas move path only: `WSSCanvasScrollView`
+corrects the center that `WSSCanvasGesture` computed before
+`updateCanvasTransform`, so a move stays one transaction. Document, WSS format
+and renderer know nothing about it. `WSSCanvasSnapping` is pure geometry: used
+bounds relative to the layer center, per-axis targets, thresholds in view points
+and hysteresis. The bounds are computed once when a move starts.
+
+Visible-content bounds come from the image textures the static canvas has
+already prepared (`WSSAlphaBounds`). Textures in private storage stem from
+sources without alpha and count as opaque. Shared textures are read at level 0
+in strips with one buffer of at most 8 MiB, off the main thread, one analysis at
+a time in the process. Only the convex hull of the visible texel edges is kept,
+per editor session and keyed by content fingerprint, texture size and `uvScale`;
+a late result therefore never describes a replaced image. The analysis task holds
+the texture until it ends and is cancelled when the document closes. No analysis
+is started during a move, and a move without a ready result does not snap.
+
+`WSSSnappingSettings` holds the two preferences shared by all editors. Tests
+inject isolated defaults. Guides and content frame are a click-through overlay
+(`WSSCanvasSnapOverlay`).
+
 ## Web import boundaries
 
 What the user selects decides what is copied; page content never does.

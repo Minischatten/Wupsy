@@ -11115,6 +11115,114 @@
         }
       }
     },
+    "editor.snapping": {
+      "comment": "Editor magnetic snapping: snapping. Presentation only; never a persisted identity.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magnetic snapping"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magnetisches Ausrichten"
+          }
+        }
+      }
+    },
+    "editor.snappingBounds": {
+      "comment": "Editor magnetic snapping: snappingBounds. Presentation only; never a persisted identity.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snapping bounds"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grenzen zum Ausrichten"
+          }
+        }
+      }
+    },
+    "editor.snappingContent": {
+      "comment": "Editor magnetic snapping: snappingContent. Presentation only; never a persisted identity.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visible content"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichtbarer Inhalt"
+          }
+        }
+      }
+    },
+    "editor.snappingFull": {
+      "comment": "Editor magnetic snapping: snappingFull. Presentation only; never a persisted identity.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full image bounds"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganze Bildfläche"
+          }
+        }
+      }
+    },
+    "editor.snappingOnHelp": {
+      "comment": "Editor magnetic snapping: snappingOnHelp. Presentation only; never a persisted identity.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magnetic snapping is on (%@). Hold ⌘ while dragging to suspend it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magnetisches Ausrichten ist eingeschaltet (%@). ⌘ beim Ziehen setzt es aus."
+          }
+        }
+      }
+    },
+    "editor.snappingOffHelp": {
+      "comment": "Editor magnetic snapping: snappingOffHelp. Presentation only; never a persisted identity.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magnetic snapping is off (%@). Click to turn it on."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magnetisches Ausrichten ist ausgeschaltet (%@). Zum Einschalten klicken."
+          }
+        }
+      }
+    },
     "editor.transformHint": {
       "comment": "Editor basic interface: transformHint. Presentation only; never a persisted identity.",
       "extractionState": "manual",

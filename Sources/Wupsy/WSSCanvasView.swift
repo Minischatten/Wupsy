@@ -1,3 +1,4 @@
+import Combine
 import MetalKit
 import SwiftUI
 
@@ -35,8 +36,15 @@ struct WSSCanvasView: NSViewRepresentable {
     var onZoom: ((CGFloat?) -> Void)?
     var presentationZoom: CGFloat? { zoom }
     private weak var document: WSSEditorDocument?
-    private var pending:
-        (gesture: WSSCanvasGesture, layer: WSSLayerID, start: CGPoint, active: Bool)?
+    private typealias PendingGesture = (
+        gesture: WSSCanvasGesture, layer: WSSLayerID, start: CGPoint, active: Bool,
+        point: CGPoint, snap: WSSCanvasSnap?
+    )
+    private var pending: PendingGesture? {
+        didSet { surface.snapOverlay.display = pending?.snap?.display }
+    }
+    private var snappingChanges: AnyCancellable?
+    var snapDisplay: WSSSnapDisplay? { surface.snapOverlay.display }
     private var pathDragStart: (point: CGPoint, scale: SIMD2<Double>)?
     private var focusObservers: [NSObjectProtocol] = []
     enum InteractionPhase {
@@ -383,6 +391,7 @@ struct WSSCanvasView: NSViewRepresentable {
             document.activateTransformMode(hit.layer)
         }
         surface.update(document)
+        prepareSnapBounds()
         guard document.transformModeLayer == hit.layer else { return }
         beginGesture(hit, at: point, event: event)
     }
@@ -408,7 +417,7 @@ struct WSSCanvasView: NSViewRepresentable {
             point, origin: imageOrigin, zoom: currentZoom, height: surface.sceneSize.height)
         pending = (
             WSSCanvasGesture(kind: kind, transform: transform, start: scene), hit.layer, point,
-            false
+            false, point, nil
         )
         surface.update(document)
     }
@@ -441,21 +450,84 @@ struct WSSCanvasView: NSViewRepresentable {
                 return
             }
             value.active = true
+            value.snap = makeSnap(value.layer, kind: value.gesture.kind)
         }
-        guard document.canvasTransform?.layer == value.layer else {
+        value.point = point
+        applyTransform(value, suspended: event.modifierFlags.contains(.command))
+    }
+    private func applyTransform(_ gesture: PendingGesture, suspended: Bool) {
+        var value = gesture
+        guard let document, document.canvasTransform?.layer == value.layer else {
             pending = nil
             return
         }
         let scene = WSSCanvasGeometry.scenePoint(
-            point, origin: imageOrigin, zoom: currentZoom, height: surface.sceneSize.height)
+            value.point, origin: imageOrigin, zoom: currentZoom, height: surface.sceneSize.height)
         do {
-            let transform = try value.gesture.transform(at: scene)
+            var transform = try value.gesture.transform(at: scene)
+            if var snap = value.snap {
+                let center = snap.apply(
+                    SIMD2(transform.center[0], transform.center[1]), zoom: Double(currentZoom),
+                    suspended: suspended)
+                transform.center = [center.x, center.y]
+                value.snap = snap
+            }
             try document.updateCanvasTransform(transform)
         } catch {
             // Keep the last valid transform when a drag exceeds the WSS bounds.
+            value.snap = pending?.snap
         }
         pending = value
         surface.update(document)
+    }
+    // Command suspends snapping also while the mouse rests.
+    override func flagsChanged(with event: NSEvent) {
+        if let value = pending, value.active, value.snap != nil {
+            applyTransform(value, suspended: event.modifierFlags.contains(.command))
+        }
+        super.flagsChanged(with: event)
+    }
+    /// The image of a layer as the canvas has prepared it.
+    private func alphaSource(_ layer: WSSLayerID) -> (key: WSSAlphaKey, source: WSSAlphaSource)? {
+        guard let document, !document.closed,
+            let index = document.identity.layers.firstIndex(where: { $0.id == layer }),
+            case .image(let image) = document.state.workingModel.layers[index].content,
+            let fingerprint = document.state.resourceCatalog[image.asset],
+            let prepared = surface.resources?.images[WSSAssetID(value: image.asset)]
+        else { return nil }
+        return (
+            WSSAlphaKey(
+                content: fingerprint.sha256, width: prepared.texture.width,
+                height: prepared.texture.height, uvScale: prepared.uvScale),
+            WSSAlphaSource(texture: prepared.texture, uvScale: prepared.uvScale)
+        )
+    }
+    /// Analyses the selected image ahead of a move, never during one.
+    func prepareSnapBounds() {
+        guard let document, !document.closed, document.canvasTransform == nil,
+            document.snapping.enabled, document.snapping.mode == .content,
+            case .layer(let id) = document.selection, let value = alphaSource(id)
+        else { return }
+        document.alphaBounds.request(value.key, source: value.source)
+    }
+    /// Fixed for the whole gesture: without a finished analysis it does not snap.
+    private func makeSnap(_ layer: WSSLayerID, kind: WSSCanvasGesture.Kind) -> WSSCanvasSnap? {
+        guard kind == .move, let document, document.snapping.enabled,
+            let index = document.identity.layers.firstIndex(where: { $0.id == layer }),
+            case .image(let image) = document.state.workingModel.layers[index].content,
+            let transform = try? image.transform.native()
+        else { return nil }
+        let canvas = SIMD2(Float(surface.sceneSize.width), Float(surface.sceneSize.height))
+        switch document.snapping.mode {
+        case .full:
+            return WSSCanvasSnap(bounds: .full(transform), canvas: canvas, showsContent: false)
+        case .content:
+            guard let value = alphaSource(layer),
+                let content = document.alphaBounds.content(for: value.key)
+            else { return nil }
+            return WSSCanvasSnap(
+                bounds: .content(content, transform: transform), canvas: canvas, showsContent: true)
+        }
     }
     func finishTransform(cancel: Bool = false) {
         pending = nil
@@ -528,6 +600,10 @@ struct WSSCanvasView: NSViewRepresentable {
         self.document = document
         surface = WSSStaticCanvasSurface(document: document)
         super.init(frame: .zero)
+        surface.resourcesPrepared = { [weak self] in self?.prepareSnapBounds() }
+        snappingChanges = document.snapping.changes.sink { [weak self] in
+            MainActor.assumeIsolated { self?.prepareSnapBounds() }
+        }
         documentView = surface
         hasVerticalScroller = true
         hasHorizontalScroller = true
@@ -565,6 +641,10 @@ struct WSSCanvasView: NSViewRepresentable {
             }
         }
         surface.update(document)
+        if let pending, pending.active, document.canvasTransform?.layer != pending.layer {
+            surface.snapOverlay.display = nil
+        }
+        prepareSnapBounds()
         resizeCanvas()
         if let pendingPresentation {
             contentView.scroll(to: pendingPresentation.origin)
@@ -630,6 +710,8 @@ struct WSSCanvasView: NSViewRepresentable {
         focusObservers.removeAll()
         document = nil
         onZoom = nil
+        snappingChanges = nil
+        surface.resourcesPrepared = nil
         surface.shutdown()
     }
 }
@@ -650,6 +732,8 @@ struct WSSCanvasView: NSViewRepresentable {
         }
     }
     let musicNotesPathOverlay = WSSMusicNotesPathOverlay()
+    let snapOverlay = WSSCanvasSnapOverlay()
+    var resourcesPrepared: (() -> Void)?
     var showsMusicNotesPath: Bool { musicNotesPathOverlay.path != nil }
     private let maskOutline = WSSMaskCanvasOutline()
     private let directionOutline = WSSDirectionCanvasOverlay()
@@ -719,6 +803,9 @@ struct WSSCanvasView: NSViewRepresentable {
         musicNotesPathOverlay.sceneHeight = sceneSize.height
         musicNotesPathOverlay.setAccessibilityIdentifier("wss.musicNotes.pathOutline")
         addSubview(musicNotesPathOverlay)
+        snapOverlay.sceneSize = sceneSize
+        snapOverlay.setAccessibilityElement(false)
+        addSubview(snapOverlay)
         document.directionCanvas.canvasOwner = maskOwner
         document.directionCanvas.onChange = { [weak self] in
             guard let self, !stopped else { return }
@@ -850,6 +937,7 @@ struct WSSCanvasView: NSViewRepresentable {
                 }
                 error = nil
                 metal.setNeedsDisplay(metal.bounds)
+                resourcesPrepared?()
             } catch {
                 guard let self, !Task.isCancelled, !stopped else { return }
                 task = nil
@@ -880,6 +968,9 @@ struct WSSCanvasView: NSViewRepresentable {
         maskOutline.frame = CGRect(origin: .zero, size: size)
         maskOutline.imageOrigin = rect.origin
         maskOutline.zoom = rect.width / sceneSize.width
+        snapOverlay.frame = CGRect(origin: .zero, size: size)
+        snapOverlay.imageOrigin = rect.origin
+        snapOverlay.zoom = rect.width / sceneSize.width
         outline.frame = CGRect(origin: .zero, size: size)
         outline.imageOrigin = rect.origin
         outline.zoom = rect.width / sceneSize.width

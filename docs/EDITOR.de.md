@@ -35,6 +35,35 @@ steht weiterhin das zuvor benutzte Programm.
 
 Die Ebenenliste bestimmt die Zeichenreihenfolge und zeigt die vorderste Ebene oben: Obere Zeilen liegen vor den unteren. Die Effektzeilen einer Bildebene stehen eingerückt in ihrer Verarbeitungsreihenfolge darunter. Neben der Sichtbarkeitstaste zeigen nur Bildebenen ein Bildsymbol; jede Effektebene (Musiknoten, Sternenfeld, Gewitter, Regen, Maustrail, Nebel, Schleim und Schleimpfütze) zeigt das FX-Zeichen ohne Einzug, Bildeffekte zeigen es eingerückt. Eine ausgeblendete Ebene zeigt kein Symbol. Neue Ebenen erscheinen ganz oben; Pfeiltasten unter der Liste, **⌥↑/⌥↓** und Ziehen verschieben Ebenen in der sichtbaren Richtung. Beim Öffnen ist die oberste Ebene ausgewählt; nach dem Löschen die darunter, sonst die darüber. Das Zurücksetzen auf den gesicherten Stand behält die ausgewählte Ebene, wenn es sie noch gibt, und wählt sonst die oberste; der Transformmodus gehört zur ausgewählten Ebene. Die Szenendatei behält die Zeichenreihenfolge mit der hintersten Ebene zuerst. Füge Bild-, Rain- oder CursorTrail-Ebenen hinzu, ordne sie um, benenne unterstützte Bildebenen um, schalte die Sichtbarkeit um oder lösche Ebenen, solange eine gültige Szene erhalten bleibt. Bildtransformationen verwenden logische Canvas-Koordinaten; das Hinzufügen oder Ersetzen eines Bildes normalisiert PNG/JPEG/HEIC/TIFF-Eingaben zu unabhängig verwalteten PNG-Daten. Beim Ersetzen bleiben die vorhandenen Transformations- und Effektregeln der Ebene erhalten; ihre Felder werden nicht automatisch neu abgetastet.
 
+## Magnetisches Ausrichten
+
+Beim Verschieben einer Bildebene auf der Arbeitsfläche rastet sie am linken,
+rechten, oberen und unteren Rand sowie an beiden Mittellinien der Arbeitsfläche
+ein, jede Achse für sich. Sie fängt innerhalb von 7 Bildschirmpunkten und löst
+sich erst jenseits von 11, bei jeder Zoomstufe. Magentafarbene Linien zeigen die
+aktiven Ziele. Das Ausrichten gilt nur für das Verschieben von Bildebenen, nicht
+für Skalieren, Drehen, andere Ebenentypen oder Zahlenfelder.
+
+Der Magnetknopf neben dem Zoom-Menü schaltet das Ausrichten ein oder aus. Wird
+beim Ziehen **⌘** gehalten, setzt es aus; Drücken und Loslassen der Taste wirken
+auch bei ruhender Maus. Der Pfeil neben dem Magneten wählt die Grenzen:
+
+- **Sichtbarer Inhalt** (Standard): Pixel ab einem Alpha-Wert von 8 von 255
+  zählen, auch weiche Schatten und halbtransparente Bereiche ab diesem Wert.
+  Transparente Außenbereiche bleiben unberücksichtigt, an den Mittellinien wird
+  die Mitte des sichtbaren Inhalts ausgerichtet. Ein gedrehtes Bild rastet mit
+  seinen äußersten sichtbaren Pixeln ein. Ein dünner gestrichelter Rahmen zeigt
+  während des Verschiebens die verwendeten Grenzen. Ein Bild ohne sichtbare
+  Pixel verwendet die ganze Bildfläche.
+- **Ganze Bildfläche**: das ganze Bild einschließlich transparenter Bereiche;
+  bei einem gedrehten Bild gilt das aufrechte Rechteck um seine Ecken.
+
+Deckkraft, Effekte und Effektmasken ändern die Grenzen nicht, und Bilddateien
+werden weder zugeschnitten noch verändert. Der sichtbare Inhalt wird je Bild
+einmal im Hintergrund ermittelt. Beginnt ein Verschieben, bevor das fertig ist,
+rastet dabei nichts ein; beim nächsten Mal greift es. Beide Einstellungen gelten
+für alle Editoren und werden nicht im Wallpaper gespeichert.
+
 ## Bildeffekte
 
 Füge der ausgewählten Bildebene Ripple, Clouds oder Flow hinzu und wähle anschließend einen Effekt aus, um seine Bedienelemente zu bearbeiten. Siehe [gemeinsame Regeln für Effektreihenfolge und Validierung](effects/COMMON.md), einschließlich des Unterschieds zwischen den komfortablen Reglerbereichen und den gültigen gespeicherten Werten.

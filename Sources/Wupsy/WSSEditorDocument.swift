@@ -153,6 +153,10 @@ import SwiftUI
         }
     }
     @Published var canvasTransform: WSSCanvasTransformTransaction?
+    /// Editor aid shared by all editors; never part of the wallpaper.
+    /// Replaced only before the editor views exist, by tests with isolated defaults.
+    var snapping: WSSSnappingSettings
+    let alphaBounds = WSSAlphaBoundsStore()
     var musicNotesMotionDrag:
         (
             layer: WSSLayerID, parameter: WSSMusicNotesLayer.MotionParameter, original: Double?
@@ -267,8 +271,9 @@ import SwiftUI
 
     init(
         project: WSSLoadedEditorProject, save: Save? = nil, prepare: Prepare? = nil,
-        preparePreview: PreviewPrepare? = nil
+        preparePreview: PreviewPrepare? = nil, snapping: WSSSnappingSettings? = nil
     ) {
+        self.snapping = snapping ?? .shared
         previewPreparationOverride = preparePreview
         let initialIDs = WSSEditorIdentity(project.document)
         snapshot = Snapshot(
@@ -403,6 +408,7 @@ import SwiftUI
         displayFogDrift = nil
         transformModeLayer = nil
         closed = true
+        alphaBounds.close()
         maskSessionStorage?.shutdown()
         directionSessionStorage?.shutdown()
         let pendingPreview = previewTask

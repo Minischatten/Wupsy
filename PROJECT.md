@@ -265,6 +265,10 @@ On `main`, not yet released (version still 0.8.0, build 4):
   (about 165 MiB more graphics memory while active, accepted for now). Measurement
   data: `/Volumes/Daten/Projekte/Wupsy-Messdaten/Slime-Phase-6.3-6.4_Lichtbrechung_639b8f9/`.
   Slime development is provisionally complete again.
+- Editor [magnetic snapping](docs/ARCHITECTURE.md#editor-magnetic-snapping) of
+  moved image layers to canvas edges and middle lines, with visible-content or
+  full image bounds ([guide](docs/EDITOR.md#magnetic-snapping)): completed,
+  manual acceptance passed on 2026-12-02, including thresholds and guide design.
 - Slime user guides in German and English: written and editorially accepted.
 - Editor layer list shows the front layer at the top, without layer numbers
   ([architecture](docs/ARCHITECTURE.md#layer-list-order)), with indented effect
@@ -322,6 +326,8 @@ For the next release:
   and Strength in the material settings of Slime and puddles, off by default).
   The Slime user guides, editor guides and the Slime contract already describe
   it; the README files stay limited to released features.
+- New feature for the release notes and, at release time, the README files:
+  magnetic snapping in the editor, including transparent margins.
 - Mention in the release notes the visible change of the editor's layer list:
   front layer at the top, no layer numbers, copies appear above their source,
   indented image effects, one FX mark for effect layers and clear messages for
