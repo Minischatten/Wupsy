@@ -1180,7 +1180,7 @@ import XCTest
         XCTAssertTrue(doc.snapping.enabled)
         let magnet = try XCTUnwrap(
             controls().first { $0.label == EditorText.snapping.text })
-        _ = magnet.object.perform(Selector(("accessibilityPerformPress")))
+        _ = magnet.object.perform(#selector(NSAccessibilityProtocol.accessibilityPerformPress))
         try await idle()
         XCTAssertFalse(doc.snapping.enabled)
         XCTAssertEqual(doc.state.workingModel, model)

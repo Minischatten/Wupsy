@@ -114,6 +114,11 @@ struct WSSMaskCanvasGeometry {
     @Published private(set) var finalizing = false
     @Published private(set) var overlayAvailable = true
     @Published private(set) var error: String?
+    /// The logged cause of the last failed operation of this session.
+    private(set) var lastFailure: String?
+    private func report(_ operation: WSSMaskDiagnostics.Operation, _ error: Error) {
+        lastFailure = WSSMaskDiagnostics.report(operation, error)
+    }
     private var stroke: Stroke?
     private var loadTask: Task<Void, Never>?
     private var brushActivationTask: Task<Void, Never>?
@@ -332,7 +337,10 @@ struct WSSMaskCanvasGeometry {
                 guard let self, !Task.isCancelled, token == current else { return }
                 loaded = nil
                 brushEnabled = false
-                self.error = EditorText.maskLoadError.text
+                report(.load, error)
+                self.error =
+                    error is WSSResourceExhaustion || error is WSSStagingError
+                    ? EditorErrorPresentation.message(error) : EditorText.maskLoadError.text
                 changed()
                 onChange?()
             }
@@ -477,7 +485,10 @@ struct WSSMaskCanvasGeometry {
             if let region = value.dirtyRegion { changed(region) }
             onChange?()
             return true
-        } catch { return false }
+        } catch {
+            report(.begin, error)
+            return false
+        }
     }
     func ownsSourcePreparation(_ target: WSSMaskTarget, revision: UInt64) -> Bool {
         guard let pendingStroke, let document else { return false }
@@ -572,9 +583,10 @@ struct WSSMaskCanvasGeometry {
                 if capture.ended { finish(capture.points.last!) }
             } catch {
                 guard pendingStroke === capture else { return }
+                report(.prepare, error)
                 cancelStroke()
                 if !document.closed {
-                    self.error = EditorText.maskStrokeError.text
+                    self.error = WSSMaskDiagnostics.strokeMessage(error)
                     onChange?()
                 }
             }
@@ -606,7 +618,10 @@ struct WSSMaskCanvasGeometry {
             }
             if let region = stroke.transaction.dirtyRegion { changed(region) }
             onChange?()
-        } catch { cancelStroke() }
+        } catch {
+            report(.stroke, error)
+            cancelStroke()
+        }
     }
     func finish(_ scene: SIMD2<Float>) {
         if let capture = pendingStroke {
@@ -644,8 +659,8 @@ struct WSSMaskCanvasGeometry {
                         remember(Loaded(resolved: resolved, bitmap: candidate.result))
                     }
                 } catch {
-                    self.error =
-                        EditorText.maskStrokeError.text
+                    report(.apply, error)
+                    self.error = WSSMaskDiagnostics.strokeMessage(error)
                     await document.presentMessage?(EditorText.maskStrokeTitle.text, self.error!)
                 }
                 document.interactionLocked = false
@@ -654,7 +669,10 @@ struct WSSMaskCanvasGeometry {
                 loaded = nil
                 refresh()
             }
-        } catch { cancelStroke() }
+        } catch {
+            report(.stroke, error)
+            cancelStroke()
+        }
     }
     func cancelStroke() {
         guard stroke != nil || pendingStroke != nil else { return }

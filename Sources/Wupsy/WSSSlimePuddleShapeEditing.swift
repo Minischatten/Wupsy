@@ -120,7 +120,7 @@ extension WSSEditorDocument {
         _ id: WSSLayerID, name: String,
         make: (WSSSlimePuddleLayer, WSSMaskBitmap?) throws -> (WSSSlimePuddleLayer, WSSMaskBitmap)
     ) async throws {
-        try await maintenance.withMutationAsync {
+        try await reportingMaskFailure(.shape) {
             guard permitsStructureEditing, !saving, finishEditing(), permitsStructureEditing,
                 let index = identity.layers.firstIndex(where: { $0.id == id }),
                 case .slimePuddle(let layer) = state.workingModel.layers[index].content

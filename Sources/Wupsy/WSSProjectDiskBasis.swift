@@ -79,7 +79,11 @@ struct WSSProjectDiskBasis: Equatable {
         let bytes: Data
         do {
             bytes = try source.read("scene.wss.json", limit: WSSSceneDocumentV1.byteLimit)
-        } catch WSSDocumentError.missingAsset { throw WSSSaveError.targetDisappeared } catch {
+        } catch WSSDocumentError.missingAsset {
+            throw WSSSaveError.targetDisappeared
+        } catch let error as WSSResourceExhaustion {
+            throw error
+        } catch {
             throw WSSSaveError.externalConflict
         }
         guard WSSContentFingerprint(bytes) == manifest else { throw WSSSaveError.externalConflict }
@@ -89,6 +93,8 @@ struct WSSProjectDiskBasis: Equatable {
                 guard WSSContentFingerprint(bytes) == expected else {
                     throw WSSSaveError.externalConflict
                 }
+            } catch let error as WSSResourceExhaustion {
+                throw error
             } catch { throw WSSSaveError.externalConflict }
         }
         guard try Identity(handle) == identity else { throw WSSSaveError.targetDisappeared }

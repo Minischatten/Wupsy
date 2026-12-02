@@ -13274,6 +13274,78 @@
         }
       }
     },
+    "editor.maskStrokeResourceError": {
+      "comment": "Editor mask and staging failures. Presentation only.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The mask stroke could not be applied because system resources are exhausted (open files, storage or memory). The previous mask is unchanged."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Maskenstrich konnte nicht angewendet werden, weil Systemressourcen erschöpft sind (offene Dateien, Speicherplatz oder Arbeitsspeicher). Die bisherige Maske bleibt unverändert."
+          }
+        }
+      }
+    },
+    "editor.maskStrokeStagingError": {
+      "comment": "Editor mask and staging failures. Presentation only.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The mask stroke could not be applied because a temporary editor file is missing or was changed. The previous mask is unchanged."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Maskenstrich konnte nicht angewendet werden, weil eine temporäre Arbeitsdatei des Editors fehlt oder verändert wurde. Die bisherige Maske bleibt unverändert."
+          }
+        }
+      }
+    },
+    "editor.errorResources": {
+      "comment": "Editor mask and staging failures. Presentation only.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System resources are exhausted (open files, storage or memory). Nothing was changed. Free resources and try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Systemressourcen sind erschöpft (offene Dateien, Speicherplatz oder Arbeitsspeicher). Es wurde nichts geändert. Gib Ressourcen frei und versuche es erneut."
+          }
+        }
+      }
+    },
+    "editor.errorStagedFile": {
+      "comment": "Editor mask and staging failures. Presentation only.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A temporary editor file is missing or was changed. Nothing was changed."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine temporäre Arbeitsdatei des Editors fehlt oder wurde verändert. Es wurde nichts geändert."
+          }
+        }
+      }
+    },
     "editor.maskStrokeError": {
       "comment": "Editor effects/paint (12.4C.2): maskStrokeError. Presentation only; technical IDs and paint semantics stay unchanged.",
       "extractionState": "manual",

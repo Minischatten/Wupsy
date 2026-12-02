@@ -816,8 +816,13 @@ struct WSSNativeAssets: WSSImageAssetSource {
             }
             try didRead?(path, bytes)
             return bytes
-        } catch let e as WSSDocumentError { throw e } catch let e as WSSSaveError { throw e } catch
-        {
+        } catch let e as WSSDocumentError {
+            throw e
+        } catch let e as WSSSaveError {
+            throw e
+        } catch let e as WSSResourceExhaustion {
+            throw e
+        } catch {
             throw WSSDocumentError.missingAsset(path)
         }
     }

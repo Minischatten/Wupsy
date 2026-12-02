@@ -82,7 +82,7 @@ extension WSSEditorDocument {
     func manageMask(_ action: WSSMaskAction, file: URL? = nil, capturedInput: Bool = false)
         async throws
     {
-        try await maintenance.withMutationAsync {
+        try await reportingMaskFailure(.manage) {
 
             let ownedPreparation =
                 capturedInput && action == .create && !closed
@@ -163,6 +163,18 @@ extension WSSEditorDocument {
             registerModelUndo(before, name: action.title)
             installMutation(model, ids: nil, selected: nil)
 
+        }
+    }
+}
+
+extension WSSEditorDocument {
+    /// A maintained mask mutation whose original error is logged before it is passed on.
+    func reportingMaskFailure(
+        _ operation: WSSMaskDiagnostics.Operation, _ body: () async throws -> Void
+    ) async throws {
+        do { try await maintenance.withMutationAsync(body) } catch {
+            WSSMaskDiagnostics.report(operation, error)
+            throw error
         }
     }
 }

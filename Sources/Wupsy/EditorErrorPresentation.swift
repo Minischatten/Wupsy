@@ -14,6 +14,8 @@ enum EditorErrorPresentation {
             EditorText.errorWithDetail.format(message, evidence, language: presentationLanguage)
         }
         switch error {
+        case is WSSResourceExhaustion: return text(.errorResources)
+        case is WSSStagingError: return text(.errorStagedFile)
         case let error as WSSSlimePuddleError:
             return error.localized()
         case let error as WSSSlimeTimingError:

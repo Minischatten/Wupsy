@@ -4,6 +4,14 @@ Historical record of acceptances that are not documented elsewhere. Current rule
 are in the technical contracts; open work is in the
 [project guide](../../PROJECT.md#release-plan).
 
+- Correction of the file descriptor exhaustion in editor generations: found while
+  painting a real wallpaper on the candidate `1848738`, where no further mask
+  stroke was applied. Manual acceptance of the corrected release app on
+  2026-12-02 after longer work on that wallpaper with painting, erasing, Undo and
+  Redo; the error did not recur and `lsof` showed no temporary editor files held
+  open. Cause, affected asset kinds, measurements, regression results and the
+  remaining limitation are in the
+  [release record](../releases/0.9.0-RECORD.md#correction-file-descriptors-of-editor-generations).
 - Release preparation for 0.9.0 (version and build number, release text and
   record, README files, Slime guides): manual acceptance of the release app and
   approval of both README files on 2026-12-02.

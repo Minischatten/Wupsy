@@ -4,6 +4,24 @@ Native vector fields and Flow regions use immutable, privately staged generation
 Editing never overwrites their original project files. The scene format and Flow
 sampling/transport calculations are unchanged.
 
+## Staging files and descriptors
+
+This section applies to every staged editor generation: image and mask PNGs,
+vector fields and Flow regions. Each owns one file in a private temporary
+directory. It holds **no open file descriptor**: directory and file are opened
+only while the generation is written, read or removed. Every read opens without
+following symlinks, requires the directory and file identity (device, inode,
+owner, type) recorded at creation, and returns only the bytes that match the
+fingerprint. The path is not opened a second time after that check. A missing or
+changed file fails the operation (`WSSStagingError`); lack of descriptors, storage
+or memory is reported separately (`WSSResourceExhaustion`). Removal skips a
+replaced directory.
+
+Until 0.9.0 release candidate `1848738`, each generation kept two descriptors
+open. PNG generations stay owned until the editor closes, so about 120 mask states
+reached the soft limit of 256 that a normally started app has. Wupsy does not
+raise that limit. `WSSEditorDescriptorTests` runs a long session under it.
+
 ## Owners and release
 
 The document strongly owns generations referenced by its current and saved models.

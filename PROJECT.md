@@ -223,8 +223,11 @@ published 2026-11-26, ARM64, ad-hoc signed
 
 Next release: **0.9.0 (build 5)**, development scope frozen at `d01ef84`.
 `VERSION`, build number, [release text](docs/releases/0.9.0-DRAFT.md), both
-README files and the Slime guides were accepted on 2026-12-02. Compatibility,
-CI, DMG and publication results are pending
+README files and the Slime guides were accepted on 2026-12-02. Practical editing
+of the candidate `1848738` then ran out of file descriptors; the
+[correction](docs/releases/0.9.0-RECORD.md#correction-file-descriptors-of-editor-generations)
+was accepted manually on 2026-12-02. The compatibility check must be repeated for
+the corrected candidate; CI, DMG and publication results are pending
 ([release record](docs/releases/0.9.0-RECORD.md)); no tag or release exists yet.
 
 Accepted on `main`, not yet released:
@@ -243,6 +246,9 @@ Accepted on `main`, not yet released:
   a working Command-W ([architecture](docs/ARCHITECTURE.md#windows-and-activation)).
 - Import: grouped WSS sources with partial-result reports; a single HTML file is
   imported alone.
+- Editor stability: temporary editor files are
+  [no longer held open](docs/FLOW-RESOURCE-LIFETIME.md#staging-files-and-descriptors),
+  and failed mask operations log their cause.
 - Playback fixes: desktop occlusion observer, and no time jump after a
   [covered desktop pause](docs/ARCHITECTURE.md#native-desktop-pause).
 - Quality: hardened [Metal presentation](docs/METAL-PRESENTATION.md) tests,
@@ -259,10 +265,11 @@ Verification state:
   [analysis](docs/analysis/CI-Analyse-0c86ac3.md#abschließender-github-ci-vergleich-44fd643)).
 - Last successful
   [compatibility check](CONTRIBUTING.md#compiler-compatibility-check):
-  `28aa65b` (2026-12-01, Swift 6.3.3).
+  `1848738` (2026-12-02, Swift 6.3.3,
+  [result](docs/releases/0.9.0-RECORD.md#a1-on-1848738)). It does not cover the
+  later descriptor correction.
 - Light refraction, magnetic snapping and the maintenance changes, including the
-  new Objective-C target `WupsyObjC`, are newer than both and not yet built or
-  tested in the VM or in CI.
+  Objective-C target `WupsyObjC`, are newer than the last CI run.
 - The [source synchronization](CONTRIBUTING.md#source-synchronization) was
   verified against the VM copy on 2026-12-02.
 - The updated DMG layout tools ([distribution](DISTRIBUTION.md), Python 3.11+)
@@ -277,8 +284,9 @@ needs separate work orders.
 
 Open release tasks, each with its own order:
 
-- Run the VM compatibility check (release task A1), including the new
-  Objective-C target `WupsyObjC`, then a complete CI run on the release state.
+- Repeat the VM compatibility check (release task A1) on the corrected
+  candidate, including the Objective-C target `WupsyObjC`, then a complete CI run
+  on the release state.
   Keep the synchronized working copy and the separate Git checkout for
   `scripts/verify-release-vm.sh` apart
   ([source synchronization](CONTRIBUTING.md#source-synchronization)).
@@ -316,6 +324,10 @@ cause; do not add up their figures):
 
 Candidates, investigations and stability:
 
+- More robust long-term management of temporary editor files: a staging file
+  removed from the temporary directory by macOS or another process is lost, since
+  no descriptor keeps it
+  ([staging files](docs/FLOW-RESOURCE-LIFETIME.md#staging-files-and-descriptors)).
 - GIF size limits (B7), concurrent video cache export (C1), GPU counter on a
   stalled command buffer (C2), decode cost of very large images (C3); finding
   numbers from the

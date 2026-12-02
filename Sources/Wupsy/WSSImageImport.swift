@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 enum WSSAssetIO {
     static func directory(_ url: URL, create: Bool = false) throws -> Int32 {
         var fd = Darwin.open("/", O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
-        guard fd >= 0 else { throw WSSImageImportError.storage }
+        guard fd >= 0 else { throw WSSResourceExhaustion.or(WSSImageImportError.storage) }
         do {
             // macOS supplies these trusted system aliases for temporary URLs.
             let path = url.standardizedFileURL.path
@@ -22,7 +22,7 @@ enum WSSAssetIO {
                     }
                     next = openat(fd, part, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
                 }
-                guard next >= 0 else { throw WSSImageImportError.storage }
+                guard next >= 0 else { throw WSSResourceExhaustion.or(WSSImageImportError.storage) }
                 Darwin.close(fd)
                 fd = next
             }
@@ -65,12 +65,12 @@ enum WSSAssetIO {
         let parts = path.split(separator: "/").map(String.init)
         for part in parts.dropLast() {
             let next = openat(fd, part, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
-            guard next >= 0 else { throw WSSImageImportError.storage }
+            guard next >= 0 else { throw WSSResourceExhaustion.or(WSSImageImportError.storage) }
             Darwin.close(fd)
             fd = next
         }
         let file = openat(fd, parts.last!, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
-        guard file >= 0 else { throw WSSImageImportError.storage }
+        guard file >= 0 else { throw WSSResourceExhaustion.or(WSSImageImportError.storage) }
         defer { Darwin.close(file) }
         return try read(file, limit: limit)
     }
@@ -83,13 +83,13 @@ enum WSSAssetIO {
                 let count = offset == 0 ? max(1, buffer.count / 2) : buffer.count - offset
                 let n = Darwin.write(fd, buffer.baseAddress!.advanced(by: offset), count)
                 if n < 0, errno == EINTR { continue }
-                guard n > 0 else { throw WSSImageImportError.storage }
+                guard n > 0 else { throw WSSResourceExhaustion.or(WSSImageImportError.storage) }
                 if offset == 0 { try checkpoint?(.assetPartialWrite) }
                 offset += n
             }
         }
         try checkpoint?(.assetFlush)
-        guard fsync(fd) == 0 else { throw WSSImageImportError.storage }
+        guard fsync(fd) == 0 else { throw WSSResourceExhaustion.or(WSSImageImportError.storage) }
         if fcntl(fd, F_FULLFSYNC) != 0, errno != ENOTSUP, errno != EINVAL {
             throw WSSImageImportError.storage
         }
@@ -130,8 +130,37 @@ enum WSSImageImportError: LocalizedError {
     }
 }
 
-// Immutable bytes/description. A retained descriptor owns the private staging file;
-// snapshots and undo retain the generation independently of the live document.
+/// The system refused a file operation for lack of resources. Kept apart from
+/// invalid or changed data, which no later attempt would accept.
+struct WSSResourceExhaustion: LocalizedError, Equatable {
+    let code: Int32
+    static let codes: Set<Int32> = [EMFILE, ENFILE, ENOSPC, EDQUOT, ENOMEM]
+    var errorDescription: String? {
+        "The system lacks a resource for this file operation (errno \(code))."
+    }
+    /// Call directly after the failed system call, while `errno` is its result.
+    static func or(_ fallback: Error) -> Error {
+        let code = errno
+        return codes.contains(code) ? Self(code: code) : fallback
+    }
+}
+
+/// A private staging file no longer holds the bytes its generation was made from.
+enum WSSStagingError: LocalizedError, Equatable {
+    case missing, changed
+    var errorDescription: String? {
+        switch self {
+        case .missing: return "A temporary editor file is missing."
+        case .changed: return "A temporary editor file was changed or replaced."
+        }
+    }
+}
+
+// Immutable bytes/description. A generation owns a private staging file and opens it
+// only while writing, reading or removing it: sessions keep far more generations
+// than a process may hold descriptors. Every read checks that directory and file are
+// still the ones created here and that the bytes read match the fingerprint.
+// Snapshots and undo retain the generation independently of the live document.
 enum WSSEditorAssetKind: String, Sendable {
     case png, vectorField, flowRegion
     var fileExtension: String {
@@ -150,9 +179,23 @@ final class WSSEditorAssetGeneration: @unchecked Sendable {
     let fingerprint: WSSContentFingerprint
     let width: Int
     let height: Int
+    private struct FileIdentity {
+        let device: dev_t
+        let inode: ino_t
+        init(_ info: stat) {
+            device = info.st_dev
+            inode = info.st_ino
+        }
+        func matches(_ info: stat, type: mode_t) -> Bool {
+            info.st_dev == device && info.st_ino == inode && info.st_uid == geteuid()
+                && info.st_mode & mode_t(S_IFMT) == type
+        }
+    }
     private let root: URL
-    private let directory: Int32
-    private let descriptor: Int32
+    private let directoryIdentity: FileIdentity
+    private let fileIdentity: FileIdentity
+    /// The private staging file. Only diagnostics and tests address it by path.
+    var stagingURL: URL { root.appendingPathComponent(stagingName) }
     private let lock = NSLock()
     private var publications: [String: UInt64] = [:]
     convenience init(bytes: Data, width: Int, height: Int) throws {
@@ -200,39 +243,92 @@ final class WSSEditorAssetGeneration: @unchecked Sendable {
             ProductPaths.current.temporaryRoot.appendingPathComponent(
                 ProductIdentity.editorTemporaryTemplate
             ).path.utf8CString)
-        guard let name = mkdtemp(&template) else { throw WSSImageImportError.storage }
-        root = URL(fileURLWithPath: String(cString: name))
-        directory = try WSSAssetIO.directory(root)
-        let fd = openat(
-            directory, stagingName, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW, mode_t(0o600))
-        guard fd >= 0 else {
-            Darwin.close(directory)
-            rmdir(root.path)
-            throw WSSImageImportError.storage
+        guard let name = mkdtemp(&template) else {
+            throw WSSResourceExhaustion.or(WSSImageImportError.storage)
         }
+        let root = URL(fileURLWithPath: String(cString: name))
+        self.root = root
         do {
-            try WSSAssetIO.write(bytes, to: fd, checkpoint: checkpoint)
-            guard fchmod(fd, mode_t(0o400)) == 0 else { throw WSSImageImportError.storage }
-            descriptor = fd
+            (directoryIdentity, fileIdentity) = try Self.stage(
+                bytes, name: stagingName, in: root, checkpoint: checkpoint)
         } catch {
-            Darwin.close(fd)
-            unlinkat(directory, stagingName, 0)
-            Darwin.close(directory)
             rmdir(root.path)
             throw error
         }
     }
+    /// Creates the staging file and closes every descriptor again. A failure leaves
+    /// the directory empty.
+    private static func stage(
+        _ bytes: Data, name: String, in root: URL, checkpoint: WSSManifestWriter.Checkpoint?
+    ) throws -> (FileIdentity, FileIdentity) {
+        let directory = try WSSAssetIO.directory(root)
+        defer { Darwin.close(directory) }
+        let file = openat(directory, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, mode_t(0o600))
+        guard file >= 0 else { throw WSSResourceExhaustion.or(WSSImageImportError.storage) }
+        var open = true
+        do {
+            try WSSAssetIO.write(bytes, to: file, checkpoint: checkpoint)
+            var folder = stat()
+            var info = stat()
+            guard fchmod(file, mode_t(0o400)) == 0, fstat(file, &info) == 0,
+                fstat(directory, &folder) == 0
+            else { throw WSSImageImportError.storage }
+            open = false
+            guard Darwin.close(file) == 0 else {
+                throw WSSResourceExhaustion.or(WSSImageImportError.storage)
+            }
+            return (FileIdentity(folder), FileIdentity(info))
+        } catch {
+            if open { Darwin.close(file) }
+            unlinkat(directory, name, 0)
+            throw error
+        }
+    }
+    /// The staging directory, if it is still the one created for this generation.
+    private func openDirectory() throws -> Int32 {
+        let directory: Int32
+        do { directory = try WSSAssetIO.directory(root) } catch let error as WSSResourceExhaustion {
+            throw error
+        } catch {
+            var info = stat()
+            throw lstat(root.path, &info) != 0 && errno == ENOENT
+                ? WSSStagingError.missing : WSSStagingError.changed
+        }
+        var info = stat()
+        guard fstat(directory, &info) == 0,
+            directoryIdentity.matches(info, type: mode_t(S_IFDIR))
+        else {
+            Darwin.close(directory)
+            throw WSSStagingError.changed
+        }
+        return directory
+    }
     deinit {
-        Darwin.close(descriptor)
+        // A directory that was replaced is not ours to clean up.
+        guard let directory = try? openDirectory() else { return }
         unlinkat(directory, stagingName, 0)
         Darwin.close(directory)
         rmdir(root.path)
     }
     func read() throws -> Data {
-        let bytes = try WSSAssetIO.read(descriptor, limit: fingerprint.byteCount)
-        guard WSSContentFingerprint(bytes) == fingerprint else {
-            throw WSSSaveError.externalConflict
+        let directory = try openDirectory()
+        defer { Darwin.close(directory) }
+        let file = openat(directory, stagingName, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+        guard file >= 0 else {
+            throw WSSResourceExhaustion.or(
+                errno == ENOENT ? WSSStagingError.missing : WSSStagingError.changed)
         }
+        defer { Darwin.close(file) }
+        var info = stat()
+        guard fstat(file, &info) == 0, fileIdentity.matches(info, type: mode_t(S_IFREG)) else {
+            throw WSSStagingError.changed
+        }
+        // The returned bytes are the checked bytes; the path is not opened again.
+        let bytes: Data
+        do { bytes = try WSSAssetIO.read(file, limit: fingerprint.byteCount) } catch {
+            throw WSSStagingError.changed
+        }
+        guard WSSContentFingerprint(bytes) == fingerprint else { throw WSSStagingError.changed }
         return bytes
     }
     func published(_ identity: WSSProjectDiskBasis.Identity) -> UInt64? {

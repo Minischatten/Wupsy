@@ -12,7 +12,7 @@ The editor separates saved and working models, revisions, stable session layer/e
 
 Image Add/Replace normalizes accepted image inputs to eight-bit RGBA sRGB PNGs with explicit descriptors. Scalar masks preserve linear scalar data and sampling/UV contracts. PNG vector fields become native data on explicit edits, not opening. Existing field dimensions and unrelated shared references remain unchanged. Region membership and vector changes are atomic document mutations, with one Undo step.
 
-Generation ownership, fingerprint checks, bounded staging and resource preparation precede adoption. Asynchronous results must still match their captured revision/target identity. Cancellation, budget/preflight failure or stale work may not publish half a mutation. The editor's working asset catalog overlays staged generations on validated project assets without writing sources.
+Generations keep no file descriptor open between accesses ([staging files](FLOW-RESOURCE-LIFETIME.md#staging-files-and-descriptors)). A failed mask operation leaves the document unchanged and logs its technical cause (subsystem of the bundle identifier, category `editor-mask`) with type, case and error numbers only, never paths or content. Generation ownership, fingerprint checks, bounded staging and resource preparation precede adoption. Asynchronous results must still match their captured revision/target identity. Cancellation, budget/preflight failure or stale work may not publish half a mutation. The editor's working asset catalog overlays staged generations on validated project assets without writing sources.
 
 ## Save commit points
 
