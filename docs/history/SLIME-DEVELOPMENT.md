@@ -580,10 +580,8 @@ later performance comparisons (Phases 4 to 7). No product code changed.
 Scenes come from
 `scripts/generate-wss-slime-performance-fixtures.py`. Preview, offscreen and
 long-run values used a temporary test harness that is not part of the
-repository. Raw data, harness, original tools and scenes are kept locally under
-`dist/slime-phase-3.4/` and in a backup outside the repository on the
-measurement Mac; neither is versioned. The full test suite and GitHub CI were
-not run.
+repository. Raw data, harness, original tools and scenes are not versioned. The
+full test suite and GitHub CI were not run.
 
 Phase 3.4.1 corrected the offscreen table of the report (two delta columns and
 the 640 × 360 column used a different statistic than the 2560 × 1440 column;

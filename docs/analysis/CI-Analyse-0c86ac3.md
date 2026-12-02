@@ -452,7 +452,7 @@ Ersparnis und Faktor aus den Mittelwerten. Alle Läufe bestanden.
 | Sieben Music-Notes-Klassen | 55 | 2,7 | 1,6 |
 | `WallpaperApplyTests`, Milky Way, Shooting Star, ein Starfield-Test | 32 | 1,6 | 0,9 |
 
-Einzelwerte aller 139 Tests: `control-compare.log` (Name, A, B). Größte Gewinne:
+Größte Gewinne unter den 139 Tests:
 `testFullWidth4K500…` 46,0 auf 1,4 s, `testLargeSyntheticStrokePhaseMeasurements`
 18,0 auf 1,2 s, `testRepresentativePaths…` 17,5 auf 0,3 s,
 `testManyUndoRedo…` 11,2 auf 2,3 s,
@@ -522,13 +522,6 @@ Runner übertragen, was nicht belegt ist.
 - **`validatedNeutrality()` separat optimieren: zurückstellen.** Mit B entfällt
   der Anlass für die Tests. Sinnvoll bleibt es nur, falls B verworfen wird.
 
-### Daten und Protokolle
-
-`dist-diagnostics/ci-phase-3-2/` (`summary.log`, `build-*.log`, `test-*.log`,
-`frontend-args-*.log`, `control-compare.log`, `mutation*.log`), Skripte
-`dist/ci-phase-3-2/`. Beides lokal und nicht versioniert. Die Testprogramme liegen
-im temporären Sitzungsverzeichnis.
-
 ## Phase 3.3 A: Vollständiger lokaler Testvergleich
 
 Stand: 1. Dezember 2026, Mac Studio, Swift 6.4.2. Die Auswertung steht aus.
@@ -581,7 +574,7 @@ Stand: 1. Dezember 2026, Mac Studio, Swift 6.4.2. Die Auswertung steht aus.
 
 ### Laufzeiten
 
-Sekunden, A gegen B. Alle Einzelzeiten: `compare-all.tsv`.
+Sekunden, A gegen B.
 
 | Klasse | Tests | A | B |
 | --- | --- | --- | --- |
@@ -622,8 +615,7 @@ und Pfadschritte (drei Durchmesser, drei Operationen, drei Pfade) auf einem
 Flow-Vektorfeld und einer Flow-Region mit `WSSVectorFieldPaint.paint` und
 `WSSFlowRegion.painted`. Alle 54 Ausgabedateien (31 MB) sind in A und B
 bytegleich. Die Schritte ergeben 27 verschiedene Vektor- und 16 verschiedene
-Regionszustände, der Vergleich ist also nicht leer. Das Testprogramm steht als
-`ABFlowExportTests.swift.txt` in den Daten. Die Kopie ist entfernt.
+Regionszustände, der Vergleich ist also nicht leer. Die Kopie ist entfernt.
 
 Grenzen: Der Vergleich deckt diese Fixtures und Eingaben ab, nicht jede
 Rechnung der Suite. Gleitkomma und SIMD sind darüber nur indirekt belegt.
@@ -669,15 +661,6 @@ auch bei einer langsamen Kompilierung eingehalten.
 - **`validatedNeutrality()` separat optimieren: weiter zurückstellen.** Mit B
   fallen die langsamen Flow-Tests stark; der Anlass entfällt, falls B übernommen
   wird.
-
-### Daten und Protokolle
-
-`dist/ci-optimized-test-build/phase-3-3a/` (lokal, ignoriert, 464 MB;
-Sammelordner siehe Phase 3.3 B): `run-A.log`, `run-B.log`,
-`compare-all.tsv`, `skips.json`, `environment-*.log`, `binaries-before.log`,
-`capture-A`, `capture-B` samt Protokollen, `flowexport-A`, `flowexport-B`,
-`ab-*.log`, Skripte `compare.py`, `capture.sh`, `ABFlowExportTests.swift.txt`.
-Phase 3.2: `phase-3-2-logs` und `phase-3-2-scripts` im Sammelordner.
 
 ## Phase 3.3 B: Swift 6.3.3, Schutztest und strenge Metal-Prüfung
 
@@ -744,8 +727,8 @@ gelaufen).
 
 ### Gezielter VM-Vergleich A gegen B (Stichprobe, je ein Lauf)
 
-117 Tests (Klassen und Tests siehe `vm-sample.sh`): 116 bestanden, 1 übersprungen,
-0 Fehler, in A und B gleich. Übersprungen:
+117 Tests: 116 bestanden, 1 übersprungen, 0 Fehler, in A und B gleich.
+Übersprungen:
 `WSSSlimeFlowScheduleTests.testFixtureAndStillPicturesAndPresentation`
 („Multi flow Metal presentation was not confirmed“; in der VM nicht erzwungen).
 
@@ -848,18 +831,6 @@ erscheint zweimal mit „passed“ (innen 0,018 s, außen 0,108 s). Die Gesamtme
   Runner-Kompilierzeit. Das Zeitlimit von 90 Minuten danach neu bewerten.
 - `validatedNeutrality()` separat optimieren: weiter zurückgestellt.
 
-### Daten und Protokolle
-
-Sammelordner `dist/ci-optimized-test-build/` (lokal, ignoriert, 1,7 GB;
-`README.txt`, `MANIFEST.sha256`): `phase-3-2-logs`, `phase-3-2-scripts`,
-`phase-3-3a`, `phase-3-3b` (VM-Protokolle in `vm/`, `probes-vm-6.3.3.log`,
-`strict-*.log`, Skripte), `testbuilds/` (die Testprogramme von A und B, bis zur
-Entscheidung erhalten), `tools/` (Probequellen, Schutztest-Prototyp, Flow-Export).
-Auf der VM liegen die Originale unter `~/WupsyVM/logs/phase-3-3b` und
-`~/WupsyVM/scratch`. Vorgeschlagener dauerhafter Ort in der bisherigen Ablage:
-`dist-diagnostics/ci-optimized-test-build`; dort wären nicht-`*.log`-Dateien für
-Git sichtbar, deshalb wurde noch nichts verschoben.
-
 ## Phase 3.3 C: Dauerhafte Integration
 
 Stand: 1. Dezember 2026, Mac Studio (Swift 6.4.2) und VM (Swift 6.3.3). Von
@@ -924,9 +895,8 @@ auf Swift 6.4.2 (Mac) und 6.3.3 (VM) identisch:
 | nur Produktmodul `-O` (isolierte Kopie, `unsafeFlags`) | `-O` / `-Onone` | **scheitert** | besteht |
 
 Die vierte Variante entstand nur in einer Kopie außerhalb des Projekts. Der erste
-Versuch scheiterte an der Reihenfolge der Manifestargumente und ist als
-`*first-attempt-manifest-error.log` erhalten. Das belegt, dass beide Module
-getrennt abgesichert werden müssen.
+Versuch scheiterte an der Reihenfolge der Manifestargumente. Das belegt, dass
+beide Module getrennt abgesichert werden müssen.
 
 ### Release-Build und Formatprüfung
 
@@ -937,18 +907,6 @@ getrennt abgesichert werden müssen.
   `AssertionConfigurationProbe` im Release-Binary. Positivkontrolle: 10 Symbole im
   regulären Debug-Binary.
 - `scripts/format.sh --check`: in Ordnung.
-
-### Messdaten
-
-Dauerhaft außerhalb von Git:
-`/Volumes/Daten/Projekte/Wupsy-Messdaten/CI-Optimierung_2026-12-01_4e230f3/`
-(1,7 GB, 18 723 Dateien, `README.txt` mit Zuordnung, `MANIFEST.sha256`).
-Enthalten: Phasen 3.1 bis 3.3 C, Compilerargumente, Toolchain-Versionen,
-Protokolle, Ergebnisvergleiche, Capture- und Flow-Daten, Testprogramme von A und
-B, Probequellen und Prototypen, Skripte, die neuen Quelldateien samt Diff.
-Integrität: Die Prüfsummen aller Dateien in der Sicherung stimmen mit denen der
-Quelle überein, `shasum -c` meldet keine Abweichung. Die temporären Ablagen
-(`dist/ci-optimized-test-build`, Sitzungsverzeichnis) wurden nicht gelöscht.
 
 ### Verbleibende Risiken
 
@@ -1046,8 +1004,8 @@ Testkompilierung in „Build complete“ des Testschritts.
 | `test99Then100Then101Then250…` | 51,1 | 51,7 |
 
 Die wartezeitgeprägten Tests wurden nicht schneller (UI-Test plus 7,7 s, ein
-Videotest plus 1,4 s; beides im Rahmen der Schwankung). Alle 1967 Zeiten:
-`ci-compare-per-test.tsv`.
+Videotest plus 1,4 s; beides im Rahmen der Schwankung). Verglichen wurden
+1967 Zeiten.
 
 ### Einordnung gegenüber den Hochrechnungen
 
@@ -1089,10 +1047,3 @@ der Kompilierfaktor kleiner ausfiel. Dafür liegt nur ein Lauf je Variante vor.
 - Der Referenzlauf ist `1ce93ea`, nicht der Lauf auf `4e230f3` (es gab keinen);
   zwischen beiden liegen die Warnungsbereinigung und das Aktualisieren der
   Python-Abhängigkeiten, die die Laufzeit nicht messbar beeinflussen.
-
-### Daten
-
-Dauerhaft in
-`/Volumes/Daten/Projekte/Wupsy-Messdaten/CI-Optimierung_2026-12-01_4e230f3/phase-4-github-ci/`:
-beide vollständigen Protokolle (`0_verify.txt` und der Ordner `verify/` je Lauf),
-`analyze.py`, `analysis-output.txt`, `ci-compare-per-test.tsv`.

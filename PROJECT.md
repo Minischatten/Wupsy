@@ -27,6 +27,10 @@ Binding for both software departments and all agents:
 - At the end of every development task, check the documentation for currency and
   unnecessary growth.
 - A request to update PROJECT.md does not mean inserting the final report here.
+- Public repository documentation contains no absolute, machine- or
+  user-specific paths to private working files, measurement data, builds or
+  external archives. Such paths may appear in local work and completion reports,
+  not in published project documentation.
 
 Orientation for size: about 150 to 250 lines. Completeness of binding rules
 comes first.
@@ -194,8 +198,7 @@ procedure is in [distribution](DISTRIBUTION.md#github-releases).
   counter-checks. Optimization finished and successful
   ([analysis](docs/analysis/CI-Analyse-0c86ac3.md#abschließender-github-ci-vergleich-44fd643)):
   the time limit stays 90 minutes, no further test speed-ups without a concrete
-  reason. Measurement data:
-  `/Volumes/Daten/Projekte/Wupsy-Messdaten/CI-Optimierung_2026-12-01_4e230f3/`.
+  reason.
 - GitHub workflows stay manually triggered (`workflow_dispatch`); there are no
   automatic runs on push.
 - Additional manual CI runs follow larger completed development phases and
@@ -262,8 +265,7 @@ On `main`, not yet released (version still 0.8.0, build 4):
   of each refracting layer, depth changes on both sides, Storm lighting shared.
   Measurements: [performance report](docs/SLIME-PERFORMANCE.md#messung-phase-63)
   and [memory investigation](docs/SLIME-PERFORMANCE.md#speicheruntersuchung-phase-64)
-  (about 165 MiB more graphics memory while active, accepted for now). Measurement
-  data: `/Volumes/Daten/Projekte/Wupsy-Messdaten/Slime-Phase-6.3-6.4_Lichtbrechung_639b8f9/`.
+  (about 165 MiB more graphics memory while active, accepted for now).
   Slime development is provisionally complete again.
 - Editor [magnetic snapping](docs/ARCHITECTURE.md#editor-magnetic-snapping) of
   moved image layers to canvas edges and middle lines, with visible-content or

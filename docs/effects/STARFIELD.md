@@ -239,8 +239,7 @@ not an isolated universal shader benchmark. No timing assertion is enforced.
 ## Known limitation: color picker delivery
 
 Intermittently, the macOS color panel shows a new selection while the editor
-preview keeps the previous color. A GUI trace of Nov 20
-(`wupsy-color-panel-trace(1).log`, 15:13:57–15:14:06, not in the repository)
+preview keeps the previous color. A GUI trace of Nov 20 (15:13:57–15:14:06)
 showed color-change notifications without a call of either Starfield color
 binding setter, while the preview kept rendering other scene revisions. Window
 and focus changes and shooting-star toggles are possible triggers. None is

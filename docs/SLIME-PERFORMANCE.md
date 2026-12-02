@@ -61,9 +61,7 @@ macOS ist nicht Teil der Messung.
 Der temporäre Testprozess wurde mit `-c release -Xswiftc -enable-testing` gebaut.
 Er ist nicht das ausgelieferte Programm: Prozess-CPU und Footprint sind nur
 innerhalb derselben Messreihe vergleichbar. Er wurde nach den Messungen aus dem
-Quellbaum entfernt, eine Kopie liegt unter
-`dist/slime-phase-3.4/harness/` (nicht versioniert). Dauerhafte
-Diagnoseinstrumentierung wurde nicht ergänzt.
+Quellbaum entfernt. Dauerhafte Diagnoseinstrumentierung wurde nicht ergänzt.
 
 Die Offscreen-Messung zeichnet dieselbe Szene ohne Display mit durchgehend
 ausgelasteter GPU. Sie dient nur dem **relativen Vergleich** kleiner
@@ -81,7 +79,7 @@ Unterschiede: Im Echtzeitbetrieb liegt die GPU-Zeit je Frame bei 2560 × 1440 et
   CPU-Werte streuen stärker. Eine erste, durch das Ende der Arbeitssitzung
   abgebrochene Vorschaureihe wurde verworfen und neu gestartet.
 - Der Kontrolllauf zum Speicherverlauf lief danach bei normaler Benutzung.
-- Systemzustand je Lauf: `dist/slime-phase-3.4/results/system-state.log`.
+- Der Systemzustand wurde je Lauf protokolliert.
 
 ### Messgrößen und Grenzen
 
@@ -116,7 +114,7 @@ getrennt messbar. Frühere Werte stehen in
 
 Erzeugt von
 [`scripts/generate-wss-slime-performance-fixtures.py`](../scripts/generate-wss-slime-performance-fixtures.py)
-(Ausgabe nach `dist/slime-phase-3.4/scenes/`). Alle Szenen nutzen dieselbe Leinwand,
+(Ausgabe in das übergebene Verzeichnis). Alle Szenen nutzen dieselbe Leinwand,
 denselben Hintergrund, dieselbe Farbe, Deckkraft 1 und Glanz 1. Keine privaten
 Wallpaper.
 
@@ -472,13 +470,9 @@ wurde nicht geändert.
 
 ## Rohdaten und Wiederholung
 
-Rohdaten (nicht versioniert, nur auf dem Mess-Mac) unter
-`dist/slime-phase-3.4/results/`: `desktop/*.json` (75 Benchmarkberichte),
-`preview.json`, `offscreen.json`, `analysis.json`, `overhead.json`,
-`long-desktop.json`, `control/long-desktop.json`. Daneben liegen der damalige
-Ablauf (`run-measurements.sh`), die Auswertungsskripte und die Kopie des
-temporären Testprozesses. Eine vollständige Sicherung davon liegt außerhalb
-des Repositorys auf dem Mess-Mac und wird nicht veröffentlicht.
+Die Rohdaten (darunter 75 Benchmarkberichte der Desktop-Reihe), der damalige
+Ablauf, die Auswertungsskripte und der temporäre Testprozess sind nicht Teil des
+Repositorys.
 
 Spätere Vergleiche laufen als Kurzbenchmark mit
 `scripts/benchmark-slime.py`, siehe [BENCHMARKS.md](BENCHMARKS.md). Die
@@ -610,9 +604,8 @@ der Reihe, Gegenprobe nur mit A0b und E1. Nicht erfasst: WindowServer, Energie,
 systemweite GPU-Auslastung, der ganze Editorprozess, 60 FPS, andere Chips und
 Langzeitverhalten.
 
-Rohdaten, Bedingungen, Prüfsummen, der gemessene Build und das Messprogramm
-liegen außerhalb des Repositorys auf dem Mess-Mac unter
-`Wupsy-Messdaten/Slime-Phase-4.6_173046d`.
+Rohdaten, Bedingungsprotokolle, Prüfsummen, der gemessene Build und das
+Messprogramm sind nicht Teil des Repositorys.
 
 ## Messung Phase 6.3
 
@@ -650,7 +643,6 @@ temporären Diagnosefunktion (nicht im Repository): Wallpaper wurden in einer
 Sitzung nacheinander angewendet, je 6 s Wartezeit, danach Prozess-Footprint und
 `vmmap -summary`. Die Messdauer war kurz (einige Zyklen, je Zustand eine
 Stichprobe); daraus folgt **keine allgemeine Garantie der Leckfreiheit**.
-Messdaten: `Wupsy-Messdaten/Slime-Phase-6.3-6.4_Lichtbrechung_639b8f9`.
 
 | Zustand | Footprint | Graphikspeicher („owned unmapped (graphics)“) |
 |---|---:|---:|

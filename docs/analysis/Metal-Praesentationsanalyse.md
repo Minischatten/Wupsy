@@ -88,9 +88,6 @@ Prozess. „Null“ heißt Callback mit `presentedTime = 0`.
 - Zwischen zwei Desktop-Phasen wechselte die Occlusion-Meldung zweimal für etwa
   0,4 s schnell hin und her. Ursache unbekannt.
 
-Probeprogramm und Protokolle liegen außerhalb des Repositorys im
-Messdatenordner `Metal-Praesentation-Phase-1_c8b7d4b`.
-
 ## Phase 2: Testaufbau und Diagnose (abgenommen)
 
 Umgesetzt wurden nur Tests und Benchmark-Werkzeuge; der App-Code blieb
@@ -130,5 +127,4 @@ einmal real (Debug-Build, 3-s-Abschnitte, fremdes Abdeckfenster):
 
 Pausierte Abschnitte hatten in allen Fällen keine Einreichung. Gegenproben mit
 diesen und künstlichen Berichten sowie die Fortsetzung mit Ersatzprozessen
-anstelle der Messblöcke bestanden. Kopien liegen im Messdatenordner
-`Metal-Praesentation-Phase-2.1_c8b7d4b`.
+anstelle der Messblöcke bestanden.

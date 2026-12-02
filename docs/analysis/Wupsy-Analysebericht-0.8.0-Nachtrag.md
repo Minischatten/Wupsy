@@ -60,9 +60,7 @@ Results on 2026-11-28 (physical Apple silicon Mac, macOS 27.2.1, Swift 6.4.2):
 the selected suites, including WSS import grouping, ran 162 tests with zero
 failures. Formatting and Git diff checks passed. The ARM64 Release app in
 `dist/a2-html-import/Wupsy.app` passed the bundle, localization and ad-hoc
-signature checks. Synthetic acceptance data and German instructions are in
-`dist/a2-html-import/testdaten/` (untracked). The full test suite was not
-repeated.
+signature checks. The full test suite was not repeated.
 
 For the next release, update README.md and README.de.md: a single HTML file is
 imported alone, and web projects with local resources need folder import. The
@@ -87,9 +85,8 @@ On 2026-11-28 the selected suites ran 166 tests with zero failures; formatting
 and diff checks passed. The failure sheet was rendered offscreen and inspected
 in German and English. The ARM64 Release app in
 `dist/a2.1-import-hints/Wupsy.app` passed bundle, localization and ad-hoc
-signature checks. Acceptance data is in `dist/a2.1-import-hints/testdaten/`
-(untracked; the regression tests create their own synthetic data). This build
-passed the manual acceptance recorded above.
+signature checks. The regression tests create their own synthetic data. This
+build passed the manual acceptance recorded above.
 
 Proposal, not implemented: before copying a web folder, measure it and ask for
 confirmation above about 2,000 files or 1 GiB. Consider rejecting trees that a

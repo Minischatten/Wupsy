@@ -77,7 +77,7 @@ Fehler B bleibt wie analysiert; nichts Neues stellt das in Frage.
 
 ## Zustand nach der Untersuchung
 
-Die Diagnoseänderungen sind entfernt, die VM-Kopie stimmt per Prüfsumme mit den versionierten Dateien des Host-Repositorys überein und ist neu gebaut. Protokolle liegen in `~/WupsyVM/logs`. Host-Repository unverändert, VM weder gestartet noch beendet.
+Die Diagnoseänderungen sind entfernt, die VM-Kopie stimmt per Prüfsumme mit den versionierten Dateien des Host-Repositorys überein und ist neu gebaut. Host-Repository unverändert, VM weder gestartet noch beendet.
 
 ## Entwurf für PROJECT.md (noch nicht eingefügt)
 

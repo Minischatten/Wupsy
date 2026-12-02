@@ -57,9 +57,7 @@ Local `swift test` and `swift build` stay unoptimized (nothing is set in
   After every toolchain change repeat the guard tests and the safety counter-checks
   from the [analysis](docs/analysis/CI-Analyse-0c86ac3.md#phase-33-c-dauerhafte-integration).
 - The first full CI run with this build took about 37 instead of 69 minutes (a single
-  run, not a guaranteed run time). Measurement data:
-  `/Volumes/Daten/Projekte/Wupsy-Messdaten/CI-Optimierung_2026-12-01_4e230f3/`
-  (outside the repository).
+  run, not a guaranteed run time).
 
 ### Compiler warnings
 
