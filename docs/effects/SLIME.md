@@ -1408,9 +1408,15 @@ variants (`SLIME_REFRACT`) are compiled on first use.
 **Composition.** A scene with refraction is composed into a leased scene texture
 (the one of the Storm lighting) and copied into the output at the end, because
 the drawable cannot be read. Before each refracting layer the encoder ends, only
-the area of the layer plus the largest offset is copied into a second leased
-texture, and the layer is drawn again over its own copy with the refracting
-pipelines. They read the copy and the target (framebuffer fetch): the result is
+the area of the layer plus the largest offset is copied into the same pixels of
+a second leased texture, and the layer is drawn again over its own copy with the
+refracting pipelines. The area copy is a small render pass of its own
+(`WSSSlimeRefractionKit.encodeCopy`, scissor on the area, load and store, exact
+pixel reads), not a blit: a blit gives the same pixels but holds about 136 MiB
+more graphics memory while the scene plays
+([measurement](../SLIME-PERFORMANCE.md#grafikregionen-im-laufenden-rendern-091));
+without the copy pipeline the Slime is drawn unrefracted. The refracting
+pipelines read the copy and the target (framebuffer fetch): the result is
 `shaded + (target + shifted − straight) × (1 − alpha)`, so that overlapping parts
 of one layer keep each other, nothing outside the shape changes, and no
 opacity is added. Every refracting layer has its own copy, so only what lies
@@ -1427,11 +1433,11 @@ the same byte limit and released with the context when neither Storm lighting no
 refraction is in the scene. If a lease fails, the scene is drawn without
 refraction.
 
-Memory. With refraction active the process holds about 165 MiB more graphics
-memory (measured at 2560 × 1440), of which about 29 MiB are the two textures and
-about 135 MiB are not attributed. It is the same in every cycle, is released when
-refraction is switched off or the renderer stops, and does not come from shader
-compilation; see the [measurement](../SLIME-PERFORMANCE.md#speicheruntersuchung-phase-64).
+Memory. While a refracting scene plays, the two textures are leased per frame in
+output size. The area copy adds no blit work and therefore no further graphics
+regions; surface flow with several segments adds its own, independent of
+refraction. Causes, figures and open points are in the
+[performance report](../SLIME-PERFORMANCE.md#grafikregionen-im-laufenden-rendern-091).
 
 Limits. Refraction needs a translucent material to show; splashes and the
 shadow lift of the Storm lighting are not bent; thin threads bend less by the

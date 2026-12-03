@@ -77,7 +77,8 @@ final class WSSSlimeRefractionKit: @unchecked Sendable {
         }
     }
 
-    /// Copies the composed scene into the output, where nothing else reads it.
+    /// Copies pixels unchanged: the composed scene into the output, where nothing
+    /// else reads it, and the area of a refracting layer into its copy.
     var copy: MTLRenderPipelineState? {
         lazy("copy", &copyPipeline) {
             let library = try device.makeLibrary(source: Self.copySource, options: nil)
@@ -87,6 +88,33 @@ final class WSSSlimeRefractionKit: @unchecked Sendable {
             descriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
             return try device.makeRenderPipelineState(descriptor: descriptor)
         }
+    }
+
+    // MARK: Copy of an area
+
+    /// Copies `area` of `source` into the same pixels of `target` in a render pass
+    /// of its own and leaves the rest of the target as it is. Both textures have the
+    /// same size and the pixel format of `pipeline`, which is `copy`. A blit encoder
+    /// would give the same pixels, but holds much more graphics memory beside the
+    /// render passes while the scene plays.
+    static func encodeCopy(
+        _ area: Area, from source: MTLTexture, into target: MTLTexture,
+        pipeline: MTLRenderPipelineState, command: MTLCommandBuffer
+    ) -> Bool {
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = target
+        pass.colorAttachments[0].loadAction = .load
+        pass.colorAttachments[0].storeAction = .store
+        guard let encoder = command.makeRenderCommandEncoder(descriptor: pass) else {
+            return false
+        }
+        encoder.setRenderPipelineState(pipeline)
+        encoder.setFragmentTexture(source, index: 0)
+        encoder.setScissorRect(
+            MTLScissorRect(x: area.x, y: area.y, width: area.width, height: area.height))
+        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        encoder.endEncoding()
+        return true
     }
 
     // MARK: Area of the copy

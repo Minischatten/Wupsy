@@ -478,6 +478,98 @@ final class WSSSlimeRefractionTests: XCTestCase {
         }
     }
 
+    /// The copy that the refraction reads keeps every byte, including alpha, and
+    /// touches nothing outside its area.
+    func testTheAreaCopyKeepsEveryByteAndLeavesTheRestAlone() throws {
+        let device = try WSSStaticTests().device()
+        let kit = WSSSlimeRefractionKit(device: device)
+        let pipeline = try XCTUnwrap(kit.copy)
+        let queue = try XCTUnwrap(device.makeCommandQueue())
+        let width = 523
+        let height = 389
+        func texture(_ bytes: [UInt8]) throws -> MTLTexture {
+            let d = MTLTextureDescriptor.texture2DDescriptor(
+                pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
+            d.usage = [.renderTarget, .shaderRead]
+            d.storageMode = .shared
+            let result = try XCTUnwrap(device.makeTexture(descriptor: d))
+            result.replace(
+                region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0,
+                withBytes: bytes, bytesPerRow: width * 4)
+            return result
+        }
+        // Every value in every channel, independently of the others.
+        var generator: UInt64 = 0x9E37_79B9_7F4A_7C15
+        func random() -> [UInt8] {
+            (0..<(width * height * 4)).map { _ in
+                generator ^= generator << 13
+                generator ^= generator >> 7
+                generator ^= generator << 17
+                return UInt8(truncatingIfNeeded: generator >> 24)
+            }
+        }
+        let pixels = random()
+        let before = random()
+        let source = try texture(pixels)
+        let areas: [WSSSlimeRefractionKit.Area] = [
+            .init(x: 0, y: 0, width: width, height: height),
+            .init(x: 0, y: 0, width: 1, height: 1),
+            .init(x: width - 1, y: height - 1, width: 1, height: 1),
+            .init(x: 31, y: 33, width: 65, height: 63),
+            .init(x: 0, y: 200, width: width, height: 1),
+            .init(x: 400, y: 0, width: width - 400, height: height),
+        ]
+        for area in areas {
+            let target = try texture(before)
+            let command = try XCTUnwrap(queue.makeCommandBuffer())
+            XCTAssertTrue(
+                WSSSlimeRefractionKit.encodeCopy(
+                    area, from: source, into: target, pipeline: pipeline, command: command))
+            command.commit()
+            command.waitUntilCompleted()
+            XCTAssertEqual(command.status, .completed)
+            var result = [UInt8](repeating: 0, count: width * height * 4)
+            target.getBytes(
+                &result, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height),
+                mipmapLevel: 0)
+            var expected = before
+            for y in area.y..<area.y + area.height {
+                let row = (y * width + area.x) * 4
+                expected.replaceSubrange(
+                    row..<row + area.width * 4, with: pixels[row..<row + area.width * 4])
+            }
+            XCTAssertTrue(result == expected, "\(area)")
+        }
+    }
+
+    /// The editor changes between the small and the enlarged preview. Textures that
+    /// are reused or made anew must give the picture of a fresh context, also with
+    /// Storm lighting and several refracting layers.
+    func testAReusedContextGivesTheSamePicturesAcrossSizeChanges() throws {
+        var storm = WSSStormIlluminationTests().configuration()
+        storm.x = 32
+        storm.y = 60
+        let bend: (inout WSSSlimePuddleConfiguration) -> Void = {
+            $0.refraction = true
+            $0.refractionStrength = 1
+        }
+        let scene = try resources(
+            base([
+                .storm(.init(storm: storm)), puddle([20, 20], change: bend),
+                puddle([100, 70], change: bend), flowing(refraction: true),
+                dropping(refraction: true),
+            ]))
+        let onset = WSSStormTests().onset(storm)
+        let context = WSSStormLightingRenderContext(device: scene.device)
+        for (scale, time) in [(1, 0.8), (4, 1.4), (1, onset + 0.01), (4, onset + 0.01), (1, 0.8)] {
+            let reused = try render(scene, time: time, scale: scale, context: context)
+            let fresh = try render(
+                scene, time: time, scale: scale,
+                context: WSSStormLightingRenderContext(device: scene.device))
+            XCTAssertTrue(reused == fresh, "scale \(scale), time \(time)")
+        }
+    }
+
     /// Review aid: `WUPSY_SNAPSHOT=<folder>` writes off and on pictures as PNG.
     func testWritesReviewPicturesWhenAsked() throws {
         guard let folder = ProcessInfo.processInfo.environment["WUPSY_SNAPSHOT"] else {

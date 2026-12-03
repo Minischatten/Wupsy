@@ -972,19 +972,14 @@ final class WSSStaticResources: @unchecked Sendable {
         /// Copies the area of the scene drawn so far and resumes the layer over it,
         /// with the refracting shaders reading that copy. Returns whether it did.
         func startRefraction(strength: Float, area: WSSSlimeRefractionKit.Area?) throws -> Bool {
-            guard let backdrop, let area, strength > 0 else { return false }
+            guard let backdrop, let area, strength > 0, let copy = slimeRefraction.copy
+            else { return false }
             encoder.endEncoding()
             encoderEnded = true
-            guard let blit = command.makeBlitCommandEncoder() else {
-                throw WSSSceneError.invalid("refraction copy encoder")
-            }
-            blit.copy(
-                from: output, sourceSlice: 0, sourceLevel: 0,
-                sourceOrigin: MTLOrigin(x: area.x, y: area.y, z: 0),
-                sourceSize: MTLSize(width: area.width, height: area.height, depth: 1),
-                to: backdrop, destinationSlice: 0, destinationLevel: 0,
-                destinationOrigin: MTLOrigin(x: area.x, y: area.y, z: 0))
-            blit.endEncoding()
+            guard
+                WSSSlimeRefractionKit.encodeCopy(
+                    area, from: output, into: backdrop, pipeline: copy, command: command)
+            else { throw WSSSceneError.invalid("refraction copy encoder") }
             let resumed = descriptor.copy() as! MTLRenderPassDescriptor
             resumed.colorAttachments[0].loadAction = .load
             guard let next = command.makeRenderCommandEncoder(descriptor: resumed) else {

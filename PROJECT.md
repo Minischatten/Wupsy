@@ -215,6 +215,11 @@ Binding for all agents and contributors:
 - Reuse the existing reference scenes and measurement scripts.
 - Do not repeat extensive series in full after every small change.
 - Measurement processes must not depend on an AI conversation staying active.
+- Against idle sleep or screen lock in longer series, `caffeinate` may be used
+  (for example `caffeinate -dis -t 7200`): only for the work order and time
+  limited, end the own process reliably after completion or abort, never end
+  other `caffeinate` processes, no permanent system setting changes, no
+  simulated input, no changes to browser or audio playback.
 
 ## Current state
 
@@ -224,7 +229,8 @@ published 2026-12-02, ARM64, ad-hoc signed
 ([release record](docs/releases/0.9.0-RECORD.md),
 [release text](docs/releases/0.9.0-DRAFT.md)). The tag `v0.9.0` points to the
 release commit `5c8fa7f`. The website is updated and publicly verified; the
-0.9.0 release is closed. No accepted functional change is unreleased.
+0.9.0 release is closed. Accepted and unreleased: the light refraction memory
+reduction for 0.9.1 (see [Release plan](#release-plan)).
 
 Verification state:
 
@@ -258,17 +264,20 @@ Planned features ([details](docs/FUTURE-IDEAS.md#planned-for-091)): web wallpape
 thumbnails in the Library, and a static display of Music Notes on the editor
 Canvas.
 
-Candidates, memory investigation (separate observations that need no common
-cause; do not add up their figures):
+Memory work: the investigation M0–M3 and M9 explains the graphics memory steps of
+a running scene on the M4 Max
+([graphics regions](docs/SLIME-PERFORMANCE.md#grafikregionen-im-laufenden-rendern-091)).
+First change, accepted on 2026-12-03: light refraction copies in a render pass
+instead of a blit (135 to 136 MiB less while it plays, pixel identical,
+[verification and limits](docs/SLIME-PERFORMANCE.md#prüfung-abnahme-und-grenzen)).
 
-- A running frame loop against a static scene, also without visible Slime, and
-  the sharp footprint drop during pause at almost unchanged Metal allocation
-  ([performance report](docs/SLIME-PERFORMANCE.md#bewertung-des-optimierungsbedarfs)).
-- Additional process memory in Slime surface flow
-  ([later examinations](docs/SLIME-PERFORMANCE.md#mögliche-spätere-untersuchungspunkte)).
-- Additional graphics memory with light refraction and process memory remaining
-  after wallpaper changes, with proposed counter-checks
-  ([6.4](docs/SLIME-PERFORMANCE.md#speicheruntersuchung-phase-64)).
+Candidates, memory (separate observations; do not add up their figures):
+
+- The per-thread array in the Slime surface flow shader (about 56 MiB).
+- The graphics memory of every running frame loop, extra drawables of static
+  wallpapers after a redraw, process memory and the transition picture remaining
+  after wallpaper changes and the lifecycle of the refraction texture pool
+  ([open points](docs/SLIME-PERFORMANCE.md#offene-punkte)).
 - The unexplained difference between manual and benchmark pause readings
   ([0.8.0 record](docs/releases/0.8.0-RECORD.md)).
 

@@ -451,6 +451,9 @@ Während der Pause sinkt der Desktop-Footprint der animierten Szenen von rund
 315 auf rund 121 MiB (2-s-Fenster), während der Metal-Speicher bei 49,9 MiB
 bleibt. Auch das wurde nicht untersucht.
 
+Nachtrag 0.9.1: Beide Beobachtungen wurden später weiter eingegrenzt, siehe
+[Grafikregionen im laufenden Rendern](#grafikregionen-im-laufenden-rendern-091).
+
 Nebenbefund: Der Benchmarkbericht nennt reine Slime-Szenen im Feld
 `sceneShader` „WSS clouds v1“. Das betrifft nur diese Diagnosebezeichnung und
 wurde nicht geändert.
@@ -591,7 +594,8 @@ Keine aktuell erforderliche Arbeit.
   zweimal. **Vermutung:** Das erklärt einen Teil des Aufschlags von G-B3; nicht
   einzeln gemessen.
 - Oberflächenfluss belegt rund 57 MiB mehr Footprint bei unveränderter
-  gemeldeter Metal-Belegung (gemessen). Ursache nicht untersucht.
+  gemeldeter Metal-Belegung (gemessen). Auslöser seit 0.9.1 bekannt, siehe
+  [Grafikregionen](#grafikregionen-im-laufenden-rendern-091).
 - Die Vorbereitung der größten individuellen Puddle-Maske dauert rund 152 ms
   (gemessen).
 - E1 braucht etwas mehr CPU als in 3.4 (gemessen, siehe oben). **Vermutung:** Die
@@ -671,3 +675,155 @@ Stichprobe); daraus folgt **keine allgemeine Garantie der Leckfreiheit**.
 Framebuffer-Fetch oder Treiberallokationen. Der Mehrverbrauch ist ausdrücklich
 vorerst akzeptiert; die weitere Untersuchung ist als effektübergreifende
 Speicheruntersuchung zurückgestellt (siehe PROJECT.md).
+
+Nachtrag 0.9.1: Die rund 135 MiB wurden durch die Blit-Kopie ausgelöst und
+entfallen mit der Kopie im Renderdurchgang, siehe
+[Grafikregionen im laufenden Rendern](#grafikregionen-im-laufenden-rendern-091).
+
+## Grafikregionen im laufenden Rendern (0.9.1)
+
+Effektübergreifende Speicheruntersuchung vom 02. und 03.12.2026 (M0 bis M3 und
+M9) und die daraus folgende erste Änderung an der Lichtbrechung. Mac Studio M4
+Max, 36 GiB, macOS 27.2.1, eine Anzeige mit 3840 × 2160, ARM64-Release,
+ausschließlich synthetische Szenen in einer isolierten Benchmark-Bibliothek.
+Alle Aussagen gelten nur für diese Konfiguration.
+
+### Verfahren
+
+Gezählt werden belegte 8-MiB-Regionen der Art „owned unmapped (graphics)“
+(`vmmap`) neben Prozess-Footprint und gemeldeter Metal-Belegung. Der
+Prozess-Footprint fällt kurz nach dem Anhalten des Renderns, und eine
+`vmmap`-Aufnahme dauert 0,7 bis 0,8 s. Pausenzustände wurden deshalb durch
+kurzes externes Anhalten des Benchmarkprozesses aufgenommen. FPS-Läufe und Läufe
+mit Aufnahmen im laufenden Zustand sind getrennt. Die Regionen sind in der
+gemeldeten Metal-Belegung nicht enthalten.
+
+### Gemessene Stufen (Stand 0.9.0)
+
+| Zustand | belegte Regionen |
+|---|---:|
+| statisches Wallpaper nach dem Zeichnen, jede pausierte Szene | 0 |
+| laufende Bildschleife, mit oder ohne sichtbaren Slime | 24 |
+| zusätzlich Oberflächenfluss mit mehreren Segmenten | 31 |
+| zusätzlich sichtbare Lichtbrechung | 41 |
+| Oberflächenfluss und sichtbare Lichtbrechung | 48 |
+
+- Die Anzahlen sind in Eco, Balanced und Original gleich. Mit der Auflösung
+  wachsen Drawables, Zwischentexturen und ein kleiner Rest.
+- Aktivierte Lichtbrechung ohne sichtbare Pixel belegt keine weiteren Regionen
+  (Balanced: nur 14,6 MiB mehr). Stärke 0, Deckkraft 0 oder eine verborgene
+  Ebene kosten nichts.
+- Der starke Rückgang des Footprints während der Pause (Balanced ohne
+  Lichtbrechung 316 auf 122 MiB bei gleicher Metal-Belegung) entspricht im
+  Wesentlichen diesen Regionen.
+- Wird ein statisches Wallpaper neu gezeichnet, sind kurz 24 Regionen belegt;
+  danach können bis zu drei Drawables bestehen bleiben (Eco, Balanced, Original
+  etwa 14, 38 und 82 MiB mehr). Die Ursache ist nicht untersucht.
+
+### Nachgewiesene Auslöser (M9)
+
+Mit einer minimalen Metal-Anwendung ohne Wupsy-Code und einem temporären
+Testbuild mit Schaltern (beides nicht im Repository):
+
+- **24 Regionen sind kein Wupsy-Spezifikum.** Sie entstehen auch in der
+  minimalen Anwendung mit laufender Renderschleife. Nur Löschen ergibt 23, nur
+  Blit- oder nur Compute-Arbeit 17, leere Befehlspuffer 0. Ein einzelner
+  Renderdurchgang belegt kurz 24, die nach weniger als 4 s freigegeben sind.
+- **Lichtbrechung, 17 weitere Regionen:** Jede Blit- oder Compute-Arbeit neben
+  dem Rendern löst sie aus, in Wupsy die Kopie des Bildbereichs. Dieselbe Kopie
+  als Renderdurchgang bleibt bei 24.
+- **Oberflächenfluss, 7 weitere Regionen:** Ursache ist das Array
+  `Body bodies[16]` (640 Byte je Thread) in `slimeFlowSeveralFragment`. Mit 1,
+  8, 16 und 32 Einträgen waren es 24, 27, 31 und 39 Regionen, also linear etwa
+  96 MiB je KiB pro Thread.
+
+**Weiterhin unbekannt:** welche interne Metal- oder Treiberstruktur diese
+Regionen sind, warum es gerade diese Anzahlen sind und ob sich andere
+Apple-Chips oder macOS-Versionen gleich verhalten.
+
+### Änderung: Bereichskopie der Lichtbrechung als Renderdurchgang
+
+Die Lichtbrechung kopiert den Bildbereich seitdem in einem eigenen
+Renderdurchgang (`WSSSlimeRefractionKit.encodeCopy`) statt mit einem
+Blit-Encoder. Der Oberflächenfluss ist unverändert.
+
+Bildgleichheit gegen den Stand mit Blit-Kopie: 2214 Bilder aus allen
+`WSS-Slime`-Testwallpapern mit erzwungener Lichtbrechung, mit wechselnden
+Stärken, mit und ohne strukturiertes Hintergrundbild und Gewitterbeleuchtung, in
+fünf Auflösungen von 640 × 360 bis 3840 × 2160 und zu festen Szenenzeiten waren
+in jedem Byte gleich. 1497 davon zeigen sichtbare Brechung. In drei
+Testwallpapern (Fallstrecke, Fallpixel, räumliche Verteilung) wurde nie eine
+sichtbare Brechung erfasst.
+
+Speicher, laufende Szene, Footprint in MiB / belegte Regionen:
+
+| Szene | Eco vorher | Eco nachher | Balanced vorher | Balanced nachher | Original vorher | Original nachher |
+|---|---:|---:|---:|---:|---:|---:|
+| ohne Lichtbrechung (Kontrolle) | 293 / 24 | 293 / 24 | 316 / 24 | 316 / 24 | 356 / 24 | 356 / 24 |
+| Lichtbrechung | 436 / 41 | 301 / 24 | 481 / 41 | 346 / 24 | 557 / 41 | 421 / 24 |
+| Lichtbrechung und Gewitterbeleuchtung | 437 / 41 | 302 / 24 | 482 / 41 | 347 / 24 | 560 / 41 | 425 / 24 |
+| Lichtbrechung und Oberflächenfluss | 494 / 48 | 358 / 31 | 539 / 48 | 403 / 31 | 616 / 48 | 481 / 31 |
+
+Die Einsparung beträgt in jeder brechenden Szene 135 bis 136 MiB oder 17
+Regionen. Gegenüber der Kontrolle bleiben bei der Lichtbrechung nur die beiden
+Zwischentexturen (7,6, 29,3 und 64,8 MiB). Metal-Belegung, Anzahl der Drawables
+und der Footprint in der Pause (0 Regionen) sind praktisch unverändert.
+
+Leistung, vorher → nachher, Desktopbenchmark mit 10 s Messfenster, Median. Die
+reine Lichtbrechung lief in Balanced siebenmal und in Original fünfmal, die
+übrigen Szenen in Balanced dreimal, alles andere einmal:
+
+| Szene, Profil | Präs. FPS | Prozess-CPU % eines Kerns | CPU-Kodierung ms |
+|---|---:|---:|---:|
+| Lichtbrechung, Eco | 24,0 → 24,0 | 4,6 → 4,4 | 0,35 → 0,29 |
+| Lichtbrechung, Balanced | 30,0 → 30,0 | 5,6 → 5,2 | 0,34 → 0,27 |
+| Lichtbrechung, Original | 30,1 → 30,0 | 5,4 → 5,4 | 0,33 → 0,27 |
+| mit Gewitter, Balanced | 30,0 → 30,0 | 5,5 → 5,2 | 0,32 → 0,25 |
+| mit Oberflächenfluss, Balanced | 30,0 → 30,0 | 9,0 → 8,6 | 1,31 → 1,19 |
+
+Die bestätigten Präsentations-FPS sind unverändert. Die CPU-Kodierzeit ist in den
+brechenden Szenen der Tabelle um etwa 0,06 bis 0,12 ms niedriger.
+
+Die GPU-Zeit je Frame lässt keinen Unterschied erkennen. Bei der reinen
+Lichtbrechung nahm sie **in beiden Ständen** eines von zwei Niveaus an: Balanced
+etwa 0,26 bis 0,31 ms oder 0,48 bis 0,51 ms, Original etwa 0,34 bis 0,35 ms oder
+0,53 bis 0,59 ms. Das niedrige Niveau traf in Balanced der alte Stand fünf- und
+der neue zweimal (von je sieben), in Original einmal und zweimal (von je fünf).
+**Vermutung:** unterschiedliche GPU-Taktstufen; nicht gemessen. Mit Gewitter
+(Balanced 0,28 → 0,28 ms) und mit Oberflächenfluss (Balanced 0,81 → 0,85 ms bei überlappender Streuung, Original
+1,20 → 1,18 ms) zeigt sich kein belastbarer Unterschied. Ein früherer
+Vergleich in M9 **offscreen**, also ohne Präsentation, ergab für die
+Renderpass-Kopie etwas weniger GPU-Zeit (0,18 → 0,15 ms, mit Oberflächenfluss
+0,69 → 0,63 ms). Energie wurde nicht gemessen.
+
+Die Messbuilds beider Stände legten das Benchmarkfenster eine Fensterebene höher,
+damit es neben einer laufenden regulären Instanz sichtbar war; sonst waren sie
+unverändert. Je Profil und Szene gab es nur wenige kurze Läufe, und im
+Hintergrund lief die übliche Arbeitsumgebung.
+
+### Prüfung, Abnahme und Grenzen
+
+- 461 gezielte Tests (Lichtbrechung, Slime, Gewitterbeleuchtung, Vorschauen,
+  Pause, Ressourcen, Wallpaper-Wechsel) im optimierten Testbuild mit
+  verpflichtender Metal-Präsentation: keine Fehler, zwei bedingte Auslassungen.
+  Keine vollständige Testsuite und keine CI.
+- Die manuelle Abnahme der nativen ARM64-Release-App durch die
+  Geschäftsleitung war am 03.12.2026 erfolgreich; bei der praktischen Nutzung
+  wurden keine sichtbaren Verschlechterungen festgestellt.
+- Energieverbrauch nicht gemessen. Speicher nur im Desktopbenchmark gemessen,
+  nicht in Editorvorschau oder vergrößerter Vorschau.
+- Nicht geprüft: andere Apple-Chips als der M4 Max, macOS 14, 15 und 26, mehrere
+  Displays, Retina, Batteriebetrieb und Langzeitbetrieb.
+- Die Einsparung beruht auf beobachtetem Metal-Verhalten mit unbekanntem
+  internem Mechanismus; ein macOS-Update kann es ändern.
+
+### Offene Punkte
+
+- Das Array `bodies[16]` im Oberflächenfluss (+7 Regionen).
+- Die 24 Regionen jeder laufenden Bildschleife; ob und wie sie vermeidbar sind,
+  ist offen.
+- Zusätzliche Drawables statischer Wallpaper nach erneutem Zeichnen.
+- Der Prozessspeicher, der nach einem Wallpaper-Wechsel bestehen bleibt (etwa
+  58 MiB, siehe 6.4), und das Übergangsbild beim Wechsel.
+- Ein eigener Lebenszyklus für den Pool der Kopiertexturen.
+- Die Lebenszyklusprüfung M7 und andere Chips und macOS-Versionen.
