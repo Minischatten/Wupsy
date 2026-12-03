@@ -93,6 +93,8 @@ struct WSSSlimeFlowRenderer {
             frames[$0].visibility > 0 && !frames[$0].capsules.isEmpty
         }
         let visible = shown.map { frames[$0] }
+        // The shader holds this many bodies per pixel, one for each segment.
+        assert(visible.count <= WSSSlimeFlow.maximumEvents, "too many flow segments")
         guard look.opacity > 0, let first = visible.first else { return }
         // One segment fades as a whole. Several carry their visibility per capsule.
         let single = visible.count == 1
@@ -371,6 +373,53 @@ struct WSSSlimeFlowRenderer {
             return delta * rsqrt(max(dot(delta, delta), 0.00001f));
         }
 
+        // What the pieces of one segment are at one pixel.
+        struct Segment {
+            // Behind its last piece in the list of the tile.
+            uint end;
+            float fade;
+            // The distance to the nearest piece, at most the reach.
+            float nearest;
+            // The distance and the height of the pieces within the margin.
+            float inner;
+            float height;
+            // The merge width of the piece nearest to the pixel.
+            float merge;
+        };
+
+        Segment flowSegment(
+            float2 p, uint first, uint start, uint total, float reach, float margin,
+            constant Capsule *capsules, constant uint *indices
+        ) {
+            float id = capsules[indices[first + start]].fade.y;
+            Segment segment = { start, 0, reach, margin, 0, 1 };
+            for (; segment.end < total; ++segment.end) {
+                Capsule capsule = capsules[indices[first + segment.end]];
+                if (capsule.fade.y != id) break;
+                segment.fade = capsule.fade.x;
+                Hit hit = flowPiece(p, capsule);
+                if (hit.distance < segment.nearest) segment.merge = capsule.fade.w;
+                segment.nearest = min(segment.nearest, hit.distance);
+                if (hit.distance < margin) {
+                    segment.inner = min(segment.inner, hit.distance);
+                    segment.height = max(segment.height, hit.height);
+                }
+            }
+            return segment;
+        }
+
+        // Behind the last piece of the segment that begins at start.
+        uint flowSegmentEnd(
+            uint first, uint start, uint total, constant Capsule *capsules,
+            constant uint *indices
+        ) {
+            float id = capsules[indices[first + start]].fade.y;
+            uint end = start + 1;
+            while (end < total && capsules[indices[first + end]].fade.y == id) ++end;
+            return end;
+        }
+
+        // The surface of one segment at a pixel within its margin.
         struct Body {
             float2 slope;
             // The slope without the rounding of an end.
@@ -382,6 +431,48 @@ struct WSSSlimeFlowRenderer {
             float nominal;
             float merge;
         };
+
+        // False where no piece has any weight, which can only happen at the very
+        // edge of the margin.
+        bool flowBody(
+            float2 p, uint first, uint start, Segment segment, float margin,
+            constant Capsule *capsules, constant uint *indices, thread Body &body
+        ) {
+            body = {};
+            float2 across = float2(0);
+            float squared = 0;
+            float directed = 0;
+            float weights = 0;
+            for (uint i = start; i < segment.end; ++i) {
+                Hit hit = flowPiece(p, capsules[indices[first + i]]);
+                if (hit.distance < margin) {
+                    float weight = exp((hit.height - segment.height) / 1.5f)
+                        * (1 - smoothstep(0.0f, margin, hit.distance));
+                    body.nominal += hit.radius * capsules[indices[first + i]].fade.z * weight;
+                    body.slope += hit.slope * weight;
+                    body.radius += hit.radius * weight;
+                    across += hit.across * weight;
+                    squared += dot(hit.across, hit.across) * weight;
+                    directed += hit.directed * weight;
+                    weights += weight;
+                }
+            }
+            if (weights <= 0) return false;
+            body.slope /= weights;
+            body.radius /= weights;
+            body.nominal /= weights;
+            body.merge = segment.merge;
+            float2 mean = across / max(directed, 0.00001f);
+            float disagreement = max(0.0f, squared / max(directed, 0.00001f) - dot(mean, mean));
+            body.reflectivity = 1 - smoothstep(0.035f, 0.2f, disagreement);
+            body.across = directed > 0 ? mean : body.slope;
+            body.depth = max(0.0f, -segment.inner);
+            body.fade = segment.fade;
+            return true;
+        }
+
+        // The body mask below has one bit for every segment of a layer.
+        static_assert(\(WSSSlimeFlow.maximumEvents) <= 32, "more segments than mask bits");
 
         fragment float4 slimeFlowSeveralFragment(
             Raster in [[stage_in]], constant Capsule *capsules [[buffer(0)]],
@@ -409,34 +500,33 @@ struct WSSSlimeFlowRenderer {
             float inside = 0;
             float distanceMerge = 1;
 
-            Body bodies[\(WSSSlimeFlow.maximumEvents)];
+            // A list of all bodies would take graphics memory for every thread. The
+            // first two are kept; further ones are only noted here, with the two
+            // largest depths, and made again in the second pass.
+            Body kept0 = {};
+            Body kept1 = {};
+            uint at0 = ~0u;
+            uint at1 = ~0u;
+            // One bit for every segment that is a body, by its place in the tile.
+            uint mask = 0;
+            // The largest and the next depth of a body, each times its visibility.
+            float deepest = 0;
+            float second = 0;
             uint count = 0;
-            uint end = 0;
-            for (uint start = 0; start < in.count; start = end) {
-                float id = capsules[indices[in.first + start]].fade.y;
-                float fade = 0;
-                float nearest = reach;
+            uint ordinal = 0;
+            Segment segment = {};
+            for (uint start = 0; start < in.count; start = segment.end, ++ordinal) {
+                segment = flowSegment(
+                    p, in.first, start, in.count, reach, margin, capsules, indices);
+                float fade = segment.fade;
+                float nearest = segment.nearest;
                 float2 away = float2(0);
-                float height = 0;
-                float inner = margin;
-                // The merge width of the piece nearest to the pixel.
-                float merge = 1;
-                for (end = start; end < in.count; ++end) {
-                    Capsule capsule = capsules[indices[in.first + end]];
-                    if (capsule.fade.y != id) break;
-                    fade = capsule.fade.x;
-                    Hit hit = flowPiece(p, capsule);
-                    if (hit.distance < nearest) merge = capsule.fade.w;
-                    nearest = min(nearest, hit.distance);
-                    if (hit.distance < margin) {
-                        inner = min(inner, hit.distance);
-                        height = max(height, hit.height);
-                    }
-                }
+                float inner = segment.inner;
+                float merge = segment.merge;
                 if (nearest >= reach || fade <= 0) continue;
                 // The contour direction, averaged so that it turns without steps
                 // from one piece to the next.
-                for (uint i = start; i < end; ++i) {
+                for (uint i = start; i < segment.end; ++i) {
                     Capsule capsule = capsules[indices[in.first + i]];
                     float d = flowPiece(p, capsule).distance;
                     away += flowOutward(p, capsule) * exp((nearest - d) / 1.5f);
@@ -466,39 +556,33 @@ struct WSSSlimeFlowRenderer {
                 covered = max(covered, (1 - smoothstep(-aa, aa, nearest)) * fade);
 
                 if (inner >= margin || count >= \(WSSSlimeFlow.maximumEvents)) continue;
-                Body body = {};
-                float2 across = float2(0);
-                float squared = 0;
-                float directed = 0;
-                float weights = 0;
-                for (uint i = start; i < end; ++i) {
-                    Hit hit = flowPiece(p, capsules[indices[in.first + i]]);
-                    if (hit.distance < margin) {
-                        float weight = exp((hit.height - height) / 1.5f)
-                            * (1 - smoothstep(0.0f, margin, hit.distance));
-                        body.nominal +=
-                            hit.radius * capsules[indices[in.first + i]].fade.z * weight;
-                        body.slope += hit.slope * weight;
-                        body.radius += hit.radius * weight;
-                        across += hit.across * weight;
-                        squared += dot(hit.across, hit.across) * weight;
-                        directed += hit.directed * weight;
-                        weights += weight;
+                float depth;
+                if (count < 2) {
+                    Body body;
+                    if (!flowBody(
+                        p, in.first, start, segment, margin, capsules, indices, body))
+                        continue;
+                    depth = body.depth * body.fade;
+                    if (count == 0) {
+                        kept0 = body;
+                        at0 = ordinal;
+                    } else {
+                        kept1 = body;
+                        at1 = ordinal;
                     }
+                } else {
+                    // A body without any weight lies outside its contour, so its
+                    // depth is zero, and behind two others it changes nothing here.
+                    depth = max(0.0f, -inner) * fade;
                 }
-                if (weights <= 0) continue;
-                body.slope /= weights;
-                body.radius /= weights;
-                body.nominal /= weights;
-                body.merge = merge;
-                float2 mean = across / max(directed, 0.00001f);
-                float disagreement =
-                    max(0.0f, squared / max(directed, 0.00001f) - dot(mean, mean));
-                body.reflectivity = 1 - smoothstep(0.035f, 0.2f, disagreement);
-                body.across = directed > 0 ? mean : body.slope;
-                body.depth = max(0.0f, -inner);
-                body.fade = fade;
-                bodies[count++] = body;
+                if (depth > deepest) {
+                    second = deepest;
+                    deepest = depth;
+                } else {
+                    second = max(second, depth);
+                }
+                mask |= 1u << ordinal;
+                ++count;
             }
             if (count == 0 || distance >= aa) return SLIME_NOTHING;
 
@@ -509,14 +593,30 @@ struct WSSSlimeFlowRenderer {
             float2 meanSlope = float2(0);
             float squaredSlope = 0;
             float nominal = 0;
-            for (uint i = 0; i < count; ++i) {
-                Body body = bodies[i];
+            // The bodies once more, in the order of their segments.
+            uint remaining = mask;
+            uint next = 0;
+            for (uint place = 0; remaining != 0; ++place) {
+                uint start = next;
+                bool isBody = (remaining & (1u << place)) != 0;
+                remaining &= ~(1u << place);
+                Body body;
+                if (place == at0 || place == at1) {
+                    body = place == at0 ? kept0 : kept1;
+                    next = flowSegmentEnd(in.first, start, in.count, capsules, indices);
+                } else if (isBody) {
+                    Segment made = flowSegment(
+                        p, in.first, start, in.count, reach, margin, capsules, indices);
+                    next = made.end;
+                    if (!flowBody(p, in.first, start, made, margin, capsules, indices, body))
+                        continue;
+                } else {
+                    next = flowSegmentEnd(in.first, start, in.count, capsules, indices);
+                    continue;
+                }
                 float soften = max(0.001f, fillet * body.merge);
                 // How far another body goes on beneath this pixel.
-                float beneath = 0;
-                for (uint j = 0; j < count; ++j) {
-                    if (j != i) beneath = max(beneath, bodies[j].depth * bodies[j].fade);
-                }
+                float beneath = body.depth * body.fade < deepest ? deepest : second;
                 // Where one does, an end is no longer an end: only the flanks round.
                 float deeper = beneath - body.depth * body.fade;
                 float2 own = mix(

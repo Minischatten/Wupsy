@@ -1435,8 +1435,8 @@ refraction.
 
 Memory. While a refracting scene plays, the two textures are leased per frame in
 output size. The area copy adds no blit work and therefore no further graphics
-regions; surface flow with several segments adds its own, independent of
-refraction. Causes, figures and open points are in the
+regions. The surface flow with several segments keeps no per-pixel body list
+for the same reason. Causes, figures and open points are in the
 [performance report](../SLIME-PERFORMANCE.md#grafikregionen-im-laufenden-rendern-091).
 
 Limits. Refraction needs a translucent material to show; splashes and the

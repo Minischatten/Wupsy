@@ -88,6 +88,40 @@ final class WSSSlimeFlowMergeTests: XCTestCase {
         stride(from: 3, to: pixels.count, by: 4).map { Int(pixels[$0]) }
     }
 
+    /// The shader keeps no list of all bodies: the first two stay, further ones are
+    /// made again from a mask. Every segment up to the limit must still count.
+    func testEverySegmentUpToTheLimitShapesTheSurface() throws {
+        let target = try Target()
+        // One wide segment and narrower ones lying inside it, all on the same
+        // stretch of path, so that pixels hold a body of each.
+        let frames = (0..<Flow.maximumEvents).map { index -> Flow.Frame in
+            var segment = try! flow()
+            segment.parameters.width = index == 0 ? 44 : 28 - Float(index)
+            return segment.frame(at: 0.8 + 220.0 / 60)
+        }
+        let all = target.render(frames)
+        XCTAssertEqual(target.render(frames), all)
+        for index in frames.indices {
+            // The material compensation enters the surface of a body and nothing
+            // else, neither the contour nor the depths.
+            var other = frames
+            for piece in other[index].capsules.indices {
+                other[index].capsules[piece].fade.z = -40
+            }
+            XCTAssertGreaterThan(changed(all, target.render(other), by: 0), 0, "segment \(index)")
+        }
+    }
+
+    /// What the shader relies on: a bit for every segment of one layer, and no
+    /// source of segments beyond that limit, resting poses included.
+    func testSegmentLimitsFitTheBodyMask() {
+        XCTAssertLessThanOrEqual(Flow.maximumEvents, 32)
+        XCTAssertEqual(
+            Flow.maximumEvents, Flow.maximumPerSource + WSSSlimeLayer.maxFallingPerSource)
+        // At most three example poses and one pose per depth change.
+        XCTAssertLessThanOrEqual(3 + WSSMusicNotesDepth.maximumChanges, Flow.maximumEvents)
+    }
+
     func testSeparateSegmentsLookExactlyAsEachAlone() throws {
         let target = try Target()
         let value = try flow()

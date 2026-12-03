@@ -229,8 +229,8 @@ published 2026-12-02, ARM64, ad-hoc signed
 ([release record](docs/releases/0.9.0-RECORD.md),
 [release text](docs/releases/0.9.0-DRAFT.md)). The tag `v0.9.0` points to the
 release commit `5c8fa7f`. The website is updated and publicly verified; the
-0.9.0 release is closed. Accepted and unreleased: the light refraction memory
-reduction for 0.9.1 (see [Release plan](#release-plan)).
+0.9.0 release is closed. Accepted and unreleased: the light refraction and the
+surface flow memory reductions for 0.9.1 (see [Release plan](#release-plan)).
 
 Verification state:
 
@@ -270,10 +270,16 @@ a running scene on the M4 Max
 First change, accepted on 2026-12-03: light refraction copies in a render pass
 instead of a blit (135 to 136 MiB less while it plays, pixel identical,
 [verification and limits](docs/SLIME-PERFORMANCE.md#prüfung-abnahme-und-grenzen)).
+Second change, accepted on 2026-12-03: the Slime surface flow keeps no per-pixel
+body list (about 56 MiB less, more GPU time, rare 1/255 rounding differences in
+synthetic stress cases,
+[results](docs/SLIME-PERFORMANCE.md#änderung-oberflächenfluss-ohne-körperliste)).
+Both together save 24 graphics regions or 192 MiB in a scene with refraction and
+multi-segment surface flow
+([combined](docs/SLIME-PERFORMANCE.md#beide-änderungen-zusammen)).
 
 Candidates, memory (separate observations; do not add up their figures):
 
-- The per-thread array in the Slime surface flow shader (about 56 MiB).
 - The graphics memory of every running frame loop, extra drawables of static
   wallpapers after a redraw, process memory and the transition picture remaining
   after wallpaper changes and the lifecycle of the refraction texture pool

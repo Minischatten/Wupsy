@@ -683,10 +683,12 @@ entfallen mit der Kopie im Renderdurchgang, siehe
 ## Grafikregionen im laufenden Rendern (0.9.1)
 
 Effektübergreifende Speicheruntersuchung vom 02. und 03.12.2026 (M0 bis M3 und
-M9) und die daraus folgende erste Änderung an der Lichtbrechung. Mac Studio M4
-Max, 36 GiB, macOS 27.2.1, eine Anzeige mit 3840 × 2160, ARM64-Release,
-ausschließlich synthetische Szenen in einer isolierten Benchmark-Bibliothek.
-Alle Aussagen gelten nur für diese Konfiguration.
+M9) und die beiden daraus folgenden Änderungen an der Lichtbrechung und am
+Oberflächenfluss. Mac Studio M4 Max, 36 GiB, macOS 27.2.1, eine Anzeige mit
+3840 × 2160, ARM64-Release. Messungen und Bildvergleiche verwenden
+ausschließlich synthetische Szenen und eine isolierte Benchmark-Bibliothek;
+nur die manuellen Abnahmen nutzten vorhandene Wallpaper. Alle Aussagen gelten
+nur für diese Konfiguration.
 
 ### Verfahren
 
@@ -708,6 +710,9 @@ gemeldeten Metal-Belegung nicht enthalten.
 | zusätzlich sichtbare Lichtbrechung | 41 |
 | Oberflächenfluss und sichtbare Lichtbrechung | 48 |
 
+- Die Zeilen mit Oberflächenfluss gelten für den Stand vor den beiden
+  Änderungen unten; mit beiden bleiben alle laufenden Zustände dieser Tabelle
+  bei 24 Regionen.
 - Die Anzahlen sind in Eco, Balanced und Original gleich. Mit der Auflösung
   wachsen Drawables, Zwischentexturen und ein kleiner Rest.
 - Aktivierte Lichtbrechung ohne sichtbare Pixel belegt keine weiteren Regionen
@@ -745,7 +750,7 @@ Apple-Chips oder macOS-Versionen gleich verhalten.
 
 Die Lichtbrechung kopiert den Bildbereich seitdem in einem eigenen
 Renderdurchgang (`WSSSlimeRefractionKit.encodeCopy`) statt mit einem
-Blit-Encoder. Der Oberflächenfluss ist unverändert.
+Blit-Encoder. Der Oberflächenfluss blieb bei dieser Änderung unverändert.
 
 Bildgleichheit gegen den Stand mit Blit-Kopie: 2214 Bilder aus allen
 `WSS-Slime`-Testwallpapern mit erzwungener Lichtbrechung, mit wechselnden
@@ -803,6 +808,8 @@ Hintergrund lief die übliche Arbeitsumgebung.
 
 ### Prüfung, Abnahme und Grenzen
 
+Zur Änderung an der Lichtbrechung:
+
 - 461 gezielte Tests (Lichtbrechung, Slime, Gewitterbeleuchtung, Vorschauen,
   Pause, Ressourcen, Wallpaper-Wechsel) im optimierten Testbuild mit
   verpflichtender Metal-Präsentation: keine Fehler, zwei bedingte Auslassungen.
@@ -817,9 +824,140 @@ Hintergrund lief die übliche Arbeitsumgebung.
 - Die Einsparung beruht auf beobachtetem Metal-Verhalten mit unbekanntem
   internem Mechanismus; ein macOS-Update kann es ändern.
 
+### Änderung: Oberflächenfluss ohne Körperliste
+
+`slimeFlowSeveralFragment` hält seitdem keine Liste aller Körper eines Pixels
+mehr. Der erste Durchgang über die Segmente behält die ersten beiden Körper in
+einzelnen Variablen und merkt alle beitragenden Segmente in einer 32-Bit-Maske.
+Der zweite Durchgang berechnet weitere Körper mit denselben Hilfsfunktionen
+(`flowSegment`, `flowBody`) neu. Ab dem dritten Körper bestimmt der erste
+Durchgang nur noch die Tiefe, ohne den Körper zu bauen. Das ändert die
+Verschmelzung nicht: Ein Körper ohne Gewicht liegt außerhalb der Kontur, hat
+die Tiefe 0 und steht hinter zwei anderen. Alle Segmente werden weiter
+berücksichtigt, die Einsegment-Pipeline, die Lichtbrechung, die Effektgrenzen
+und das Szenenformat sind unverändert, dauerhafte Ressourcen kommen nicht hinzu.
+Ein `static_assert` im Shader bindet die Maske an
+`WSSSlimeFlow.maximumEvents` (16), und zwei Tests prüfen, dass jedes Segment bis
+zu dieser Grenze die Oberfläche formt und dass die Szenengrenzen zur Grenze
+passen.
+
+Die bisherige Funktionalität und alle Effektgrenzen bleiben vollständig
+erhalten.
+
+**Machbarkeitsprüfung davor.** Fünf isolierte Prototypen gaben alle die 7
+Regionen frei: drei rechnen die Körper im zweiten Durchgang neu und behalten
+dabei keinen, einen oder zwei in Variablen; zwei behalten zwei oder vier und
+bauen weitere Körper im ersten Durchgang gar nicht erst. Unter hoher
+Überlappung brauchten die ersten drei etwa 3,3 bis 3,45 ms GPU-Zeit je Frame,
+die beiden anderen etwa 3,0 bis 3,1 ms, der damalige Stand 2,3 ms. Umgesetzt ist
+die Variante mit zwei behaltenen Körpern und verkürztem ersten Durchgang.
+
+**Bildvergleich** gegen den Stand `3030197`, beide Shader im selben Prozess,
+zusammen 5872 Vergleichsbilder:
+
+| Bilder | Anzahl | abweichende Bilder | abweichende Pixel | größte Abweichung |
+|---|---:|---:|---:|---:|
+| alle `WSS-Slime`-Prüfszenen mit Oberflächenfluss, Lichtbrechung und Pfützen | 1152 | 0 | 0 | 0 |
+| synthetische Last- und Stapelszenen | 576 | 158 | 278 (höchstens 7 je Bild) | 1/255 |
+| Szenen mit am Pfadende zurückfallenden Tropfen | 144 | 28 | 32 (höchstens 2 je Bild) | 1/255 |
+| zufällig erzeugte Segmentlagen direkt im Renderer | 4000 | 91 | 93 (höchstens 2 je Bild) | 1/255 |
+
+Die 1728 Bilder der ersten beiden Zeilen weichen exakt so ab wie beim
+Prototyp. Übersetzt man beide Shader mit sicherer Fließkommarechnung
+(`fastMathEnabled = false`), sind alle Bilder aller vier Zeilen in jedem Byte
+gleich. Die normalen Testwallpaper (erste Zeile) sind auch mit dem produktiven
+Shader byteidentisch. Abweichungen gibt es nur in synthetischen Extremfällen,
+nirgends mehr als 1/255. **Ursache** ist die schnelle Fließkommarechnung,
+die Metal standardmäßig verwendet: Sie darf Rechenschritte umordnen, und der
+umgebaute Shader wird in den letzten Bits anders gerundet. Das Produkt
+verwendet unverändert die schnelle Rechnung.
+
+In den Szenen traten höchstens 8 beitragende Körper in einem Pixel einer Ebene
+auf. Die Obergrenze von 16 gleichzeitig beitragenden Körpern (je 8 fließende
+und fallende Ereignisse) wurde mit den direkt erzeugten Segmentlagen im
+Renderer erreicht und verglichen. Ob eine gültige Szene mehr als 8
+erreichen kann, ist nicht bewiesen; die gezielt gebauten Szenen kamen nicht
+darüber.
+
+**Speicher**, laufende Szene im Desktopbenchmark, Footprint in MiB / belegte
+Regionen:
+
+| Szene | Eco vorher | Eco nachher | Balanced vorher | Balanced nachher | Original vorher | Original nachher |
+|---|---:|---:|---:|---:|---:|---:|
+| ohne Oberflächenfluss (Kontrolle) | 293 / 24 | 293 / 24 | 316 / 24 | 316 / 24 | 357 / 24 | 357 / 24 |
+| einfacher Oberflächenfluss | 350 / 31 | 294 / 24 | 374 / 31 | 317 / 24 | 416 / 31 | 360 / 24 |
+| Oberflächenfluss mit vielen Segmenten | 315 / 31 | 260 / 24 | 339 / 31 | 284 / 24 | 381 / 31 | 326 / 24 |
+| Oberflächenfluss und Lichtbrechung | 358 / 31 | 302 / 24 | 403 / 31 | 348 / 24 | 481 / 31 | 425 / 24 |
+| Lastszene | 351 / 31 | 295 / 24 | 374 / 31 | 318 / 24 | 416 / 31 | 361 / 24 |
+
+Jede Szene mit mehreren Segmenten spart 7 Regionen oder rund 56 MiB (55 bis 59
+MiB). In der Editorvorschau (480 × 270, 30 FPS) sanken drei Szenen ebenfalls von
+31 auf 24 Regionen (374 → 318, 315 → 259 und 375 → 319 MiB). Pausiert sind es in
+beiden Ständen 0 Regionen bei gleichem Footprint, ohne Übergaben; Fortsetzen
+verhält sich gleich. Metal-Belegung und Anzahl der Drawables sind praktisch
+unverändert.
+
+**Leistung**, vorher → nachher. Balanced Median aus zwei Läufen, Eco und
+Original je ein Lauf mit 10 s Messfenster:
+
+| Szene | GPU-Zeit Eco ms | GPU-Zeit Balanced ms | GPU-Zeit Original ms |
+|---|---:|---:|---:|
+| einfacher Oberflächenfluss | 0,14 → 0,16 | 0,32 → 0,36 | 0,55 → 0,63 |
+| Oberflächenfluss mit vielen Segmenten | 0,29 → 0,35 | 0,67 → 0,81 | 1,23 → 1,49 |
+| Oberflächenfluss und Lichtbrechung | 0,41 → 0,48 | 0,86 → 0,91 | 1,16 → 1,32 |
+| Lastszene | 0,79 → 1,04 | 2,14 → 2,73 | 4,31 → 4,93 |
+
+Die zusätzliche GPU-Zeit beträgt in Balanced +0,04 ms bei einfachem Fluss, +0,14
+ms bei vielen Segmenten, +0,04 ms mit Lichtbrechung und +0,59 ms (+28 %) in der
+Lastszene; die Kontrolle bleibt bei 0,27 ms. Beim Prototyp waren es +0,07 ms bei
+einfachem Fluss und +0,76 ms unter Last. Bestätigte Präsentations-FPS (24 und
+30), CPU-Kodierzeit und Prozess-CPU zeigen im Desktopbenchmark keinen
+belastbaren Unterschied. In der Editorvorschau (je ein Lauf) stieg die GPU-Zeit
+in der Lastszene von 0,43 auf 0,56 ms; CPU-Werte lagen dort im neuen Stand je
+nach Messfenster bis etwa 30 % höher oder niedriger, was bei einem Lauf je Stand
+keine Aussage erlaubt.
+
+**Energie.** Kein belastbarer Vergleich möglich: `powermetrics` verlangt
+Administratorrechte, der Mac Studio hat keine Batterie, der ohne Rechte lesbare
+Energiewert eines Prozesses ist kein GPU-Messwert, und im Hintergrund lief die
+übliche Arbeitsumgebung. Es ist weder eine Einsparung noch eine
+Verschlechterung des Energieverbrauchs nachgewiesen.
+
+**Prüfung und Grenzen:**
+
+- 463 gezielte Tests im optimierten Testbuild mit verpflichtender
+  Metal-Präsentation: 461 bestanden, zwei bedingt übersprungen, keine Fehler.
+  Keine vollständige Testsuite und keine CI.
+- Die manuelle Abnahme der nativen ARM64-Release-App durch die
+  Geschäftsleitung war am 03.12.2026 erfolgreich. Bei der praktischen Prüfung,
+  insbesondere mit vorhandenen Wallpapern mit Wassereffekten, wurden keine
+  sichtbaren Unterschiede zur bisherigen Darstellung festgestellt. Die
+  zusätzliche GPU-Zeit und die Rundungsabweichungen sind in diesem Umfang
+  akzeptiert.
+- Die dabei beobachtete macOS-Speicheranzeige und der angezeigte
+  Stromverbrauch liefern keine belastbaren zusätzlichen Messergebnisse.
+- Nicht geprüft: andere Apple-Chips als der M4 Max, macOS 14, 15 und 26, mehrere
+  Displays, Retina, Batteriebetrieb, Langzeitbetrieb und die vergrößerte
+  Vorschau.
+- Wenige kurze Läufe je Szene und Profil, Hintergrundlast mit schwankender
+  Systemlast von etwa 2 bis 6; Messbuilds wie oben mit höher gelegtem
+  Benchmarkfenster.
+- Der Speichergewinn beruht auf beobachtetem Metal-Verhalten mit unbekanntem
+  internem Mechanismus; ein anderes macOS oder eine andere Compilerversion kann
+  Speicher, Rundung und Rechenzeit ändern.
+
+### Beide Änderungen zusammen
+
+Eine Szene mit sichtbarer Lichtbrechung und Oberflächenfluss aus mehreren
+Segmenten belegte vor beiden Änderungen 48 Regionen und danach 24, also 24
+Regionen oder 192 MiB weniger (17 Regionen durch die Lichtbrechung, 7 durch den
+Oberflächenfluss). Der Footprint derselben Szene sank in Eco von 494 auf 302,
+in Balanced von 539 auf 348 und in Original von 616 auf 425 MiB (191 bis 192
+MiB; die Werte vorher und nachher stammen aus zwei Messreihen). Szenen mit nur
+einer der beiden Funktionen sparen nur deren Anteil.
+
 ### Offene Punkte
 
-- Das Array `bodies[16]` im Oberflächenfluss (+7 Regionen).
 - Die 24 Regionen jeder laufenden Bildschleife; ob und wie sie vermeidbar sind,
   ist offen.
 - Zusätzliche Drawables statischer Wallpaper nach erneutem Zeichnen.
