@@ -311,8 +311,20 @@ private struct WSSFogSpeedSlider: View {
     private func speed(at position: Double) -> Double { 0.1 * expm1(position * logRange) }
 }
 
+/// The opaque sRGB colour field of the editor, with copy and paste.
+struct WSSNativeSDRColorWell: View {
+    let color: WSSFogConfiguration.Color
+    let title: String
+    let change: (WSSFogConfiguration.Color) -> Void
+
+    var body: some View {
+        WSSNativeSDRColorWellHost(color: color, title: title, change: change)
+            .wssColorClipboard(.init(color)) { change($0.sdrColor) }
+    }
+}
+
 // Use AppKit target/action for continuous delivery from the shared native color panel.
-struct WSSNativeSDRColorWell: NSViewRepresentable {
+private struct WSSNativeSDRColorWellHost: NSViewRepresentable {
     @Environment(\.wupsyMetrics) private var metrics
     @Environment(\.isEnabled) private var isEnabled
     let color: WSSFogConfiguration.Color

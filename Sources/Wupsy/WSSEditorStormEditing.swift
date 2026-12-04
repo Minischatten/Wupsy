@@ -60,6 +60,22 @@ extension WSSEditorDocument {
         _ color: WSSTrailColor, layer id: WSSLayerID,
         role: WSSStormColorRole = .bolt, undo: Bool = true
     ) throws {
+        try applyStormColor(
+            SIMD3(Double(color.r), Double(color.g), Double(color.b)), layer: id, role: role,
+            undo: undo)
+    }
+    /// Writes the pasted components in the stored double precision, as one Undo step.
+    func pasteStormColor(
+        _ color: WSSClipboardColor, layer id: WSSLayerID, role: WSSStormColorRole = .bolt
+    ) throws {
+        guard finishParameterInteractions() else { return }
+        let value = color.converted(to: .linearSRGB)
+        try applyStormColor(
+            SIMD3(value.red, value.green, value.blue), layer: id, role: role, undo: true)
+    }
+    private func applyStormColor(
+        _ color: SIMD3<Double>, layer id: WSSLayerID, role: WSSStormColorRole, undo: Bool
+    ) throws {
         guard permitsStructureEditing,
             let index = identity.layers.firstIndex(where: { $0.id == id }),
             case .storm(var layer) = state.workingModel.layers[index].content
@@ -70,13 +86,13 @@ extension WSSEditorDocument {
         }
         switch role {
         case .bolt:
-            layer.storm.red = Double(color.r)
-            layer.storm.green = Double(color.g)
-            layer.storm.blue = Double(color.b)
+            layer.storm.red = color.x
+            layer.storm.green = color.y
+            layer.storm.blue = color.z
         case .illumination:
-            layer.storm.illumination.red = Double(color.r)
-            layer.storm.illumination.green = Double(color.g)
-            layer.storm.illumination.blue = Double(color.b)
+            layer.storm.illumination.red = color.x
+            layer.storm.illumination.green = color.y
+            layer.storm.illumination.blue = color.z
         }
         try layer.validate()
         var model = state.workingModel

@@ -77,6 +77,25 @@ extension WSSEditorDocument {
             }
         }
     }
+    /// Writes the pasted components in the stored double precision, as one Undo step.
+    func pasteStarfieldColor(
+        _ color: WSSClipboardColor, layer: WSSLayerID, role: WSSStarfieldColorRole = .stars
+    ) throws {
+        let value = color.converted(to: .linearSRGB)
+        try changeStarfield(
+            layer, name: WSSStarfieldText.text(role == .stars ? "color" : "milkyWay.color")
+        ) {
+            if role == .stars {
+                $0.starfield.red = value.red
+                $0.starfield.green = value.green
+                $0.starfield.blue = value.blue
+            } else {
+                $0.starfield.milkyWay.red = value.red
+                $0.starfield.milkyWay.green = value.green
+                $0.starfield.milkyWay.blue = value.blue
+            }
+        }
+    }
 }
 
 extension WSSEditorDocument {

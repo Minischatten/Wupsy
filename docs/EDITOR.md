@@ -226,6 +226,31 @@ Numeric fields keep their displayed spelling when focused. Empty/incomplete text
 
 Display rounding does not round persisted parameters. Focus without a text change preserves the original internal value even if the label is rounded. Slider/model updates refresh untouched fields; a modified draft remains editable while its cancellation baseline follows the newer model. Only real model changes enter document Undo/Redo. Save validates pending editing before publication.
 
+## Copying and pasting colors
+
+Every color field of the inspector has a context menu (right-click or
+Control-click) with **Copy Color**, **Paste Color**, **Copy HEX Value** and
+**Paste HEX Value**. A left click opens the color picker as before. This covers
+Fog, Slime and Slime Puddle (color and reflection color), Music Notes (notes,
+single note and staff), Starfield and Milky Way, Storm (bolt and illumination)
+and both Cursor Trail colors.
+
+**Copy/Paste Color** transfers the stored value without the eyedropper or HEX,
+also between editor windows and scenes. Depending on the effect, Wupsy stores
+colors in sRGB or linear sRGB. Within one model the value stays unchanged at
+equal storage precision; a double precision value (Starfield, Storm) is rounded
+accordingly in single precision fields. Between the models the sRGB transfer
+function applies, with differences within single precision at most.
+
+**HEX values** are for exchange with other applications and always mean sRGB
+with 8 bits per channel, so the more precise stored color is rounded. Pasting
+accepts `#RRGGBB`, `RRGGBB` and `#RGB`. Values with alpha are rejected because
+the color fields have no transparency.
+
+Pasting changes only the color, never opacity, gloss, refraction or intensity,
+and is one Undo step. Copying changes nothing. If the clipboard does not fit,
+the paste items are disabled.
+
 ## Rejected input
 
 While a numeric field holds invalid input, the document does not change. You can

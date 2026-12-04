@@ -114,6 +114,12 @@ struct WSSStormParameterControls: View {
             : WSSTrailColor(
                 r: Float(c.illumination.red), g: Float(c.illumination.green),
                 b: Float(c.illumination.blue))
+        let stored =
+            role == .bolt
+            ? WSSClipboardColor(space: .linearSRGB, red: c.red, green: c.green, blue: c.blue)
+            : WSSClipboardColor(
+                space: .linearSRGB, red: c.illumination.red, green: c.illumination.green,
+                blue: c.illumination.blue)
         return ColorPicker(
             role == .bolt ? WSSStormText.color : WSSStormText.lightColor,
             selection: Binding(
@@ -132,7 +138,11 @@ struct WSSStormParameterControls: View {
                         guard !Task.isCancelled else { return }
                         document.endStormColorInteraction()
                     }
-                }), supportsOpacity: false)
+                }), supportsOpacity: false
+        )
+        .wssColorClipboard(stored) { value in
+            perform { try document.pasteStormColor(value, layer: layer, role: role) }
+        }
     }
     private func rename() {
         do {

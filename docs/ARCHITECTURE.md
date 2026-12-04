@@ -514,6 +514,17 @@ inspector control that checks after each single action. Audible alerts, mouse
 slider dragging, disclosure triangle clicks and the native color panel are
 manual checks.
 
+## Editor color clipboard
+
+`WSSColorClipboard.swift` serves every editor color field. New fields use
+`WSSNativeSDRColorWell` or the `wssColorClipboard` modifier, which passes the
+stored components with their space (sRGB or linear sRGB). An AppKit view above
+the field takes only context clicks. The pasteboard type
+`com.wirdschonsoftware.wupsy.color` holds a versioned JSON value, independent of
+the scene format; HEX text is always sRGB. A paste deactivates a color well
+bound to the color panel, so the panel cannot report a converted value back.
+User behavior: [editor](EDITOR.md#copying-and-pasting-colors).
+
 ## Verification
 
 Changes to these boundaries need focused failure, cancellation, stale-work and filesystem tests alongside successful roundtrips. Decoder/encoder tests must check unsupported data is rejected rather than dropped. Backup/restore tests use independent low-level recovery objects and injected domains, including interrupted publication/rollback/cleanup. Synthetic renderer cases provide repeatability; visual GUI acceptance remains separate. See [contributing](../CONTRIBUTING.md).

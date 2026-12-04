@@ -283,6 +283,12 @@ enum EditorText: String, CaseIterable {
     case warningCopyDirectory = "editor.warningCopyDirectory"
     case warningCopyCommitted = "editor.warningCopyCommitted"
 
+    case copyColor = "editor.color.copy"
+    case pasteColor = "editor.color.paste"
+    case copyHexValue = "editor.color.copyHex"
+    case pasteHexValue = "editor.color.pasteHex"
+    case colorClipboardHelp = "editor.color.clipboardHelp"
+
     // Localize ordinary guidance at the UI boundary; retain backend diagnostics.
     static func saveAsDetail(_ error: WSSSaveAsError, language: String? = nil) -> String {
         EditorErrorPresentation.message(error, language: language)

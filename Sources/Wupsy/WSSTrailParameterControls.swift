@@ -49,7 +49,15 @@ struct WSSTrailParameterControls: View {
                                         document.endTrailInteraction()
                                         activeColor = nil
                                     }
-                                }), supportsOpacity: false)
+                                }), supportsOpacity: false
+                        )
+                        .wssColorClipboard(.init(configuration.colors[index])) { color in
+                            guard document.finishParameterInteractions() else { return }
+                            perform {
+                                try document.setTrailColor(
+                                    color.linearColor, index: index, layer: layer)
+                            }
+                        }
                     }
                 } else {
                     Text(EditorText.trailLegacy.text).wupsyFont(.caption)

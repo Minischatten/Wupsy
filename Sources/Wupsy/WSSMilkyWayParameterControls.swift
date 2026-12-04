@@ -49,7 +49,15 @@ struct WSSMilkyWayParameterControls: View {
                                 guard !Task.isCancelled else { return }
                                 document.endStarfieldColorInteraction()
                             }
-                        }), supportsOpacity: false)
+                        }), supportsOpacity: false
+                )
+                .wssColorClipboard(
+                    .init(space: .linearSRGB, red: m.red, green: m.green, blue: m.blue)
+                ) { color in
+                    perform {
+                        try document.pasteStarfieldColor(color, layer: layer, role: .milkyWay)
+                    }
+                }
                 ForEach(WSSMilkyWayParameter.allCases, id: \.self) { parameter in
                     HStack {
                         Text(parameter.title).wupsyFont(.caption)

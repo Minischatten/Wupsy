@@ -1,6 +1,91 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "editor.color.copy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Color"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farbe kopieren"
+          }
+        }
+      }
+    },
+    "editor.color.paste": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste Color"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farbe einfügen"
+          }
+        }
+      }
+    },
+    "editor.color.copyHex": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy HEX Value"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HEX-Wert kopieren"
+          }
+        }
+      }
+    },
+    "editor.color.pasteHex": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste HEX Value"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HEX-Wert einfügen"
+          }
+        }
+      }
+    },
+    "editor.color.clipboardHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right-click to copy or paste the color."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechtsklick zum Kopieren oder Einfügen der Farbe."
+          }
+        }
+      }
+    },
     "editor.slimePuddle.title": {
       "extractionState": "manual",
       "localizations": {

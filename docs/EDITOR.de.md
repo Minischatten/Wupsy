@@ -136,6 +136,33 @@ Zahlenfelder behalten ihre angezeigte Schreibweise, solange sie den Fokus haben.
 
 Eine gerundete Anzeige rundet nicht die gespeicherten Parameter. Ein Fokuswechsel ohne Textänderung erhält den ursprünglichen internen Wert, auch wenn die Anzeige gerundet ist. Aktualisierungen durch Regler oder Modell aktualisieren unveränderte Felder; ein bearbeiteter Entwurf bleibt editierbar, während der beim Abbrechen wiederherzustellende Ausgangswert dem neueren Modell folgt. Nur tatsächliche Modelländerungen werden in den Rückgängig-/Wiederholen-Verlauf des Dokuments aufgenommen. Sichern prüft noch ausstehende Eingaben vor der Übernahme der Daten.
 
+## Farben kopieren und einfügen
+
+Jedes Farbfeld des Inspektors hat ein Kontextmenü (Rechtsklick oder
+Control-Klick) mit **Farbe kopieren**, **Farbe einfügen**, **HEX-Wert
+kopieren** und **HEX-Wert einfügen**. Ein Linksklick öffnet wie bisher die
+Farbauswahl. Das betrifft Nebel, Schleim und Schleimpfütze (Farbe und
+Reflexfarbe), Musiknoten (Noten, Einzelnote und Notenlinien), Sternenfeld und
+Milchstraße, Gewitter (Blitz und Aufhellung) sowie beide Farben des Maustrails.
+
+**Farbe kopieren/einfügen** überträgt den gespeicherten Farbwert ohne Umweg
+über Pipette oder HEX, auch zwischen Editorfenstern und Szenen. Wupsy speichert
+Farben je nach Effekt in sRGB oder linearem sRGB. Innerhalb desselben Modells
+bleibt der Wert bei gleicher Speichergenauigkeit unverändert; ein Wert mit
+doppelter Genauigkeit (Sternenfeld, Gewitter) wird in Feldern mit einfacher
+Genauigkeit entsprechend gerundet. Zwischen den Modellen wird die
+sRGB-Kennlinie angewendet, mit Abweichungen höchstens im Rahmen der einfachen
+Genauigkeit.
+
+**HEX-Werte** dienen dem Austausch mit anderen Programmen und stehen immer für
+sRGB mit 8 Bit je Kanal; die genauere gespeicherte Farbe wird dabei gerundet.
+Eingefügt werden `#RRGGBB`, `RRGGBB` und `#RGB`. Werte mit Alphakanal werden
+nicht angenommen, denn die Farbfelder haben keine Transparenz.
+
+Einfügen ändert nur die Farbe, nie Deckkraft, Glanz, Lichtbrechung oder
+Intensität, und ist ein Rückgängig-Schritt. Kopieren ändert nichts. Passt die
+Zwischenablage nicht, sind die Einfügen-Einträge deaktiviert.
+
 ## Ungültige Eingaben
 
 Solange ein Zahlenfeld eine ungültige Eingabe enthält, wird das Dokument nicht

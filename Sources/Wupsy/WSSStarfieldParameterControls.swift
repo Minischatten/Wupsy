@@ -44,7 +44,15 @@ struct WSSStarfieldParameterControls: View {
                                 guard !Task.isCancelled else { return }
                                 document.endStarfieldColorInteraction()
                             }
-                        }), supportsOpacity: false)
+                        }), supportsOpacity: false
+                )
+                .wssColorClipboard(
+                    .init(
+                        space: .linearSRGB, red: value.starfield.red,
+                        green: value.starfield.green, blue: value.starfield.blue)
+                ) { color in
+                    perform { try document.pasteStarfieldColor(color, layer: layer) }
+                }
                 Toggle(
                     WSSStarfieldText.text("twinkleEnabled"),
                     isOn: Binding(

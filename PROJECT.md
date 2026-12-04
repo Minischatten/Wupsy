@@ -231,7 +231,8 @@ published 2026-12-02, ARM64, ad-hoc signed
 [release text](docs/releases/0.9.0-DRAFT.md)). The tag `v0.9.0` points to the
 release commit `5c8fa7f`. The website is updated and publicly verified; the
 0.9.0 release is closed. Accepted and unreleased: the 0.9.1 memory changes (see
-[Release plan](#release-plan)).
+[Release plan](#release-plan)) and copy and paste for editor color fields
+(accepted on 2026-12-04, [editor](docs/EDITOR.md#copying-and-pasting-colors)).
 
 Verification state:
 
