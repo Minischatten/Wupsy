@@ -275,6 +275,12 @@ instead of 32 × 32) is completed and manually accepted on 2026-12-04, also on a
 enlargement is not wanted, with smaller canvases in mind
 ([contract](docs/effects/SLIME.md#wss-v1)).
 
+Grabbing very flat Slime sources (work order 19b) is completed and manually
+accepted on 2026-12-04: a selected Slime layer moves within an invisible area of
+at least 24 × 24 view points. Handles keep priority, also with the accepted
+behavior of extremely narrow regions
+([contract](docs/effects/SLIME.md#wss-v1)).
+
 Planned next as work order 20, not started (D3,
 [details](docs/FUTURE-IDEAS.md#planned-for-091)): a static display of Music Notes
 on the editor Canvas.
@@ -412,8 +418,8 @@ Candidates, ease of use and documentation:
   web wallpapers unload during pause.
 - The macOS color panel can intermittently fail to deliver a new
   [Starfield color](docs/effects/STARFIELD.md#known-limitation-color-picker-delivery).
-- Single frames at scene time zero can show nothing for a Slime spawn rectangle;
-  very flat regions are hard to grab ([Slime](docs/effects/SLIME.md)).
+- Single frames at scene time zero can show nothing for a Slime spawn rectangle
+  ([Slime](docs/effects/SLIME.md)).
 - Editor: Cmd+D alert in text fields, no text undo in numeric fields, no Revert or
   Save As for never saved wallpapers, and unconfirmed Starfield/Storm names are
   not applied by mouse delete or duplicate

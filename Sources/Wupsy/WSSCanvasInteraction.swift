@@ -35,6 +35,10 @@ extension WSSSceneLayer {
     }
 }
 enum WSSCanvasInteractionGeometry {
+    /// View points. A selected Slime layer moves within at least this width and
+    /// height around its center, however flat or small it is on screen. The area is
+    /// invisible and changes neither the outline nor the layer.
+    static let minimumSlimeMoveSize: CGFloat = 24
     static let corners: [SIMD2<Float>] = [
         SIMD2(-0.5, -0.5), SIMD2(0.5, -0.5), SIMD2(0.5, 0.5), SIMD2(-0.5, 0.5),
     ]
@@ -75,7 +79,8 @@ enum WSSCanvasInteractionGeometry {
     }
     static func hit(
         point: CGPoint, scene: WSSScene, identity: WSSEditorIdentity, selected: WSSLayerID?,
-        origin: CGPoint, zoom: CGFloat, handleRadius: CGFloat = 9
+        origin: CGPoint, zoom: CGFloat, handleRadius: CGFloat = 9,
+        minimumSlimeMoveSize: CGFloat = minimumSlimeMoveSize
     ) -> WSSCanvasHit? {
         guard zoom > 0 else { return nil }
         if let selected, let index = identity.layers.firstIndex(where: { $0.id == selected }),
@@ -110,10 +115,17 @@ enum WSSCanvasInteractionGeometry {
         if let selected, let index = identity.layers.firstIndex(where: { $0.id == selected }),
             scene.layers.indices.contains(index), scene.layers[index].isPositionableRegion,
             let transform = scene.layers[index].canvasTransform,
-            let uv = WSSCanvasGeometry.uv(p, transform: transform),
-            (0...1).contains(uv.x), (0...1).contains(uv.y)
+            let uv = WSSCanvasGeometry.uv(p, transform: transform)
         {
-            return .image(selected)
+            var reach = SIMD2<Float>(repeating: 0.5)
+            if case .slime = scene.layers[index] {
+                // Half the minimum size as a share of each side, along the layer axes.
+                let half = Float(minimumSlimeMoveSize / (2 * zoom))
+                reach = simd_max(
+                    reach,
+                    SIMD2(half / simd_length(transform.axisX), half / simd_length(transform.axisY)))
+            }
+            if abs(uv.x - 0.5) <= reach.x, abs(uv.y - 0.5) <= reach.y { return .image(selected) }
         }
         for index in scene.layers.indices.reversed() {
             guard identity.layers.indices.contains(index),

@@ -551,9 +551,8 @@ Product decisions that apply beyond the sections below:
   Slime scenes get no migration or legacy mode.
 - The Phase 3.4 results were accepted without Slime optimization.
 
-Accepted known limitations: single frames at scene time zero (thumbnails, static
-frames) can show nothing for a rectangle source, and very flat regions are hard
-to grab for moving at low zoom (the anchor fields still work).
+Accepted known limitation: single frames at scene time zero (thumbnails, static
+frames) can show nothing for a rectangle source.
 
 ## Development preview
 
@@ -620,14 +619,21 @@ the drop starts from that same position and accelerates along the scene axis.
 New layers start at half the canvas width and about 77% of its height, with a
 64 × 64 attachment pad, so that the resting anchor can be grabbed on the Canvas
 (32 × 32 before 0.9.1). This is only the initial value of a newly added layer:
-the transform is required in a manifest, stored layers and duplicates keep their
-size, and the pad geometry is still measured against 32. Through the vertical
-size, drops of a new layer fall about 1.4 times as fast as with 32, and the
-default Direct Drop cycle is 2.4 instead of about 2.5 seconds. The
+the transform is required in a manifest, stored layers and duplicates keep
+their size, and the pad geometry is still measured against 32. Through the
+vertical size, drops of a new layer fall about 1.4 times as fast as with 32,
+and the default Direct Drop cycle is 2.4 instead of about 2.5 seconds. The
 static editing Canvas shows the resting anchor, and the same geometry model
-drives editor Live Preview and desktop playback. Existing internal Slime files
-use the scene-relative direction directly, without migration or a legacy mode.
-The [alignment fixture](../../Test-Wallpaper/WSS-Slime-Alignment-v1/scene.wss.json)
+drives editor Live Preview and desktop playback. On the Canvas, a selected
+Slime layer in transform mode can be moved within at least 24 × 24 view points
+around its center, along its own axes, at every zoom: an invisible area for the
+pad, the spawn rectangle and the movement rectangle. Outline, sizes and
+playback are unaffected. Handles keep priority, so a rectangle that is also
+narrower than about 18 points on screen is grabbed above or below its middle.
+This area also wins over images in front, like the rectangle itself. Existing
+internal Slime files use the scene-relative direction directly, without
+migration or a legacy mode. The
+[alignment fixture](../../Test-Wallpaper/WSS-Slime-Alignment-v1/scene.wss.json)
 contains five attachments and synthetic surfaces.
 
 The offset advances the whole cycle by the stored fraction of a cycle and

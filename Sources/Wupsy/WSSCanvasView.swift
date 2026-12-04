@@ -277,7 +277,9 @@ struct WSSCanvasView: NSViewRepresentable {
         return WSSCanvasInteractionGeometry.hit(
             point: point, scene: document.workingScene, identity: document.identity,
             selected: document.transformModeLayer, origin: imageOrigin, zoom: currentZoom,
-            handleRadius: interfaceMetrics.target(9))
+            handleRadius: interfaceMetrics.target(9),
+            minimumSlimeMoveSize: interfaceMetrics.target(
+                WSSCanvasInteractionGeometry.minimumSlimeMoveSize))
     }
     /// While an empty puddle area is painted, its handles still resize and turn
     /// it and its frame lines move it; everything else belongs to the brush.

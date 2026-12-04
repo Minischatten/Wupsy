@@ -407,7 +407,7 @@ Wupsy plans ahead for everything that could be present at once, including hidden
 - **I can’t see any slime.** Check **Visible**, **Opacity** and whether an opaque layer further up the list is in front. With the anchor hidden, there is nothing to see between cycles. Right after the scene starts, rectangle sources, Emission Interval and Surface Flow can still be empty, also in the Library thumbnail.
 - **Nothing moves.** Check that Live Preview is playing and that **Cycle Speed** or **Flow Speed** is above `0`. The Edit Canvas only ever shows resting states.
 - **I can’t move the layer.** Double-click it on the canvas. End path editing or the brush first.
-- **A very flat spawn region is hard to grab.** Zoom in on the Edit Canvas or enter **Anchor X (px)** and **Anchor Y (px)**.
+- **How do I move a very flat spawn region?** Select the layer and drag close to its center: at every zoom, an invisible area of at least 24 × 24 screen points moves it. The handles keep priority. If the region is also very narrow on screen, drag just above or below its middle, zoom in, or enter **Anchor X (px)** and **Anchor Y (px)**.
 - **Rotating the anchor doesn’t change the fall direction.** Set **Scene fall direction (°)**.
 - **The filament is shorter than I set it.** Increase the **fall distance**.
 - **Drops fall straight past the puddle or show behind it.** The puddle has to be below the source in the list. Also check the path, fall distance, visibility and, with depth changes, the side.

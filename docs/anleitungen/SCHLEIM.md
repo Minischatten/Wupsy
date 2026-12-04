@@ -407,7 +407,7 @@ Wupsy rechnet vorsorglich mit dem, was gleichzeitig vorkommen kann, auch bei aus
 - **Es ist kein Schleim zu sehen.** Prüfe **Sichtbar**, **Deckkraft** und ob eine deckende Ebene weiter oben in der Liste davorliegt. Bei ausgeblendetem Ansatz ist zwischen den Zyklen nichts zu sehen. Direkt nach dem Szenenstart können Rechteckquellen, Emissionsintervall und Oberflächenfluss noch leer sein, auch im Vorschaubild der Mediathek.
 - **Nichts bewegt sich.** Prüfe, ob die Live-Vorschau läuft und **Zyklusgeschwindigkeit** oder **Flussgeschwindigkeit** über `0` liegt. Die Arbeitsfläche zeigt immer nur ruhende Zustände.
 - **Die Ebene lässt sich nicht verschieben.** Doppelklicke sie auf der Arbeitsfläche. Beende vorher die Pfadbearbeitung oder den Pinsel.
-- **Eine sehr flache Quellregion lässt sich schwer greifen.** Zoome in die Arbeitsfläche hinein oder gib **Ansatz X (px)** und **Ansatz Y (px)** ein.
+- **Wie verschiebe ich eine sehr flache Quellregion?** Wähle die Ebene aus und ziehe nahe ihrer Mitte: Bei jeder Zoomstufe verschiebt sie eine unsichtbare Fläche von mindestens 24 × 24 Bildschirmpunkten. Die Griffe haben Vorrang. Ist die Region auf dem Bildschirm auch sehr schmal, ziehe knapp über oder unter ihrer Mitte, zoome hinein oder gib **Ansatz X (px)** und **Ansatz Y (px)** ein.
 - **Das Drehen des Ansatzes ändert die Fallrichtung nicht.** Stelle **Fallrichtung im Bild (°)** ein.
 - **Der Faden ist kürzer als eingestellt.** Erhöhe die **Fallstrecke**.
 - **Tropfen fallen durch die Pfütze oder liegen hinter ihr.** Die Pfütze muss in der Liste unter der Quelle stehen. Prüfe auch Flugbahn, Fallstrecke, Sichtbarkeit und bei Tiefenwechsel die Seite.

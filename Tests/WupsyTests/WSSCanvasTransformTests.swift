@@ -638,6 +638,43 @@ import simd
         XCTAssertFalse(doc.undoManager.canUndo)
         XCTAssertFalse(doc.isDirty)
     }
+    func testDraggingBesideAFlatSlimeRegionMovesItAndKeepsItsSize() throws {
+        let (canvas, window) = canvasWindow()
+        defer {
+            canvas.shutdown()
+            window.close()
+        }
+        try doc.addSlime()
+        let id = try XCTUnwrap(doc.selection?.layer)
+        try doc.changeSlime(id, name: "Flat region") {
+            $0.configuration.spawnRegion = .rectangle
+            $0.configuration.regionWidth = 120
+            $0.configuration.regionHeight = 4
+        }
+        XCTAssertTrue(doc.activateTransformMode(id))
+        // The region is 60 view points wide and 2 high.
+        canvas.update(doc, zoom: 0.5)
+        let before = try XCTUnwrap(doc.slimeLayer(id))
+        doc.undoManager.removeAllActions()
+        let center = canvas.viewPoint(
+            for: SIMD2(before.transform.center[0], before.transform.center[1]))
+        let start = CGPoint(x: center.x, y: center.y + 10)
+        XCTAssertEqual(canvas.canvasHit(at: start), .image(id))
+        canvas.surface.mouseDown(
+            with: singleMouseEvent(.leftMouseDown, at: start, canvas: canvas, window: window))
+        let end = CGPoint(x: start.x + 20, y: start.y)
+        canvas.surface.mouseDragged(
+            with: singleMouseEvent(.leftMouseDragged, at: end, canvas: canvas, window: window))
+        canvas.surface.mouseUp(
+            with: singleMouseEvent(.leftMouseUp, at: end, canvas: canvas, window: window))
+        var expected = before
+        expected.transform.center[0] += 40
+        XCTAssertEqual(doc.slimeLayer(id), expected)
+        XCTAssertEqual(doc.transformModeLayer, id)
+        doc.undoManager.undo()
+        XCTAssertEqual(doc.slimeLayer(id), before)
+    }
+
     func testImageAndHandleSingleClicksKeepTransformMode() throws {
         let (canvas, window) = canvasWindow()
         defer {
