@@ -26,6 +26,26 @@ This is not the placement of a single music note as an effect with slight motion
 and 2.5D self-rotation, which is already implemented and accepted. No technical
 examination or implementation of the Canvas display has started.
 
+### Original image files inside WSS scenes
+
+Open work item, recorded on 2026-12-03; analysis and implementation need separate
+approval. Importing a JPEG currently turns it into an RGBA PNG inside the scene
+(found in the 0.9.1 memory work). For photographic 4K wallpapers this makes WSS
+files considerably larger without adding image information. Goal: store suitable
+original image files as unchanged as possible and without recompression.
+
+To cover:
+
+- JPEG source files inside WSS scenes, and the check of further supported image
+  formats.
+- Transparency, color management, EXIF orientation and the current rendering
+  quality must be preserved.
+- Effects on file size, load time and memory use.
+- Full backward compatibility when reading existing WSS scenes, the necessary
+  scene format versioning and the behavior of older Wupsy versions.
+- No automatic lossy conversion of existing scenes. Masks and other resources
+  that technically require lossless storage are not affected.
+
 ## Later versions
 
 Optional, without a scheduled version.

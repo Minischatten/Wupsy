@@ -960,7 +960,8 @@ einer der beiden Funktionen sparen nur deren Anteil.
 
 - Die 24 Regionen jeder laufenden Bildschleife; ob und wie sie vermeidbar sind,
   ist offen.
-- Zusätzliche Drawables statischer Wallpaper nach erneutem Zeichnen.
+- Zusätzliche Drawables statischer Wallpaper nach erneutem Zeichnen
+  ([Speicher statischer Wallpaper](STATIC-WALLPAPER-MEMORY.md)).
 - Der Prozessspeicher, der nach einem Wallpaper-Wechsel bestehen bleibt (etwa
   58 MiB, siehe 6.4), und das Übergangsbild beim Wechsel.
 - Ein eigener Lebenszyklus für den Pool der Kopiertexturen.

@@ -41,7 +41,9 @@ enum WSSLibraryThumbnail {
         guard command.status == .completed else {
             throw WSSSceneError.invalid("thumbnail rendering")
         }
-        var bytes = Data(count: width * height * 4)
+        // Core Graphics keeps these pages without a copy for as long as the image
+        // lives. Their own mapping leaves the process footprint with the image.
+        var bytes = try WSSStaticResources.zeroedPages(count: width * height * 4)
         bytes.withUnsafeMutableBytes {
             target.getBytes(
                 $0.baseAddress!, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height),

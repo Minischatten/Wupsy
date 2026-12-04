@@ -362,17 +362,21 @@ import os
         let onDemand = !resources.isAnimated
         view.enableSetNeedsDisplay = onDemand
         view.isPaused = onDemand
-        view.needsDisplay = true
+        // A static desktop resumes with one frame: invalidating the view as well
+        // as drawing it explicitly submits twice and keeps a further drawable.
+        let singleResumeFrame = onDemand && resumeAtFrozenFrame
+        if !singleResumeFrame { view.needsDisplay = true }
         if resumeAtEditorStep, onDemand {
             editorFrameRequest = EditorFrameRequest()
             scheduleEditorDraw()
         }
         if resumeAtFrozenFrame {
             Task { @MainActor [weak self] in
-                guard let self, !stopped, !desktopFrozen, resumeAtFrozenFrame,
-                    view.window?.isVisible == true
-                else { return }
-                view.draw()
+                guard let self, !stopped, !desktopFrozen, resumeAtFrozenFrame else { return }
+                if view.window?.isVisible == true { view.draw() }
+                // Nothing drawn, for a hidden window or without a drawable: leave
+                // the request with AppKit.
+                if singleResumeFrame, !stopped, resumeAtFrozenFrame { view.needsDisplay = true }
             }
         }
     }

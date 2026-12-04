@@ -83,6 +83,7 @@ The repository map is in [contributing](CONTRIBUTING.md#code-and-documentation-m
   [reorder QA](docs/LIBRARY-REORDER-QA.md).
 - Performance: [benchmarks](docs/BENCHMARKS.md),
   [Slime](docs/SLIME-PERFORMANCE.md),
+  [static wallpaper memory](docs/STATIC-WALLPAPER-MEMORY.md),
   [diagnostics overhead](docs/DIAGNOSTICS-PERFORMANCE.md),
   [Metal presentation](docs/METAL-PRESENTATION.md).
 - Packaging and releases: [distribution](DISTRIBUTION.md),
@@ -264,6 +265,26 @@ Planned features ([details](docs/FUTURE-IDEAS.md#planned-for-091)): web wallpape
 thumbnails in the Library, and a static display of Music Notes on the editor
 Canvas.
 
+Open work item, analysis and implementation not yet approved: keep suitable
+original image files, JPEG first, inside WSS scenes instead of converting them to
+RGBA PNG
+([details](docs/FUTURE-IDEAS.md#original-image-files-inside-wss-scenes)).
+
+Open work item, existing defect found during the 1.6c acceptance on 2026-12-04 and
+also present in the published 0.9.0: changing the quality profile while a WSS
+scene is paused on the desktop makes the scene disappear and shows the macOS
+wallpaper until playback resumes. Cause and feasibility are not investigated;
+analysis and implementation are not yet approved. Desired behavior:
+
+- The last presented WSS picture stays visible during the pause.
+- A profile change is only remembered; after several changes in one pause only the
+  last chosen profile applies.
+- The pause causes no additional render submissions.
+- Resuming applies the new profile; the old picture stays visible, if possible,
+  until the new one is confirmed as presented.
+- The animation position is kept.
+- No unnecessary permanent picture copies or additional resources.
+
 Memory work: the investigation M0–M3 and M9 explains the graphics memory steps of
 a running scene on the M4 Max
 ([graphics regions](docs/SLIME-PERFORMANCE.md#grafikregionen-im-laufenden-rendern-091)).
@@ -277,6 +298,13 @@ synthetic stress cases,
 Both together save 24 graphics regions or 192 MiB in a scene with refraction and
 multi-segment surface flow
 ([combined](docs/SLIME-PERFORMANCE.md#beide-änderungen-zusammen)).
+
+Third change, accepted on 2026-12-04: static scenes draw a single frame on resume,
+and the image conversion buffer and the readback of transition and thumbnail
+pictures use own pages. This saves memory after loading, with 4K and with mixed
+source sizes. Known observation point: switching only between
+2560 × 1440 sources in Balanced keeps more memory; no handling by resolution
+([static wallpaper memory](docs/STATIC-WALLPAPER-MEMORY.md#entscheidung)).
 
 Candidates, memory (separate observations; do not add up their figures):
 

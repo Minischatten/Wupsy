@@ -663,6 +663,15 @@ final class WSSStaticResources: @unchecked Sendable {
             encoder: encoder)
     }
 
+    /// Zeroed memory of its own mapping, returned to the system when the data is
+    /// released. A freed large heap block stays in the process footprint.
+    static func zeroedPages(count: Int) throws -> Data {
+        guard count > 0,
+            let memory = mmap(nil, count, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0),
+            memory != MAP_FAILED
+        else { throw WSSSceneError.preparationFailed("image allocation") }
+        return Data(bytesNoCopy: memory, count: count, deallocator: .unmap)
+    }
     private static func upload(_ asset: WSSImageAsset, device: MTLDevice, queue: MTLCommandQueue)
         throws -> MTLTexture
     {
@@ -704,7 +713,7 @@ final class WSSStaticResources: @unchecked Sendable {
                         .textureStorageMode: NSNumber(value: MTLStorageMode.private.rawValue),
                     ])
             }
-            pixels = Data(count: asset.width * asset.height * 4)
+            pixels = try zeroedPages(count: asset.width * asset.height * 4)
             let success = pixels.withUnsafeMutableBytes { buffer -> Bool in
                 guard
                     let context = CGContext(
