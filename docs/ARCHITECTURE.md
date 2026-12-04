@@ -452,7 +452,8 @@ What the user selects decides what is copied; page content never does.
 - A selected folder must contain `index.html` at its top level. There is no choice
   of another start file; such a project needs its start page renamed to
   `index.html` to be imported with its resources. The whole tree is
-  inspected before and after copying and published as one web project.
+  inspected before and after copying, within the
+  [web project limits](#web-project-limits), and published as one web project.
 - Wupsy does not parse HTML, CSS or JavaScript for dependencies. A single file
   that references other local files therefore renders without them. The
   post-import notice and the format overview point to folder import.
@@ -462,18 +463,63 @@ What the user selects decides what is copied; page content never does.
   only selects the text and never a start file.
 - The native open panel carries only a short general message. AppKit widens the
   panel to fit its message on one line, so longer guidance does not belong there.
-- A selected link, or a link or special file anywhere in a selected folder, is
-  rejected. A staged single file must still be a regular file before publication.
+- A selected link, or a link or special file anywhere in a selected web project
+  folder, is rejected. A staged single file must still be a regular file before
+  publication.
 - The desktop WebView grants file read access to the managed folder of that
   wallpaper only. Network access of web wallpapers is not restricted by this rule.
 - Wallpapers imported by earlier versions keep their stored files, including any
   parent-folder content copied at that time. Wupsy does not clean them up.
 
-Web projects currently have no import size or file-count limit. Proposed, not
-implemented: measure a web folder before copying and ask for confirmation above
-about 2,000 files or 1 GiB (estimates to be checked against real projects), and
-consider rejecting trees that a library backup cannot hold (more than 100,000
-files in a whole backup, or more than 29 path levels below the project root).
+### Web project limits
+
+`WebProjectImport` checks new web project folder imports from metadata only; no
+file content is read for it. The `index.html` at the top level is required first,
+then one walk stops at the first violated rule:
+
+- At most 50,000 entries, files and folders together.
+- At most 29 path levels below the project folder.
+- Names and paths must satisfy the library backup rules, applied to the whole
+  backup path `payloads/<UUID>/source/…` by the same function
+  (`LibraryBackupLimits.path`): composed Unicode up to 1024 bytes in total and
+  255 per name, no colon, backslash or control character, no names that differ
+  only in case or Unicode form. Finder aliases are refused.
+- No limit for the total size or a single file size.
+
+From 2,000 files or 1 GiB total size on, a confirmation shows folder name, file
+count and size. It is a confirmation only, not stored, and bypasses no check.
+Declining imports nothing; in a batch the other items continue and the report
+names the declined folder. The folder is measured again after a confirmation, and
+the staged copy is checked again with the same rules. A copy that grew
+considerably (more than 10 % and more than 100 files or 100 MiB beyond the
+confirmed values, or beyond a confirmation threshold when none was asked) is
+refused.
+
+Before copying, free space on the library volume must cover 1 GiB reserve plus
+the bytes that cannot be cloned (files on another volume, or a destination without
+file cloning) and, where files can be cloned, 4 KiB per entry. The check is an
+estimate: a clone may still need real space, other processes may use space during
+the copy, and an unknown capacity does not block. A failing copy is reported and
+its staging removed.
+
+These limits apply to new imports only. Stored projects are not checked, changed
+or migrated, and backup restore is unchanged. The 50,000 entry limit per project
+does not guarantee that a whole library stays within the backup budget of 100,000
+files; there is no global library limit. A running copy cannot be cancelled and
+shows no progress, and staging folders left by an earlier crash are not removed
+automatically.
+
+### Native scene import
+
+A scene import stores `scene.wss.json` and the files it refers to
+(`referencedPaths`, the same set a library backup stores), each once and with
+their relative folders. Referenced sources are opened without following links and
+cloned where the volume allows it. Unreferenced files and folders stay in the
+source; they are neither searched nor copied and do not affect whether a scene is
+accepted, even if they are links or special files. Checked are the source folder
+and the manifest, every referenced file with each folder on its path, and the
+staged copy as a whole. A link, a special file or an escaping path there rejects
+the import. Scenes imported earlier keep their stored files.
 
 AppKit stores the expanded open-panel size in the app preferences
 (`NSNavPanelExpandedSizeForOpenMode`), so a width once forced by a long message
@@ -481,16 +527,17 @@ persists. The app does not migrate that value.
 
 ## Picture resource limits
 
-Decisions on protection against oversized resources, approved on 2026-12-04:
+Decisions on protection against oversized resources, approved on 2026-12-04
+and completed with work order 17:
 
 | No. | Decision | State |
 | --- | --- | --- |
-| E1 | Normal images: at most 150,000,000 pixels and 32,768 per side; no file size limit | implemented |
-| E2 | GIF: canvas at most 16,777,216 pixels and 8192 per side, at most 20,000 frames, checked at import too; no file size or summed frame pixel limit | implemented |
-| E3 | Web project folders: hard limits of 50,000 entries and depth 29, names compatible with library backups | open |
-| E4 | Web project folders: confirmation above 2,000 files or 1 GiB | open |
-| E5 | WSS import copies only referenced files | open |
-| E6 | Reject cut or incomplete images and GIFs on new imports, where detection is reliable | implemented |
+| E1 | Normal images: at most 150,000,000 pixels and 32,768 per side; no file size limit | accepted |
+| E2 | GIF: canvas at most 16,777,216 pixels and 8192 per side, at most 20,000 frames, checked at import too; no file size or summed frame pixel limit | accepted |
+| E3 | Web project folders: hard limits of 50,000 entries and depth 29, names compatible with library backups ([web](#web-project-limits)) | accepted |
+| E4 | Web project folders: confirmation from 2,000 files or 1 GiB on | accepted |
+| E5 | WSS import copies only referenced files ([scenes](#native-scene-import)) | accepted |
+| E6 | Reject cut or incomplete images and GIFs on new imports, where detection is reliable | accepted |
 
 All limits are inclusive. `MediaResourceCheck` reads the header only: PNG and GIF
 sizes at their fixed positions, otherwise ImageIO properties, and for GIFs the

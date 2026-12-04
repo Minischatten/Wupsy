@@ -273,11 +273,15 @@ original image files, JPEG first, inside WSS scenes instead of converting them t
 RGBA PNG
 ([details](docs/FUTURE-IDEAS.md#original-image-files-inside-wss-scenes)).
 
-Resource protection, decisions E1 to E6 approved on 2026-12-04
-([decisions and limits](docs/ARCHITECTURE.md#picture-resource-limits)): the part
-for images and GIFs (E1, E2, E6) is accepted. Web project folders and WSS import
-(E3 to E5) need a separate work order. Open
-investigation, not yet approved: [GIF playback performance](docs/GIF-PLAYBACK.md).
+Resource protection (work order 17) is completed: decisions E1 to E6, approved on
+2026-12-04, are implemented and accepted
+([decisions](docs/ARCHITECTURE.md#picture-resource-limits)): limits and integrity
+checks for images and GIFs (E1, E2, E6), limits and confirmation for web project
+folders ([web](docs/ARCHITECTURE.md#web-project-limits), E3, E4) and the
+selective scene import ([scenes](docs/ARCHITECTURE.md#native-scene-import), E5).
+Remaining limits are listed there. Separate open items, not part of order 17 and
+not approved: [GIF playback performance](docs/GIF-PLAYBACK.md) and one
+[unexplained video test failure](docs/ARCHITECTURE.md#profile-changes-while-images-gifs-and-videos-play).
 
 Settings changes, accepted on 2026-12-04: quality profile, scene frame rate and
 scene resolution keep the desktop window of WSS scenes, images, videos and GIFs.

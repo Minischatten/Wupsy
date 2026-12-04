@@ -232,6 +232,7 @@ import UniformTypeIdentifiers
     private let displaySlotID: @MainActor (NSScreen, Int) -> DesktopPerformancePanel.DisplayID
     private let rendererStart: @MainActor (Renderer, Int) throws -> Void
     private let draftPreview: ((WSSLoadedEditorProject) async -> Bool)?
+    private let confirmWebImport: @MainActor (WebImportConfirmation) -> Bool
     private let scenePreparation: (Wallpaper) async throws -> PreparedScenePlayback
     private let makeVideoOptimizer: @MainActor () -> VideoOptimizer
     init(
@@ -250,8 +251,11 @@ import UniformTypeIdentifiers
             try await ScenePlayback.prepare(for: $0)
         },
         makeVideoOptimizer: @escaping @MainActor () -> VideoOptimizer = { VideoOptimizer() },
-        draftPreview: ((WSSLoadedEditorProject) async -> Bool)? = nil
+        draftPreview: ((WSSLoadedEditorProject) async -> Bool)? = nil,
+        confirmWebImport: @escaping @MainActor (WebImportConfirmation) -> Bool =
+            WebImportConfirmation.ask
     ) {
+        self.confirmWebImport = confirmWebImport
         self.beforeLibraryPublication = beforeLibraryPublication
         self.maintenance = maintenance ?? .shared
         self.targetScreens = targetScreens
@@ -479,6 +483,7 @@ import UniformTypeIdentifiers
                 var importedID: UUID?
                 var successes: [String] = []
                 var importedSingleHTML = false
+                var cancelled: [String] = []
                 var errors = initialFailures
                 let batch = await Task.detached(priority: .userInitiated) {
                     WallpaperImportBatch(urls)
@@ -488,7 +493,9 @@ import UniformTypeIdentifiers
                     do {
                         try await edits.acquire()
                         defer { edits.release() }
-                        let item = try await managedStore.importWallpaper(url, existing: items)
+                        let ask = confirmWebImport
+                        let item = try await managedStore.importWallpaper(
+                            url, existing: items, confirm: { await ask($0) })
                         await beforeLibraryPublication("import")
                         items.append(item)
                         selected = item.id
@@ -503,6 +510,10 @@ import UniformTypeIdentifiers
                             importedSingleHTML = true
                         }
                         return item
+                    } catch WebImportError.cancelled(let name) {
+                        // The user's own decision is reported, not as a failure.
+                        cancelled.append(WebImportError.cancelled(name).localized())
+                        return nil
                     } catch {
                         errors.append(ImportFailurePresentation(source: url, error: error))
                         return nil
@@ -540,7 +551,9 @@ import UniformTypeIdentifiers
                 for url in batch.independentInputs { _ = await importItem(url) }
 
                 importing = false
-                let note = importedSingleHTML ? ImportText.singleHTMLNotice.text : nil
+                let notes =
+                    cancelled + (importedSingleHTML ? [ImportText.singleHTMLNotice.text] : [])
+                let note = notes.isEmpty ? nil : notes.joined(separator: "\n")
                 importFailureReport =
                     errors.isEmpty
                     ? nil

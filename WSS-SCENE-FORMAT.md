@@ -140,15 +140,18 @@ Example explicit image value:
 
 Paths are nonempty, relative, slash-separated components. Empty components, `.`
 and `..`, backslashes, NUL, colons, absolute paths and tilde paths are rejected.
-Root/asset paths may not traverse symlinks. Managed import also rejects symlinks
-and special files throughout the complete source directory. Scene JSON reads are bounded to 2 MiB; file reads are bounded as specified above. Hidden/neutral stages do not bypass validation. Asset errors identify WSS data, never an engine shader.
+Root/asset paths may not traverse symlinks, and the manifest and referenced assets
+must be regular files. Managed import does not search or copy unreferenced files
+or folders of the source. Scene JSON reads are bounded to 2 MiB; file reads are bounded as specified above. Hidden/neutral stages do not bypass validation. Asset errors identify WSS data, never an engine shader.
 
 ## Library and playback
 
 Native entries use `kind: scene` and `sceneSource: nativeWSS`, with no scenePlaybackMode. Missing/obsolete source metadata and playback modes are rejected, never interpreted as legacy imports. Reading does not migrate data.
 
 The managed store validates the source through actual native WSS preparation,
-copies the complete directory into a staging area, validates the copy, then claims
+copies the manifest and the files it refers to into a staging area
+([native scene import](docs/ARCHITECTURE.md#native-scene-import)), validates the
+copy, then claims
 a collision-safe `Wallpapers/WSS/<name>` directory atomically. Persisted paths are
 relative. Import rollback/removal use the existing managed ownership safeguards.
 The original source is not needed after import.

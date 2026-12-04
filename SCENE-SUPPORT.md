@@ -1,6 +1,6 @@
 # Native scene support
 
-Wupsy opens/imports native project folders containing scene.wss.json, or the manifest itself. Referenced images, scalar masks, vector fields and Flow regions must be present inside the project. Managed import copies the project without changing the source and validates the copy before library publication.
+Wupsy opens/imports native project folders containing scene.wss.json, or the manifest itself. Referenced images, scalar masks, vector fields and Flow regions must be present inside the project. Managed import copies the manifest and the files it refers to, leaves the source unchanged and validates the copy before library publication.
 
 Supported image effects are **Flow, Ripple and Clouds**; **Fog, Rain and CursorTrail** are separate scene layers. Mixed/repeated ordered image effects are supported within [effect budgets](docs/effects/COMMON.md#ordered-stacks). See [scene format](WSS-SCENE-FORMAT.md) and [Trail](WSS-TRAIL.md).
 

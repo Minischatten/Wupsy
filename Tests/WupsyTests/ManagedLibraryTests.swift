@@ -89,14 +89,17 @@ final class ManagedLibraryTests: XCTestCase {
         let rendered = try await render(moved)
         XCTAssertEqual(a, rendered)
     }
-    func testNativeCompleteTreeAndSourceIndependence() async throws {
+    func testNativeReferencedFilesAndSourceIndependence() async throws {
         let source = try nativeFolder()
         let before = try snapshot(source)
         let item = try await store.importWallpaper(
             source.appendingPathComponent("scene.wss.json"), existing: [])
         XCTAssertEqual(item.managed?.directory, "WSS/Water - Project")
         XCTAssertEqual(item.managed?.entry, "scene.wss.json")
-        XCTAssertEqual(try snapshot(URL(fileURLWithPath: item.root)), before)
+        // Only the manifest and what it refers to is stored; the unused mask stays out.
+        var referenced = before
+        XCTAssertNotNil(referenced.removeValue(forKey: "assets/mask.png"))
+        XCTAssertEqual(try snapshot(URL(fileURLWithPath: item.root)), referenced)
         XCTAssertEqual(try snapshot(source), before)
         try files.moveItem(at: source, to: root.appendingPathComponent("Source unavailable"))
         _ = try await render(try XCTUnwrap(store.load().first))
@@ -205,14 +208,16 @@ final class ManagedLibraryTests: XCTestCase {
                 $0.hasPrefix(".remove-")
             })
     }
-    func testSourceSymlinksInternalAndExternalAreRejected() async throws {
+    func testReferencedSymlinksInternalAndExternalAreRejected() async throws {
         let source = try nativeFolder()
         let outside = try write("outside.txt", Data("untouched".utf8))
-        for destination in [outside, source.appendingPathComponent("scene.json")] {
-            let link = source.appendingPathComponent("link")
-            try files.createSymbolicLink(at: link, withDestinationURL: destination)
+        let referenced = source.appendingPathComponent("assets/base.png")
+        let inside = source.appendingPathComponent("assets/other.png")
+        try files.moveItem(at: referenced, to: inside)
+        for destination in [outside, inside] {
+            try files.createSymbolicLink(at: referenced, withDestinationURL: destination)
             await fails { _ = try await self.store.importWallpaper(source, existing: []) }
-            try files.removeItem(at: link)
+            try files.removeItem(at: referenced)
         }
         XCTAssertEqual(try Data(contentsOf: outside), Data("untouched".utf8))
         XCTAssertFalse(files.fileExists(atPath: store.storage.path))

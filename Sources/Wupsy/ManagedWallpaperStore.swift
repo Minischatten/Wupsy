@@ -15,17 +15,25 @@ actor ManagedWallpaperStore {
     }
     private let beforeMovePersistence: () throws -> Void
     private let importCheckpoint: (ImportStage) throws -> Void
+    private let webVolume: WebImportVolume
 
-    init(storage: URL, importCheckpoint: @escaping (ImportStage) throws -> Void = { _ in }) {
-        self.init(storage: storage, beforeMovePersistence: {}, importCheckpoint: importCheckpoint)
+    init(
+        storage: URL, webVolume: WebImportVolume = .system,
+        importCheckpoint: @escaping (ImportStage) throws -> Void = { _ in }
+    ) {
+        self.init(
+            storage: storage, beforeMovePersistence: {}, webVolume: webVolume,
+            importCheckpoint: importCheckpoint)
     }
 
     init(
         storage: URL, beforeMovePersistence: @escaping () throws -> Void,
+        webVolume: WebImportVolume = .system,
         importCheckpoint: @escaping (ImportStage) throws -> Void = { _ in }
     ) {
         self.beforeMovePersistence = beforeMovePersistence
         self.importCheckpoint = importCheckpoint
+        self.webVolume = webVolume
         let requestedRoot = storage.deletingLastPathComponent().standardizedFileURL
         let attributes = try? FileManager.default.attributesOfItem(atPath: requestedRoot.path)
         rootWasSymlink = attributes?[.type] as? FileAttributeType == .typeSymbolicLink
@@ -82,21 +90,24 @@ actor ManagedWallpaperStore {
         result.path = entry.path
         return result
     }
+    /// One entry only: refuses a link or a special file.
+    private nonisolated static func inspectEntry(_ url: URL) throws {
+        let info = try url.resourceValues(forKeys: [
+            .isSymbolicLinkKey, .isRegularFileKey, .isDirectoryKey,
+        ])
+        guard info.isSymbolicLink != true else {
+            throw WallpaperImportDiagnostic(
+                .unsafePath, disposition: .invalidOrUnsafe, file: url.lastPathComponent)
+        }
+        guard info.isDirectory == true || info.isRegularFile == true else {
+            throw WallpaperImportDiagnostic(
+                .unsafePath, disposition: .invalidOrUnsafe, file: url.lastPathComponent,
+                detail: "Special file")
+        }
+    }
     nonisolated static func inspectTree(_ root: URL) throws {
         let keys: Set<URLResourceKey> = [.isSymbolicLinkKey, .isRegularFileKey, .isDirectoryKey]
-        func inspect(_ url: URL) throws {
-            let info = try url.resourceValues(forKeys: keys)
-            guard info.isSymbolicLink != true else {
-                throw WallpaperImportDiagnostic(
-                    .unsafePath, disposition: .invalidOrUnsafe, file: url.lastPathComponent)
-            }
-            guard info.isDirectory == true || info.isRegularFile == true else {
-                throw WallpaperImportDiagnostic(
-                    .unsafePath, disposition: .invalidOrUnsafe, file: url.lastPathComponent,
-                    detail: "Special file")
-            }
-        }
-        try inspect(root)
+        try inspectEntry(root)
         if try root.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true {
             // Explicit traversal propagates directory read errors instead of silently
             // accepting an incomplete enumeration.
@@ -106,7 +117,7 @@ actor ManagedWallpaperStore {
                 for child in try FileManager.default.contentsOfDirectory(
                     at: directory, includingPropertiesForKeys: Array(keys))
                 {
-                    try inspect(child)
+                    try inspectEntry(child)
                     if try child.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true {
                         pending.append(child)
                     }
@@ -132,7 +143,9 @@ actor ManagedWallpaperStore {
         }
         try Self.checkPath(target)
         if FileManager.default.fileExists(atPath: target.path) {
-            try Self.inspectTree(target)
+            // Import staging was claimed exclusively by this import. It is removed
+            // whatever a changing source put into it; removal never follows links.
+            if !target.lastPathComponent.hasPrefix(".import-") { try Self.inspectTree(target) }
             try FileManager.default.removeItem(at: target)
         }
     }
@@ -200,19 +213,28 @@ actor ManagedWallpaperStore {
                 "Could not update library.json: \(error.localizedDescription)")
         }
     }
-    func importWallpaper(_ input: URL, existing: [Wallpaper]) async throws -> Wallpaper {
-        do { return try await performImport(input, existing: existing) } catch is CancellationError
-        { throw CancellationError() } catch {
+    /// Large web project folders are copied only after `confirm` agrees; without a
+    /// confirmation handler they are not imported.
+    func importWallpaper(
+        _ input: URL, existing: [Wallpaper],
+        confirm: @escaping @Sendable (WebImportConfirmation) async -> Bool = { _ in false }
+    ) async throws -> Wallpaper {
+        do {
+            return try await performImport(input, existing: existing, confirm: confirm)
+        } catch is CancellationError { throw CancellationError() } catch {
             if error is WSSDocumentError || error is WSSSceneError || error is WSSMaskError
                 || error is WSSSlimeTimingError || error is WSSSlimePuddleError
-                || error is MediaResourceError
+                || error is MediaResourceError || error is WebImportError
             {
                 throw error
             }
             throw WallpaperImportDiagnostic.wrapping(error, as: .storage)
         }
     }
-    private func performImport(_ input: URL, existing: [Wallpaper]) async throws -> Wallpaper {
+    private func performImport(
+        _ input: URL, existing: [Wallpaper],
+        confirm: @Sendable (WebImportConfirmation) async -> Bool
+    ) async throws -> Wallpaper {
         let backupLease = try LibraryMutationBarrier.shared.mutation()
         defer { withExtendedLifetime(backupLease) {} }
         guard input.isFileURL else { throw WallpaperImportDiagnostic(.unsupportedSource) }
@@ -228,21 +250,34 @@ actor ManagedWallpaperStore {
             throw WallpaperImportDiagnostic(
                 .unsafePath, disposition: .invalidOrUnsafe, file: input.lastPathComponent)
         }
-        try Self.inspectTree(input)
+        // A web project folder is only walked after its start page was found, with
+        // its own limits. A native scene is never walked: its folder and manifest
+        // are checked here, every referenced path where it is opened.
+        let manifest = WallpaperImporter.nativeEntry(for: input)
+        let webFolder = inputValues.isDirectory == true && manifest == nil
+        if let manifest {
+            try Self.inspectEntry(manifest.deletingLastPathComponent())
+            try Self.inspectEntry(manifest)
+        } else if !webFolder {
+            try Self.inspectTree(input)
+        }
         let source = try WallpaperImporter.resolve(input)
         let web = source.kind == .web && source.url.pathExtension.lowercased() != "gif"
         // Only an explicitly selected folder authorizes copying a web project tree.
         // A selected HTML file brings no siblings, whatever it may reference.
-        let project = source.kind == .scene || (web && inputValues.isDirectory == true)
+        let project = source.kind == .scene || (web && webFolder)
         let category = source.sceneSource == .nativeWSS ? "WSS" : web ? "Web" : "Media"
         let originalRoot = URL(fileURLWithPath: source.root).standardizedFileURL
         if project {
-            try Self.inspectTree(originalRoot)
             let parent = originalRoot.pathComponents
             guard !wallpaperRoot.pathComponents.starts(with: parent) else {
                 throw ImportFailure.message(
                     "The source project contains the managed library; recursive import refused.")
             }
+        }
+        var approved: WebProjectMetrics?
+        if webFolder {
+            approved = try await approveWebProject(originalRoot, confirm: confirm)
         }
         try await validate(source)
         let entry: String
@@ -275,7 +310,9 @@ actor ManagedWallpaperStore {
         do {
             let staging = temporary.appendingPathComponent("payload")
             do {
-                if project {
+                if source.kind == .scene {
+                    try Self.copyScene(from: originalRoot, to: staging)
+                } else if project {
                     try fileManager.copyItem(at: originalRoot, to: staging)
                 } else {
                     try fileManager.createDirectory(at: staging, withIntermediateDirectories: false)
@@ -289,7 +326,19 @@ actor ManagedWallpaperStore {
                             .unsafePath, disposition: .invalidOrUnsafe, file: entry)
                     }
                 }
-                try Self.inspectTree(staging)
+                if let approved {
+                    // The source may have changed while it was confirmed or copied.
+                    try webVolume.measure(staging, destination: wallpaperRoot)
+                        .verifyCopy(of: approved)
+                } else {
+                    try Self.inspectTree(staging)
+                }
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch let error as WebImportError {
+                throw error
+            } catch let error as WSSDocumentError {
+                throw error
             } catch {
                 throw WallpaperImportDiagnostic.wrapping(error, as: .storage)
             }
@@ -362,6 +411,76 @@ actor ManagedWallpaperStore {
                         "Import: \(original); cleanup: \(cleanupFailures.joined(separator: "; "))")
             }
             throw original
+        }
+    }
+    /// Measures a web project folder, asks for confirmation where its size calls for
+    /// one, and checks the free space. Returns what the copy is compared with.
+    private func approveWebProject(
+        _ root: URL, confirm: @Sendable (WebImportConfirmation) async -> Bool
+    ) async throws -> WebProjectMetrics {
+        var metrics = try webVolume.measure(root, destination: wallpaperRoot)
+        if metrics.needsConfirmation {
+            let name = root.lastPathComponent
+            guard
+                await confirm(.init(name: name, files: metrics.files, bytes: metrics.bytes))
+            else { throw WebImportError.cancelled(name) }
+            try Task.checkCancellation()
+            // The confirmation may have been open for a long time.
+            let current = try webVolume.measure(root, destination: wallpaperRoot)
+            try current.verifyCopy(of: metrics)
+            metrics = current
+        }
+        try webVolume.requireSpace(for: metrics, destination: wallpaperRoot)
+        return metrics
+    }
+    /// A native scene brings its manifest and the files the manifest refers to,
+    /// nothing else. Sources are opened without following links.
+    private static func copyScene(from root: URL, to staging: URL) throws {
+        let manifest = "scene.wss.json"
+        let bytes = try WSSNativeAssets(root: root).read(
+            manifest, limit: WSSSceneDocumentV1.byteLimit)
+        let document = try WSSSceneDocumentV1.decode(data: bytes)
+        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: false)
+        try bytes.write(to: staging.appendingPathComponent(manifest), options: .withoutOverwriting)
+        for path in document.referencedPaths.sorted() {
+            try Task.checkCancellation()
+            try WSSNativeAssets.validatePath(path)
+            let target = staging.appendingPathComponent(path)
+            // Spellings that name one file on this volume are copied once.
+            if FileManager.default.fileExists(atPath: target.path) { continue }
+            try FileManager.default.createDirectory(
+                at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try copyReference(path, below: root, to: target)
+        }
+    }
+    private static func copyReference(_ path: String, below root: URL, to target: URL) throws {
+        var parts = try components(path)
+        let name = parts.removeLast()
+        var directory = try WSSAssetIO.directory(root)
+        defer { Darwin.close(directory) }
+        func refusal() -> WSSDocumentError {
+            errno == ENOENT ? .missingAsset(path) : .unsafePath(path)
+        }
+        for part in parts {
+            let next = openat(directory, part, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+            guard next >= 0 else { throw refusal() }
+            Darwin.close(directory)
+            directory = next
+        }
+        let source = openat(directory, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+        guard source >= 0 else { throw refusal() }
+        defer { Darwin.close(source) }
+        var info = stat()
+        guard fstat(source, &info) == 0, info.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG) else {
+            throw WSSDocumentError.unsafePath(path)
+        }
+        // A clone where the volume allows it, otherwise a copy of the content.
+        if fclonefileat(source, AT_FDCWD, target.path, 0) == 0 { return }
+        let output = open(target.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o644)
+        guard output >= 0 else { throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
+        defer { Darwin.close(output) }
+        guard fcopyfile(source, output, nil, copyfile_flags_t(COPYFILE_DATA)) == 0 else {
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
         }
     }
     /// Reads and commits without suspension on this actor. Never accepts a UI snapshot.

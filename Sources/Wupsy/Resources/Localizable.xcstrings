@@ -2708,6 +2708,240 @@
         }
       }
     },
+    "web.cancelled": {
+      "extractionState": "manual",
+      "comment": "Checks of web project folder imports.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” was not imported because you cancelled the import."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ wurde nicht importiert, weil du den Import abgebrochen hast."
+          }
+        }
+      }
+    },
+    "web.confirmCancel": {
+      "extractionState": "manual",
+      "comment": "Checks of web project folder imports.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "web.confirmImport": {
+      "extractionState": "manual",
+      "comment": "Checks of web project folder imports.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importieren"
+          }
+        }
+      }
+    },
+    "web.confirmMessage": {
+      "extractionState": "manual",
+      "comment": "Checks of web project folder imports.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected project folder “%1$@” contains %2$@ files with a total size of %3$@.\nThe whole folder will be copied into the library. Do you want to continue?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der ausgewählte Projektordner „%1$@“ enthält %2$@ Dateien mit einer Gesamtgröße von %3$@.\nDer gesamte Ordner wird in die Mediathek übernommen. Möchtest du fortfahren?"
+          }
+        }
+      }
+    },
+    "web.confirmMessageOne": {
+      "extractionState": "manual",
+      "comment": "Checks of web project folder imports.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected project folder “%1$@” contains 1 file with a total size of %2$@.\nThe whole folder will be copied into the library. Do you want to continue?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der ausgewählte Projektordner „%1$@“ enthält 1 Datei mit einer Gesamtgröße von %2$@.\nDer gesamte Ordner wird in die Mediathek übernommen. Möchtest du fortfahren?"
+          }
+        }
+      }
+    },
+    "web.confirmTitle": {
+      "extractionState": "manual",
+      "comment": "Checks of web project folder imports.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import a large web wallpaper?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Großes Web-Wallpaper importieren?"
+          }
+        }
+      }
+    },
+    "web.depthLimit": {
+      "extractionState": "manual",
+      "comment": "Checks of web project folder imports.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The project folder is nested too deeply. Wupsy supports at most %1$@ path levels. Affected: %2$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Projektordner ist zu tief verschachtelt. Wupsy unterstützt höchstens %1$@ Pfadebenen. Betroffen: %2$@"
+          }
+        }
+      }
+    },
+    "web.entryLimit": {
+      "extractionState": "manual",
+      "comment": "Checks of web project folder imports.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The project folder contains too many entries. Wupsy supports at most %@ files and folders in total. Select a folder that only belongs to the wallpaper."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Projektordner enthält zu viele Einträge. Wupsy unterstützt höchstens %@ Dateien und Ordner zusammen. Wähle einen Ordner, der nur zum Wallpaper gehört."
+          }
+        }
+      }
+    },
+    "web.finderAlias": {
+      "extractionState": "manual",
+      "comment": "Checks of web project folder imports.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The project folder contains a Finder alias. Replace it with the actual file. Affected: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Projektordner enthält einen Finder-Alias. Ersetze ihn durch die eigentliche Datei. Betroffen: %@"
+          }
+        }
+      }
+    },
+    "web.incompatiblePath": {
+      "extractionState": "manual",
+      "comment": "Checks of web project folder imports.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A name or path is not compatible with library backups. Avoid colons, backslashes, control characters and very long paths. Affected: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Name oder Pfad ist nicht mit der Mediatheksicherung kompatibel. Vermeide Doppelpunkte, umgekehrte Schrägstriche, Steuerzeichen und sehr lange Pfade. Betroffen: %@"
+          }
+        }
+      }
+    },
+    "web.insufficientSpace": {
+      "extractionState": "manual",
+      "comment": "Checks of web project folder imports.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is not enough free space for the import. %1$@ are required including a reserve, %2$@ are available."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für den Import ist nicht genügend Speicherplatz frei. Benötigt werden %1$@ einschließlich Reserve, verfügbar sind %2$@."
+          }
+        }
+      }
+    },
+    "web.nameCollision": {
+      "extractionState": "manual",
+      "comment": "Checks of web project folder imports.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two names differ only in letter case or character representation. Rename one of them. Affected: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei Namen unterscheiden sich nur in Groß- und Kleinschreibung oder Zeichendarstellung. Benenne einen davon um. Betroffen: %@"
+          }
+        }
+      }
+    },
+    "web.sourceChanged": {
+      "extractionState": "manual",
+      "comment": "Checks of web project folder imports.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The project folder changed considerably during the import. Import it again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Projektordner hat sich während des Imports deutlich verändert. Importiere ihn erneut."
+          }
+        }
+      }
+    },
     "performance.title": {
       "extractionState": "manual",
       "localizations": {

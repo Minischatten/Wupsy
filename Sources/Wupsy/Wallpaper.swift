@@ -177,7 +177,10 @@ enum WallpaperImporter {
             file = root.appendingPathComponent("index.html")
             title = root.lastPathComponent
         }
-        guard FileManager.default.fileExists(atPath: file.path) else {
+        var folderEntry: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: file.path, isDirectory: &folderEntry),
+            !folderEntry.boolValue
+        else {
             throw WallpaperImportDiagnostic(
                 .unsupportedSource,
                 expected: directory.boolValue

@@ -29,6 +29,12 @@ struct ImportFailurePresentation: Identifiable {
             technicalDetails = "Details: " + media.localized(language: "en")
             return
         }
+        if let web = error as? WebImportError {
+            title = ImportText.failed.localized(language: language)
+            explanation = web.localized(language: language)
+            technicalDetails = "Details: " + web.localized(language: "en")
+            return
+        }
         let native = WSSFailurePresentation(error, language: language)
         let structured =
             error as? WallpaperImportDiagnostic
