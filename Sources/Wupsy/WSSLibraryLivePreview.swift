@@ -27,6 +27,10 @@ import SwiftUI
     private var inactive = false
     private var frozen = false
     private var frozenTime = 0.0
+    /// While the main window is closed there is no surface and nothing is loaded.
+    private(set) var windowClosed = false
+    /// Where the next surface of the selected wallpaper continues.
+    private var playhead = 0.0
     private var terminal = false
     private var fit = true
     private var policy = WSSPreviewRenderPolicy.editor
@@ -97,7 +101,7 @@ import SwiftUI
         wallpaperID = value?.id
         request(offset: 0)
     }
-    func reload() { request(offset: surface?.player?.elapsed ?? 0) }
+    func reload() { request(offset: surface?.player?.elapsed ?? playhead) }
     private func request(offset: Double) {
         generation = UUID()
         pending = nil
@@ -107,7 +111,8 @@ import SwiftUI
         projectIdentity = nil
         diagnostic = nil
         state = .loading
-        guard !terminal, !frozen, let item else { return }
+        playhead = offset
+        guard !terminal, !frozen, !windowClosed, let item else { return }
         guard item.kind == .scene, item.managed != nil else {
             state = .staticPreview
             return
@@ -116,7 +121,7 @@ import SwiftUI
         startWorker()
     }
     private func startWorker() {
-        guard worker == nil, pending != nil,
+        guard worker == nil, pending != nil, !windowClosed,
             let admission = try? maintenance.beginMutation(kind: .runtime)
         else { return }
         worker = Task { [self] in
@@ -124,7 +129,7 @@ import SwiftUI
                 admission.finish()
                 worker = nil
             }
-            while let (wallpaper, ticket, offset) = pending, !terminal, !frozen {
+            while let (wallpaper, ticket, offset) = pending, !terminal, !frozen, !windowClosed {
                 pending = nil
                 let task = Task { try await load(wallpaper) }
                 loading = task
@@ -180,6 +185,34 @@ import SwiftUI
     }
     private var canPlay: Bool {
         !hidden && !sleeping && !systemSleeping && !inactive && !frozen && !terminal
+            && !windowClosed
+    }
+    /// Closing the main window keeps its views, so the renderer is released here
+    /// and rebuilt for the reopened window. Selection and playhead remain.
+    func setWindowClosed(_ value: Bool) {
+        guard !terminal, windowClosed != value else { return }
+        if value {
+            playhead = surface?.player?.elapsed ?? playhead
+            windowClosed = true
+            // Nothing prepared from here on may build a surface.
+            generation = UUID()
+            pending = nil
+            loading?.cancel()
+            surface?.setPlaying(false)
+            // The window is still closing; take its content down once it is gone.
+            Task { [weak self] in
+                guard let self, windowClosed else { return }
+                request(offset: playhead)
+            }
+        } else {
+            windowClosed = false
+            let ticket = generation
+            // The reopened window updates its views first and may select anew.
+            Task { [weak self] in
+                guard let self, ticket == generation, !windowClosed else { return }
+                request(offset: playhead)
+            }
+        }
     }
     private func updatePlayback() {
         surface?.resetPointer()
@@ -203,7 +236,7 @@ import SwiftUI
     }
     private func setFrozen(_ value: Bool) {
         guard frozen != value else { return }
-        if value { frozenTime = surface?.player?.elapsed ?? 0 }
+        if value { frozenTime = surface?.player?.elapsed ?? playhead }
         frozen = value
         request(offset: frozenTime)
         // Published state is delivered before MaintenanceCoordinator stores its new value.
@@ -256,6 +289,71 @@ import SwiftUI
             width: size.width, height: size.height)
     }
     func shutdown() { owner.detach(self) }
+}
+
+/// Tells the preview owner when the main window closes and when it is back. It sits
+/// at the root of the Library, so it also covers pages without a preview.
+@MainActor final class WSSLibraryWindowStateView: NSView {
+    private weak var owner: WSSLibraryPreviewOwner?
+    private var observers: [NSObjectProtocol] = []
+    private var visibility: NSKeyValueObservation?
+    init(owner: WSSLibraryPreviewOwner) {
+        self.owner = owner
+        super.init(frame: .zero)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        stopObserving()
+        guard let window else { return }
+        observe(NSWindow.willCloseNotification, window) { $0.owner?.setWindowClosed(true) }
+        for name in [
+            NSWindow.didChangeOcclusionStateNotification, NSWindow.didBecomeKeyNotification,
+            NSWindow.didBecomeMainNotification, NSWindow.didUpdateNotification,
+        ] {
+            observe(name, window) { $0.checkReopened() }
+        }
+        visibility = window.observe(\.isVisible) { [weak self] _, _ in
+            Task { @MainActor [weak self] in self?.checkReopened() }
+        }
+        checkReopened()
+    }
+    private func observe(
+        _ name: Notification.Name, _ window: NSWindow,
+        action: @escaping @MainActor @Sendable (WSSLibraryWindowStateView) -> Void
+    ) {
+        observers.append(
+            NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) {
+                [weak self] _ in
+                MainActor.assumeIsolated { if let self { action(self) } }
+            })
+    }
+    private func checkReopened() {
+        guard owner?.windowClosed == true else { return }
+        // Read the visibility after the current window operation has finished.
+        Task { [weak self] in
+            guard let self, window?.isVisible == true else { return }
+            owner?.setWindowClosed(false)
+        }
+    }
+    func stopObserving() {
+        for observer in observers { NotificationCenter.default.removeObserver(observer) }
+        observers.removeAll()
+        visibility?.invalidate()
+        visibility = nil
+    }
+}
+
+struct WSSLibraryWindowState: NSViewRepresentable {
+    let owner: WSSLibraryPreviewOwner
+    func makeNSView(context: Context) -> WSSLibraryWindowStateView {
+        WSSLibraryWindowStateView(owner: owner)
+    }
+    func updateNSView(_ view: WSSLibraryWindowStateView, context: Context) {}
+    static func dismantleNSView(_ view: WSSLibraryWindowStateView, coordinator: ()) {
+        view.stopObserving()
+    }
 }
 
 private struct WSSLibraryNativePreview: NSViewRepresentable {

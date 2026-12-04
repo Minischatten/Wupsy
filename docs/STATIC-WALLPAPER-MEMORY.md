@@ -49,7 +49,8 @@ Eine auflösungsabhängige Sonderbehandlung wird bewusst nicht eingeführt
 - Nach Wallpaperwechseln bleiben zusätzliche Drawables, das Übergangsbild und
   weitere große Heap-Blöcke zurück; deren Herkunft ist nur teilweise geklärt.
 - Die Mediathek-Vorschau einer verwalteten Szene hält bis zum Stoppen eine zweite
-  Textur, ohne Zuwachs je Zyklus.
+  Textur, ohne Zuwachs je Zyklus. Seit Phase 1.7b wird sie beim Schließen des
+  Hauptfensters freigegeben ([Vorschaurenderer](LIBRARY-PREVIEW-MEMORY.md)).
 - Bestätigte Präsentationen sind bei Einzelbildern unzuverlässig. Ein
   GPU-Abschluss ist kein Nachweis der Darstellung.
 
@@ -286,5 +287,5 @@ Deshalb gibt es keine Sonderbehandlung.
   2560 × 1440 große Quellen in Balanced wechseln. Eine weitere Untersuchung ist in
   dieser Phase nicht vorgesehen.
 - Verbleibende Drawables und Übergangsbild nach Wechseln, zweite Textur der
-  Mediathek-Vorschau.
+  Mediathek-Vorschau bei offenem Hauptfenster.
 - Warum Einzelbilder selten als präsentiert bestätigt werden.

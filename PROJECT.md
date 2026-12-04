@@ -230,8 +230,8 @@ published 2026-12-02, ARM64, ad-hoc signed
 ([release record](docs/releases/0.9.0-RECORD.md),
 [release text](docs/releases/0.9.0-DRAFT.md)). The tag `v0.9.0` points to the
 release commit `5c8fa7f`. The website is updated and publicly verified; the
-0.9.0 release is closed. Accepted and unreleased: the light refraction and the
-surface flow memory reductions for 0.9.1 (see [Release plan](#release-plan)).
+0.9.0 release is closed. Accepted and unreleased: the 0.9.1 memory changes (see
+[Release plan](#release-plan)).
 
 Verification state:
 
@@ -305,6 +305,13 @@ pictures use own pages. This saves memory after loading, with 4K and with mixed
 source sizes. Known observation point: switching only between
 2560 × 1440 sources in Balanced keeps more memory; no handling by resolution
 ([static wallpaper memory](docs/STATIC-WALLPAPER-MEMORY.md#entscheidung)).
+
+Fourth change, accepted on 2026-12-04: closing the main window releases the
+Library's live preview renderer, reopening rebuilds it (45 to 48 MiB less while
+closed). This also fixes the animated preview that stayed frozen after reopening,
+a defect present in 0.9.0. The placeholder briefly visible during the rebuild is
+accepted behavior and needs no further optimization
+([preview renderer](docs/LIBRARY-PREVIEW-MEMORY.md#abnahme)).
 
 Candidates, memory (separate observations; do not add up their figures):
 
