@@ -617,7 +617,13 @@ directions the initial turn softens to avoid folding back over the pad. The
 hanging drop and neck follow the actual filament tip and its tangent. On release
 the drop starts from that same position and accelerates along the scene axis.
 
-New layers start at half the canvas width and about 77% of its height. The
+New layers start at half the canvas width and about 77% of its height, with a
+64 × 64 attachment pad, so that the resting anchor can be grabbed on the Canvas
+(32 × 32 before 0.9.1). This is only the initial value of a newly added layer:
+the transform is required in a manifest, stored layers and duplicates keep their
+size, and the pad geometry is still measured against 32. Through the vertical
+size, drops of a new layer fall about 1.4 times as fast as with 32, and the
+default Direct Drop cycle is 2.4 instead of about 2.5 seconds. The
 static editing Canvas shows the resting anchor, and the same geometry model
 drives editor Live Preview and desktop playback. Existing internal Slime files
 use the scene-relative direction directly, without migration or a legacy mode.

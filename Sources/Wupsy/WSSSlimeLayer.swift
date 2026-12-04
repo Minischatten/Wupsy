@@ -5,7 +5,11 @@ struct WSSSlimeLayer: Equatable {
     static let maximumLayers = 16
     static let maxFallingPerSource = 8
     static let maxFallingPerScene = 64
+    /// Scale one of the attachment pad. The renderers measure the pad against it.
     static let referenceSize: Float = 32
+    /// Pad size of a source newly added in the editor, large enough to grab on the
+    /// Canvas. Never a fallback: every stored source carries its own transform.
+    static let newSourceSize: Float = 64
     static let sizeRange: ClosedRange<Float> = 4...128
     // Longest diagonal under the WSS 8192-axis and 32 Mi-pixel limits.
     static let maximumDistance = ceil(hypot(Float(8192), Float(4096)))

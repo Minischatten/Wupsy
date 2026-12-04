@@ -25,7 +25,7 @@ Eine Schleimebene ist eine Quelle in einem der drei Modi. Für mehrere Stellen o
 4. Sind keine Griffe zu sehen, doppelklicke die Ebene auf der Arbeitsfläche.
 5. Schau dir die Bewegung in der **Live-Vorschau** an und sichere die Szene mit **⌘S**.
 
-Für genaue Werte gibt es **Ansatz X (px)** und **Ansatz Y (px)**. X wächst nach rechts, Y nach oben. **Horizontale Größe (px)** und **Vertikale Größe (px)** bestimmen die Größe des Ansatzes (4 bis 128, Vorgabe 32). Die vertikale Größe wirkt auch auf das Falltempo: Ein höherer Ansatz lässt Tropfen schneller fallen.
+Für genaue Werte gibt es **Ansatz X (px)** und **Ansatz Y (px)**. X wächst nach rechts, Y nach oben. **Horizontale Größe (px)** und **Vertikale Größe (px)** bestimmen die Größe des Ansatzes (4 bis 128, Vorgabe 64; früher angelegte Ebenen behalten ihre Größe). Die vertikale Größe wirkt auch auf das Falltempo: Ein höherer Ansatz lässt Tropfen schneller fallen.
 
 Die Drehung des Ansatzes ändert nicht, wohin der Tropfen fällt. Dafür gibt es **Fallrichtung im Bild (°)**: `180` ist unten, `90` rechts, `270` links.
 

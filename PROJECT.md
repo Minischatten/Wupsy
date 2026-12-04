@@ -269,8 +269,15 @@ completed and manually accepted on 2026-12-04, including the end of an endless
 page script with its short-lived capture process after about 12 s. The additional
 start time and temporary memory of that process are accepted
 ([contract, lifecycle and limits](docs/ARCHITECTURE.md#web-wallpaper-thumbnails)).
-Planned ([details](docs/FUTURE-IDEAS.md#planned-for-091)): a static display of
-Music Notes on the editor Canvas.
+The larger initial size of newly added Slime sources (work order 19, 64 × 64
+instead of 32 × 32) is completed and manually accepted on 2026-12-04, also on a
+4K canvas, including the faster falling of drops from new sources. A further
+enlargement is not wanted, with smaller canvases in mind
+([contract](docs/effects/SLIME.md#wss-v1)).
+
+Planned next as work order 20, not started (D3,
+[details](docs/FUTURE-IDEAS.md#planned-for-091)): a static display of Music Notes
+on the editor Canvas.
 
 Open work item, analysis and implementation not yet approved: keep suitable
 original image files, JPEG first, inside WSS scenes instead of converting them to

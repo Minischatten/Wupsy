@@ -33,7 +33,7 @@ extension WSSEditorDocument {
             guard model.slimeLayerCount < WSSSlimeLayer.maximumLayers else {
                 throw WSSSlimeTimingError.layerCapacity
             }
-            let size = WSSSlimeLayer.referenceSize
+            let size = WSSSlimeLayer.newSourceSize
             let transform = WSSSceneDocumentV1.Transform(
                 center: [
                     Float(model.canvas.width) * 0.5,

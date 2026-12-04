@@ -623,6 +623,60 @@ final class WSSSlimeLayerTests: XCTestCase {
         XCTAssertTrue(reflectionWell.sendAction(reflectionWell.action, to: reflectionWell.target))
     }
 
+    @MainActor func testNewSourcesStartLargerAndStoredSizesStayUntouched() async throws {
+        let helper = WSSMaskEditingTests()
+        try await helper.setUp()
+        do {
+            try await exerciseNewSourceSize(helper.doc)
+        } catch {
+            try await helper.tearDown()
+            throw error
+        }
+        try await helper.tearDown()
+    }
+
+    @MainActor private func exerciseNewSourceSize(_ doc: WSSEditorDocument) async throws {
+        // Stored scenes carry their own size; the new initial size is no fallback.
+        let stored = try load()
+        let storedSizes = stored.layers.compactMap { node -> [Float]? in
+            guard case .slime(let layer) = node.content else { return nil }
+            return layer.transform.size
+        }
+        XCTAssertEqual(storedSizes, [[32, 32], [36, 27]])
+        XCTAssertEqual(try WSSSceneDocumentV1.decode(data: stored.encoded()), stored)
+        XCTAssertEqual(WSSSlimeLayer.referenceSize, 32)
+
+        let before = doc.state.workingModel
+        try doc.addSlime()
+        let id = try XCTUnwrap(doc.selection?.layer)
+        let added = try XCTUnwrap(doc.slimeLayer(id))
+        XCTAssertEqual(added.transform.size, [64, 64])
+        XCTAssertEqual(added.transform.scale, [1, 1])
+        XCTAssertEqual(added.configuration, WSSSlimeConfiguration())
+        let withNew = doc.state.workingModel
+        doc.undoManager.undo()
+        XCTAssertEqual(doc.state.workingModel, before)
+        doc.undoManager.redo()
+        XCTAssertEqual(doc.state.workingModel, withNew)
+
+        // A source with the former size keeps it through duplicating and saving.
+        try doc.changeSlime(id, name: "Former size") { $0.transform.size = [32, 32] }
+        try await doc.duplicateLayer(id)
+        let copy = try XCTUnwrap(doc.selection?.layer)
+        XCTAssertNotEqual(copy, id)
+        XCTAssertEqual(doc.slimeLayer(copy)?.transform.size, [32, 32])
+        try doc.addSlime()
+        let next = try XCTUnwrap(doc.selection?.layer)
+        XCTAssertEqual(doc.slimeLayer(next)?.transform.size, [64, 64])
+        XCTAssertEqual(doc.slimeLayer(id)?.transform.size, [32, 32])
+
+        let snapshot = doc.state.workingModel
+        let saved = await doc.save()
+        XCTAssertTrue(saved)
+        let reopened = try await WSSEditorProjectLoader().load(doc.project.handle.wallpaper)
+        XCTAssertEqual(reopened.document, snapshot)
+    }
+
     func testMetalTransformsStackingAndPerformanceCounts() throws {
         let device = try WSSStaticTests().device()
         let id = WSSAssetID(value: "foreground")

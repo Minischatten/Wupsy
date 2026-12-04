@@ -25,7 +25,7 @@ A Slime layer is one source in one of the three modes. For several spots or diff
 4. If you don’t see any handles, double-click the layer on the canvas.
 5. Watch the motion in **Live Preview** and save the scene with **⌘S**.
 
-For exact values, use **Anchor X (px)** and **Anchor Y (px)**. X increases to the right and Y upward. **Horizontal Size (px)** and **Vertical Size (px)** set the size of the anchor (4 to 128, default 32). The vertical size also affects falling speed: a taller anchor makes drops fall faster.
+For exact values, use **Anchor X (px)** and **Anchor Y (px)**. X increases to the right and Y upward. **Horizontal Size (px)** and **Vertical Size (px)** set the size of the anchor (4 to 128, default 64; layers added earlier keep their size). The vertical size also affects falling speed: a taller anchor makes drops fall faster.
 
 Rotating the anchor doesn’t change where the drop falls. Use **Scene fall direction (°)** for that: `180` is down, `90` right and `270` left.
 

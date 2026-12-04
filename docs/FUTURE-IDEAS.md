@@ -7,12 +7,12 @@ are in the [release plan](../PROJECT.md#release-plan).
 
 ### Static Music Notes display on the editor Canvas
 
-Planned as an improvement of editor ease of use; requested by quality control on
-2026-11-29. The notes of a Music Notes layer should be visible while editing, not
-only in the rendered preview, to make positioning and arranging easier,
-comparable to the static display of Slime on the Canvas: a representative
-arrangement along the movement path, visible whether or not the layer is
-selected. Playback and Live Preview stay unchanged.
+Planned as an improvement of editor ease of use (D3, work order 20); requested by
+quality control on 2026-11-29. The notes of a Music Notes layer should be visible
+while editing, not only in the rendered preview, to make positioning and
+arranging easier, comparable to the static display of Slime on the Canvas: a
+representative arrangement along the movement path, visible whether or not the
+layer is selected. Playback and Live Preview stay unchanged.
 
 This is not the placement of a single music note as an effect with slight motion
 and 2.5D self-rotation, which is already implemented and accepted. No technical
