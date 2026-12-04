@@ -282,14 +282,13 @@ private struct WSSFogSpeedSlider: View {
         let displayedSpeed = draftPosition.map(speed(at:)) ?? speed
         let formatted = displayedSpeed.formatted(.number.precision(.fractionLength(0...3)))
         HStack {
-            Slider(
-                value: Binding(
+            WSSFineSlider(
+                position: Binding(
                     get: { draftPosition ?? position },
                     set: { value in
                         if draftPosition != nil { draftPosition = value }
                         update(speed(at: value))
-                    }),
-                in: 0...1, step: 0.001
+                    })
             ) {
                 Text(WSSFogText.text("speed")).wupsyFont(.caption)
             } onEditingChanged: { active in

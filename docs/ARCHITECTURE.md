@@ -820,6 +820,47 @@ inspector control that checks after each single action. Audible alerts, mouse
 slider dragging, disclosure triangle clicks and the native color panel are
 manual checks.
 
+## Editor sliders
+
+`Slider(value:in:step:)` lays out one tick mark per step. The two logarithmic
+speed sliders (Music Notes and Fog, 0 to 1 in steps of 0.001) had about 1000
+marks, and every inspector update spent about 0.2 s laying them out: one text
+change in a numeric field of the same inspector blocked the main thread for 0.37
+to 0.4 s, also in 0.9.0 (macOS 27.2).
+
+Rule for new sliders: do not give a SwiftUI slider a step that divides its range
+into very many steps when that creates tick marks and expensive layout. Use a
+continuous slider with controlled rounding, as long as keyboard operation,
+accessibility and the required precision are kept. This does not call for
+reworking existing sliders; measure before changing one.
+
+`WSSFineSlider` does this for the two speed sliders. It rounds only values the
+slider writes to 0.001 and never rounds on reading, so showing or loading a value
+does not change it. A continuous slider would step by 10 percent for
+accessibility actions and 5 percent for arrow keys, so it handles both with the
+former single step, snapping an off-grid position as the stepped slider did.
+
+Measured longest main-thread block, medians, optimized test build, before and
+after: inspector update about 210–220 ms and 30 ms; first text change in the note
+count or fog density field about 390 ms and 20–35 ms, further changes about
+385 ms and 10–16 ms; committing a value about 210–240 ms and 20–40 ms. The
+remaining inspector update cost has not been investigated.
+
+`WSSFineSliderTests` covers rounding, limits, the logarithmic mapping,
+accessibility adjustments, Undo and Redo and unchanged stored values. Its arrow
+key test needs a key window and skips otherwise; mouse dragging, a physical
+keyboard and VoiceOver itself are manual checks.
+
+Limits of the verification, accepted on 2026-12-04:
+
+- The measurements are programmatic main-thread blocking times, not the complete
+  visible input latency.
+- Accessibility operation was checked through the corresponding objects in the
+  test process. A manual check with VoiceOver actually enabled has not been done;
+  it is noted for the next release acceptance.
+- The automated arrow key test is skipped without an active test window.
+- Behavior on older macOS versions has not been measured.
+
 ## Editor color clipboard
 
 `WSSColorClipboard.swift` serves every editor color field. New fields use

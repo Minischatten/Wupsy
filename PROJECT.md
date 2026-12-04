@@ -286,11 +286,14 @@ The static display of Music Notes and their staff lines on the editor Canvas
 the staff lines in layer order and the limited redraw rate while dragging a path
 ([contract](docs/effects/MUSIC-NOTES.md#static-canvas-display)).
 
-Open investigation item, not started: responsiveness of numeric input fields in
-the editor (work order 21). A slight delay was noticed on 2026-12-04, especially
-when deleting and retyping the Music Notes note count. It also occurs in the
-published 0.9.0, so work order 20 did not introduce it. The cause has not been
-investigated.
+Responsiveness of numeric input fields in the editor (work orders 21 and 21b) is
+completed and manually accepted on 2026-12-04. The cause was the roughly 1000
+tick marks of the Music Notes and Fog speed sliders, present since 0.9.0. Both
+now run without marks at the same resolution and step size; the inspector update
+fell from about 215 ms to about 30 ms of main-thread blocking
+([measurements, slider rule and limits](docs/ARCHITECTURE.md#editor-sliders)).
+Supplementary manual check noted for the next release acceptance: operate both
+speed sliders with VoiceOver actually enabled.
 
 Open work item, analysis and implementation not yet approved: keep suitable
 original image files, JPEG first, inside WSS scenes instead of converting them to

@@ -1,0 +1,55 @@
+import SwiftUI
+
+/// The position grid of a finely resolved slider.
+enum WSSFineSliderPosition {
+    static let stepsPerRange: Double = 1000
+    /// The nearest grid position within 0...1.
+    static func snapped(_ position: Double) -> Double {
+        min(1, max(0, (position * stepsPerRange).rounded() / stepsPerRange))
+    }
+    /// One keyboard or accessibility step. A position between two grid points
+    /// lands on the grid, as with a stepped slider.
+    static func stepped(_ position: Double, up: Bool) -> Double {
+        snapped(position + (up ? 1 : -1) / stepsPerRange)
+    }
+}
+
+/// A slider over 0...1 with a resolution of 0.001 and no step marks.
+///
+/// `Slider(value:in:step:)` lays out one mark per step. With 1000 steps this made
+/// every inspector update cost about 0.2 s. Rounding the binding keeps the
+/// resolution; arrow keys and accessibility adjustments keep the single step,
+/// which a continuous slider would otherwise replace with 5 and 10 percent.
+/// Reading never rounds: a stored value changes only through user input.
+struct WSSFineSlider<Label: View>: View {
+    @Environment(\.isEnabled) private var isEnabled
+    @Binding var position: Double
+    @ViewBuilder let label: () -> Label
+    let onEditingChanged: (Bool) -> Void
+
+    var body: some View {
+        Slider(
+            value: Binding(
+                get: { position },
+                set: { position = WSSFineSliderPosition.snapped($0) }),
+            in: 0...1, label: label, onEditingChanged: onEditingChanged
+        )
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: step(up: true)
+            case .decrement: step(up: false)
+            @unknown default: break
+            }
+        }
+        .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
+            guard isEnabled else { return .ignored }
+            step(up: press.key == .rightArrow || press.key == .upArrow)
+            return .handled
+        }
+    }
+
+    private func step(up: Bool) {
+        guard isEnabled else { return }
+        position = WSSFineSliderPosition.stepped(position, up: up)
+    }
+}

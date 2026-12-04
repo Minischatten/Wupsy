@@ -1,0 +1,355 @@
+import AppKit
+import SwiftUI
+import XCTest
+
+@testable import Wupsy
+
+/// The two logarithmic speed sliders (Music Notes and Fog) run without step marks
+/// and keep the resolution, steps and undo behaviour of the former stepped slider.
+@MainActor final class WSSFineSliderTests: XCTestCase {
+    private enum Kind: CaseIterable { case musicNotes, fog }
+
+    override func setUp() async throws { _ = NSApplication.shared }
+
+    private struct Editor {
+        let fixtures: WSSEditorLivePreviewTests
+        let document: WSSEditorDocument
+        let controller: WSSEditorWindowController
+        let layer: WSSLayerID
+        let kind: Kind
+        var window: NSWindow { controller.window! }
+        @MainActor var speed: Double {
+            kind == .musicNotes
+                ? Double(document.musicNotesLayer(layer)!.notes.speed)
+                : document.fogLayer(layer)!.fog.driftSpeed
+        }
+        @MainActor var maximum: Double {
+            kind == .musicNotes
+                ? Double(WSSMusicNotesLayer.speedRange.upperBound)
+                : WSSFogConfiguration.driftSpeedLimit(in: document.fogSpeedDirection(layer))
+        }
+        // The unchanged logarithmic mapping, written out independently of the views.
+        @MainActor func position(of speed: Double) -> Double {
+            log1p(speed / 0.1) / log1p(maximum / 0.1)
+        }
+        @MainActor func speed(at position: Double) -> Double {
+            let value = 0.1 * expm1(position * log1p(maximum / 0.1))
+            return kind == .musicNotes ? Double(min(Float(maximum), Float(value))) : value
+        }
+        @MainActor func setSpeed(_ value: Double) throws {
+            if kind == .musicNotes {
+                try document.changeMusicNotes(layer, name: "Speed") { $0.speed = Float(value) }
+            } else {
+                try document.setFogNumericSpeed(value, layer: layer)
+            }
+        }
+        @MainActor var speedTitle: String {
+            kind == .musicNotes ? WSSMusicNotesText.text("speed") : WSSFogText.text("speed")
+        }
+    }
+
+    private func withEditor(_ kind: Kind, _ body: (Editor) async throws -> Void) async throws {
+        let fixtures = WSSEditorLivePreviewTests()
+        try await fixtures.setUp()
+        let project = try await fixtures.project(
+            kind == .musicNotes ? "WSS-Music-Notes-Paths" : "WSS-Flow-v1")
+        let document = WSSEditorDocument(project: project)
+        let layer: WSSLayerID
+        if kind == .musicNotes {
+            layer = document.identity.layers[0].id
+            document.select(.layer(layer))
+        } else {
+            try document.addFog()
+            layer = try XCTUnwrap(document.selection?.layer)
+        }
+        await document.waitForPreview()
+        document.undoManager.removeAllActions()
+        let controller = WSSEditorWindowController(document: document, onClose: {})
+        controller.showWindow(nil)
+        controller.window?.setContentSize(NSSize(width: 1400, height: 950))
+        controller.window?.makeKeyAndOrderFront(nil)
+        let editor = Editor(
+            fixtures: fixtures, document: document, controller: controller, layer: layer,
+            kind: kind)
+        try await settle()
+        var failure: Error?
+        do { try await body(editor) } catch { failure = error }
+        controller.close()
+        document.close()
+        await document.waitForDraftCleanup()
+        try await fixtures.tearDown()
+        if let failure { throw failure }
+    }
+
+    private func settle() async throws { try await Task.sleep(for: .milliseconds(400)) }
+
+    private func waitUntil(
+        _ message: String, file: StaticString = #filePath, line: UInt = #line,
+        _ condition: () -> Bool
+    ) async throws {
+        for _ in 0..<300 {
+            if condition() { return }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTFail(message, file: file, line: line)
+    }
+
+    private func value(_ object: NSObject, _ key: String) -> Any? {
+        object.responds(to: Selector((key))) ? object.value(forKey: key) : nil
+    }
+
+    /// The speed slider is the only unlabelled 0...1 slider of both inspectors.
+    private func speedSlider(_ editor: Editor) throws -> NSObject {
+        func find(_ any: Any, _ depth: Int) -> [NSObject] {
+            guard depth < 40, let object = any as? NSObject else { return [] }
+            if value(object, "accessibilityRole") as? String == "AXSlider" { return [object] }
+            guard object.responds(to: #selector(NSAccessibilityProtocol.accessibilityChildren)),
+                let children = object.value(forKey: "accessibilityChildren") as? [Any]
+            else { return [] }
+            return children.flatMap { find($0, depth + 1) }
+        }
+        let matches = find(editor.window.contentView!, 0).filter {
+            (value($0, "accessibilityLabel") as? String ?? "").isEmpty
+                && (value($0, "accessibilityMaxValue") as? NSNumber)?.doubleValue == 1
+                && (value($0, "accessibilityMinValue") as? NSNumber)?.doubleValue == 0
+        }
+        XCTAssertEqual(matches.count, 1)
+        return try XCTUnwrap(matches.first)
+    }
+
+    private func shownPosition(_ editor: Editor) throws -> Double {
+        try XCTUnwrap(value(speedSlider(editor), "accessibilityValue") as? NSNumber).doubleValue
+    }
+
+    private func adjust(_ editor: Editor, up: Bool) async throws {
+        try await waitUntil("slider does not show the model") {
+            (try? shownPosition(editor)).map {
+                abs($0 - min(1, editor.position(of: editor.speed))) < 1e-6
+            } == true
+        }
+        _ = try speedSlider(editor).perform(
+            Selector((up ? "accessibilityPerformIncrement" : "accessibilityPerformDecrement")))
+        try await settle()
+    }
+
+    private func previewSpeed(_ editor: Editor) throws -> Double {
+        let index = try XCTUnwrap(
+            editor.document.identity.layers.firstIndex { $0.id == editor.layer })
+        switch editor.document.previewResources.scene.layers[index] {
+        case .fog(let fog): return fog.fog.driftSpeed
+        case .musicNotes(let notes): return Double(notes.notes.speed)
+        default: break
+        }
+        throw WSSDocumentError.invalid("no speed layer in the preview")
+    }
+
+    func testPositionGrid() {
+        XCTAssertEqual(WSSFineSliderPosition.snapped(0.8668925265451136), 0.867)
+        XCTAssertEqual(WSSFineSliderPosition.snapped(0.8664999), 0.866)
+        XCTAssertEqual(WSSFineSliderPosition.snapped(-0.2), 0)
+        XCTAssertEqual(WSSFineSliderPosition.snapped(1.2), 1)
+        XCTAssertEqual(WSSFineSliderPosition.snapped(0), 0)
+        XCTAssertEqual(WSSFineSliderPosition.snapped(1), 1)
+        // Off the grid a step lands on the grid; on the grid it is exactly 0.001.
+        XCTAssertEqual(WSSFineSliderPosition.stepped(0.8668925265451136, up: true), 0.868)
+        XCTAssertEqual(WSSFineSliderPosition.stepped(0.868, up: true), 0.869)
+        XCTAssertEqual(WSSFineSliderPosition.stepped(0.869, up: false), 0.868)
+        XCTAssertEqual(WSSFineSliderPosition.stepped(0.5194837135910079, up: true), 0.52)
+        XCTAssertEqual(WSSFineSliderPosition.stepped(0, up: false), 0)
+        XCTAssertEqual(WSSFineSliderPosition.stepped(1, up: true), 1)
+        for index in 0...1000 {
+            let position = Double(index) / 1000
+            XCTAssertEqual(WSSFineSliderPosition.snapped(position), position)
+        }
+    }
+
+    func testShowingTheInspectorNeverRoundsAStoredSpeed() async throws {
+        for kind in Kind.allCases {
+            try await withEditor(kind) { editor in
+                try editor.setSpeed(2.0123)
+                await editor.document.waitForPreview()
+                editor.document.undoManager.removeAllActions()
+                let model = editor.document.state.workingModel
+                let revision = editor.document.state.workingRevision
+                // Rebuild the inspector for the stored off-grid value.
+                editor.document.select(.layer(editor.document.identity.layers[0].id))
+                editor.document.select(.layer(editor.layer))
+                try await settle()
+                try await settle()
+                XCTAssertEqual(
+                    try shownPosition(editor), editor.position(of: editor.speed), accuracy: 1e-9)
+                XCTAssertEqual(editor.document.state.workingModel, model)
+                XCTAssertEqual(editor.document.state.workingRevision, revision)
+                XCTAssertFalse(editor.document.undoManager.canUndo)
+            }
+        }
+    }
+
+    func testAccessibilityStepsMappingUndoRedoAndPreviews() async throws {
+        enableEnhancedUserInterface()
+        for kind in Kind.allCases {
+            try await withEditor(kind) { editor in
+                let document = editor.document
+                try editor.setSpeed(2)
+                await document.waitForPreview()
+                document.undoManager.removeAllActions()
+                try await settle()
+                let original = editor.speed
+                var position = editor.position(of: original)
+                var history = [original]
+                for up in [true, true, false] {
+                    position = WSSFineSliderPosition.stepped(position, up: up)
+                    try await adjust(editor, up: up)
+                    XCTAssertEqual(editor.speed, editor.speed(at: position), accuracy: 1e-5)
+                    history.append(editor.speed)
+                }
+                XCTAssertEqual(
+                    editor.position(of: history[2]) - editor.position(of: history[1]), 0.001,
+                    accuracy: 1e-6)
+                await document.waitForPreview()
+                XCTAssertTrue(document.previewIsCurrent)
+                XCTAssertEqual(
+                    document.canvasModel, WSSStaticComposition.model(document.state.workingModel))
+                XCTAssertEqual(try previewSpeed(editor), editor.speed, accuracy: 1e-5)
+                // One undo step per adjustment.
+                for expected in history.dropLast().reversed() {
+                    XCTAssertTrue(document.undoManager.canUndo)
+                    document.undoManager.undo()
+                    XCTAssertEqual(editor.speed, expected)
+                }
+                XCTAssertFalse(document.undoManager.canUndo)
+                for expected in history.dropFirst() {
+                    document.undoManager.redo()
+                    XCTAssertEqual(editor.speed, expected)
+                }
+                XCTAssertFalse(document.undoManager.canRedo)
+            }
+        }
+    }
+
+    func testAccessibilityStepsStopAtBothLimits() async throws {
+        enableEnhancedUserInterface()
+        for kind in Kind.allCases {
+            try await withEditor(kind) { editor in
+                for (limit, up) in [(editor.maximum, true), (0, false)] {
+                    try editor.setSpeed(limit)
+                    await editor.document.waitForPreview()
+                    editor.document.undoManager.removeAllActions()
+                    try await settle()
+                    let stored = editor.speed
+                    try await adjust(editor, up: up)
+                    XCTAssertEqual(editor.speed, stored, accuracy: 1e-9)
+                    XCTAssertFalse(editor.document.undoManager.canUndo)
+                    try await adjust(editor, up: !up)
+                    XCTAssertEqual(
+                        editor.speed, editor.speed(at: up ? 0.999 : 0.001), accuracy: 1e-5)
+                }
+            }
+        }
+    }
+
+    func testNumericFieldsBesideTheSlidersKeepDraftsAndCommit() async throws {
+        for kind in Kind.allCases {
+            try await withEditor(kind) { editor in
+                func fields(_ view: NSView) -> [NSTextField] {
+                    if let field = view as? NSTextField,
+                        field.delegate is WSSParameterTextField.Coordinator
+                    {
+                        return [field]
+                    }
+                    return view.subviews.flatMap(fields)
+                }
+                let titles =
+                    kind == .musicNotes
+                    ? [WSSMusicNotesText.text("count"), editor.speedTitle]
+                    : [WSSFogText.text("density"), editor.speedTitle]
+                for (title, text) in zip(titles, ["7", "3"]) {
+                    let input = try XCTUnwrap(
+                        fields(editor.window.contentView!).first {
+                            $0.accessibilityLabel()?.hasPrefix(title) == true
+                        }, title)
+                    XCTAssertTrue(editor.window.makeFirstResponder(input))
+                    try await settle()
+                    let text = title == WSSFogText.text("density") ? "0" : text
+                    let field = try XCTUnwrap(input.currentEditor() as? NSTextView)
+                    let model = editor.document.state.workingModel
+                    field.selectAll(nil)
+                    field.deleteBackward(nil)
+                    try await settle()
+                    XCTAssertEqual(field.string, "")
+                    XCTAssertEqual(editor.document.state.workingModel, model)
+                    field.insertText(text, replacementRange: field.selectedRange())
+                    try await settle()
+                    XCTAssertEqual(field.string, text)
+                    XCTAssertEqual(editor.document.state.workingModel, model)
+                    field.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+                    try await settle()
+                    XCTAssertNotEqual(editor.document.state.workingModel, model, title)
+                }
+                XCTAssertEqual(editor.speed, 3, accuracy: 1e-6)
+                XCTAssertEqual(
+                    try shownPosition(editor), editor.position(of: 3), accuracy: 1e-6)
+            }
+        }
+    }
+
+    /// Needs a key window, which a test process started in the background does not
+    /// get; the test is skipped then.
+    func testArrowKeysMoveOneStep() async throws {
+        enableEnhancedUserInterface()
+        for kind in Kind.allCases {
+            try await withEditor(kind) { editor in
+                let window = editor.window
+                NSApp.activate(ignoringOtherApps: true)
+                try await settle()
+                try XCTSkipUnless(
+                    window.isKeyWindow && NSApp.isFullKeyboardAccessEnabled,
+                    "keyboard focus needs a key window and keyboard navigation")
+                try editor.setSpeed(2)
+                try await settle()
+                func fields(_ view: NSView) -> [NSTextField] {
+                    if let field = view as? NSTextField,
+                        field.delegate is WSSParameterTextField.Coordinator
+                    {
+                        return [field]
+                    }
+                    return view.subviews.flatMap(fields)
+                }
+                let after = try XCTUnwrap(
+                    fields(window.contentView!).first {
+                        $0.accessibilityLabel()?.hasPrefix(editor.speedTitle) == true
+                    })
+                XCTAssertTrue(window.makeFirstResponder(after))
+                func key(_ code: UInt16, _ character: String, _ flags: NSEvent.ModifierFlags)
+                    async throws
+                {
+                    let event = try XCTUnwrap(
+                        NSEvent.keyEvent(
+                            with: .keyDown, location: .zero, modifierFlags: flags,
+                            timestamp: ProcessInfo.processInfo.systemUptime,
+                            windowNumber: window.windowNumber, context: nil, characters: character,
+                            charactersIgnoringModifiers: character, isARepeat: false, keyCode: code)
+                    )
+                    window.sendEvent(event)
+                    try await settle()
+                }
+                try await key(48, "\u{19}", .shift)
+                editor.document.undoManager.removeAllActions()
+                var position = editor.position(of: editor.speed)
+                for (code, character, up): (UInt16, String, Bool) in [
+                    (124, "\u{f703}", true), (126, "\u{f700}", true),
+                    (123, "\u{f702}", false), (125, "\u{f701}", false),
+                ] {
+                    position = WSSFineSliderPosition.stepped(position, up: up)
+                    try await key(code, character, [.numericPad, .function])
+                    XCTAssertEqual(editor.speed, editor.speed(at: position), accuracy: 1e-5)
+                }
+                let end = editor.speed
+                editor.document.undoManager.undo()
+                XCTAssertNotEqual(editor.speed, end)
+                editor.document.undoManager.redo()
+                XCTAssertEqual(editor.speed, end)
+            }
+        }
+    }
+}
