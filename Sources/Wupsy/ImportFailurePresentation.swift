@@ -23,6 +23,12 @@ struct ImportFailurePresentation: Identifiable {
         sourceName =
             wallpaperTitle ?? sourceLabel
             ?? Self.name(for: source)
+        if let media = error as? MediaResourceError {
+            title = wallpaperTitle == nil ? ImportText.failed.localized(language: language) : ""
+            explanation = media.localized(language: language)
+            technicalDetails = "Details: " + media.localized(language: "en")
+            return
+        }
         let native = WSSFailurePresentation(error, language: language)
         let structured =
             error as? WallpaperImportDiagnostic

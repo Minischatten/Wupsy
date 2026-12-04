@@ -38,13 +38,17 @@ struct GIFTimeline {
     private(set) var frameEnd: TimeInterval = 0
     private(set) var lastFrame = -1
     init(url: URL, size: CGSize, maxPixel: Int, fps: Int32) throws {
+        // Canvas and frame count are checked before any frame is described.
+        do { try MediaResourceCheck.inspect(url) } catch let error as MediaResourceError {
+            throw error == .undecodable ? RuntimeDiagnostic.gifRead : .media(error)
+        } catch { throw RuntimeDiagnostic.gifRead }
         guard
             let source = CGImageSourceCreateWithURL(
                 url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary)
         else { throw RuntimeDiagnostic.gifRead }
         self.source = source
         let count = CGImageSourceGetCount(source)
-        guard count > 0, count <= 20000 else {
+        guard count > 0, count <= MediaResourceLimit.maximumGIFFrames else {
             throw RuntimeDiagnostic.gifFrames
         }
         let delays = (0..<count).map { index -> Double in

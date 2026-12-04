@@ -2618,6 +2618,96 @@
         }
       }
     },
+    "media.gifTooLarge": {
+      "extractionState": "manual",
+      "comment": "Refusal of normal images and GIFs.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This GIF is too large at %1$@ × %2$@ pixels. Wupsy supports a canvas of at most %3$@ pixels and %4$@ pixels per side. For large animations, convert the file to MP4."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses GIF ist mit %1$@ × %2$@ Pixeln zu groß. Wupsy unterstützt höchstens %3$@ Pixel Leinwandfläche und %4$@ Pixel je Seite. Wandle große Animationen in MP4 um."
+          }
+        }
+      }
+    },
+    "media.imageTooLarge": {
+      "extractionState": "manual",
+      "comment": "Refusal of normal images and GIFs.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This image is too large at %1$@ × %2$@ pixels. Wupsy supports at most %3$@ pixels in total and %4$@ pixels per side."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Bild ist mit %1$@ × %2$@ Pixeln zu groß. Wupsy unterstützt höchstens %3$@ Pixel insgesamt und %4$@ Pixel je Seite."
+          }
+        }
+      }
+    },
+    "media.invalidDimensions": {
+      "extractionState": "manual",
+      "comment": "Refusal of normal images and GIFs.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The image file does not state valid dimensions."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Bilddatei enthält keine gültigen Abmessungen."
+          }
+        }
+      }
+    },
+    "media.truncated": {
+      "extractionState": "manual",
+      "comment": "Refusal of normal images and GIFs.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is incomplete or cut off. Copy or export it again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei ist unvollständig oder abgeschnitten. Kopiere oder exportiere sie erneut."
+          }
+        }
+      }
+    },
+    "media.undecodable": {
+      "extractionState": "manual",
+      "comment": "Refusal of normal images and GIFs.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The image file could not be decoded. It may be damaged or in an unsupported format."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Bilddatei konnte nicht dekodiert werden. Sie ist möglicherweise beschädigt oder hat ein nicht unterstütztes Format."
+          }
+        }
+      }
+    },
     "performance.title": {
       "extractionState": "manual",
       "localizations": {

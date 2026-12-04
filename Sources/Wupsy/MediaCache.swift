@@ -227,7 +227,8 @@ actor ImageLoader {
     }
 
     private nonisolated static func decodeImage(_ url: URL, maxPixel: Int) -> NSImage? {
-        guard
+        // Preview, desktop and transition pictures all pass the header check first.
+        guard MediaResourceCheck.rejection(url) == nil,
             let source = CGImageSourceCreateWithURL(
                 url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
             let cg = CGImageSourceCreateThumbnailAtIndex(

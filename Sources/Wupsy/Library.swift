@@ -791,6 +791,15 @@ import UniformTypeIdentifiers
             return request
         }
 
+        // A picture beyond the limits is refused before anything shown is touched.
+        if item.kind == .image || item.isGIF, let rejection = MediaResourceCheck.rejection(item.url)
+        {
+            let request = WallpaperApplyRequest()
+            presentWallpaperFailure(rejection, item: item, operation: .playbackError)
+            request.finish(.failed(rejection))
+            return request
+        }
+
         if source == .manual { onPlaybackCommand?(.manualApply) }
         cancelDisplayPreparation()
         let releasesFrozenCoverage =
@@ -994,7 +1003,9 @@ import UniformTypeIdentifiers
         messagePresentation = presentation.text
     }
     func presentWallpaperFailure(_ error: Error, item: Wallpaper, operation: ProductText) {
-        if WSSFailurePresentation(error) != nil || error is WallpaperImportDiagnostic {
+        if WSSFailurePresentation(error) != nil || error is WallpaperImportDiagnostic
+            || error is MediaResourceError
+        {
             message = nil
             importFailureReport = ImportFailureReport(
                 failures: [.init(source: item.url, error: error, wallpaperTitle: item.title)],
@@ -1014,8 +1025,11 @@ import UniformTypeIdentifiers
     private func rendererFailed(_ diagnostic: RuntimeDiagnostic, ticket: UUID, renderer: Renderer) {
         let text = diagnostic.technicalDescription
         guard generation == ticket, !renderer.stopped else { return }
+        // A refused picture names its reason in the interface language.
+        var startupText = text
+        if case .media = diagnostic { startupText = diagnostic.localized() }
         if startingRenderers {
-            startupError = startupError ?? text
+            startupError = startupError ?? startupText
         } else {
             // Resume can report a synchronous load error inside updatePolicy's
             // renderer loop. Defer policy mutation to avoid reentrant unpausing.

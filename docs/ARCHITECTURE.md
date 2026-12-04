@@ -227,6 +227,12 @@ status stays "playing" during a video export. Each export writes into its own
 temporary folder, because a cancelled AVFoundation export can create its file
 after cancellation has returned.
 
+Open technical observation, recorded on 2026-12-04, cause not examined and not
+disproved: `testRapidVideoChangesApplyOnlyTheLastChoice` in
+`RunningMediaSettingsTests` failed once in a combined run of related tests,
+because one temporary `.exporting` entry was still present after draining. Three
+repetitions of the single test passed.
+
 A renderer that reported a failure is rebuilt as before, and so is a change made
 while an Apply or the first preparation is running. HTML web wallpapers still
 rebuild.
@@ -472,6 +478,48 @@ files in a whole backup, or more than 29 path levels below the project root).
 AppKit stores the expanded open-panel size in the app preferences
 (`NSNavPanelExpandedSizeForOpenMode`), so a width once forced by a long message
 persists. The app does not migrate that value.
+
+## Picture resource limits
+
+Decisions on protection against oversized resources, approved on 2026-12-04:
+
+| No. | Decision | State |
+| --- | --- | --- |
+| E1 | Normal images: at most 150,000,000 pixels and 32,768 per side; no file size limit | implemented |
+| E2 | GIF: canvas at most 16,777,216 pixels and 8192 per side, at most 20,000 frames, checked at import too; no file size or summed frame pixel limit | implemented |
+| E3 | Web project folders: hard limits of 50,000 entries and depth 29, names compatible with library backups | open |
+| E4 | Web project folders: confirmation above 2,000 files or 1 GiB | open |
+| E5 | WSS import copies only referenced files | open |
+| E6 | Reject cut or incomplete images and GIFs on new imports, where detection is reliable | implemented |
+
+All limits are inclusive. `MediaResourceCheck` reads the header only: PNG and GIF
+sizes at their fixed positions, otherwise ImageIO properties, and for GIFs the
+frame count before any frame is described. Import, the central `ImageLoader`
+decoder (thumbnails, desktop, transitions), `GIFPlayer` and Apply use it. Files
+are never changed or scaled down to fit a limit. Image resources inside WSS
+scenes and in the editor keep their [own limits](#editor-resource-limits).
+
+Stored library entries beyond a limit stay unchanged. Their preview shows a
+warning symbol with the reason, and Apply reports it before the running wallpaper
+is touched. Backup restore is unchanged.
+
+`MediaFileIntegrity` detects cut files from their own structure, without
+decoding and without ImageIO status values. It runs for new imports only, so
+stored entries within the limits stay usable. Data behind the end of a file is
+accepted.
+
+| Format | Detected | Not detected |
+| --- | --- | --- |
+| PNG | every chunk up to `IEND` | |
+| JPEG | segments and image data up to the end marker | |
+| GIF | a cut inside a block | a missing trailer or a cut exactly between blocks, since some writers omit the trailer |
+| TIFF | every image directory with its values, strips and tiles | damage only in trailing metadata sub-directories such as Exif; BigTIFF is not judged |
+| HEIC | essential top-level boxes | damage that leaves all box lengths satisfied |
+
+Other formats are not judged. macOS itself provides no size and no picture for
+some large GIFs with implausibly little data, for example a single color
+5120 × 2880 file of about 10 KB; Wupsy reports these as not decodable. Playback
+speed of large GIFs is a separate [open investigation](GIF-PLAYBACK.md).
 
 ## Windows and activation
 

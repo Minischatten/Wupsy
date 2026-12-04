@@ -85,6 +85,7 @@ The repository map is in [contributing](CONTRIBUTING.md#code-and-documentation-m
   [Slime](docs/SLIME-PERFORMANCE.md),
   [static wallpaper memory](docs/STATIC-WALLPAPER-MEMORY.md),
   [diagnostics overhead](docs/DIAGNOSTICS-PERFORMANCE.md),
+  [GIF playback](docs/GIF-PLAYBACK.md),
   [Metal presentation](docs/METAL-PRESENTATION.md).
 - Packaging and releases: [distribution](DISTRIBUTION.md),
   [release texts and records](docs/releases).
@@ -230,8 +231,9 @@ published 2026-12-02, ARM64, ad-hoc signed
 ([release record](docs/releases/0.9.0-RECORD.md),
 [release text](docs/releases/0.9.0-DRAFT.md)). The tag `v0.9.0` points to the
 release commit `5c8fa7f`. The website is updated and publicly verified; the
-0.9.0 release is closed. Accepted and unreleased: the 0.9.1 memory changes (see
-[Release plan](#release-plan)) and copy and paste for editor color fields
+0.9.0 release is closed. Accepted and unreleased: the 0.9.1 memory changes and
+picture resource limits (see [Release plan](#release-plan)) and copy and paste
+for editor color fields
 (accepted on 2026-12-04, [editor](docs/EDITOR.md#copying-and-pasting-colors)).
 
 Verification state:
@@ -270,6 +272,12 @@ Open work item, analysis and implementation not yet approved: keep suitable
 original image files, JPEG first, inside WSS scenes instead of converting them to
 RGBA PNG
 ([details](docs/FUTURE-IDEAS.md#original-image-files-inside-wss-scenes)).
+
+Resource protection, decisions E1 to E6 approved on 2026-12-04
+([decisions and limits](docs/ARCHITECTURE.md#picture-resource-limits)): the part
+for images and GIFs (E1, E2, E6) is accepted. Web project folders and WSS import
+(E3 to E5) need a separate work order. Open
+investigation, not yet approved: [GIF playback performance](docs/GIF-PLAYBACK.md).
 
 Settings changes, accepted on 2026-12-04: quality profile, scene frame rate and
 scene resolution keep the desktop window of WSS scenes, images, videos and GIFs.
@@ -331,9 +339,8 @@ Candidates, investigations and stability:
   removed from the temporary directory by macOS or another process is lost, since
   no descriptor keeps it
   ([staging files](docs/FLOW-RESOURCE-LIFETIME.md#staging-files-and-descriptors)).
-- GIF size limits (B7), concurrent video cache export (C1), GPU counter on a
-  stalled command buffer (C2), decode cost of very large images (C3); finding
-  numbers from the
+- Concurrent video cache export (C1) and GPU counter on a stalled command buffer
+  (C2); finding numbers from the
   [analysis report](docs/analysis/Wupsy-Analysebericht-0.8.0.md).
 - Widget timer rate and frequent window observers (analysis findings B5, B6).
 - Wired multi-display topologies beyond the tested HDMI setup, and an earlier
@@ -344,6 +351,9 @@ Candidates, investigations and stability:
 - Unexplained test observations, to follow up if they recur: one uncaptured
   Starfield authoring failure and two window miniaturize timeouts in
   `WidgetWindowLifecycleTests` in large runs.
+- Open test observation: a temporary export entry left over once after rapid video
+  profile changes
+  ([details](docs/ARCHITECTURE.md#profile-changes-while-images-gifs-and-videos-play)).
 - Later Slime performance examinations
   ([details](docs/SLIME-PERFORMANCE.md#mögliche-spätere-untersuchungspunkte)):
   double frame computation in surface flow with depth control, preparation time of
@@ -352,8 +362,6 @@ Candidates, investigations and stability:
 
 Candidates, ease of use and documentation:
 
-- Confirmation or limits for very large web folder imports
-  ([web import boundaries](docs/ARCHITECTURE.md#web-import-boundaries)).
 - Editor limit messages that are unconfirmed or still general
   ([resource limits](docs/ARCHITECTURE.md#editor-resource-limits)).
 - The editor items under [Known limitations](#known-limitations).

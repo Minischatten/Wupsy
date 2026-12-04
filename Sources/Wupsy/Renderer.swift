@@ -307,12 +307,15 @@ enum RendererReadiness: Equatable {
             guard !Task.isCancelled, let view, window.contentView === view else { return }
             decodingImageLimit = nil
             guard let image else {
+                let reason =
+                    MediaResourceCheck.rejection(wallpaper.url).map(RuntimeDiagnostic.media)
+                    ?? .imageDecode
                 if view.image == nil {
-                    report(.imageDecode)
+                    report(reason)
                 } else {
                     // The next change of the limit tries again.
                     imagePixelLimit = shownImageLimit
-                    onReplacementFailure?(.imageDecode)
+                    onReplacementFailure?(reason)
                 }
                 return
             }
@@ -376,7 +379,10 @@ enum RendererReadiness: Equatable {
         } else {
             let image = await ImageLoader.shared.image(wallpaper.url, maxPixel: imagePixelLimit)
             try Task.checkCancellation()
-            guard let image else { throw RuntimeDiagnostic.imageDecode }
+            guard let image else {
+                throw MediaResourceCheck.rejection(wallpaper.url) ?? RuntimeDiagnostic.imageDecode
+                    as Error
+            }
             window.contentView = imageView(image, scaling: .scaleProportionallyUpOrDown)
             shownImageLimit = imagePixelLimit
         }

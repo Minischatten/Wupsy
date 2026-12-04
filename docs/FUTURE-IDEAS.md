@@ -50,6 +50,31 @@ To cover:
 
 Optional, without a scheduled version.
 
+### Import a GIF as a video
+
+Idea, recorded on 2026-12-04; no implementation approval and not a binding part of
+0.9.1. Wupsy could optionally convert a GIF into a suitable video format and
+import it as a video wallpaper. For GIFs beyond the
+[supported limits](ARCHITECTURE.md#picture-resource-limits), the existing MP4 hint
+could offer direct conversion and import; the function could optionally be offered
+for smaller GIFs too. Output format and codecs are to be decided only in a later
+analysis, which should cover:
+
+- Reuse of the existing video processing.
+- Hardware accelerated video encoding where suitable.
+- Memory saving, step by step decoding and conversion.
+- Safe resource limits of its own for the conversion.
+- Preservation of the animation duration and of variable frame display times.
+- Color reproduction and picture quality.
+- Handling of transparent GIFs.
+- Seamless looping.
+- Progress display and cancellation.
+- Reliable cleanup of temporary files.
+- Unchanged original files.
+
+The separate [GIF playback investigation](GIF-PLAYBACK.md) is independent of this
+idea.
+
 ### Easier Bézier path editing
 
 Quality control, 2026-11-29, not binding. Drawing nicely curved paths is rather

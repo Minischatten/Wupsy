@@ -6,13 +6,15 @@ enum RuntimeDiagnostic: Error, LocalizedError, Equatable {
     case videoResuming, decoderRebuilding, memoryRecovered
     case imageDecode, videoRecoveryFailed, webStopped, wssGPU
     case gifRead, gifFrames
+    case media(MediaResourceError)
     case sceneUnsupported(String)
     case failure(String)
 
     var errorDescription: String? { technicalDescription }
 
     static func capturing(_ error: Error) -> RuntimeDiagnostic {
-        (error as? RuntimeDiagnostic) ?? .failure(error.localizedDescription)
+        if let media = error as? MediaResourceError { return .media(media) }
+        return (error as? RuntimeDiagnostic) ?? .failure(error.localizedDescription)
     }
 
     var technicalDescription: String {
@@ -31,6 +33,7 @@ enum RuntimeDiagnostic: Error, LocalizedError, Equatable {
         case .gifFrames:
             return
                 "This GIF has no frames or exceeds 20,000 frames. Convert it to MP4 for efficient playback."
+        case .media(let reason): return reason.localized(language: "en")
         case .sceneUnsupported(let evidence):
             return
                 "Dieses Wallpaper kann derzeit nicht in das native WSS-Format übernommen werden. \(evidence)"
@@ -48,7 +51,10 @@ enum RuntimeDiagnostic: Error, LocalizedError, Equatable {
         case .webStopped: resource = .webStopped
         case .wssGPU: resource = .wssGPU
         case .gifRead: resource = .gifRead
-        case .gifFrames: return RuntimeText.gifFrames.format(Int64(20000), language: language)
+        case .gifFrames:
+            return RuntimeText.gifFrames.format(
+                Int64(MediaResourceLimit.maximumGIFFrames), language: language)
+        case .media(let reason): return reason.localized(language: language)
         case .sceneUnsupported(let evidence):
             return RuntimeText.sceneUnsupported.format(evidence, language: language)
         case .failure(let evidence): return RuntimeText.failure.format(evidence, language: language)

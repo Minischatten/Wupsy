@@ -170,18 +170,21 @@ actor ManagedWallpaperStore {
                 throw ImportFailure.message("This video cannot be played by macOS.")
             }
         case .image:
-            guard await ImageLoader.shared.image(item.url, maxPixel: 64) != nil else {
-                throw ImportFailure.message("The image could not be decoded.")
-            }
+            try await validatePicture(item.url)
         case .web:
             if item.url.pathExtension.lowercased() == "gif" {
-                guard await ImageLoader.shared.image(item.url, maxPixel: 64) != nil else {
-                    throw ImportFailure.message("The GIF could not be decoded.")
-                }
+                try await validatePicture(item.url)
             }
             guard FileManager.default.isReadableFile(atPath: item.path) else {
                 throw ImportFailure.message("The wallpaper file is not readable.")
             }
+        }
+    }
+    /// Limits and completeness are checked before any pixel is decoded.
+    private func validatePicture(_ url: URL) async throws {
+        try MediaResourceCheck.inspectImport(url)
+        guard await ImageLoader.shared.image(url, maxPixel: 64) != nil else {
+            throw MediaResourceError.undecodable
         }
     }
     private func persist(_ items: [Wallpaper]) throws {
@@ -202,6 +205,7 @@ actor ManagedWallpaperStore {
         { throw CancellationError() } catch {
             if error is WSSDocumentError || error is WSSSceneError || error is WSSMaskError
                 || error is WSSSlimeTimingError || error is WSSSlimePuddleError
+                || error is MediaResourceError
             {
                 throw error
             }

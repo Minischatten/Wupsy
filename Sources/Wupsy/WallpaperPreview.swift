@@ -7,6 +7,8 @@ struct WallpaperPreview: View {
     var fit = false
     @State private var image: NSImage?
     @State private var revision = UUID()
+    /// Why a stored picture is not decoded. The entry itself stays unchanged.
+    @State private var refusal: MediaResourceError?
     var body: some View {
         GeometryReader { geometry in
             ZStack {
@@ -24,6 +26,12 @@ struct WallpaperPreview: View {
                             width: geometry.size.width, height: geometry.size.height
                         ).clipped()
                     }
+                } else if let refusal {
+                    Image(systemName: "exclamationmark.triangle")
+                        .font(.system(size: 38, weight: .ultraLight))
+                        .foregroundStyle(.white.opacity(0.7))
+                        .help(refusal.localized())
+                        .accessibilityLabel(refusal.localized())
                 } else {
                     Image(
                         systemName: item.kind == .video
@@ -36,6 +44,13 @@ struct WallpaperPreview: View {
         .task(id: "\(item.id)|\(item.path)|\(maxPixel)|\(revision)") {
             let loaded = await ImageLoader.shared.thumbnail(item, maxPixel: maxPixel)
             guard !Task.isCancelled else { return }
+            var reason: MediaResourceError?
+            if loaded == nil, item.kind == .image || item.isGIF {
+                let url = item.url
+                reason = await Task.detached { MediaResourceCheck.rejection(url) }.value
+                guard !Task.isCancelled else { return }
+            }
+            refusal = reason
             image = loaded
         }
         .onReceive(NotificationCenter.default.publisher(for: .wssPreviewCommitted)) {
