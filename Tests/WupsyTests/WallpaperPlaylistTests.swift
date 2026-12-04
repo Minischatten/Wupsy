@@ -1205,7 +1205,16 @@ import XCTest
     }
 
     func testRealInternalReapplyFreezesRemainingInterval() async throws {
+        // Web pages still rebuild for a new profile; retained formats do not.
         playlist.shutdown()
+        library.stop()
+        entries = try (0..<3).map { index in
+            let url = root.appendingPathComponent("\(index).html")
+            try Data("<html></html>".utf8).write(to: url)
+            return Wallpaper(title: "Web \(index)", path: url.path, root: root.path, kind: .web)
+        }
+        try JSONEncoder().encode(entries).write(to: root.appendingPathComponent("library.json"))
+        library = Library(storage: root.appendingPathComponent("library.json"), defaults: defaults)
         playlist = controller(realApply: true)
         let a = try create(order: [0, 1])
         playlist.activatePlaylist(id: a)
@@ -1217,6 +1226,22 @@ import XCTest
         clock.advance(2)
         XCTAssertNil(playlist.pendingWallpaperID)
         clock.advance(1)
+        try await waitUntil {
+            self.playlist.state.playback?.currentWallpaperID == self.entries[1].id
+        }
+    }
+    func testRetainedProfileChangeLeavesTheIntervalRunning() async throws {
+        playlist.shutdown()
+        playlist = controller(realApply: true)
+        let a = try create(order: [0, 1])
+        playlist.activatePlaylist(id: a)
+        try await waitUntil { self.playlist.activePlaylistID == a }
+        let renderer = try XCTUnwrap(library.renderers.first)
+        clock.advance(2)
+        library.profile = .eco
+        XCTAssertFalse(playlist.suspended)
+        XCTAssertTrue(library.renderers.first === renderer)
+        clock.advance(3)
         try await waitUntil {
             self.playlist.state.playback?.currentWallpaperID == self.entries[1].id
         }

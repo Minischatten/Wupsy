@@ -103,7 +103,7 @@ import UniformTypeIdentifiers
             defer { admission.finish() }
 
             defaults.set(profile.rawValue, forKey: "profile")
-            reapply()
+            if !changeSettingsOfRetainedRenderers() { reapply() }
         }
     }
     @Published var sceneRenderResolution: SceneRenderResolution = .hiDPI {
@@ -119,7 +119,13 @@ import UniformTypeIdentifiers
 
             defaults.set(
                 sceneRenderResolution.rawValue, forKey: SceneRenderResolution.preferenceKey)
-            for renderer in renderers { renderer.setSceneRenderResolution(sceneRenderResolution) }
+            for renderer in renderers + parkedDesktopSlots {
+                if renderer.paused, renderer.wallpaper.kind == .scene {
+                    renderer.changeSettings(rendererSettings)
+                } else {
+                    renderer.setSceneRenderResolution(sceneRenderResolution)
+                }
+            }
         }
     }
     @Published var sceneFPS = 30 {
@@ -134,7 +140,7 @@ import UniformTypeIdentifiers
             defer { admission.finish() }
 
             defaults.set(sceneFPS, forKey: "sceneFPS")
-            if active?.kind == .scene { reapply() }
+            if active?.kind == .scene, !changeSettingsOfRetainedRenderers() { reapply() }
         }
     }
     private var revertingPreference = false
@@ -187,6 +193,10 @@ import UniformTypeIdentifiers
     var isLibraryReadable: Bool { storageLoadError == nil }
     private var conditions = PlaybackConditions()
     private var preparation: Task<Void, Never>?
+    private var videoChange: Task<Void, Never>?
+    private var videoChangeID = UUID()
+    private var videoChangeProfile: QualityProfile?
+    private var incomingVideoURL: URL?
     private var generation = UUID()
     private var displayReconciliationPending = false
     private var displayPreparation: Task<Void, Never>?
@@ -1111,7 +1121,8 @@ import UniformTypeIdentifiers
     // Shared native player/window construction. Refresh never enters apply() or emits a playlist command.
     private func makeRenderer(
         _ item: Wallpaper, screen: NSScreen, mediaURL: URL, quality: QualityProfile,
-        playback: PreparedScenePlayback?, ticket: UUID, slotID: DesktopPerformancePanel.DisplayID,
+        mediaProfile: QualityProfile? = nil, playback: PreparedScenePlayback?, ticket: UUID,
+        slotID: DesktopPerformancePanel.DisplayID,
         onError: @escaping (RuntimeDiagnostic, Renderer) -> Void
     ) -> Renderer {
         weak var owner: Renderer?
@@ -1119,7 +1130,7 @@ import UniformTypeIdentifiers
             maintenance: maintenance, wallpaper: item, screen: screen, mediaURL: mediaURL,
             profile: quality,
             initiallyPaused: true, scenePlayback: playback, sceneFPS: sceneFPS,
-            sceneRenderResolution: sceneRenderResolution,
+            mediaProfile: mediaProfile, sceneRenderResolution: sceneRenderResolution,
             onEvent: { [weak self] event in
                 guard let self, let owner, !owner.stopped, self.generation == ticket else { return }
                 self.recordPlayback(.diagnostic(event))
@@ -1134,6 +1145,12 @@ import UniformTypeIdentifiers
             })
         owner = renderer
         renderer.desktopSlotID = slotID
+        renderer.onReplacementFailure = { [weak self] diagnostic in
+            guard let self, let owner, !owner.stopped, self.generation == ticket else { return }
+            self.showProductError(diagnostic.technicalDescription, presentation: .playbackError)
+            self.messagePresentation = diagnostic.localized()
+            self.recordPlayback(.diagnostic(diagnostic))
+        }
         return renderer
     }
 
@@ -1226,6 +1243,95 @@ import UniformTypeIdentifiers
 
         }
     }
+    private var rendererSettings: RendererSettings {
+        RendererSettings(
+            profile: profile, sceneFPS: sceneFPS, sceneRenderResolution: sceneRenderResolution)
+    }
+    /// A rebuild closes the desktop windows before the next picture is ready, and
+    /// cannot start new players during a pause. Retained formats therefore keep
+    /// their renderers. Each one applies the latest settings at once when it plays,
+    /// otherwise when its own pause reasons have cleared.
+    private func changeSettingsOfRetainedRenderers() -> Bool {
+        guard !maintenanceStopped, maintenance.allowsMutation, pendingApply == nil,
+            !preparing, transitionRequest == nil
+        else { return false }
+        let slots = renderers + parkedDesktopSlots
+        guard !slots.isEmpty, slots.allSatisfy(\.wallpaper.supportsRetainedDesktop),
+            slots.contains(where: \.paused) || slots.allSatisfy(\.takesSettingsWhilePlaying)
+        else { return false }
+        // A copy still in preparation for another profile is of no use any more.
+        if videoChange != nil, videoChangeProfile != profile {
+            cancelVideoChange()
+            for renderer in slots { renderer.abandonVideoReplacement() }
+        }
+        for renderer in slots { renderer.changeSettings(rendererSettings) }
+        applyVideoProfileAfterResume()
+        return true
+    }
+    private func cancelVideoChange() {
+        videoChangeID = UUID()
+        videoChange?.cancel()
+        videoChange = nil
+        incomingVideoURL = nil
+    }
+    /// A playing video continues with its current file while the copy for the new
+    /// profile is prepared, and then continues with it at the same position.
+    private func applyVideoProfileAfterResume() {
+        guard videoChange == nil, !preparing, transitionRequest == nil, pendingApply == nil,
+            let item = active, item.kind == .video,
+            let quality = renderers.first(where: \.needsVideoCopy)?.profile,
+            let admission = try? maintenance.beginMutation(kind: .runtime)
+        else { return }
+        videoChangeID = UUID()
+        let id = videoChangeID
+        videoChangeProfile = quality
+        videoChange = Task { [weak self] in
+            defer { admission.finish() }
+            await MaintenanceOperation.$id.withValue(admission.id) {
+                guard let self else { return }
+                var targets: [Renderer] = []
+                do {
+                    let url = try await self.makeVideoOptimizer().preparedURL(
+                        for: item, profile: quality,
+                        protectedURLs: { [weak self] in self?.usedVideoURLs ?? [] })
+                    try Task.checkCancellation()
+                    guard self.videoChangeID == id else { return }
+                    self.incomingVideoURL = url
+                    targets = self.renderers.filter {
+                        $0.needsVideoCopy && $0.profile == quality
+                    }
+                    for renderer in targets {
+                        do {
+                            try await renderer.replaceVideo(with: url, for: quality)
+                        } catch is CancellationError {
+                            // This display paused or went away; others continue.
+                            try Task.checkCancellation()
+                        }
+                    }
+                } catch {
+                    guard !Task.isCancelled, self.videoChangeID == id else { return }
+                    if targets.isEmpty {
+                        targets = self.renderers.filter {
+                            $0.needsVideoCopy && $0.profile == quality
+                        }
+                    }
+                    for renderer in targets where renderer.needsVideoCopy {
+                        renderer.keepVideoCopy()
+                    }
+                    self.presentWallpaperFailure(error, item: item, operation: .playbackError)
+                }
+                guard self.videoChangeID == id else { return }
+                self.videoChange = nil
+                self.incomingVideoURL = nil
+                self.usingOptimizedVideo = self.renderers.contains { $0.mediaURL != item.url }
+                self.applyVideoProfileAfterResume()
+            }
+        }
+        if let videoChange { runtimeTasks.track(videoChange) }
+    }
+    private var usedVideoURLs: [URL] {
+        (renderers + parkedDesktopSlots).map(\.mediaURL) + [incomingVideoURL].compactMap { $0 }
+    }
     /// Rebuild the current target without creating or completing a new external request.
     private func reapply() {
         guard !maintenanceStopped, maintenance.allowsMutation else { return }
@@ -1317,6 +1423,7 @@ import UniformTypeIdentifiers
         cancelDisplayPreparation()
         disconnectedSceneTime = 0
         displayReconciliationPending = false
+        cancelVideoChange()
         cancelTransition()
         replacementPreparationID = nil
         pendingApply?.finish(.superseded)
@@ -1366,8 +1473,7 @@ import UniformTypeIdentifiers
                 return
             }
             do {
-                try makeVideoOptimizer().trim(
-                    to: 0, excluding: (renderers + parkedDesktopSlots).map(\.mediaURL))
+                try makeVideoOptimizer().trim(to: 0, excluding: usedVideoURLs)
             } catch { showProductError(error.localizedDescription, presentation: .cacheError) }
 
         }
@@ -1418,6 +1524,7 @@ import UniformTypeIdentifiers
         let template = current.compactMap { $0.scene as? WSSStaticPlayer }.first
         let source = prepared ?? template.map { PreparedScenePlayback(wss: $0.resources) }
         let mediaURL = current.first?.mediaURL ?? item.url
+        let mediaProfile = current.first?.mediaProfile
         if let template { disconnectedSceneTime = template.elapsed }
         let reasons = desktopPauseReasons
         let mayPrepare =
@@ -1463,7 +1570,8 @@ import UniformTypeIdentifiers
             } else if mayPrepare, source != nil || item.kind != .scene {
                 let renderer = makeRenderer(
                     item, screen: screen, mediaURL: mediaURL, quality: profile,
-                    playback: source, ticket: ticket, slotID: targetIDs[targetIndex],
+                    mediaProfile: mediaProfile, playback: source, ticket: ticket,
+                    slotID: targetIDs[targetIndex],
                     onError: { [weak self] error, renderer in
                         self?.rendererFailed(error, ticket: ticket, renderer: renderer)
                     })
@@ -1634,7 +1742,10 @@ import UniformTypeIdentifiers
         if pauseReason != reason { pauseReason = reason }
         // Apply will either replace the renderers or keep their frozen coverage during preparation.
         if clearingManualPauseForApply { return }
-        if reason != nil { cancelTransition() }
+        if reason != nil {
+            cancelTransition()
+            cancelVideoChange()
+        }
         if reason != nil, preparing {
             generation = UUID()
             preparation?.cancel()
@@ -1650,6 +1761,7 @@ import UniformTypeIdentifiers
         for renderer in renderers where !(transitionRequest != nil && renderer.hasFrozenDesktop) {
             renderer.applyPauseReasons(reasons, surfaceAvailable: !conditions.surfaceUnavailable)
         }
+        defer { applyVideoProfileAfterResume() }
         if reason == nil, let deferred = deferredFrozenApply {
             deferredFrozenApply = nil
             startApply(currentPlaybackRecord(deferred.wallpaper), request: deferred.request)

@@ -53,7 +53,7 @@ import os
     let trailContext = WSSTrailRenderContext()
     let stormContext = WSSStormRenderContext()
     let lightingContext: WSSStormLightingRenderContext
-    let rippleContext: WSSRippleRenderContext
+    private(set) var rippleContext: WSSRippleRenderContext
     private var clock: WSSPlaybackClock
     private let scale: CGFloat
     private var maxDimension: Int
@@ -489,6 +489,28 @@ import os
     func setRenderResolution(_ resolution: SceneRenderResolution) {
         self.resolution = resolution
         resize()
+    }
+    /// Quality settings on the desktop. Scene, clock, Trail history, view and
+    /// window stay. A frozen player only resizes its layer and submits nothing:
+    /// the layer shows the old frame until the resumed frame replaces it.
+    func setDesktopSettings(maxDimension: Int, fps: Int, resolution: SceneRenderResolution) {
+        guard desktopPlayback, !stopped else { return }
+        resetPerformanceWindow()
+        self.maxDimension = maxDimension
+        self.resolution = resolution
+        view.preferredFramesPerSecond = fps
+        let size = desiredDrawableSize()
+        guard size != view.drawableSize else { return }
+        // Intermediate textures of the old size must not stay in an unused slot.
+        // Submitted work keeps its own lease on the previous contexts.
+        rippleContext = WSSRippleRenderContext(device: resources.device)
+        lightingContext.discardResources()
+        if desktopFrozen {
+            // Sized here, so that the resumed draw does not request a second frame.
+            view.drawableSize = size
+        } else {
+            resize()
+        }
     }
     // Presentation changes reuse the scene, clock and GPU contexts.
     func configurePreview(

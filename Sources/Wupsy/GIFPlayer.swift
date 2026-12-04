@@ -30,8 +30,8 @@ struct GIFTimeline {
     let view: NSImageView
     private let source: CGImageSource
     private let timeline: GIFTimeline
-    private let maxPixel: Int
-    private let minimumInterval: Double
+    private(set) var maxPixel: Int
+    private(set) var minimumInterval: Double
     private var timer: Timer?
     private var start: TimeInterval?
     private(set) var position: TimeInterval = 0
@@ -59,6 +59,22 @@ struct GIFTimeline {
         minimumInterval = 1 / Double(fps)
         view = NSImageView(frame: NSRect(origin: .zero, size: size))
         view.imageScaling = .scaleProportionallyUpOrDown
+    }
+    /// Keeps the frame, position and remaining display time. A new picture size
+    /// decodes the shown frame again and replaces it directly.
+    func configure(maxPixel: Int, fps: Int32) {
+        minimumInterval = 1 / Double(fps)
+        guard maxPixel != self.maxPixel else { return }
+        let unchanged =
+            view.image.map {
+                ImageLoader.isSufficient($0, decodedAt: self.maxPixel, for: maxPixel)
+            } ?? false
+        self.maxPixel = maxPixel
+        if unchanged { return }
+        let shown = lastFrame
+        guard shown >= 0 else { return }
+        lastFrame = -1
+        showFrame(shown)
     }
     func play() {
         guard start == nil else { return }

@@ -130,14 +130,118 @@ missed emission slots. Frozen recovery frames leave the history and its
 scene time intact. Resuming outside the display disconnects the anchor
 and lets the remaining samples expire normally.
 
+### Settings changes during a pause
+
+Quality profile, scene frame rate and scene resolution follow one rule for
+native WSS scenes, images, videos and GIFs: while desktop playback is paused,
+the last picture stays, the preference and the interface change at once, and the
+technical change waits for resume. A rebuild would close the paused windows and
+could not start new players before resume, leaving the macOS wallpaper visible.
+Each renderer therefore keeps its window, view and player and only remembers the
+latest combination; returning to the active values clears it. The pause itself
+causes no render submission, decode, export, resize or new texture. During
+playback the same formats also keep their renderers
+([scenes](#settings-changes-while-a-scene-plays),
+[images, GIFs and videos](#profile-changes-while-images-gifs-and-videos-play)).
+
+A renderer applies its remembered settings when all of its own pause reasons have
+cleared, directly before playback continues.
+
+- WSS: only drawable size limit, resolution and frame rate change. Clock and
+  Trail history stay, intermediate textures of the old size are dropped, and the
+  first resumed frame is encoded at the frozen time in the new size.
+- Image: if the new limit gives another picture, the file is decoded again after
+  resume. The old picture stays in the same view until the new one replaces it. A
+  decode that was running when the pause began is dropped and repeated on resume.
+- GIF: if the new limit gives another picture, the shown frame is decoded again.
+  Frame index, position and remaining display time stay.
+- Video: resume continues the current file at once. Only then the copy for the
+  new profile is prepared, which can take as long as an export. If it resolves
+  to the same file, the player stays. Otherwise a second player is loaded on a
+  layer behind the shown one. When that layer is ready for display, the old
+  player holds its frame, the new one seeks to exactly this position, and after a
+  short settling delay the old layer and player are removed. The position is
+  kept; motion stops for that moment. A pause, Stop or another change cancels the
+  handoff, and the next resume starts it again. If the copy cannot be prepared or
+  started, the current file keeps playing and the failure is reported.
+
+No still copy is kept; the second video player exists only during the handoff.
+For WSS the same Metal layer is relied on to show the old frame until the new one
+replaces it. Tests confirm the presentation of the new WSS frame, and video
+layer readiness, which is not a confirmed presentation. The picture during these
+handovers remains a visual check.
+
+A running slot beside a paused one takes the change without a new renderer. A
+slot released under resource relief has no picture to keep; it takes the new
+values at once and loads with them at its saved position. A video then loads its
+previous file and changes after resume. A WSS, image or GIF display added during
+the pause starts with the current choice; an added video display uses the file
+of the other slots and follows after resume. Stop, Apply, wallpaper changes and
+Quit retire the renderer together with its remembered values.
+
+A pending or running Apply keeps the rebuild path. HTML web wallpapers are not
+covered: they unload during pause.
+
+### Settings changes while a scene plays
+
+Rebuilding for a new frame rate or quality profile retired the renderers before
+the replacement scene had been prepared. The desktop window was gone for that
+time and the macOS wallpaper appeared. A native WSS scene needs no new renderer
+for these settings, so it takes them in its existing one:
+
+- Frame rate: only `preferredFramesPerSecond` of the running Metal view changes.
+- Quality profile: frame rate and drawable size limit change. If the size
+  differs, intermediate textures of the old size are replaced, and the same Metal
+  layer is relied on to show the previous frame until the next one is presented.
+  A static scene redraws only if its size changes.
+- Scene resolution resized in place before and still does.
+
+Window, view, player, prepared scene textures, clock and Trail history stay, and
+no second renderer or picture copy exists. Tests confirm presented frames after a
+change in the same window; the absence of a visible flash remains a visual check.
+
+A scene whose renderer reported a failure is rebuilt as before, and so is a
+change made while an Apply or the first preparation is running.
+
+### Profile changes while images, GIFs and videos play
+
+A rebuild created a new window, view, player and decoded content, and a video
+started again from its beginning. These formats now use the same path as a change
+applied on resume:
+
+- Image: window and view stay. The old picture is shown until the new decode is
+  ready. Only the latest limit is decoded; returning to the shown one drops the
+  running decode. A source smaller than both limits is not decoded again.
+- GIF: window, view, player, frame source, frame index, position and remaining
+  display time stay. Only the shown frame is decoded again, and only if its size
+  would differ. The new frame rate cap applies from the next scheduled frame.
+- Video: window and view stay, and the current file keeps playing while the copy
+  is prepared. The handoff to a second player is the one described above, with
+  its short hold of the picture. A newer choice cancels the export or handoff in
+  progress. A profile that resolves to the shown file keeps the player.
+
+If a new image cannot be decoded or a video copy cannot be prepared or started,
+the previous content keeps playing and the failure is reported. Pause, Stop,
+Apply, automatic wallpaper changes and Quit cancel the preparation. The playback
+status stays "playing" during a video export. Each export writes into its own
+temporary folder, because a cancelled AVFoundation export can create its file
+after cancellation has returned.
+
+A renderer that reported a failure is rebuilt as before, and so is a change made
+while an Apply or the first preparation is running. HTML web wallpapers still
+rebuild.
+
 ### Image, video and GIF desktop pause
 
-Static images retain their window and image view. A decode already in flight
-may finish while paused if its view still belongs to the renderer. Video
+Static images retain their window and image view. A first decode already in
+flight may finish while paused if its view still belongs to the renderer; a
+decode that would replace a shown picture is dropped and repeated on resume. Video
 retains its AVQueuePlayer, AVPlayerLooper and AVPlayerLayer. Pause sets the
 playback rate to zero and stops the periodic health check. Resume starts
 the same queue and health check without seeking. AVFoundation manages the
 display surface and any queued decoder work.
+A profile changed during the pause is applied afterwards
+([settings changes during a pause](#settings-changes-during-a-pause)).
 
 GIF keeps the displayed image and freezes its playback clock. Pause
 invalidates the frame timer. Resume schedules the remaining display time

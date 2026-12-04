@@ -214,6 +214,17 @@ actor ImageLoader {
     func image(_ url: URL, maxPixel: Int) -> NSImage? {
         Self.decodeImage(url, maxPixel: maxPixel)
     }
+    /// A request cancelled while it waited its turn decodes nothing.
+    func desktopImage(_ url: URL, maxPixel: Int) -> NSImage? {
+        Task.isCancelled ? nil : Self.decodeImage(url, maxPixel: maxPixel)
+    }
+    /// Whether decoding the same file with `limit` would give this picture again.
+    /// A picture below the limit it was decoded with already has the source size.
+    nonisolated static func isSufficient(_ image: NSImage, decodedAt: Int, for limit: Int) -> Bool {
+        if limit == decodedAt { return true }
+        let side = image.representations.map { max($0.pixelsWide, $0.pixelsHigh) }.max() ?? 0
+        return side > 0 && side < decodedAt && limit >= side
+    }
 
     private nonisolated static func decodeImage(_ url: URL, maxPixel: Int) -> NSImage? {
         guard
@@ -333,7 +344,9 @@ actor ImageLoader {
         for file
             in (try? FileManager.default.contentsOfDirectory(
                 at: directory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
-        where file.lastPathComponent.hasSuffix(".partial.mp4") {
+        where file.lastPathComponent.hasSuffix(".partial.mp4")
+            || file.pathExtension == "exporting"
+        {
             if let modified = try? file.resourceValues(forKeys: [.contentModificationDateKey])
                 .contentModificationDate, Date().timeIntervalSince(modified) > 86400
             {
@@ -346,9 +359,14 @@ actor ImageLoader {
                 [.modificationDate: Date()], ofItemAtPath: output.path)
             return output
         }
-        let temporary = directory.appendingPathComponent(UUID().uuidString + ".partial.mp4")
+        // A cancelled export can still create its file afterwards. Without its own
+        // folder, which is removed here, that file cannot appear in the cache.
+        let work = directory.appendingPathComponent(
+            UUID().uuidString + ".exporting", isDirectory: true)
+        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: false)
+        let temporary = work.appendingPathComponent("copy.partial.mp4")
         defer {
-            try? FileManager.default.removeItem(at: temporary)
+            try? FileManager.default.removeItem(at: work)
             session = nil
         }
         guard

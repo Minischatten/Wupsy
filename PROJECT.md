@@ -271,20 +271,19 @@ original image files, JPEG first, inside WSS scenes instead of converting them t
 RGBA PNG
 ([details](docs/FUTURE-IDEAS.md#original-image-files-inside-wss-scenes)).
 
-Open work item, existing defect found during the 1.6c acceptance on 2026-12-04 and
-also present in the published 0.9.0: changing the quality profile while a WSS
-scene is paused on the desktop makes the scene disappear and shows the macOS
-wallpaper until playback resumes. Cause and feasibility are not investigated;
-analysis and implementation are not yet approved. Desired behavior:
-
-- The last presented WSS picture stays visible during the pause.
-- A profile change is only remembered; after several changes in one pause only the
-  last chosen profile applies.
-- The pause causes no additional render submissions.
-- Resuming applies the new profile; the old picture stays visible, if possible,
-  until the new one is confirmed as presented.
-- The animation position is kept.
-- No unnecessary permanent picture copies or additional resources.
+Settings changes, accepted on 2026-12-04: quality profile, scene frame rate and
+scene resolution keep the desktop window of WSS scenes, images, videos and GIFs.
+During a pause the last picture stays and the latest choice applies on resume
+([pause](docs/ARCHITECTURE.md#settings-changes-during-a-pause)); during playback
+the change happens in the existing renderer
+([scenes](docs/ARCHITECTURE.md#settings-changes-while-a-scene-plays),
+[images, GIFs and videos](docs/ARCHITECTURE.md#profile-changes-while-images-gifs-and-videos-play)).
+This closes the paused-scene defect also present in the published 0.9.0.
+Remaining limits: HTML web wallpapers still unload during pause and rebuild during
+playback; a change during an Apply or first preparation, or after a renderer
+failure, rebuilds; a video handoff briefly uses a second player and holds the
+picture; a video export shows no preparation status. Absence of visible flashes
+rests on manual checks, and multiple displays are only simulated in tests.
 
 Memory work: the investigation M0–M3 and M9 explains the graphics memory steps of
 a running scene on the M4 Max

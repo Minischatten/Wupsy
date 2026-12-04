@@ -172,6 +172,47 @@ import os
         XCTAssertGreaterThan(again.time, frozen.time)
     }
 
+    func testSettingsChangeDuringPauseKeepsTimeAndTrailHistory() async throws {
+        let playback = try Playback(resources())
+        defer { playback.close() }
+        playback.player.play()
+        try await draw(playback) { playback.frames.count > 12 }
+        let frozen = try await pauseAndCheck(playback, "pause")
+        let count = playback.frames.count
+        let size = playback.player.view.drawableSize
+
+        playback.player.setDesktopSettings(maxDimension: 64, fps: 24, resolution: .standard)
+        try await wait(300)
+        XCTAssertNotEqual(playback.player.view.drawableSize, size)
+        XCTAssertEqual(playback.frames.count, count)
+        XCTAssertEqual(playback.player.elapsed, frozen.time)
+        XCTAssertEqual(playback.trail, frozen.trail)
+        try await resumeAndCheck(playback, from: frozen, "resume in the new size")
+    }
+
+    func testSettingsChangeWhilePlayingKeepsTrailHistory() async throws {
+        let playback = try Playback(resources())
+        defer { playback.close() }
+        playback.player.play()
+        try await draw(playback) { playback.frames.count > 12 }
+        for (maxDimension, fps) in [(64, 24), (2560, 60), (64, 30)] {
+            let count = playback.frames.count
+            let before = try XCTUnwrap(playback.frames.last)
+            playback.player.setDesktopSettings(
+                maxDimension: maxDimension, fps: fps, resolution: .standard)
+            try await draw(playback) { playback.frames.count > count }
+            let after = playback.frames[count]
+            XCTAssertGreaterThan(after.time, before.time)
+            XCTAssertLessThan(after.time - before.time, 0.25)
+            XCTAssertEqual(after.trail.count, 2)
+            for (index, samples) in before.trail {
+                XCTAssertGreaterThan(samples.count, 2)
+                let kept = Set((after.trail[index] ?? []).map(\.birth))
+                XCTAssertTrue(Set(samples.map(\.birth)).isSubset(of: kept), "layer \(index)")
+            }
+        }
+    }
+
     func testPauseBeforeTheFirstFrameAndInANewPlayerKeepsTheirOwnTime() async throws {
         let shared = try resources()
         let first = try Playback(shared, offset: 40)

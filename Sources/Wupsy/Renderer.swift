@@ -7,7 +7,8 @@ final class DesktopWindow: NSWindow {
     override var canBecomeMain: Bool { false }
 }
 final class VideoView: NSView {
-    let video = AVPlayerLayer()
+    private(set) var video = AVPlayerLayer()
+    private var replacement: AVPlayerLayer?
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
@@ -20,8 +21,41 @@ final class VideoView: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         video.frame = bounds
+        replacement?.frame = bounds
         CATransaction.commit()
     }
+    /// A second layer below the shown one. It is prepared out of sight and
+    /// appears when the shown layer is removed. The caller finishes a previous
+    /// replacement first.
+    func addReplacement(_ player: AVPlayer) -> AVPlayerLayer {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let next = AVPlayerLayer()
+        next.videoGravity = .resizeAspectFill
+        next.frame = bounds
+        next.player = player
+        layer?.insertSublayer(next, below: video)
+        replacement = next
+        CATransaction.commit()
+        return next
+    }
+    func finishReplacement(adopt: Bool) {
+        guard let next = replacement else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let discarded = adopt ? video : next
+        if adopt { video = next }
+        discarded.player = nil
+        discarded.removeFromSuperlayer()
+        replacement = nil
+        CATransaction.commit()
+    }
+}
+/// The user settings a retained desktop renderer can take over without being replaced.
+struct RendererSettings: Equatable {
+    var profile: QualityProfile
+    var sceneFPS: Int
+    var sceneRenderResolution: SceneRenderResolution
 }
 enum RendererReadiness: Equatable {
     case ready
@@ -35,10 +69,26 @@ enum RendererReadiness: Equatable {
     var desktopSlotID: DesktopPerformancePanel.DisplayID
     let wallpaper: Wallpaper
     let window: DesktopWindow
-    let mediaURL: URL
-    let profile: QualityProfile
+    private(set) var mediaURL: URL
+    /// The profile `mediaURL` was prepared for. A video changes its file only
+    /// after resume, so it can lag behind `profile`.
+    private(set) var mediaProfile: QualityProfile
+    private(set) var profile: QualityProfile
+    /// Chosen while paused; applied once playback may continue.
+    private(set) var pendingSettings: RendererSettings?
+    var pendingProfile: QualityProfile? {
+        pendingSettings.flatMap { $0.profile == profile ? nil : $0.profile }
+    }
     private let maintenance: MaintenanceCoordinator
-    private let imagePixelLimit: Int
+    /// The decode limit of the current profile, the one the shown image was
+    /// decoded with, and the one a running decode uses.
+    private var imagePixelLimit: Int
+    private var shownImageLimit = 0
+    private var decodingImageLimit: Int?
+    /// A newer picture could not be loaded; the previous one stays in use.
+    var onReplacementFailure: ((RuntimeDiagnostic) -> Void)?
+    private var replacementID: UUID?
+    private var discardReplacement: ((_ resume: Bool) -> Void)?
     private(set) var player: AVQueuePlayer?
     private(set) var looper: AVPlayerLooper?
     private(set) var web: WKWebView?
@@ -60,10 +110,16 @@ enum RendererReadiness: Equatable {
     private var preparedScene: PreparedScenePlayback?
     private var sceneTime = 0.0
     private var sceneRenderResolution: SceneRenderResolution
-    private let sceneFPS: Int
+    private var sceneFPS: Int
     private let displayScale: CGFloat
     private(set) var paused = true
     private(set) var stopped = false
+    private var hasFailed = false
+    /// Retained formats change quality settings in their existing window. After a
+    /// failure a renderer has to be rebuilt instead.
+    var takesSettingsWhilePlaying: Bool {
+        wallpaper.supportsRetainedDesktop && !stopped && !hasFailed
+    }
     private var presentationDeferred = false
     private var transitionPrepared = false
     private var transitionStill: NSImage?
@@ -90,6 +146,7 @@ enum RendererReadiness: Equatable {
         wallpaper: Wallpaper, screen: NSScreen, mediaURL: URL? = nil,
         profile: QualityProfile = .balanced, initiallyPaused: Bool = false,
         scenePlayback: PreparedScenePlayback? = nil, sceneFPS: Int = 30,
+        mediaProfile: QualityProfile? = nil,
         sceneRenderResolution: SceneRenderResolution = .hiDPI,
         onEvent: ((RuntimeDiagnostic) -> Void)? = nil,
         onDiagnostic: ((RuntimeDiagnostic) -> Void)? = nil,
@@ -105,13 +162,12 @@ enum RendererReadiness: Equatable {
         self.wallpaper = wallpaper
         self.mediaURL = mediaURL ?? wallpaper.url
         self.profile = profile
+        self.mediaProfile = mediaProfile ?? profile
         self.onError = onError
         self.onEvent = onEvent
         self.onDiagnostic = onDiagnostic
         self.onReadiness = onReadiness
-        imagePixelLimit = min(
-            profile.maxDimension,
-            Int(max(screen.frame.width, screen.frame.height) * screen.backingScaleFactor))
+        imagePixelLimit = Self.pixelLimit(profile, screen: screen, scale: screen.backingScaleFactor)
         window = DesktopWindow(
             contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
         super.init()
@@ -128,7 +184,13 @@ enum RendererReadiness: Equatable {
             name: NSWindow.didChangeOcclusionStateNotification, object: window)
         if !initiallyPaused { setPaused(false) }
     }
+    private static func pixelLimit(_ profile: QualityProfile, screen: NSScreen, scale: CGFloat)
+        -> Int
+    {
+        min(profile.maxDimension, Int(max(screen.frame.width, screen.frame.height) * scale))
+    }
     private func report(_ diagnostic: RuntimeDiagnostic) {
+        hasFailed = true
         if let transitionStill {
             scene?.stop()
             scene = nil
@@ -164,9 +226,7 @@ enum RendererReadiness: Equatable {
             item.preferredForwardBufferDuration = 1
             let looper = AVPlayerLooper(player: player, templateItem: item)
             self.looper = looper
-            observation = looper.observe(\.status, options: [.new]) { [weak self] looper, _ in
-                if looper.status == .failed { Task { @MainActor in self?.checkVideoHealth() } }
-            }
+            observeLooper(looper)
             self.player = player
             view.video.player = player
             window.contentView = view
@@ -183,19 +243,7 @@ enum RendererReadiness: Equatable {
             let view = NSImageView(frame: NSRect(origin: .zero, size: window.frame.size))
             view.imageScaling = .scaleProportionallyUpOrDown
             window.contentView = view
-            imageTask = Task { [weak self, weak view] in
-                guard let self else { return }
-                let image = await ImageLoader.shared.image(wallpaper.url, maxPixel: imagePixelLimit)
-                guard !Task.isCancelled, let view, window.contentView === view else {
-                    return
-                }
-                guard let image else {
-                    report(.imageDecode)
-                    return
-                }
-                view.image = image
-                finishReadiness(.ready)
-            }
+            decodeImage(into: view)
         case .scene:
             // Both pre-prepared and resumed scenes use the same WSS-only boundary.
             do { try ScenePlayback.requireAvailableBackend(for: wallpaper) } catch {
@@ -248,6 +296,50 @@ enum RendererReadiness: Equatable {
         if !stopped && !paused && !presentationDeferred { window.orderBack(nil) }
         if wallpaper.kind != .image && wallpaper.kind != .scene { finishReadiness(.unsupported) }
     }
+    // The view keeps its current picture until the decoded one replaces it.
+    private func decodeImage(into view: NSImageView) {
+        cancelImageDecode()
+        let limit = imagePixelLimit
+        decodingImageLimit = limit
+        imageTask = Task { [weak self, weak view] in
+            guard let self else { return }
+            let image = await ImageLoader.shared.desktopImage(wallpaper.url, maxPixel: limit)
+            guard !Task.isCancelled, let view, window.contentView === view else { return }
+            decodingImageLimit = nil
+            guard let image else {
+                if view.image == nil {
+                    report(.imageDecode)
+                } else {
+                    // The next change of the limit tries again.
+                    imagePixelLimit = shownImageLimit
+                    onReplacementFailure?(.imageDecode)
+                }
+                return
+            }
+            view.image = image
+            shownImageLimit = limit
+            finishReadiness(.ready)
+        }
+    }
+    private func cancelImageDecode() {
+        imageTask?.cancel()
+        imageTask = nil
+        decodingImageLimit = nil
+    }
+    /// Decodes only if the current limit would give another picture than the shown
+    /// or the one already being decoded.
+    private func updateImage() {
+        guard wallpaper.kind == .image, let view = window.contentView as? NSImageView else {
+            return
+        }
+        if let image = view.image,
+            ImageLoader.isSufficient(image, decodedAt: shownImageLimit, for: imagePixelLimit)
+        {
+            cancelImageDecode()
+        } else if decodingImageLimit != imagePixelLimit {
+            decodeImage(into: view)
+        }
+    }
     // Refresh candidates load through the normal player path while the old window
     // remains visible. Showing the candidate is a separate, synchronous handoff.
     func deferPresentation() { presentationDeferred = true }
@@ -286,6 +378,7 @@ enum RendererReadiness: Equatable {
             try Task.checkCancellation()
             guard let image else { throw RuntimeDiagnostic.imageDecode }
             window.contentView = imageView(image, scaling: .scaleProportionallyUpOrDown)
+            shownImageLimit = imagePixelLimit
         }
         transitionPrepared = true
     }
@@ -315,8 +408,130 @@ enum RendererReadiness: Equatable {
         sceneRenderResolution = resolution
         scene?.setRenderResolution(resolution)
     }
+    private var sceneFrameRate: Int {
+        profile == .original ? sceneFPS : min(sceneFPS, Int(profile.fps))
+    }
+    private var settings: RendererSettings {
+        RendererSettings(
+            profile: profile, sceneFPS: sceneFPS, sceneRenderResolution: sceneRenderResolution)
+    }
+    /// Takes new user settings without replacing the renderer. A playing renderer
+    /// applies them at once. A paused picture stays and only the latest choice is
+    /// remembered. Without a picture there is nothing to keep, and the next load
+    /// uses the new values.
+    func changeSettings(_ value: RendererSettings) {
+        guard !stopped, wallpaper.supportsRetainedDesktop else { return }
+        if wallpaper.kind != .scene {
+            // Only the profile concerns the other formats.
+            sceneFPS = value.sceneFPS
+            sceneRenderResolution = value.sceneRenderResolution
+        }
+        pendingSettings = value == settings ? nil : value
+        if !paused || (scene == nil && !hasRetainedMedia) { applyPendingSettings() }
+    }
+    private func applyPendingSettings() {
+        guard let value = pendingSettings else { return }
+        pendingSettings = nil
+        let changedProfile = value.profile != profile
+        profile = value.profile
+        sceneFPS = value.sceneFPS
+        sceneRenderResolution = value.sceneRenderResolution
+        (scene as? WSSStaticPlayer)?.setDesktopSettings(
+            maxDimension: profile.maxDimension, fps: sceneFrameRate,
+            resolution: sceneRenderResolution)
+        guard changedProfile else { return }
+        imagePixelLimit = Self.pixelLimit(profile, screen: screen, scale: displayScale)
+        gif?.configure(maxPixel: imagePixelLimit, fps: profile.fps)
+        updateImage()
+    }
+    /// A running video whose file was prepared for another profile.
+    var needsVideoCopy: Bool {
+        wallpaper.kind == .video && !stopped && !paused && mediaProfile != profile
+    }
+    /// Continues with the current file after the other copy could not be used.
+    func keepVideoCopy() { mediaProfile = profile }
+    /// Drops a player that is still being prepared behind the shown one.
+    func abandonVideoReplacement(resume: Bool = true) { discardReplacement?(resume) }
+    /// Switches a running video to another copy inside the same window. The old
+    /// player continues until the layer behind it is ready for display, then holds
+    /// its frame while the new player seeks to exactly that position. A pause,
+    /// release, stop or newer replacement on the way discards the new player.
+    func replaceVideo(with url: URL, for quality: QualityProfile) async throws {
+        guard !stopped, !paused, quality == profile else { throw CancellationError() }
+        guard url != mediaURL, let old = player, let view = window.contentView as? VideoView
+        else {
+            mediaURL = url
+            mediaProfile = quality
+            return
+        }
+        abandonVideoReplacement()
+        let next = AVQueuePlayer()
+        next.isMuted = true
+        next.preventsDisplaySleepDuringVideoPlayback = false
+        let item = AVPlayerItem(url: url)
+        item.preferredForwardBufferDuration = 1
+        let nextLooper = AVPlayerLooper(player: next, templateItem: item)
+        let layer = view.addReplacement(next)
+        let id = UUID()
+        replacementID = id
+        discardReplacement = { [weak self, weak view] resume in
+            guard let self else { return }
+            replacementID = nil
+            discardReplacement = nil
+            view?.finishReplacement(adopt: false)
+            nextLooper.disableLooping()
+            next.removeAllItems()
+            if resume, !stopped, !paused, player === old, old.rate == 0 {
+                healthTimer?.invalidate()
+                playVideo(old)
+            }
+        }
+        defer { if replacementID == id { abandonVideoReplacement() } }
+        func verify() throws {
+            try Task.checkCancellation()
+            guard !stopped, !paused, quality == profile, player === old, replacementID == id
+            else { throw CancellationError() }
+        }
+        func wait(until ready: () -> Bool) async throws {
+            for _ in 0..<1000 {
+                try verify()
+                if ready() { return }
+                if nextLooper.status == .failed || next.currentItem?.status == .failed { break }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            throw RuntimeDiagnostic.videoRecoveryFailed
+        }
+        try await wait { next.currentItem?.status == .readyToPlay }
+        await next.seek(to: old.currentTime(), toleranceBefore: .zero, toleranceAfter: .zero)
+        try await wait { layer.isReadyForDisplay }
+        healthTimer?.invalidate()
+        healthTimer = nil
+        old.pause()
+        await next.seek(to: old.currentTime(), toleranceBefore: .zero, toleranceAfter: .zero)
+        // A finished seek does not report its picture; allow a few refreshes.
+        try await Task.sleep(for: .milliseconds(50))
+        try verify()
+        replacementID = nil
+        discardReplacement = nil
+        view.finishReplacement(adopt: true)
+        observation = nil
+        looper?.disableLooping()
+        old.removeAllItems()
+        player = next
+        looper = nextLooper
+        observeLooper(nextLooper)
+        mediaURL = url
+        mediaProfile = quality
+        health = VideoHealth()
+        playVideo(next)
+    }
+    private func observeLooper(_ looper: AVPlayerLooper) {
+        observation = looper.observe(\.status, options: [.new]) { [weak self] looper, _ in
+            if looper.status == .failed { Task { @MainActor in self?.checkVideoHealth() } }
+        }
+    }
     private func installScene(_ prepared: PreparedScenePlayback, initiallyFrozen: Bool = false) {
-        let fps = profile == .original ? sceneFPS : min(sceneFPS, Int(profile.fps))
+        let fps = sceneFrameRate
         let onFirstFramePresented: (@MainActor () -> Void)?
         if onReadiness != nil || transitionStill != nil {
             onFirstFramePresented = { [weak self] in
@@ -402,14 +617,14 @@ enum RendererReadiness: Equatable {
         }
     }
     private func releaseResources() {
+        abandonVideoReplacement(resume: false)
         transitionStill = nil
         transitionStillView = nil
         transitionPrepared = false
         healthTimer?.invalidate()
         healthTimer = nil
         if let time = player?.currentTime(), time.isNumeric { resumeTime = time }
-        imageTask?.cancel()
-        imageTask = nil
+        cancelImageDecode()
         player?.pause()
         observation = nil
         looper?.disableLooping()
@@ -431,6 +646,8 @@ enum RendererReadiness: Equatable {
         web = nil
         window.contentView = nil
         window.orderOut(nil)
+        // Nothing is shown any more, so a remembered choice takes effect now.
+        applyPendingSettings()
     }
     private(set) var globalPauseReasons: Set<PauseReason> = []
     private(set) var displayPauseReasons: Set<PauseReason> = []
@@ -530,12 +747,18 @@ enum RendererReadiness: Equatable {
         }
         paused = value
         health = VideoHealth()
+        if !value {
+            applyPendingSettings()
+            updateImage()
+        }
         if value {
             if retainingScene, let player = scene as? WSSStaticPlayer,
                 player.rendererStatus != .failed, player.rendererStatus != .stopped
             {
                 player.pauseDesktop()
             } else if retainingScene, hasRetainedMedia {
+                // A newer picture waits for resume; a first one is still needed.
+                if (window.contentView as? NSImageView)?.image != nil { cancelImageDecode() }
                 player?.pause()
                 healthTimer?.invalidate()
                 healthTimer = nil
@@ -563,6 +786,7 @@ enum RendererReadiness: Equatable {
         stopped = true
         paused = true
         releaseResources()
+        onReplacementFailure = nil
         onError = nil
         onEvent = nil
         onDiagnostic = nil
