@@ -5,7 +5,9 @@ enum WSSStaticComposition {
     static func model(_ model: WSSSceneDocumentV1) -> WSSSceneDocumentV1 {
         var result = model
         result.layers = model.layers.compactMap { layer in
-            if case .musicNotes(var notes) = layer.content, notes.placementMode != .animatedPath {
+            // Music Notes rest where playback starts: without travel, hover or turning.
+            if case .musicNotes(var notes) = layer.content {
+                notes.notes.speed = 0
                 notes.notes.hover = false
                 notes.notes.rotation = false
                 notes.freeSymbol?.rotationMode = WSSMusicNotesLayer.SingleRotationMode.none

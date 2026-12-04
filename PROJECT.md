@@ -281,9 +281,16 @@ at least 24 × 24 view points. Handles keep priority, also with the accepted
 behavior of extremely narrow regions
 ([contract](docs/effects/SLIME.md#wss-v1)).
 
-Planned next as work order 20, not started (D3,
-[details](docs/FUTURE-IDEAS.md#planned-for-091)): a static display of Music Notes
-on the editor Canvas.
+The static display of Music Notes and their staff lines on the editor Canvas
+(D3, work order 20) is completed and manually accepted on 2026-12-04, including
+the staff lines in layer order and the limited redraw rate while dragging a path
+([contract](docs/effects/MUSIC-NOTES.md#static-canvas-display)).
+
+Open investigation item, not started: responsiveness of numeric input fields in
+the editor (work order 21). A slight delay was noticed on 2026-12-04, especially
+when deleting and retyping the Music Notes note count. It also occurs in the
+published 0.9.0, so work order 20 did not introduce it. The cause has not been
+investigated.
 
 Open work item, analysis and implementation not yet approved: keep suitable
 original image files, JPEG first, inside WSS scenes instead of converting them to

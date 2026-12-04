@@ -397,7 +397,6 @@ import simd
             let start = canvas.viewPoint(for: SIMD2(170, 140))
             let end = canvas.viewPoint(for: SIMD2(190, 160))
             XCTAssertEqual(canvas.canvasHit(at: start), .image(id))
-            XCTAssertFalse(canvas.surface.musicNotesPathOverlay.showsStaff)
             func event(_ type: NSEvent.EventType, _ at: CGPoint) throws -> NSEvent {
                 try XCTUnwrap(
                     NSEvent.mouseEvent(
@@ -689,69 +688,151 @@ import simd
         XCTAssertEqual(doc.musicNotesLayer(id)?.staff?.width, value.staff?.width)
     }
 
-    func testStaffOverlaySelectionDraftAndViewportAtEveryInterfaceScale() throws {
+    func testCanvasShowsRestingNotesAndStaffWithoutSelectionAndFollowsPathDrags() async throws {
         let first = doc.identity.layers[0].id
         let second = doc.identity.layers[1].id
+        try doc.changeMusicNotesStaff(first, name: "Staff") { $0.enabled = true }
         let canvas = WSSCanvasScrollView(document: doc)
         defer { canvas.shutdown() }
         let surface = canvas.surface
-        let overlay = surface.musicNotesPathOverlay
-        XCTAssertFalse(overlay.showsStaff)
-        try doc.changeMusicNotesStaff(first, name: "Staff") { $0.enabled = true }
-        surface.update(doc)
-        XCTAssertTrue(overlay.showsStaff)
-        XCTAssertTrue(surface.showsMusicNotesPath)
-        XCTAssertTrue(surface.showsTransformHandles)
-
-        for (index, scale) in WupsyInterfaceScale.allCases.enumerated() {
-            surface.interfaceMetrics = WupsyMetrics(scale: scale)
-            let zoom = CGFloat(index + 1)
-            surface.configure(
-                size: CGSize(width: 2000, height: 1200),
-                imageSize: CGSize(width: 640 * zoom, height: 360 * zoom))
-            let layer = try XCTUnwrap(doc.musicNotesLayer(first))
-            let start = try XCTUnwrap(layer.path?.anchors.first)
-            let origin = try XCTUnwrap(overlay.staffViewportOrigin)
-            XCTAssertEqual(origin.x, overlay.viewport(start.position).x, accuracy: 0.01)
-            XCTAssertEqual(origin.y, overlay.viewport(start.position).y, accuracy: 0.01)
-            XCTAssertEqual(
-                origin.x, overlay.imageOrigin.x + CGFloat(layer.region.x) * zoom, accuracy: 0.01)
-            XCTAssertNil(overlay.hitTest(origin))
-            XCTAssertNil(overlay.handle(at: origin))
-            overlay.imageOrigin.x += 20
-            overlay.imageOrigin.y -= 10
-            let panned = try XCTUnwrap(overlay.staffViewportOrigin)
-            XCTAssertEqual(panned.x, origin.x + 20, accuracy: 0.01)
-            XCTAssertEqual(panned.y, origin.y - 10, accuracy: 0.01)
+        func frame() async throws -> Data {
+            surface.update(doc)
+            await surface.preparationTask?.value
+            let resources = try XCTUnwrap(surface.resources)
+            XCTAssertFalse(resources.isAnimated)
+            return try WSSStormLightingRenderTests().render(
+                resources, time: 0, width: 640, height: 360
+            ).0
         }
 
-        doc.beginMusicNotesPathEditing(first)
-        surface.update(doc)
-        XCTAssertFalse(surface.showsTransformHandles)
-        let origin = try XCTUnwrap(overlay.staffViewportOrigin)
-        XCTAssertEqual(overlay.handle(at: origin), .anchor(0))
-        XCTAssertTrue(doc.beginMusicNotesPathGesture(.anchor(0)))
-        doc.dragMusicNotesPath(by: SIMD2(0.06, 0.04))
-        surface.updateMusicNotesPath(doc)
-        XCTAssertNotEqual(overlay.staffViewportOrigin, origin)
-        doc.finishMusicNotesPathGesture(cancel: true)
-        surface.updateMusicNotesPath(doc)
-        XCTAssertEqual(overlay.staffViewportOrigin, origin)
-        doc.leaveMusicNotesPathEditing(restoreTransform: true)
-        surface.update(doc)
-        XCTAssertTrue(surface.showsTransformHandles)
-
+        let selected = try await frame()
+        XCTAssertEqual(surface.resources?.musicNotesStaffs.count, 1)
+        XCTAssertEqual(surface.resources?.musicNotesPaths.count, 2)
+        // Selection changes only the overlays, never the pictured layers.
         doc.select(.layer(second))
-        surface.update(doc)
-        XCTAssertFalse(overlay.showsStaff)
+        let unselected = try await frame()
+        XCTAssertEqual(unselected, selected)
+
         doc.select(.layer(first))
-        try doc.setMusicNotesPathEnabled(false, layer: first)
-        surface.update(doc)
-        XCTAssertTrue(overlay.showsStaff)
-        XCTAssertFalse(surface.showsMusicNotesPath)
-        try doc.changeMusicNotesStaff(first, name: "Staff") { $0.enabled = false }
-        surface.update(doc)
-        XCTAssertFalse(overlay.showsStaff)
+        doc.beginMusicNotesPathEditing(first)
+        let baseline = doc.state.workingModel
+        XCTAssertTrue(doc.beginMusicNotesPathGesture(.anchor(0)))
+        doc.dragMusicNotesPath(by: SIMD2(0.06, 0.3))
+        for _ in 0..<80 where doc.state.workingModel == baseline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertNotNil(doc.musicNotesPathGesture)
+        let dragged = try await frame()
+        XCTAssertNotEqual(dragged, selected)
+        doc.finishMusicNotesPathGesture(cancel: true)
+        let restored = try await frame()
+        XCTAssertEqual(restored, selected)
+
+        try doc.setVisibility(false, layer: first)
+        try doc.setVisibility(false, layer: second)
+        let hidden = try await frame()
+        let background = Array(hidden.prefix(4))
+        XCTAssertTrue(
+            stride(from: 0, to: hidden.count, by: 4).allSatisfy {
+                Array(hidden[$0..<$0 + 4]) == background
+            })
+        XCTAssertNotEqual(hidden, selected)
+    }
+
+    func testCanvasPictureFollowsEditsUndoZoomAndReopensWhileLivePreviewKeepsMoving()
+        async throws
+    {
+        let id = doc.identity.layers[0].id
+        let canvas = WSSCanvasScrollView(document: doc)
+        defer { canvas.shutdown() }
+        canvas.frame = CGRect(x: 0, y: 0, width: 900, height: 700)
+        let surface = canvas.surface
+        func frame(_ surface: WSSStaticCanvasSurface) async throws -> Data {
+            await surface.preparationTask?.value
+            return try WSSStormLightingRenderTests().render(
+                try XCTUnwrap(surface.resources), time: 0, width: 640, height: 360
+            ).0
+        }
+        func current() async throws -> Data {
+            surface.update(doc)
+            return try await frame(surface)
+        }
+        let original = try await current()
+
+        let edits: [() throws -> Void] = [
+            { try self.doc.changeMusicNotes(id, name: "Color") { $0.color.blue = 1 } },
+            { try self.doc.changeMusicNotes(id, name: "Opacity") { $0.opacity = 0.4 } },
+            { try self.doc.changeMusicNotes(id, name: "Size") { $0.size = 60 } },
+            { try self.doc.changeMusicNotes(id, name: "Count") { $0.count = 9 } },
+            { try self.doc.setMusicNoteSymbol(.trebleClef, enabled: true, layer: id) },
+            {
+                try self.doc.changeMusicNotesPlacement(id, name: "Region") {
+                    let r = $0.region
+                    $0.region = .init(x: r.x, y: r.y - 40, width: r.width, height: r.height)
+                }
+            },
+            { try self.doc.setMusicNotesPathEnabled(false, layer: id) },
+            {
+                try self.doc.changeMusicNotesPlacement(id, name: "Free") {
+                    $0.placement = .freeSingle
+                }
+            },
+            {
+                try self.doc.changeMusicNotesPlacement(id, name: "Anchored") {
+                    $0.placement = .anchoredSingle
+                    $0.path?.enabled = true
+                    $0.anchorPosition = 20
+                }
+            },
+        ]
+        var previous = original
+        for (index, edit) in edits.enumerated() {
+            try edit()
+            let next = try await current()
+            XCTAssertNotEqual(next, previous, "edit \(index)")
+            previous = next
+        }
+        for _ in edits { doc.undoManager.undo() }
+        let undone = try await current()
+        XCTAssertEqual(undone, original)
+        for _ in edits { doc.undoManager.redo() }
+        let redone = try await current()
+        XCTAssertEqual(redone, previous)
+        for _ in edits { doc.undoManager.undo() }
+
+        // Motion settings leave the resting picture alone.
+        try doc.changeMusicNotes(id, name: "Speed") { $0.speed = 7 }
+        try doc.setMusicNotesMotion(.hoverStrength, value: 20, layer: id)
+        try doc.setMusicNotesMotion(.rotationStrength, value: 180, layer: id)
+        let moving = try await current()
+        XCTAssertEqual(moving, original)
+
+        // Zooming changes the view of the same prepared picture.
+        let resources = try XCTUnwrap(surface.resources)
+        for zoom: CGFloat in [0.25, 1, 4] {
+            canvas.update(doc, zoom: zoom)
+            canvas.layoutSubtreeIfNeeded()
+            XCTAssertTrue(surface.resources === resources)
+            XCTAssertTrue(surface.showsTransformHandles || surface.showsMusicNotesPath)
+        }
+
+        await doc.waitForPreview()
+        XCTAssertTrue(doc.previewResources.scene.isAnimated)
+        XCTAssertFalse(resources.scene.isAnimated)
+
+        let saved = await doc.save()
+        XCTAssertTrue(saved)
+        XCTAssertEqual(doc.musicNotesLayer(id)?.notes.speed, 7)
+        XCTAssertEqual(doc.musicNotesLayer(id)?.notes.hover, true)
+        let reopened = try await WSSEditorProjectLoader().load(doc.project.handle.wallpaper)
+        XCTAssertEqual(reopened.document, doc.state.workingModel)
+        let second = WSSEditorDocument(project: reopened, save: { _ in throw CancellationError() })
+        let reloaded = WSSCanvasScrollView(document: second)
+        let picture = try await frame(reloaded.surface)
+        XCTAssertEqual(picture, original)
+        reloaded.shutdown()
+        second.close()
+        await second.waitForDraftCleanup()
     }
 
     func testPreviewDraftUndoEscapeAndSaveReopen() async throws {

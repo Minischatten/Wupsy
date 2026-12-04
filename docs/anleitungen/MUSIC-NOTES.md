@@ -2,7 +2,7 @@
 
 [Deutsch](MUSIKNOTEN.md)
 
-A Music Notes layer lets you float notes across your wallpaper, send them along a curve, or place a single treble clef. Use the Edit Canvas to arrange your scene. In **Live Preview**, you can see how the notes move and how the layers overlap.
+A Music Notes layer lets you float notes across your wallpaper, send them along a curve, or place a single treble clef. The Edit Canvas shows the notes and staff lines as a still picture along their route, even when the layer isn’t selected, so you can arrange your scene. In **Live Preview**, you can see how the notes move and how the layers overlap.
 
 ## Add Music Notes and choose your symbols
 
@@ -116,7 +116,7 @@ The start and end refer to the curve as drawn. In **Reverse**, the notes travel 
 ## If something looks different from what you expected
 
 - **I can’t see any notes.** Check that the Music Notes layer is visible, **Note count** is above `0`, and **Opacity** is high enough. Also check for an opaque layer in front, that is above it in the list.
-- **The notes aren’t moving.** Check **Live Preview**, **Speed**, and **Placement**. A freely placed or attached symbol stays in place. The Edit Canvas shows a single symbol in its neutral pose.
+- **The notes aren’t moving.** Check **Live Preview**, **Speed**, and **Placement**. A freely placed or attached symbol stays in place. The Edit Canvas is always a still picture: no travel, hover or rocking, and a single symbol in its neutral pose.
 - **Large notes barely get any bigger.** A small movement frame limits the visible size of moving notes and symbols attached to the path. Make the frame larger or try a smaller base size to make the perspective change easier to see.
 - **The restart at the end of the path looks abrupt.** On a short path at high speed, the fade can be hard to see. Reduce **Speed** or lengthen the path. **Closed** paths have no end fade. Different depths at the start and end can still cause a visible change at the join.
 - **The depth-change target is missing.** Choose an eligible, visible image layer. If the selected target is hidden or missing, the usual layer order applies. Single symbols have no **Depth changes** or **Perspective** controls.

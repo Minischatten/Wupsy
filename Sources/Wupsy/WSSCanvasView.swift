@@ -860,8 +860,6 @@ struct WSSCanvasView: NSViewRepresentable {
         let draft = editing ? document.musicNotesPathGesture?.draft : nil
         musicNotesPathOverlay.isEditing = editing
         musicNotesPathOverlay.path = draft ?? activePath
-        // Staff lines are the one notes-specific part of the overlay.
-        musicNotesPathOverlay.updateStaff(layer as? WSSMusicNotesLayer, draft: draft)
         musicNotesPathOverlay.region = layer?.region
         musicNotesPathOverlay.selected = editing ? document.musicNotesPathAnchor : nil
         let depth = (layer as? WSSSlimeLayer)?.depth
@@ -960,7 +958,6 @@ struct WSSCanvasView: NSViewRepresentable {
             width: imageSize.width, height: imageSize.height)
         musicNotesPathOverlay.frame = CGRect(origin: .zero, size: size)
         musicNotesPathOverlay.imageOrigin = rect.origin
-        musicNotesPathOverlay.imageBounds = rect
         musicNotesPathOverlay.zoom = rect.width / sceneSize.width
         musicNotesPathOverlay.needsDisplay = true
         directionOutline.frame = CGRect(origin: .zero, size: size)

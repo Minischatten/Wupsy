@@ -36,6 +36,70 @@ final class WSSMusicNotesTests: XCTestCase {
         try WSSStormLightingRenderTests().render(resources, time: time).0
     }
 
+    func testStaticCanvasPicturesAnimatedNotesAtRest() throws {
+        var layer = WSSMusicNotesLayer(region: region)
+        layer.notes.size = 12
+        layer.notes.speed = 90
+        layer.notes.hover = true
+        layer.notes.rotation = true
+        let anchors = [SIMD2<Double>(0.1, 0.2), SIMD2(0.9, 0.8)].map {
+            WSSMusicNotesPath.Anchor(position: $0, incoming: $0, outgoing: $0)
+        }
+        for closed in [nil, false, true] as [Bool?] {
+            layer.path = closed.map {
+                .init(enabled: true, closed: $0, direction: .reverse, anchors: anchors)
+            }
+            let authored = try model(layer)
+            let picture = WSSStaticComposition.model(authored)
+            XCTAssertEqual(picture.layers.count, 1)
+            XCTAssertFalse(try WSSStaticComposition.scene(picture).isAnimated)
+            var rest = layer
+            rest.notes.speed = 0
+            rest.notes.hover = false
+            rest.notes.rotation = false
+            let frame = try render(resources(picture))
+            XCTAssertEqual(frame, try render(resources(model(rest))))
+            XCTAssertTrue(stride(from: 2, to: frame.count, by: 4).contains { frame[$0] > 16 })
+            // The authored layer keeps moving.
+            XCTAssertTrue(try authored.scene().isAnimated)
+        }
+    }
+
+    func testStaticCanvasKeepsLayerOrderVisibilityAndSingleSymbols() throws {
+        var layer = WSSMusicNotesLayer(region: region)
+        layer.notes.size = 16
+        layer.notes.count = 24
+        let picture = WSSStaticComposition.model(try model(layer))
+        let alone = try render(resources(picture))
+        // The opaque left quarter of the filtered foreground covers the notes behind it.
+        let covered = try render(resources(picture, foreground: true))
+        let behind = try render(resources(picture, foreground: true, reversed: true))
+        XCTAssertNotEqual(covered, behind)
+        for y in 0..<64 {
+            for x in 0..<15 {
+                XCTAssertEqual(covered[(y * 64 + x) * 4 + 1], 0)
+            }
+        }
+        XCTAssertTrue(stride(from: 1, to: alone.count, by: 4).contains { alone[$0] > 16 })
+
+        layer.visible = false
+        let hidden = try render(resources(WSSStaticComposition.model(model(layer))))
+        XCTAssertTrue(stride(from: 1, to: hidden.count, by: 4).allSatisfy { hidden[$0] == 0 })
+
+        layer.visible = true
+        for placement in [WSSMusicNotesLayer.Placement.freeSingle, .anchoredSingle] {
+            layer.placement = placement
+            var symbol = WSSMusicNotesLayer.SingleSymbol()
+            symbol.size = 24
+            symbol.rotationMode = .continuous
+            layer.freeSymbol = symbol
+            layer.anchoredSymbol = symbol
+            let frame = try render(resources(WSSStaticComposition.model(model(layer))))
+            XCTAssertEqual(frame, try render(resources(model(layer)), time: 0))
+            XCTAssertTrue(stride(from: 1, to: frame.count, by: 4).contains { frame[$0] > 16 })
+        }
+    }
+
     func testDefaultsBoundsAndStrictRoundTrip() throws {
         var layer = WSSMusicNotesLayer(region: region)
         XCTAssertEqual(layer.notes.count, 12)

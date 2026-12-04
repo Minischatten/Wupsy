@@ -76,10 +76,25 @@ the native SDR color well. Gentle Motion offers separate strength (%) and
 frequency (Hz) sliders and numeric fields for hover and rotation. Slider
 changes update Live Preview during the drag, with one Undo step per gesture. The speed slider updates its own numeric display
 during dragging and commits one model/preview update on release. The static
-editing canvas shows the region frame, and the Live Preview shows the notes.
+editing Canvas shows the notes at rest, and the Live Preview shows their motion
+([static Canvas display](#static-canvas-display)).
 
 Reset to Defaults restores the notes and staff settings and switches to linear movement.
 It retains the movement rectangle, layer order, visibility and any saved curve.
+
+## Static Canvas display
+
+The editing Canvas pictures every visible Music Notes layer, selected or not,
+with the playback renderer. Animated layers rest where playback starts: the
+Canvas composition sets travel speed to zero and turns hover and rocking off.
+On an active path the notes therefore sit at their half-slot offsets along the
+whole curve, without the fade of open path ends. Linear movement shows the
+seeded starting positions with the edge feathering of the movement rectangle.
+Notes stand upright and exactly on their route. Count, size, color, opacity,
+symbols, seed, staff lines, perspective, depth changes and layer order apply as
+in playback. Single symbols show their neutral pose. The picture redraws only
+after edits and starts no clock. Playback, Live Preview, thumbnails of other
+renderers and the stored scene are unaffected.
 
 ## Stage 2.1 path data and geometry
 
@@ -237,7 +252,8 @@ percentages along the resulting curve.
 The curve overlay redraws with the pointer. The existing Live Preview receives
 only valid drafts, at most about 30 times per second. It shares the playback
 clock, atlas and instance resources for compatible geometry updates. The large
-Canvas remains a static image composition with the path overlay. On release the
+Canvas remains a static composition with the path overlay; its resting notes
+and staff lines follow the same valid drafts. On release the
 latest valid draft becomes one Undo step. Escape restores the original curve
 during a drag, or leaves Path Editing when idle. Leaving the mode restores the
 rectangle handles. Saving, selecting another layer, and other editor
@@ -372,16 +388,11 @@ Defaults removes the optional staff configuration, restoring its off state
 and model defaults. It preserves the movement frame and the authored curve
 while switching to Linear as before.
 
-The editing Canvas draws the selected visible layer’s staff using the same
-bounded triangle mesh as Metal. The passive fill uses canvas coordinates and
-shares zoom and pan with the curve overlay, leaving existing transform and
-Bézier controls available. It draws during path editing and in transform mode,
-including with linear movement. During a drag it follows the draft. If draft
-geometry cannot be prepared, the Canvas holds the committed staff while Live
-Preview continues through the existing validated update path. The path guide
-and its markers draw above the staff. Staff color and opacity apply to the
-Canvas fill. App-wide UI scaling applies to the Inspector and existing
-handles, independently of staff geometry.
+The editing Canvas draws the staff of every visible layer with the same Metal
+mesh and coverage as playback, in painter order and with depth changes. During
+a path drag it follows the valid drafts together with the resting notes. The
+path guide and its markers draw above it. App-wide UI scaling applies to the
+Inspector and existing handles, independently of staff geometry.
 The Inspector shows a quiet hint when the current prepared staff flags sharp
 joins or locally folded offsets; it retains the authored spacing.
 

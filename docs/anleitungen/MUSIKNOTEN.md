@@ -2,7 +2,7 @@
 
 [English](MUSIC-NOTES.md)
 
-Mit einer Musiknotenebene kannst du Noten über dein Hintergrundbild schweben lassen, sie einer Kurve folgen lassen oder einen einzelnen Violinschlüssel platzieren. Die Arbeitsfläche hilft dir beim Anordnen. In der **Live-Vorschau** siehst du die Bewegung und das Zusammenspiel der Ebenen.
+Mit einer Musiknotenebene kannst du Noten über dein Hintergrundbild schweben lassen, sie einer Kurve folgen lassen oder einen einzelnen Violinschlüssel platzieren. Die Arbeitsfläche zeigt die Noten und Notenlinien als ruhendes Bild entlang ihres Wegs, auch wenn die Ebene nicht ausgewählt ist, und hilft dir so beim Anordnen. In der **Live-Vorschau** siehst du die Bewegung und das Zusammenspiel der Ebenen.
 
 ## Musiknoten hinzufügen und Symbole auswählen
 
@@ -118,7 +118,7 @@ Anfang und Ende beziehen sich auf die gezeichnete Kurve. Bei **Rückwärts** dur
 ## Wenn etwas anders aussieht als erwartet
 
 - **Es sind keine Noten zu sehen.** Prüfe, ob die Musiknotenebene sichtbar ist, die **Anzahl der Noten** über `0` liegt und die **Deckkraft** hoch genug ist. Prüfe auch, ob eine deckende Ebene davorliegt, also in der Liste darüber steht.
-- **Die Noten bewegen sich nicht.** Prüfe die **Live-Vorschau**, die **Geschwindigkeit** und die **Platzierung**. Ein frei platziertes oder befestigtes Symbol bleibt an seinem Ort. Die Arbeitsfläche zeigt bei einem einzelnen Symbol die neutrale Darstellung.
+- **Die Noten bewegen sich nicht.** Prüfe die **Live-Vorschau**, die **Geschwindigkeit** und die **Platzierung**. Ein frei platziertes oder befestigtes Symbol bleibt an seinem Ort. Die Arbeitsfläche ist immer ein ruhendes Bild: ohne Bewegung, Schweben und Schaukeln, bei einem einzelnen Symbol in der neutralen Darstellung.
 - **Große Noten wachsen kaum weiter.** Bei bewegten und am Pfad befestigten Symbolen begrenzt ein kleiner Bewegungsrahmen die sichtbare Größe. Vergrößere den Rahmen oder probiere eine kleinere Grundgröße für einen deutlicheren Perspektivverlauf.
 - **Der Neustart am Pfadende wirkt abrupt.** Bei einer kurzen Strecke und hohem Tempo kann die Blende kaum zu sehen sein. Senke die **Geschwindigkeit** oder verlängere den Pfad. Bei **Geschlossen** gibt es keine Endblende. Unterschiedliche Tiefen am Anfang und Ende können an der Verbindungsstelle trotzdem einen sichtbaren Wechsel erzeugen.
 - **Das Ziel für den Tiefenwechsel fehlt.** Wähle eine geeignete sichtbare Bildebene. Ist das gewählte Ziel ausgeblendet oder fehlt es, gilt wieder die normale Ebenenreihenfolge. **Tiefenwechsel** und **Perspektive** stehen für einzelne Symbole nicht zur Verfügung.

@@ -102,7 +102,6 @@ struct WSSSlimeFlowPreview {
         overlay.region = TestPath.region
         overlay.sceneHeight = CGFloat(TestPath.canvas.y)
         overlay.zoom = size.width / CGFloat(TestPath.canvas.x)
-        overlay.imageBounds = overlay.bounds
         overlay.isEditing = true
         overlay.needsDisplay = true
     }
