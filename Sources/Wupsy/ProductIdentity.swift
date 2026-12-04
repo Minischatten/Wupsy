@@ -34,6 +34,7 @@ struct ProductPaths: Sendable {
     var library: URL { supportRoot.appendingPathComponent("library.json") }
     var playlists: URL { supportRoot.appendingPathComponent("playlists.json") }
     var videoCache: URL { cacheRoot.appendingPathComponent("Video-v2") }
+    var webThumbnails: URL { cacheRoot.appendingPathComponent("WebPreviews") }
     var benchmarkSupport: URL { temporaryRoot.appendingPathComponent("Wupsy-benchmark-support") }
     var benchmarkLibrary: URL {
         temporaryRoot.appendingPathComponent("Wupsy-benchmark-no-library.json")

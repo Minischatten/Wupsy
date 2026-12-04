@@ -264,9 +264,13 @@ according to the available test options. Unconfirmed suspicions are investigated
 first and not treated as confirmed defects. Hardware-dependent checks happen only
 when test options are available.
 
-Planned features ([details](docs/FUTURE-IDEAS.md#planned-for-091)): web wallpaper
-thumbnails in the Library, and a static display of Music Notes on the editor
-Canvas.
+Static web wallpaper thumbnails in the Library (D1, work orders 18 and 18b) are
+completed and manually accepted on 2026-12-04, including the end of an endless
+page script with its short-lived capture process after about 12 s. The additional
+start time and temporary memory of that process are accepted
+([contract, lifecycle and limits](docs/ARCHITECTURE.md#web-wallpaper-thumbnails)).
+Planned ([details](docs/FUTURE-IDEAS.md#planned-for-091)): a static display of
+Music Notes on the editor Canvas.
 
 Open work item, analysis and implementation not yet approved: keep suitable
 original image files, JPEG first, inside WSS scenes instead of converting them to
@@ -352,6 +356,9 @@ Candidates, investigations and stability:
 - From code reading: a visibility notification during the third outstanding
   attempt of a paused preview frame would be ignored
   ([Metal presentation](docs/METAL-PRESENTATION.md#limits-and-open-findings)).
+- `RendererReadinessTests.testImageDecodeFailureAndCancellationAreTerminal`
+  fails on `ab714b5`: it expects the general image decode diagnostic, the renderer
+  reports the media resource one.
 - Unexplained test observations, to follow up if they recur: one uncaptured
   Starfield authoring failure and two window miniaturize timeouts in
   `WidgetWindowLifecycleTests` in large runs.

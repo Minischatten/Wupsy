@@ -5,14 +5,6 @@ are in the [release plan](../PROJECT.md#release-plan).
 
 ## Planned for 0.9.1
 
-### Web wallpaper thumbnails
-
-Planned. Imported HTML wallpapers have no regular Library preview. To examine:
-static previews for single files and projects via public WebKit snapshot APIs, the
-existing preview/cache architecture, bounded load times, no permanent extra
-WebViews, existing security requirements, a fallback on failure and already
-imported wallpapers.
-
 ### Static Music Notes display on the editor Canvas
 
 Planned as an improvement of editor ease of use; requested by quality control on

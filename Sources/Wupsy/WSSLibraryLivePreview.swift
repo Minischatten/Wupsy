@@ -28,7 +28,10 @@ import SwiftUI
     private var frozen = false
     private var frozenTime = 0.0
     /// While the main window is closed there is no surface and nothing is loaded.
-    private(set) var windowClosed = false
+    private(set) var windowClosed = false {
+        didSet { onWindowClosedChange?(windowClosed) }
+    }
+    var onWindowClosedChange: ((Bool) -> Void)?
     /// Where the next surface of the selected wallpaper continues.
     private var playhead = 0.0
     private var terminal = false

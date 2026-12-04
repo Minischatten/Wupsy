@@ -525,6 +525,113 @@ AppKit stores the expanded open-panel size in the app preferences
 (`NSNavPanelExpandedSizeForOpenMode`), so a width once forced by a long message
 persists. The app does not migrate that value.
 
+## Web wallpaper thumbnails
+
+A web wallpaper (not a GIF) without its own `preview.jpg` in its folder gets a
+generated static Library picture. A project `preview.jpg` stays authoritative.
+`WebThumbnailStore` owns requests and files. Each picture is taken in a separate
+short-lived process (`WebSnapshotProcess`, with `WebSnapshotSession` inside it).
+The desktop renderer, the live preview and their web views are not used or
+touched.
+
+**When.** Once after a new import, without delaying it, and on demand when a
+preview of an entry without a picture appears. Nothing is walked or generated for
+the whole library at launch. One capture runs at a time. A queued request is
+dropped when no view waits for it any more; a running one ends within its limit.
+Closing the main window cancels all captures and starts none until it is back.
+Removing a wallpaper cancels its capture and deletes its picture. Captures count
+as runtime maintenance work and end before shutdown, backup and restore.
+
+**Capture process.** The installed Wupsy executable is started once per picture
+with `--web-snapshot-helper`. `WupsyEntry` branches into this mode before restore
+recovery, Library, preferences, single instance checks, windows or the menu bar
+item exist; the process has no Dock or menu bar presence and is not a service or
+login item. It receives only the parent process ID, a job ID, the managed entry,
+its folder, the rule list folder and the time limits. It inherits no descriptors
+besides the result pipe, and writes no files except WebKit's compiled rule list
+and caches.
+
+**Page.** A temporary `WKWebView` of 1920 × 1080 points loads the managed
+entry with the same non-persistent data store, media rule and local read access as
+the desktop. It sits in a fully transparent, click-through, borderless window,
+because WebKit runs animation frames only in a visible window. The load event is
+awaited for at most 6 s, then 1.5 s settle time pass before the public snapshot
+call. A plain white or black picture counts as nothing drawn and is taken once
+more after another 1.5 s. The result is scaled to 1280 × 720 on white
+(transparent content looks as on the desktop) and stored as JPEG; views decode it
+through the shared thumbnail cache.
+
+**Lifecycle and time limits.** The parent allows 12 s from process start and does
+not depend on the process or WebKit answering. After a result the process exits by
+itself. On the deadline, on cancellation (removed wallpaper, closed main window,
+shutdown, backup, restore) the parent sends `SIGTERM` to its own child, `SIGKILL`
+300 ms later if needed, and reaps it before the next capture can start. WebKit
+processes are never signalled; those serving the capture process end with it. A
+thread of the capture process, independent of its main thread and of WebKit, ends
+it after the same limit and as soon as its parent is gone, which covers a crashed
+or force-quit Wupsy. The page itself gets 11 s, so that a timeout is still
+reported.
+
+**Result.** One message on a pipe: protocol tag, job ID, kind and byte length,
+then the JPEG, at most 4 MiB. It is accepted only after a normal exit, with the
+matching job ID, the exact length and a completely decodable JPEG of the expected
+size. The capture process never writes into the cache; the parent writes it
+atomically.
+
+**Correction.** An earlier version of this section, for the capture inside the
+main process, stated that view and window were released after success, failure,
+timeout and cancellation. That was wrong after a timeout: the pending snapshot
+call kept the view, its window and its data store alive. Even once released, a
+page with an endless script kept its WebKit content process busy until the owning
+process ended. The session now waits for the snapshot without holding the view,
+and the end of the capture process is what reliably ends the page.
+
+**No network.** Loading a page runs its scripts. The temporary view therefore
+blocks `http`, `https`, `ws`, `wss` and `ftp` with a WebKit content rule list,
+refuses other navigation schemes, removes peer connections and speech synthesis
+and denies media capture. Without a compiled rule list nothing is loaded. The
+desktop wallpaper keeps its unchanged network access.
+
+**Storage.** `~/Library/Caches/Wupsy/WebPreviews`, derived data outside projects,
+WSS files and backups; at most 200 files and 64 MiB, least recently used first.
+The file name holds the wallpaper ID and a fingerprint of the managed path, the
+start page (file number, size, modification time) and the folder. A replaced or
+changed start page gets a new picture. Other project files changed in place are
+not detected; Wupsy never edits imported web projects. Damaged files are removed
+and made again, results for removed or changed entries are dropped.
+
+**Failures** keep the placeholder and are not retried until Wupsy restarts. A
+page that never answers leaves a marker, so it is not loaded again unless its
+start page changes or the cache is deleted.
+
+Limits:
+
+- Content from the network is missing in the picture. A page that is empty or
+  plain white or black without it keeps the placeholder.
+- The picture is one early state. Content appearing later than about 1.5 s after
+  loading can be missing; media that needs a user action is not played.
+- Animation frames need a visible Space; over a full screen app or on a locked
+  screen an animated page can end without a picture until the next start.
+- A page with a script that never ends costs one capture of at most 12 s with a
+  busy WebKit process. The marker keeps this to one occurrence per wallpaper.
+- Each capture starts a process: about 0.3 s more than a capture inside the main
+  process (measured once on one Apple Silicon Mac, macOS 27.2), and its WebKit
+  processes (together roughly 280 MiB for a simple page) are not shared.
+- Name lookups by resource hints: with the rule list, a page with `dns-prefetch`,
+  `preconnect`, `prefetch`, `preload` and link hints caused no lookup by any
+  process of the capture, while the same page without the rule list caused several
+  (checked once in the system resolver log, macOS 27.2). This is not a complete
+  network security analysis.
+
+Tests: `WebThumbnailTests` runs the built executable in capture mode. It reads
+the WebKit processes (web content, graphics, networking) from the capture
+process's own `launchd` domain and checks that they and the capture process no
+longer exist: after success, after endless scripts in the main document and in
+frames, after cancellation, removal and shutdown, after a crash of the capture
+process, after a regular or forced end of a stand-in parent process and after the
+process's own time limit. Manual acceptance with an endless script on 2026-12-04
+showed the expected processor load and its release after about 12 s.
+
 ## Picture resource limits
 
 Decisions on protection against oversized resources, approved on 2026-12-04

@@ -220,6 +220,7 @@ import UniformTypeIdentifiers
     private var powerSource: CFRunLoopSource?
     private let wssSaveValidator = WSSManifestSaveValidator()
     private let managedStore: ManagedWallpaperStore
+    let webThumbnails: WebThumbnailStore?
     private var storageLoadError: String?
     private var removingWallpaper: UUID?
     var backupStorage: URL { storage }
@@ -253,8 +254,15 @@ import UniformTypeIdentifiers
         makeVideoOptimizer: @escaping @MainActor () -> VideoOptimizer = { VideoOptimizer() },
         draftPreview: ((WSSLoadedEditorProject) async -> Bool)? = nil,
         confirmWebImport: @escaping @MainActor (WebImportConfirmation) -> Bool =
-            WebImportConfirmation.ask
+            WebImportConfirmation.ask,
+        webThumbnails: WebThumbnailStore? = nil
     ) {
+        // A Library on injected storage never writes into the user's caches.
+        self.webThumbnails =
+            webThumbnails
+            ?? (storage == nil
+                ? WebThumbnailStore(
+                    directory: ProductPaths.current.webThumbnails, maintenance: maintenance) : nil)
         self.confirmWebImport = confirmWebImport
         self.beforeLibraryPublication = beforeLibraryPublication
         self.maintenance = maintenance ?? .shared
@@ -271,6 +279,9 @@ import UniformTypeIdentifiers
             storage: self.storage, beforeMovePersistence: beforeMovePersistence)
         self.defaults = defaults
         super.init()
+        livePreview.onWindowClosedChange = { [weak self] closed in
+            self?.webThumbnails?.setSuspended(closed)
+        }
         if FileManager.default.fileExists(atPath: self.storage.path) {
             do {
                 items = try managedStore.load()
@@ -499,6 +510,7 @@ import UniformTypeIdentifiers
                         await beforeLibraryPublication("import")
                         items.append(item)
                         selected = item.id
+                        webThumbnails?.prepare(item)
                         importedID = item.id
                         let name = ImportFailurePresentation.name(for: url)
                         successes.append(item.title == name ? name : "\(item.title) (\(name))")
@@ -1419,6 +1431,7 @@ import UniformTypeIdentifiers
                     await beforeLibraryPublication("remove")
                     onPlaybackCommand?(.remove(existing.id))
                     items.removeAll { $0.id == existing.id }
+                    webThumbnails?.discard(existing.id)
                     favorites.remove(existing.id)
                     defaults.set(favorites.map(\.uuidString), forKey: "favorites")
                     if selected == existing.id { selected = nil }
@@ -1480,6 +1493,7 @@ import UniformTypeIdentifiers
         await maintenance.drainMutations()
         maintenanceStopped = true
         await livePreview.shutdownAndDrain()
+        await webThumbnails?.shutdownAndDrain()
         stop(preserveSelection: true)
         memoryRecovery?.cancel()
         pressureSource?.cancel()

@@ -64,6 +64,7 @@ struct LibraryView: View {
         }
         .navigationSplitViewStyle(.balanced)
         .background(WSSLibraryWindowState(owner: library.livePreview))
+        .environment(\.webThumbnails, library.webThumbnails)
         .disabled(!maintenance.allowsNewOperations)
         .toolbarBackground(.hidden, for: .windowToolbar)
         .tint(WupsyTheme.accent)

@@ -5,6 +5,7 @@ struct WallpaperPreview: View {
     let item: Wallpaper
     var maxPixel: Int = 480
     var fit = false
+    @Environment(\.webThumbnails) private var webThumbnails
     @State private var image: NSImage?
     @State private var revision = UUID()
     /// Why a stored picture is not decoded. The entry itself stays unchanged.
@@ -42,8 +43,14 @@ struct WallpaperPreview: View {
             }
         }
         .task(id: "\(item.id)|\(item.path)|\(maxPixel)|\(revision)") {
-            let loaded = await ImageLoader.shared.thumbnail(item, maxPixel: maxPixel)
+            var loaded = await ImageLoader.shared.thumbnail(item, maxPixel: maxPixel)
             guard !Task.isCancelled else { return }
+            if loaded == nil, let webThumbnails, item.usesGeneratedWebThumbnail {
+                // The placeholder stays while the picture is made.
+                image = nil
+                loaded = await generatedPicture(webThumbnails)
+                guard !Task.isCancelled else { return }
+            }
             var reason: MediaResourceError?
             if loaded == nil, item.kind == .image || item.isGIF {
                 let url = item.url
@@ -57,6 +64,29 @@ struct WallpaperPreview: View {
             notification in
             if notification.object as? UUID == item.id { revision = UUID() }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .webThumbnailsResumed)) {
+            notification in
+            if image == nil, item.kind == .web,
+                notification.object as AnyObject? === webThumbnails
+            {
+                revision = UUID()
+            }
+        }
         .onDisappear { image = nil }
+    }
+    private func generatedPicture(_ store: WebThumbnailStore) async -> NSImage? {
+        // The second round only follows a stored file that could not be decoded.
+        for _ in 1...2 {
+            guard let url = await store.thumbnail(for: item), !Task.isCancelled else { return nil }
+            let file = Wallpaper(
+                title: item.title, path: url.path, root: url.deletingLastPathComponent().path,
+                kind: .image)
+            if let picture = await ImageLoader.shared.thumbnail(file, maxPixel: maxPixel) {
+                return picture
+            }
+            guard !Task.isCancelled else { return nil }
+            store.reject(url)
+        }
+        return nil
     }
 }

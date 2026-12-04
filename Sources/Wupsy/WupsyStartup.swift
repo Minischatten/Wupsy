@@ -99,6 +99,10 @@ enum WupsyStartup {
 
 @main enum WupsyEntry {
     @MainActor static func main() {
+        // First of all: this mode touches no Library, preferences or recovery.
+        if CommandLine.arguments.dropFirst().first == WebSnapshotProcess.argument {
+            WebSnapshotHelper.run(arguments: CommandLine.arguments)
+        }
         if CommandLine.arguments.dropFirst().first == LibraryRestoreRestart.argument {
             LibraryRestoreRestart.runHelper(arguments: CommandLine.arguments)
             return
