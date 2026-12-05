@@ -182,6 +182,12 @@ enum RendererReadiness: Equatable {
         NotificationCenter.default.addObserver(
             self, selector: #selector(desktopOcclusionChanged),
             name: NSWindow.didChangeOcclusionStateNotification, object: window)
+        for name in [
+            NSWindow.didChangeScreenNotification, NSWindow.didChangeScreenProfileNotification,
+        ] {
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(desktopColorsChanged), name: name, object: window)
+        }
         if !initiallyPaused { setPaused(false) }
     }
     private static func pixelLimit(_ profile: QualityProfile, screen: NSScreen, scale: CGFloat)
@@ -281,20 +287,33 @@ enum RendererReadiness: Equatable {
             }
         case .web:
             if wallpaper.url.pathExtension.lowercased() == "gif" {
-                do {
-                    let animation = try GIFPlayer(
-                        url: wallpaper.url, size: window.frame.size, maxPixel: imagePixelLimit,
-                        fps: profile.fps)
-                    gif = animation
-                    window.contentView = animation.view
-                    if paused { animation.pause() } else { animation.play() }
-                } catch { report(.capturing(error)) }
+                loadGIF()
             } else {
                 loadWeb()
             }
         }
         if !stopped && !paused && !presentationDeferred { window.orderBack(nil) }
         if wallpaper.kind != .image && wallpaper.kind != .scene { finishReadiness(.unsupported) }
+    }
+    // The window stays black until the first frame has been decoded off main.
+    private func loadGIF() {
+        let animation = GIFPlayer(
+            url: wallpaper.url, size: window.frame.size, maxPixel: imagePixelLimit,
+            fps: profile.fps,
+            colorSpace: { [weak self] in
+                guard let self else { return nil }
+                return (window.screen ?? screen).colorSpace?.cgColorSpace
+            })
+        animation.onFailure = { [weak self, weak animation] diagnostic in
+            guard let self, let animation, gif === animation else { return }
+            runtimeTasks.track(animation.stop())
+            gif = nil
+            window.contentView = nil
+            report(diagnostic)
+        }
+        gif = animation
+        window.contentView = animation.view
+        if paused { animation.pause() } else { animation.play() }
     }
     // The view keeps its current picture until the decoded one replaces it.
     private func decodeImage(into view: NSImageView) {
@@ -638,7 +657,7 @@ enum RendererReadiness: Equatable {
         (window.contentView as? VideoView)?.video.player = nil
         player?.removeAllItems()
         player = nil
-        gif?.stop()
+        if let gif { runtimeTasks.track(gif.stop()) }
         gif = nil
         if let scene {
             sceneTime = scene.elapsed
@@ -698,6 +717,7 @@ enum RendererReadiness: Equatable {
         self.screen = screen
         if window.frame != screen.frame { window.setFrame(screen.frame, display: true) }
         (scene as? WSSStaticPlayer)?.desktopGeometryChanged()
+        gif?.refresh()
     }
 
     func startDesktopSlot(
@@ -726,6 +746,9 @@ enum RendererReadiness: Equatable {
         (scene as? WSSStaticPlayer)?.desktopVisibilityChanged()
         if window.occlusionState.contains(.visible) { drawTransitionFrame() }
     }
+
+    // A playing GIF converts its frames into the colour space of its display.
+    @objc private func desktopColorsChanged() { gif?.refresh() }
 
     var hasFrozenScene: Bool { (scene as? WSSStaticPlayer)?.desktopFrozen == true }
 

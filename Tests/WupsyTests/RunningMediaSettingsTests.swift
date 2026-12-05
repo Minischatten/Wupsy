@@ -193,8 +193,8 @@ import XCTest
                     XCTAssertTrue(renderer.gif === gif)
                     XCTAssertEqual(gif.lastFrame, frame)
                     XCTAssertEqual(gif.frameEnd, end)
-                    XCTAssertEqual(
-                        pixelWidth(gif.view.image), expectedWidth(fixture, profile, 3000))
+                    let width = expectedWidth(fixture, profile, 3000)
+                    try await wait("new size") { pixelWidth(gif.view.image) == width }
                 }
                 try await Task.sleep(for: .milliseconds(30))
             }

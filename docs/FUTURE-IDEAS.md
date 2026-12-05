@@ -51,7 +51,7 @@ analysis, which should cover:
 - Reliable cleanup of temporary files.
 - Unchanged original files.
 
-The separate [GIF playback investigation](GIF-PLAYBACK.md) is independent of this
+The separate work on [GIF playback](GIF-PLAYBACK.md) is independent of this
 idea.
 
 ### Easier Bézier path editing

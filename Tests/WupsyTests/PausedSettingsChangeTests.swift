@@ -209,11 +209,12 @@ import os
         XCTAssertEqual(gif.frameEnd, end)
         XCTAssertEqual(gif.maxPixel, 1280)
         XCTAssertEqual(gif.minimumInterval, 1 / 24.0)
-        XCTAssertEqual(pixelWidth(gif.view.image), 1280)
-        let shown = gif.view.image
+        XCTAssertTrue(gif.view.image === image, "the old picture stays while decoding")
         let remaining = end - position
         let began = ContinuousClock.now
-        try await wait("next frame") { gif.view.image !== shown }
+        try await wait("new size") { pixelWidth(gif.view.image) == 1280 }
+        XCTAssertEqual(gif.lastFrame, frame)
+        try await wait("next frame") { gif.lastFrame != frame }
         let taken = (ContinuousClock.now - began) / .seconds(1)
         XCTAssertGreaterThan(taken, remaining - 0.05)
         XCTAssertLessThan(taken, remaining + 0.3)

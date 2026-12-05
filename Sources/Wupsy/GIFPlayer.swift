@@ -1,5 +1,4 @@
 import AppKit
-import ImageIO
 
 struct GIFTimeline {
     let ends: [TimeInterval]
@@ -23,128 +22,288 @@ struct GIFTimeline {
         }
         return min(low, max(0, ends.count - 1))
     }
+    /// The frame shown at `time` and the time at which its display period ends.
+    func frame(at time: TimeInterval) -> (index: Int, end: TimeInterval) {
+        // A time computed from earlier delays may fall short of a boundary.
+        let tolerance = 0.000_001
+        let index = index(at: time + tolerance)
+        guard duration > 0 else { return (index, time) }
+        let position = (time + tolerance).truncatingRemainder(dividingBy: duration) - tolerance
+        return (index, time + ends[index] - position)
+    }
 }
 
-// Decodes only the frame needed now. No array of decompressed animation frames.
+/// Plays one GIF. Opening, decoding, scaling and colour conversion run on the
+/// decoder's queue; the main thread only keeps the clock and hands finished
+/// pictures to the view. At most one job is running and at most one frame is
+/// prepared ahead of the shown one.
+///
+/// The next frame is planned from the shown one: at the end of its display
+/// period, and not before the frame rate cap of the quality profile allows. A
+/// GIF faster than the cap therefore leaves frames out and keeps its tempo. If
+/// decoding is late, the planned frame is shown when it is ready and the clock
+/// continues from there, so the animation runs evenly slower and nothing is
+/// left out to catch up.
 @MainActor final class GIFPlayer {
+    private enum State { case opening, open, failed, stopped }
+    private enum Purpose { case picture, next }
+
+    /// Delays up to this are timer jitter; the schedule is kept.
+    static let lateTolerance: TimeInterval = 0.01
+
     let view: NSImageView
-    private let source: CGImageSource
-    private let timeline: GIFTimeline
+    private var decoder: GIFDecoder?
+    private var state = State.opening
+    private var timeline: GIFTimeline?
+    private let colorSpace: (@MainActor () -> CGColorSpace?)?
     private(set) var maxPixel: Int
     private(set) var minimumInterval: Double
     private var timer: Timer?
-    private var start: TimeInterval?
+    private var playing = false
+    /// Clock value of timeline position zero while playing with a shown frame.
+    private var origin: TimeInterval?
     private(set) var position: TimeInterval = 0
     private(set) var frameEnd: TimeInterval = 0
     private(set) var lastFrame = -1
-    init(url: URL, size: CGSize, maxPixel: Int, fps: Int32) throws {
-        // Canvas and frame count are checked before any frame is described.
-        do { try MediaResourceCheck.inspect(url) } catch let error as MediaResourceError {
-            throw error == .undecodable ? RuntimeDiagnostic.gifRead : .media(error)
-        } catch { throw RuntimeDiagnostic.gifRead }
-        guard
-            let source = CGImageSourceCreateWithURL(
-                url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary)
-        else { throw RuntimeDiagnostic.gifRead }
-        self.source = source
-        let count = CGImageSourceGetCount(source)
-        guard count > 0, count <= MediaResourceLimit.maximumGIFFrames else {
-            throw RuntimeDiagnostic.gifFrames
-        }
-        let delays = (0..<count).map { index -> Double in
-            let properties =
-                CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
-            let gif = properties?[kCGImagePropertyGIFDictionary] as? [CFString: Any]
-            return (gif?[kCGImagePropertyGIFUnclampedDelayTime] as? Double)
-                ?? (gif?[kCGImagePropertyGIFDelayTime] as? Double) ?? 0.1
-        }
-        timeline = GIFTimeline(delays: delays)
+    private var shownAt: TimeInterval = 0
+    private var shownInterval: Double = 0
+    private var shownFormat: GIFFrameFormat?
+    private var shownImage: CGImage?
+    private var prepared: (index: Int, format: GIFFrameFormat, image: CGImage?)?
+    private var decoding = false
+
+    var onFailure: ((RuntimeDiagnostic) -> Void)?
+    /// Called after a planned frame has been handed to the view.
+    var onFrame: ((Int) -> Void)?
+
+    var isDecoding: Bool { decoding }
+    var hasPreparedFrame: Bool { prepared != nil }
+    var frameCount: Int { timeline?.ends.count ?? 0 }
+
+    init(
+        url: URL, size: CGSize, maxPixel: Int, fps: Int32,
+        colorSpace: (@MainActor () -> CGColorSpace?)? = nil,
+        decodeProbe: GIFDecoder.DecodeProbe? = nil
+    ) {
         self.maxPixel = maxPixel
+        self.colorSpace = colorSpace
         minimumInterval = 1 / Double(fps)
         view = NSImageView(frame: NSRect(origin: .zero, size: size))
         view.imageScaling = .scaleProportionallyUpOrDown
+        let decoder = GIFDecoder(probe: decodeProbe)
+        self.decoder = decoder
+        decoder.open(url) { [weak self] result in self?.opened(result) }
     }
+
+    private func opened(_ result: Result<[Double], RuntimeDiagnostic>) {
+        guard state == .opening else { return }
+        switch result {
+        case .success(let delays):
+            timeline = GIFTimeline(delays: delays)
+            state = .open
+            pump()
+        case .failure(let diagnostic):
+            state = .failed
+            onFailure?(diagnostic)
+        }
+    }
+
     /// Keeps the frame, position and remaining display time. A new picture size
-    /// decodes the shown frame again and replaces it directly.
+    /// decodes the shown frame again; the old picture stays until it is ready.
+    /// While paused nothing is decoded.
     func configure(maxPixel: Int, fps: Int32) {
         minimumInterval = 1 / Double(fps)
-        guard maxPixel != self.maxPixel else { return }
-        let unchanged =
-            view.image.map {
-                ImageLoader.isSufficient($0, decodedAt: self.maxPixel, for: maxPixel)
-            } ?? false
         self.maxPixel = maxPixel
-        if unchanged { return }
-        let shown = lastFrame
-        guard shown >= 0 else { return }
-        lastFrame = -1
-        showFrame(shown)
+        refresh()
     }
+
+    /// The limit or the display colour space may have changed.
+    func refresh() {
+        guard state == .open else { return }
+        if let prepared, !suits(prepared.image, prepared.format) { discardPrepared() }
+        pump()
+    }
+
     func play() {
-        guard start == nil else { return }
-        start = ProcessInfo.processInfo.systemUptime - position
-        if lastFrame < 0 {
-            tick()
-        } else if timeline.ends.count > 1 {
-            schedule(after: frameEnd - position)
-        }
+        guard !playing, state != .stopped else { return }
+        playing = true
+        if lastFrame >= 0 { origin = Self.now - position }
+        pump()
     }
+
     func pause() {
-        if let start {
-            let elapsed = ProcessInfo.processInfo.systemUptime - start
-            // A timer may be overdue. Keep the displayed frame until it can advance.
-            position = min(elapsed, frameEnd)
+        guard state != .stopped else { return }
+        if let origin {
+            // A frame may be overdue. Keep the displayed frame until it can advance.
+            position = min(Self.now - origin, frameEnd)
         }
-        start = nil
+        playing = false
+        origin = nil
+        discardPrepared()
+        // A player without any picture still needs its first one.
+        pump()
+    }
+
+    /// Ends playback at once. The returned task finishes when a decode that was
+    /// still running has ended and the image source is released.
+    @discardableResult func stop() -> Task<Void, Never> {
+        state = .stopped
+        playing = false
+        origin = nil
+        discardPrepared()
+        position = 0
+        frameEnd = 0
+        lastFrame = -1
+        shownFormat = nil
+        shownImage = nil
+        view.image = nil
+        onFailure = nil
+        onFrame = nil
+        let closing = decoder?.close()
+        decoder = nil
+        return closing ?? Task {}
+    }
+
+    deinit {
         timer?.invalidate()
-        timer = nil
+        decoder?.close()
+    }
+
+    private static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
+
+    private var wantedFormat: GIFFrameFormat {
+        GIFFrameFormat(
+            maxPixel: maxPixel,
+            colorSpace: colorSpace?() ?? view.window?.screen?.colorSpace?.cgColorSpace)
+    }
+
+    /// Whether decoding again for the current settings would give this picture.
+    private func suits(_ image: CGImage?, _ format: GIFFrameFormat) -> Bool {
+        let wanted = wantedFormat
+        guard format.hasColorSpace(of: wanted) else { return false }
+        guard let image else { return format.maxPixel == wanted.maxPixel }
+        // The same rule as `ImageLoader.isSufficient`, for an undecorated image.
+        if wanted.maxPixel == format.maxPixel { return true }
+        let side = max(image.width, image.height)
+        return side < format.maxPixel && wanted.maxPixel >= side
+    }
+
+    private var shownPictureSuits: Bool {
+        guard let shownFormat else { return false }
+        return suits(shownImage, shownFormat)
+    }
+
+    private var planned: (time: TimeInterval, index: Int, end: TimeInterval)? {
+        guard let timeline, timeline.ends.count > 1, lastFrame >= 0 else { return nil }
+        let time = max(frameEnd, shownAt + shownInterval)
+        let frame = timeline.frame(at: time)
+        return (time, frame.index, frame.end)
+    }
+
+    /// Submits the one job that is needed now, if any.
+    private func pump() {
+        guard state == .open else { return }
         if lastFrame < 0 {
-            frameEnd = timeline.ends[0]
-            showFrame(0)
+            decode(0, for: .picture)
+        } else if playing, !shownPictureSuits {
+            discardPrepared()
+            decode(lastFrame, for: .picture)
+        } else if playing, let planned {
+            if prepared == nil {
+                if planned.index != lastFrame {
+                    decode(planned.index, for: .next)
+                    return
+                }
+                // A whole loop fits between two permitted frames.
+                if let shownFormat { prepared = (lastFrame, shownFormat, nil) }
+            }
+            if timer == nil { deliver() }
         }
     }
-    private func tick() {
-        guard let start else { return }
-        let elapsed = ProcessInfo.processInfo.systemUptime - start
-        let index = timeline.index(at: elapsed)
-        let untilNext =
-            timeline.ends[index] - elapsed.truncatingRemainder(dividingBy: timeline.duration)
-        frameEnd = elapsed + untilNext
-        showFrame(index)
-        guard timeline.ends.count > 1 else { return }
-        schedule(after: untilNext)
+
+    private func decode(_ index: Int, for purpose: Purpose) {
+        guard !decoding, let decoder else { return }
+        decoding = true
+        let format = wantedFormat
+        decoder.decode(index, format: format) { [weak self] image in
+            self?.decoded(image, index: index, format: format, purpose: purpose)
+        }
     }
-    private func schedule(after delay: TimeInterval) {
-        timer = Timer.scheduledTimer(
-            withTimeInterval: max(minimumInterval, delay), repeats: false
-        ) { [weak self] _ in MainActor.assumeIsolated { self?.tick() } }
-        timer?.tolerance = 0.003
+
+    private func decoded(_ image: CGImage?, index: Int, format: GIFFrameFormat, purpose: Purpose) {
+        decoding = false
+        guard state == .open else { return }
+        // A result for settings that are no longer current is dropped. A failed
+        // decode is not repeated: the previous picture stays and playback goes on.
+        guard image == nil || suits(image, format) else { return pump() }
+        switch purpose {
+        case .picture:
+            if lastFrame < 0 {
+                showFirst(image, format: format)
+            } else if playing, index == lastFrame {
+                shownFormat = format
+                if let image { show(image) }
+            }
+        case .next:
+            if playing, prepared == nil, planned?.index == index {
+                prepared = (index, format, image)
+            }
+        }
+        pump()
     }
-    private func showFrame(_ index: Int) {
-        if index != lastFrame {
-            autoreleasepool {
-                if let cg = CGImageSourceCreateThumbnailAtIndex(
-                    source, index,
-                    [
-                        kCGImageSourceCreateThumbnailFromImageAlways: true,
-                        kCGImageSourceThumbnailMaxPixelSize: maxPixel,
-                        kCGImageSourceShouldCacheImmediately: true,
-                        kCGImageSourceShouldCache: false,
-                    ] as CFDictionary)
-                {
-                    view.image = NSImage(cgImage: cg, size: .zero)
+
+    private func showFirst(_ image: CGImage?, format: GIFFrameFormat) {
+        guard let timeline else { return }
+        lastFrame = 0
+        position = 0
+        shownAt = 0
+        frameEnd = timeline.ends[0]
+        shownInterval = minimumInterval
+        shownFormat = format
+        if playing { origin = Self.now }
+        if let image { show(image) }
+        onFrame?(0)
+    }
+
+    /// Shows the prepared frame now or arms the timer for its planned time.
+    private func deliver() {
+        guard playing, let origin, let planned, let next = prepared, next.index == planned.index
+        else { return }
+        let wait = origin + planned.time - Self.now
+        if wait > 0.0005 {
+            let timer = Timer.scheduledTimer(withTimeInterval: wait, repeats: false) {
+                [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.timer = nil
+                    self?.pump()
                 }
             }
-            lastFrame = index
+            timer.tolerance = 0.003
+            self.timer = timer
+            return
         }
+        // Lost time is not made up: later frames keep their full duration.
+        if -wait > Self.lateTolerance { self.origin = Self.now - planned.time }
+        prepared = nil
+        position = planned.time
+        shownAt = planned.time
+        frameEnd = planned.end
+        shownInterval = minimumInterval
+        lastFrame = planned.index
+        shownFormat = next.format
+        if let image = next.image { show(image) }
+        onFrame?(planned.index)
+        pump()
     }
-    func stop() {
+
+    private func show(_ image: CGImage) {
+        shownImage = image
+        view.image = NSImage(cgImage: image, size: .zero)
+    }
+
+    private func discardPrepared() {
         timer?.invalidate()
         timer = nil
-        start = nil
-        position = 0
-        lastFrame = -1
-        view.image = nil
+        prepared = nil
     }
-    deinit { timer?.invalidate() }
 }

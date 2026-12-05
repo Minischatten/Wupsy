@@ -306,9 +306,19 @@ Resource protection (work order 17) is completed: decisions E1 to E6, approved o
 checks for images and GIFs (E1, E2, E6), limits and confirmation for web project
 folders ([web](docs/ARCHITECTURE.md#web-project-limits), E3, E4) and the
 selective scene import ([scenes](docs/ARCHITECTURE.md#native-scene-import), E5).
-Remaining limits are listed there. Separate open items, not part of order 17 and
-not approved: [GIF playback performance](docs/GIF-PLAYBACK.md) and one
+Remaining limits are listed there. Separate open item, not part of order 17 and
+not approved: one
 [unexplained video test failure](docs/ARCHITECTURE.md#profile-changes-while-images-gifs-and-videos-play).
+
+GIF playback (work orders 22 and 22b) is completed, manually accepted on
+2026-12-05, and the investigation of GIF playback performance is closed: one
+serial background queue per player opens, decodes, scales and converts into the
+display color space; at most one frame is prepared; under overload the animation
+runs evenly slower instead of skipping to catch up
+([architecture, timing, measurements, acceptance, limits](docs/GIF-PLAYBACK.md)).
+Targeted tests passed (176, one skipped by its environment switch); no full
+suite, no CI. Parallel decode and conversion (stage 2) is not approved and not
+required for 0.9.1; no further GIF optimization is ordered.
 
 Settings changes, accepted on 2026-12-04: quality profile, scene frame rate and
 scene resolution keep the desktop window of WSS scenes, images, videos and GIFs.
@@ -426,6 +436,13 @@ Candidates, ease of use and documentation:
   WebView key but ignores it would go unnoticed ([widgets](WIDGETS.md)).
 - Web wallpaper scripts may access the network (B1, see [security](SECURITY.md));
   web wallpapers unload during pause.
+- Very large GIFs can still need much memory, especially in the Original profile;
+  about 839 MiB process memory stayed after Stop with a 4096 × 4096 test GIF, and
+  complete release is not proven. Multiple physical displays were not checked
+  live ([GIF playback](docs/GIF-PLAYBACK.md#verbleibende-einschränkungen)).
+- Possible later examination of the general Apply process, not approved: the file
+  check of images and GIFs still runs synchronously on the main thread
+  ([GIF playback](docs/GIF-PLAYBACK.md#verbleibende-einschränkungen)).
 - The macOS color panel can intermittently fail to deliver a new
   [Starfield color](docs/effects/STARFIELD.md#known-limitation-color-picker-delivery).
 - Single frames at scene time zero can show nothing for a Slime spawn rectangle

@@ -783,6 +783,9 @@ import XCTest
         XCTAssertFalse(library.manuallyPaused)
         let renderer = try XCTUnwrap(library.renderers.first)
         let gif = try XCTUnwrap(renderer.gif)
+        for _ in 0..<100 where gif.view.image == nil {
+            try await Task.sleep(for: .milliseconds(10))
+        }
         let first = try XCTUnwrap(gif.view.image)
         for _ in 0..<100 where gif.view.image === first {
             try await Task.sleep(for: .milliseconds(10))
@@ -800,6 +803,9 @@ import XCTest
         XCTAssertEqual(library.renderers.count, 2)
         let added = try XCTUnwrap(library.renderers.last)
         XCTAssertTrue(added.hasFrozenDesktop)
+        for _ in 0..<100 where added.gif?.view.image == nil {
+            try await Task.sleep(for: .milliseconds(10))
+        }
         let addedImage = try XCTUnwrap(added.gif?.view.image)
         let pausedCPU = Benchmark.cpuSeconds()
         for _ in 0..<4 {
@@ -852,6 +858,9 @@ import XCTest
         try await accepted(library.apply(wallpaper))
         let original = library.renderers
         let players = try original.map { try XCTUnwrap($0.gif) }
+        for _ in 0..<100 where players.contains(where: { $0.view.image == nil }) {
+            try await Task.sleep(for: .milliseconds(10))
+        }
         let first = players.map { $0.view.image }
         for _ in 0..<100 where zip(players, first).contains(where: { $0.view.image === $1 }) {
             try await Task.sleep(for: .milliseconds(10))

@@ -172,7 +172,7 @@ import XCTest
         }
     }
 
-    func testGIFHeaderAndFrameLimits() throws {
+    func testGIFHeaderAndFrameLimits() async throws {
         for (width, height) in [(5120, 2880), (4096, 4096), (8192, 2048)] {
             let url = try picture(
                 "at.gif", type: "com.compuserve.gif", width: width, height: height)
@@ -192,13 +192,21 @@ import XCTest
         let tooMany = try write("many.gif", gif(2, 2, frames: 20_001))
         XCTAssertEqual(reason(tooMany), .gifFrameCount(20_001))
         XCTAssertEqual(reason(tooMany, import: true), .gifFrameCount(20_001))
-        func player(_ url: URL) throws -> GIFPlayer {
-            try GIFPlayer(url: url, size: CGSize(width: 64, height: 64), maxPixel: 64, fps: 30)
+        func player(_ url: URL) -> GIFPlayer {
+            GIFPlayer(url: url, size: CGSize(width: 64, height: 64), maxPixel: 64, fps: 30)
         }
-        XCTAssertThrowsError(try player(tooMany)) {
-            XCTAssertEqual($0 as? RuntimeDiagnostic, .media(.gifFrameCount(20_001)))
+        let refused = player(tooMany)
+        defer { refused.stop() }
+        var failure: RuntimeDiagnostic?
+        refused.onFailure = { failure = $0 }
+        let most = player(root.appendingPathComponent("most.gif"))
+        defer { most.stop() }
+        most.onFailure = { XCTFail($0.technicalDescription) }
+        for _ in 0..<500 where failure == nil || most.frameCount == 0 {
+            try await Task.sleep(for: .milliseconds(10))
         }
-        XCTAssertNoThrow(try player(root.appendingPathComponent("most.gif")))
+        XCTAssertEqual(failure, .media(.gifFrameCount(20_001)))
+        XCTAssertEqual(most.frameCount, 20_000)
     }
 
     func testUnreadableContentAndMissingFilesStayDistinct() throws {

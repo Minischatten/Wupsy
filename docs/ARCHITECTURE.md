@@ -213,8 +213,9 @@ applied on resume:
   ready. Only the latest limit is decoded; returning to the shown one drops the
   running decode. A source smaller than both limits is not decoded again.
 - GIF: window, view, player, frame source, frame index, position and remaining
-  display time stay. Only the shown frame is decoded again, and only if its size
-  would differ. The new frame rate cap applies from the next scheduled frame.
+  display time stay. Only the shown frame is decoded again, in the background,
+  and only if its size would differ; the old picture stays until then. The new
+  frame rate cap applies from the next planned frame.
 - Video: window and view stay, and the current file keeps playing while the copy
   is prepared. The handoff to a second player is the one described above, with
   its short hold of the picture. A newer choice cancels the export or handoff in
@@ -250,9 +251,11 @@ A profile changed during the pause is applied afterwards
 ([settings changes during a pause](#settings-changes-during-a-pause)).
 
 GIF keeps the displayed image and freezes its playback clock. Pause
-invalidates the frame timer. Resume schedules the remaining display time
-before drawing another frame. An overdue frame keeps its deadline at the
-next frame boundary, so pause time cannot advance the timeline.
+invalidates the frame timer and drops the prepared frame; a running decode
+ends without being shown. Resume schedules the remaining display time before
+drawing another frame. An overdue frame keeps its deadline at the next frame
+boundary, so pause time cannot advance the timeline
+([GIF playback](GIF-PLAYBACK.md)).
 
 Images, videos and GIFs use the same display-slot reconciliation and pause
 reasons as native scenes. New paused video and GIF slots start with their
@@ -673,7 +676,7 @@ accepted.
 Other formats are not judged. macOS itself provides no size and no picture for
 some large GIFs with implausibly little data, for example a single color
 5120 × 2880 file of about 10 KB; Wupsy reports these as not decodable. Playback
-speed of large GIFs is a separate [open investigation](GIF-PLAYBACK.md).
+speed of large GIFs remains limited ([GIF playback](GIF-PLAYBACK.md)).
 
 ## Windows and activation
 
