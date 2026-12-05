@@ -211,6 +211,13 @@ Arbeitsaufträge 16, 23 und 25 bis 25f): 353 ausgeführt, davon 17 neu in
 (`WUPSY_REQUIRE_METAL_PRESENTATION=1`): 85 ausgeführt, 0 Fehler. Keine
 vollständige Testsuite, keine CI.
 
+Nachtrag aus Arbeitsauftrag 26: Die Auswahl dieser Läufe erfasste
+`WSSActiveSaveRefreshTests` und `WSSImageReplacementPlaybackTests` nicht. Vier
+Erwartungen zur Zahl der Mischvorgänge bestanden auf `4711cc5` und schlugen auf
+`6660c0d` fehl, weil der nächste Eintrag seit B sofort vorgemerkt wird. Mit
+Arbeitsauftrag 26 sind nur diese Erwartungen angepasst; Produktverhalten war nicht
+betroffen.
+
 Cache: Die Grenze von 1 GB bleibt. Geschützt ist höchstens eine zusätzliche Kopie,
 die des nächsten Eintrags, bis sie benutzt oder freigegeben wird. Ausnahme: Sind
 sehr große Videodateien gleichzeitig geschützt, kann der Cache die Grenze
@@ -278,6 +285,31 @@ Prüfgrenzen: Mehrere physische kabelgebundene Displays, Display-Verlust und
 Ruhezustand sind in den automatisierten Tests nur simuliert, macOS 14 und 15 sind
 praktisch ungeprüft. Bereitschaft belegt kein Bild auf dem Bildschirm.
 
+## Einträge wählen und verfolgen (26 und 26b)
+
+Arbeitsaufträge 26 (Doppelklick) und 26b (Markierung und Verfolgung) sind am
+2026-12-05 anhand der Berichte, automatisierten Prüfungen und erfolgreichen
+manuellen Abnahme vollständig akzeptiert. Damit sind die Playlist-Verbesserungen
+der Arbeitsaufträge 25 bis 26b abgeschlossen. Regeln:
+[Doppelklick](../ARCHITECTURE.md#choosing-an-entry),
+[Markierung und Scrollposition](../ARCHITECTURE.md#marked-entry). Akzeptiert ist
+ausdrücklich, dass die Markierung während der Rotation wandert, ohne die
+Scrollposition zu ändern.
+
+Automatisierte Prüfungen mit allen Testklassen mit Playlistbezug und den
+betroffenen Medienübergangsprüfungen: Auftrag 26 mit 615 Tests, Auftrag 26b mit
+619 Tests, jeweils 0 Fehler und 2 übersprungen. Die vier in Auftrag 26
+korrigierten Erwartungen aus 25g und ihre Ursache stehen unter
+[Umsetzung von B](#umsetzung-von-b-25g). Keine vollständige Testsuite, keine CI.
+
+Prüfgrenzen: Die Klicktests erkennen Zeilen und Markierung am gezeichneten Bild
+und liefen nur auf dem Entwicklungsrechner. Ziehen mit der Maus, Kontextmenü,
+VoiceOver und das Ergrauen der Markierung beim tatsächlichen Fensterwechsel sind
+nicht automatisch geprüft. Die unter
+[Abnahme von B](#abnahme-von-b-und-offene-beobachtungen) und
+[Abnahme von A](#abnahme-und-offene-beobachtungen) genannten offenen
+Beobachtungen und Prüfgrenzen bestehen unverändert; keine gilt als behoben.
+
 ## Vorgemerkter README-Text
 
 Erst bei der Release-Vorbereitung in den Absatz zur Wiedergabe übernehmen, anstelle
@@ -289,13 +321,18 @@ des Satzes zu geeigneten Bild- und WSS-Wechseln.
   deine Wahl nicht; sie wird danach angewendet. Das Ausschalten einer
   Wiedergabeliste behält das angezeigte Wallpaper, Stopp entfernt alle Wallpaper.
   Eine Wiedergabeliste bereitet das nächste Video im Voraus auf; bei sehr kurzen
-  Intervallen kann der erste Durchlauf trotzdem länger dauern.“
+  Intervallen kann der erste Durchlauf trotzdem länger dauern. Ein Doppelklick auf
+  einen Eintrag spielt die Wiedergabeliste ab diesem Wallpaper ab, ein einfacher
+  Klick markiert ihn nur. Während der Wiedergabe folgt die Markierung dem
+  angezeigten Wallpaper.“
 - Englisch: "When you change the wallpaper, the current one stays until the new one
   is ready, also during the first preparation of a video copy, and it stays if
   preparation fails. A pause or sleep does not discard your choice; it is applied
   afterwards. Switching a playlist off keeps the wallpaper that is shown, while
   Stop removes all wallpapers. A playlist prepares its next video in advance; with
-  very short intervals the first round can still take longer."
+  very short intervals the first round can still take longer. Double-click an entry
+  to play the playlist from that wallpaper; a single click only marks it. During
+  playback the mark follows the shown wallpaper."
 
 ## Offen
 

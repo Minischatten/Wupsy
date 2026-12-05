@@ -7566,6 +7566,60 @@
         }
       }
     },
+    "core.playlistJumpFailed": {
+      "extractionState": "manual",
+      "comment": "Product core: playlistJumpFailed",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ could not be played. The playlist continues with the previous wallpaper."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ konnte nicht wiedergegeben werden. Die Playlist läuft mit dem bisherigen Hintergrundbild weiter."
+          }
+        }
+      }
+    },
+    "core.playlistEntryHelp": {
+      "extractionState": "manual",
+      "comment": "Product core: playlistEntryHelp",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Double-click to play the playlist from this wallpaper."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doppelklick spielt die Playlist ab diesem Hintergrundbild ab."
+          }
+        }
+      }
+    },
+    "core.playFromHere": {
+      "extractionState": "manual",
+      "comment": "Product core: playFromHere",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play from here"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ab hier abspielen"
+          }
+        }
+      }
+    },
     "core.activatePlaylist": {
       "extractionState": "manual",
       "comment": "Product core: activatePlaylist",

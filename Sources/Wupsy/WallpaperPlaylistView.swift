@@ -9,6 +9,9 @@ struct WallpaperPlaylistView: View {
         playlist.definition(playlistID)
             ?? PlaylistDefinition(id: playlistID, name: ProductText.playlistDefault.text)
     }
+    @Environment(\.controlActiveState) private var controlActiveState
+    /// The highlighted row. It is only a mark: it starts nothing and is not saved.
+    @State private var selection: UUID?
     @State private var dropTargetID: UUID?
     @State private var dropAtEnd = false
 
@@ -64,15 +67,18 @@ struct WallpaperPlaylistView: View {
                                 ProductText.playlistEmpty.text, systemImage: "list.number",
                                 description: Text(ProductText.playlistAddHint.text))
                         } else {
-                            ScrollView {
-                                LazyVStack(spacing: 6) {
-                                    ForEach(
-                                        Array(definition.wallpaperIDs.enumerated()),
-                                        id: \.element
-                                    ) { index, id in
-                                        if let item = library.items.first(where: { $0.id == id }) {
-                                            playlistRow(item, index: index)
-                                                .dropDestination(for: PlaylistReorderItem.self) {
+                            ScrollViewReader { scroll in
+                                ScrollView {
+                                    LazyVStack(spacing: 6) {
+                                        ForEach(
+                                            Array(definition.wallpaperIDs.enumerated()),
+                                            id: \.element
+                                        ) { index, id in
+                                            if let item = library.items.first(where: { $0.id == id }
+                                            ) {
+                                                playlistRow(item, index: index)
+                                                    .dropDestination(for: PlaylistReorderItem.self)
+                                                {
                                                     items, _ in
                                                     acceptDrop(items, before: id)
                                                 } isTargeted: { targeted in
@@ -82,31 +88,40 @@ struct WallpaperPlaylistView: View {
                                                         dropTargetID = nil
                                                     }
                                                 }
-                                                .overlay(alignment: .top) {
-                                                    Rectangle().fill(WupsyTheme.accent).frame(
-                                                        height: 2
-                                                    )
-                                                    .opacity(dropTargetID == id ? 1 : 0)
-                                                    .allowsHitTesting(false)
-                                                }
+                                                    .overlay(alignment: .top) {
+                                                        Rectangle().fill(WupsyTheme.accent).frame(
+                                                            height: 2
+                                                        )
+                                                        .opacity(dropTargetID == id ? 1 : 0)
+                                                        .allowsHitTesting(false)
+                                                    }
+                                            }
                                         }
+                                        Text(ProductText.playlistDropEnd.text)
+                                            .wupsyFont(.caption).foregroundStyle(.secondary)
+                                            .frame(maxWidth: .infinity, minHeight: 32)
+                                            .contentShape(Rectangle())
+                                            .overlay(alignment: .bottom) {
+                                                Rectangle().fill(WupsyTheme.accent).frame(height: 2)
+                                                    .opacity(dropAtEnd ? 1 : 0).allowsHitTesting(
+                                                        false)
+                                            }
+                                            .dropDestination(for: PlaylistReorderItem.self) {
+                                                items, _ in
+                                                acceptDrop(items, before: nil)
+                                            } isTargeted: {
+                                                dropAtEnd = $0
+                                            }
                                     }
-                                    Text(ProductText.playlistDropEnd.text)
-                                        .wupsyFont(.caption).foregroundStyle(.secondary)
-                                        .frame(maxWidth: .infinity, minHeight: 32)
-                                        .contentShape(Rectangle())
-                                        .overlay(alignment: .bottom) {
-                                            Rectangle().fill(WupsyTheme.accent).frame(height: 2)
-                                                .opacity(dropAtEnd ? 1 : 0).allowsHitTesting(false)
-                                        }
-                                        .dropDestination(for: PlaylistReorderItem.self) {
-                                            items, _ in
-                                            acceptDrop(items, before: nil)
-                                        } isTargeted: {
-                                            dropAtEnd = $0
-                                        }
-                                }
-                            }.wupsyPadding(.all, 8)
+                                }.wupsyPadding(.all, 8)
+                                    .onAppear {
+                                        // Opening the running playlist shows where it is.
+                                        // Later changes never move the list.
+                                        guard let shown = shownEntry else { return }
+                                        selection = shown
+                                        Task { scroll.scrollTo(shown, anchor: .center) }
+                                    }
+                            }
                         }
                     }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -171,7 +186,14 @@ struct WallpaperPlaylistView: View {
             .wupsyFont(.caption).foregroundStyle(.secondary)
         }
         .wupsyPadding(.all, 26).background(WupsyTheme.background)
+        .onChange(of: playlist.adoption) { _, adoption in
+            if let adoption, adoption.playlistID == playlistID { selection = adoption.wallpaperID }
+        }
+        .onChange(of: definition.wallpaperIDs) { _, ids in
+            if let selected = selection, !ids.contains(selected) { selection = nil }
+        }
         .onChange(of: playlistID) { _, _ in
+            selection = nil
             dropTargetID = nil
             dropAtEnd = false
         }
@@ -219,16 +241,40 @@ struct WallpaperPlaylistView: View {
         return accepted
     }
 
+    /// The entry of this playlist that is on the desktop.
+    private var shownEntry: UUID? {
+        guard playlist.activePlaylistID == playlistID,
+            let current = playlist.state.playback?.currentWallpaperID, library.active?.id == current
+        else { return nil }
+        return current
+    }
+
+    private func play(_ id: UUID) {
+        selection = id
+        playlist.play(id, in: playlistID)
+    }
+
     private func playlistRow(_ item: Wallpaper, index: Int) -> some View {
-        HStack(spacing: 9) {
+        let selected = selection == item.id
+        // The system's selection colors: accented in the active window, gray otherwise.
+        let accented = selected && controlActiveState != .inactive
+        let text = accented ? Color(nsColor: .alternateSelectedControlTextColor) : Color.primary
+        let detail = accented ? text.opacity(0.85) : Color.secondary
+        let fill =
+            !selected
+            ? Color.clear
+            : Color(
+                nsColor: accented
+                    ? .selectedContentBackgroundColor : .unemphasizedSelectedContentBackgroundColor)
+        return HStack(spacing: 9) {
             HStack(spacing: 9) {
                 Image(systemName: "line.3.horizontal")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(detail)
                     .wupsyControlFrame(width: 20, height: 32)
                     .contentShape(Rectangle())
                     .help(ProductText.playlistDrag.text)
                     .accessibilityLabel(ProductText.playlistDragTitle.format(item.title))
-                Text("\(index + 1)").monospacedDigit().foregroundStyle(.secondary)
+                Text("\(index + 1)").monospacedDigit().foregroundStyle(detail)
                     .wupsyControlFrame(width: 22)
                 WallpaperPreview(item: item).frame(width: 44, height: 32)
                     .clipShape(RoundedRectangle(cornerRadius: 5))
@@ -239,7 +285,7 @@ struct WallpaperPlaylistView: View {
                             || playlist.activePlaylistID == playlistID
                     {
                         Text(ProductText.preparing.text).wupsyFont(.caption).foregroundStyle(
-                            .secondary)
+                            detail)
                     } else if playlist.activePlaylistID == playlistID,
                         playlist.state.playback?.currentWallpaperID == item.id,
                         library.active?.id == item.id
@@ -247,7 +293,7 @@ struct WallpaperPlaylistView: View {
                         Label(ProductText.playlistCurrent.text, systemImage: "play.fill").font(
                             .caption
                         )
-                        .foregroundStyle(WupsyTheme.lavender)
+                        .foregroundStyle(accented ? text : WupsyTheme.lavender)
                     }
                 }
                 Spacer(minLength: 2)
@@ -259,6 +305,10 @@ struct WallpaperPlaylistView: View {
                 Label(item.title, systemImage: "line.3.horizontal").wupsyPadding(.all, 8)
             }
             .disabled(!playlist.canEditDefinition(playlistID))
+            // Outside the lock on editing: a locked entry can still be marked and played.
+            .simultaneousGesture(TapGesture().onEnded { selection = item.id })
+            .simultaneousGesture(TapGesture(count: 2).onEnded { play(item.id) })
+            .help(ProductText.playlistEntryHelp.text)
             Button {
                 playlist.perform { try playlist.remove(item.id, from: playlistID) }
             } label: {
@@ -267,9 +317,14 @@ struct WallpaperPlaylistView: View {
             .accessibilityIdentifier("playlist.remove.\(item.id)")
             .help(ProductText.playlistRemove.text)
             .accessibilityLabel(ProductText.playlistRemoveTitle.format(item.title))
+            .foregroundStyle(detail)
             .disabled(!playlist.canEditDefinition(playlistID))
         }.buttonStyle(.borderless)
+            .foregroundStyle(text)
+            .wupsyPadding(.horizontal, 6)
+            .background(fill, in: RoundedRectangle(cornerRadius: 6))
             .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(selected ? .isSelected : [])
             .contextMenu {
                 Button(ProductText.moveUp.text) {
                     playlist.perform { try playlist.move(item.id, by: -1, in: playlistID) }
@@ -283,6 +338,7 @@ struct WallpaperPlaylistView: View {
                         || index == definition.wallpaperIDs.count - 1)
             }
             .accessibilityActions {
+                Button(ProductText.playFromHere.text) { play(item.id) }
                 if playlist.canEditDefinition(playlistID), index > 0 {
                     Button(ProductText.moveUp.text) {
                         playlist.perform { try playlist.move(item.id, by: -1, in: playlistID) }

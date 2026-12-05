@@ -369,6 +369,21 @@ after stopping a large GIF
 ([record](docs/history/SEAMLESS-MEDIA-SWITCHES.md#abnahme-von-b-und-offene-beobachtungen)).
 No general export time limit exists.
 
+Choosing and following playlist entries (work orders 26 and 26b) is completed and
+accepted on 2026-12-05 from the reports, automated tests and the manual check of
+double click, marking and following
+([double click](docs/ARCHITECTURE.md#choosing-an-entry),
+[mark](docs/ARCHITECTURE.md#marked-entry),
+[record](docs/history/SEAMLESS-MEDIA-SWITCHES.md#einträge-wählen-und-verfolgen-26-und-26b)).
+Binding rules: **a single click on a playlist row plays nothing**, **the full
+interval begins when the chosen entry is shown**, **the library cards keep
+applying outside any playlist**, **the mark requests no playback and is not
+saved**, and **"Current" keeps naming only the shown entry**. Accepted scroll
+behavior: the list scrolls to the shown entry only when its page opens; during
+rotation the mark moves without scrolling, and automatic scroll following is not
+required. This completes the playlist improvements of work orders 25 to 26b; no
+further playlist extension is ordered.
+
 Reliability corrections (work orders 23 and 23b) are completed and manually
 accepted on 2026-12-05; the practical check of the release app showed no unusual
 behavior or new problem.

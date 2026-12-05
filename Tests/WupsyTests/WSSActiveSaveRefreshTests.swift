@@ -302,7 +302,8 @@ import XCTest
             await Task.yield()
         }
         XCTAssertEqual(library.active?.id, other.id)
-        XCTAssertEqual(shuffles, shuffled)
+        // Showing the last entry of the round reserves the next one at once.
+        XCTAssertEqual(shuffles, shuffled + 1)
     }
 
 }

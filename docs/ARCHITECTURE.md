@@ -1041,6 +1041,64 @@ wallpaper in place; the entry counts as played only on adoption and the interval
 starts then, without catching up or skipping. The video of the following entry is
 prepared ahead of time ([look-ahead](#playlist-video-look-ahead)).
 
+### Choosing an entry
+
+Since work order 26, manually accepted on 2026-12-05. A double click on a row of a
+playlist, or its accessibility action "Play from here", plays the playlist from
+that entry. A single click on a row only [marks it](#marked-entry). The wallpaper cards
+of the library keep their meaning: applying there ends rotation. The switch and
+the double click on a playlist in the sidebar are unchanged.
+
+There is no second playback management; the choice uses the existing activation,
+rotation and [media transitions](#media-transitions). Like an activation it ends a
+manual pause, stays pending through temporary interruptions and begins the full
+interval only when the entry is shown.
+
+| Situation | Effect |
+| --- | --- |
+| playlist not active, or another one active | the existing activation with the chosen entry as start; withdrawing or a failure follows [cancelling](#cancelling-a-pending-activation) and the restore rule |
+| another entry of the active playlist | a jump: a pending change is dropped, rotation continues from the chosen entry |
+| the shown entry of the active playlist | only the interval starts anew; renderer, player and look-ahead stay; a pending change is dropped |
+| the entry that is already pending | nothing happens |
+| the chosen entry cannot be played within the active playlist | the shown wallpaper stays, the playlist stays active with the time that was left, and a message is shown |
+
+Rows can be chosen while their playlist is locked for editing. A playlist with
+fewer than two entries cannot be activated this way either. In shuffle mode the
+mode stays; the current round survives a jump, and the chosen entry leaves the
+round once it is shown. Starting a playlist begins a new round with the chosen
+entry consumed.
+
+The [look-ahead](#playlist-video-look-ahead) job of the chosen video is taken over,
+running or finished. A job that is no longer needed is cancelled, finished copies
+stay, and after the adoption the following entry is determined and prepared.
+
+### Marked entry
+
+Since work order 26b, manually accepted on 2026-12-05. The playlist page highlights at
+most one row. The mark is view state of that page: it is not saved, and setting it
+requests no playback and changes no timer. It is distinct from the "Current" label,
+which keeps naming the entry on the desktop.
+
+| Event | Mark |
+| --- | --- |
+| single click, double click or "Play from here" | that entry |
+| the page's playlist successfully shows an entry (switch, rotation in order or shuffled, jump, restoration at launch) | follows that entry |
+| look-ahead, a pending change, a failure, a cancellation, restoring the previous playlist | unchanged |
+| the page is opened while its playlist is shown | the shown entry, scrolled to the middle |
+| the page is opened otherwise | none |
+| the marked entry is removed | none |
+| rotation ends, or the entry is reordered | stays with the entry |
+
+`WallpaperPlaylist.adoption` announces each shown entry; restoring after a failure
+is not announced. The list scrolls only when the page opens. Later changes move the
+mark and never the list, so editing, dragging and manual scrolling are not
+disturbed. This behavior is accepted; automatic scroll following is not required.
+It would need to know whether the user is scrolling, for which macOS 14 offers no
+API.
+
+The highlight uses the system selection colors: accented in an active window, gray
+in an inactive one. The main window is always dark.
+
 ## Maintenance and filesystem boundaries
 
 High-level maintenance admission and the filesystem mutation barrier solve different problems. Whole-job backup/restore leases exclude competing maintenance. Counted library mutations drain before a snapshot or terminal restore. Do not hold the final filesystem barrier while waiting for editor saves, dialogs or native publication. Deferred tasks need a live admission; cancelled tasks remain owned until completion. Terminal shutdown flags are one-way and require process restart, not reconstructed live controllers.

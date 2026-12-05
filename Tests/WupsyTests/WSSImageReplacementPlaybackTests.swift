@@ -179,7 +179,8 @@ import XCTest
         try await wait { list.state.playback?.currentWallpaperID == b.id && clock.alarmID != nil }
         XCTAssertEqual(lib.active?.kind, .scene)
         XCTAssertEqual(lib.renderers.first?.wallpaper.kind, .scene)
-        XCTAssertEqual(shuffles, rounds)
+        // Showing the last entry of the round reserves the next one at once.
+        XCTAssertEqual(shuffles, rounds + 1)
     }
     func testActiveReplacementStagesBothDisplaysAndPreservesPlaylistInterval() async throws {
         let a = try await image()
@@ -357,7 +358,8 @@ import XCTest
             XCTAssertEqual(lib.active?.kind, switchInto ? .scene : .image)
             XCTAssertEqual(list.state.playback?.currentWallpaperID, b.id)
             XCTAssertEqual(clock.schedules, schedules + 1)
-            XCTAssertEqual(shuffles, rounds)
+            // Showing the last entry of the round reserves the next one at once.
+            XCTAssertEqual(shuffles, rounds + 1)
             list.shutdown()
             lib.stop()
         }

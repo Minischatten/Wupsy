@@ -1562,6 +1562,13 @@ import os
 
     // MARK: Video file preparation and playlist look-ahead
 
+    /// An explicit request to play ends a manual pause, like an explicit Apply.
+    func endManualPause() {
+        guard !quitting, !maintenanceStopped, maintenance.allowsMutation else { return }
+        cancelWakeTransition()
+        if manuallyPaused { manuallyPaused = false }
+    }
+
     /// The playlist entry that is due next, or nil. A video that needs an own copy
     /// is prepared at once; nothing else is prepared and no player is created.
     func prepareAhead(_ item: Wallpaper?, afterAdoption: Bool = false) {

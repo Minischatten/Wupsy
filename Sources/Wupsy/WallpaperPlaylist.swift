@@ -158,12 +158,21 @@ struct WallpaperPlaylistStore {
     }
 }
 
+/// The latest entry a playlist has successfully shown.
+struct PlaylistAdoption: Equatable {
+    let number: Int
+    let playlistID: UUID
+    let wallpaperID: UUID
+}
+
 /// One collection, one confirmed playback, one request and at most one timer.
 @MainActor final class WallpaperPlaylist: ObservableObject {
     @Published private(set) var state = PlaylistCollectionState()
     @Published private(set) var selectedPlaylistID: UUID?
     @Published private(set) var pendingActivationID: UUID?
     @Published private(set) var pendingWallpaperID: UUID?
+    /// Announces each shown entry, so that an open list can follow the playback.
+    @Published private(set) var adoption: PlaylistAdoption?
     @Published private(set) var suspended = false
     @Published private(set) var recovering = false
     /// A pending change was interrupted and is prepared again once playback may continue.
@@ -181,6 +190,8 @@ struct WallpaperPlaylistStore {
     private let defaults: UserDefaults
     private let apply: @MainActor (Wallpaper, WallpaperApplySource) -> WallpaperApplyRequest
     private let prepareAhead: @MainActor (Wallpaper?, Bool) -> Void
+    private let isShown: @MainActor (UUID) -> Bool
+    private let endManualPause: @MainActor () -> Void
     private var subscriptions: Set<AnyCancellable> = []
     private var timer: AnyCancellable?
     private var deadline: TimeInterval?
@@ -236,6 +247,8 @@ struct WallpaperPlaylistStore {
     private enum Purpose {
         case rotation(UUID)
         case activation(UUID, Recovery?)
+        /// A chosen entry of the playing playlist, with the time its predecessor had left.
+        case jump(UUID, remaining: TimeInterval)
         case recovery(Recovery, String)
     }
 
@@ -306,6 +319,8 @@ struct WallpaperPlaylistStore {
         prepareAhead = { [weak library] wallpaper, adopted in
             library?.prepareAhead(wallpaper, afterAdoption: adopted)
         }
+        isShown = { [weak library] id in library?.active?.id == id }
+        endManualPause = { [weak library] in library?.endManualPause() }
         refreshAvailable(library.items)
         do {
             guard library.isLibraryReadable else {
@@ -525,15 +540,60 @@ struct WallpaperPlaylistStore {
         }
     }
     func activatePlaylist(id: UUID) {
-        guard canActivate(id), let value = definition(id) else {
-            error =
-                "Add at least two different, uniquely available library wallpapers before activating this playlist."
-            self.errorPresentation = ProductText.playlistMinimum.text
+        guard canActivate(id) else {
+            reportTooSmall()
             return
         }
         if pendingActivationID == id || (activePlaylistID == id && pendingActivationID == nil) {
             return
         }
+        activate(id, startingAt: activePlaylistID == id ? state.playback?.currentWallpaperID : nil)
+    }
+    /// The explicit choice of one entry: it starts its playlist there, or jumps to
+    /// it while the playlist plays. The full interval begins when the entry is shown.
+    func play(_ wallpaperID: UUID, in id: UUID) {
+        guard canEdit, definition(id)?.wallpaperIDs.contains(wallpaperID) == true else { return }
+        guard canActivate(id) else {
+            reportTooSmall()
+            return
+        }
+        // Exactly this change is on its way already.
+        if pendingWallpaperID == wallpaperID, (pendingActivationID ?? activePlaylistID) == id,
+            !recovering, !waitingToResume
+        {
+            return
+        }
+        guard activePlaylistID == id, pendingActivationID != id else {
+            activate(id, startingAt: wallpaperID)
+            return
+        }
+        freezeTimer()
+        let before = remaining
+        // The reserved shuffle round survives the jump.
+        let bag = shuffleBag
+        invalidateWork()
+        shuffleBag = bag
+        error = nil
+        guard state.playback?.currentWallpaperID == wallpaperID, isShown(wallpaperID),
+            let value = definition(id)
+        else {
+            beginApply(
+                wallpaperID, purpose: .jump(id, remaining: before), source: .playlistActivation)
+            return
+        }
+        // Already shown: nothing is prepared anew, only the interval starts again.
+        remaining = TimeInterval(value.intervalSeconds)
+        endManualPause()
+        armTimer()
+        announceNext()
+    }
+    private func reportTooSmall() {
+        error =
+            "Add at least two different, uniquely available library wallpapers before activating this playlist."
+        errorPresentation = ProductText.playlistMinimum.text
+    }
+    private func activate(_ id: UUID, startingAt target: UUID?) {
+        guard let value = definition(id) else { return }
         freezeTimer()
         let recovery = activePlaylistID.flatMap { _ in state.playback }.flatMap {
             playback -> Recovery? in
@@ -545,7 +605,6 @@ struct WallpaperPlaylistStore {
         invalidateWork()
         error = nil
         pendingActivationID = id
-        let target = activePlaylistID == id ? state.playback?.currentWallpaperID : nil
         beginApply(
             target ?? nextCandidate(id, current: nil) ?? value.wallpaperIDs[0],
             purpose: .activation(id, recovery), source: .playlistActivation)
@@ -746,6 +805,15 @@ struct WallpaperPlaylistStore {
                         self.shuffleBag = nil
                         self.recovering = true
                         self.beginApply(current, purpose: .recovery(recovery, message))
+                    } else if case .jump(let id, let before) = purpose, self.activePlaylistID == id
+                    {
+                        // The shown entry stays and the playlist goes on as before.
+                        self.error = "Could not show the chosen entry: \(message)"
+                        self.errorPresentation = ProductText.playlistJumpFailed.format(
+                            wallpaper.title)
+                        self.remaining = before
+                        self.armTimer()
+                        self.announceNext()
                     } else if case .recovery(_, let original) = purpose {
                         self.halt(
                             "Activation failed: \(original). Restoring the previous playlist also failed: \(message)",
@@ -772,7 +840,7 @@ struct WallpaperPlaylistStore {
         var next = state
         let seconds: TimeInterval
         switch purpose {
-        case .rotation(let id), .activation(let id, _):
+        case .rotation(let id), .activation(let id, _), .jump(let id, _):
             guard let value = definition(id), canActivate(id),
                 value.wallpaperIDs.contains(wallpaperID)
             else {
@@ -800,12 +868,22 @@ struct WallpaperPlaylistStore {
         {
             shuffleBag?.remainingIDs.removeFirst()
         }
+        // A chosen entry counts as played in this round once it is shown.
+        if case .jump(let id, _) = purpose, shuffleBag?.playlistID == id {
+            shuffleBag?.remainingIDs.removeAll { $0 == wallpaperID }
+        }
         runtimeStopped = false
         pendingActivationID = nil
         recovering = false
         remaining = seconds
         armTimer()
         announceNext(afterAdoption: true)
+        // Restoring the previous playlist after a failure is not a new entry.
+        if case .recovery = purpose { return }
+        if let id = next.playback?.playlistID {
+            adoption = PlaylistAdoption(
+                number: (adoption?.number ?? 0) + 1, playlistID: id, wallpaperID: wallpaperID)
+        }
     }
 
     /// Names the entry that follows the shown one, so that a video can be prepared

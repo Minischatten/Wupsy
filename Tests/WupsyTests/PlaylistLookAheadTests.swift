@@ -9,17 +9,17 @@ import XCTest
 /// as a file. The displays are simulated; the export is real unless a test holds,
 /// fails or never ends it.
 @MainActor final class PlaylistLookAheadTests: XCTestCase {
-    private var store: LibraryBackupTests!
-    private var videos: PausedSettingsChangeTests.Fixture!
-    private var screen: SimulatedScreen!
-    private var screens: [NSScreen] = []
-    private var built: [Renderer] = []
-    private var libraries: [Library] = []
-    private var playlists: [WallpaperPlaylist] = []
-    private var clock: Scheduler!
-    private var exports: Exports!
-    private var maintenance: MaintenanceCoordinator!
-    private var shuffles = 0
+    var store: LibraryBackupTests!
+    var videos: PausedSettingsChangeTests.Fixture!
+    var screen: SimulatedScreen!
+    var screens: [NSScreen] = []
+    var built: [Renderer] = []
+    var libraries: [Library] = []
+    var playlists: [WallpaperPlaylist] = []
+    var clock: Scheduler!
+    var exports: Exports!
+    var maintenance: MaintenanceCoordinator!
+    var shuffles = 0
 
     override func setUp() async throws {
         try XCTSkipIf(NSScreen.main == nil, "Desktop display required")
@@ -572,7 +572,7 @@ import XCTest
 
     // MARK: Support
 
-    @MainActor private final class Scheduler: PlaylistScheduling {
+    @MainActor final class Scheduler: PlaylistScheduling {
         var now: TimeInterval = 0
         private var alarms: [UUID: (TimeInterval, @MainActor () -> Void)] = [:]
         var count: Int { alarms.count }
@@ -593,7 +593,7 @@ import XCTest
     }
 
     /// Stands between the optimizer and AVFoundation.
-    @MainActor private final class Exports {
+    @MainActor final class Exports {
         enum Mode { case real, hold, fail, holdThenFail, never }
         var mode = Mode.real
         /// Modes of the next calls, before `mode` applies.
@@ -650,21 +650,21 @@ import XCTest
         }
     }
 
-    private func cache(_ name: String = "Video cache") -> URL {
+    func cache(_ name: String = "Video cache") -> URL {
         store.root.appendingPathComponent(name)
     }
-    private func entries(_ name: String) -> [String] {
+    func entries(_ name: String) -> [String] {
         (try? FileManager.default.contentsOfDirectory(atPath: cache(name).path)) ?? []
     }
-    private func folders(_ name: String = "Video cache") -> [String] {
+    func folders(_ name: String = "Video cache") -> [String] {
         entries(name).filter { $0.hasSuffix(".exporting") }
     }
-    private func copies(_ name: String = "Video cache") -> [String] {
+    func copies(_ name: String = "Video cache") -> [String] {
         entries(name).filter { $0.hasSuffix(".mp4") }.sorted()
     }
 
     /// The first `members` items form the playlist.
-    private func make(
+    func make(
         _ items: [Wallpaper], interval: Int, members: Int? = nil,
         limit: Duration = .seconds(3), cache name: String = "Video cache"
     ) throws -> (Library, WallpaperPlaylist, UUID) {
@@ -699,7 +699,7 @@ import XCTest
         try playlist.setInterval(interval, for: id)
         return (library, playlist, id)
     }
-    private func start(
+    func start(
         _ playlist: WallpaperPlaylist, _ id: UUID, _ first: Wallpaper, _ library: Library,
         ahead: Exports.Mode? = nil
     ) async throws {
@@ -711,7 +711,7 @@ import XCTest
         playlist.activatePlaylist(id: id)
         try await shows(first, library, playlist)
     }
-    private func shows(
+    func shows(
         _ item: Wallpaper, _ library: Library, _ playlist: WallpaperPlaylist,
         file: StaticString = #filePath, line: UInt = #line
     ) async throws {
@@ -721,7 +721,7 @@ import XCTest
                 && playlist.pendingWallpaperID == nil && playlist.pendingActivationID == nil
         }
     }
-    private func video(_ tag: String) async throws -> Wallpaper {
+    func video(_ tag: String) async throws -> Wallpaper {
         // 48 FPS needs an own copy in Eco and Balanced.
         let source = try await videos.video(frames: 96, fps: 48)
         var item = try WallpaperImporter.resolve(
@@ -729,25 +729,25 @@ import XCTest
         item.title = tag
         return item
     }
-    private func picture(_ tag: String) throws -> Wallpaper {
+    func picture(_ tag: String) throws -> Wallpaper {
         try WallpaperImporter.resolve(
             store.file(
                 tag + ".png",
                 bytes: PausedSettingsChangeTests.Fixture.picture(width: 64, height: 36)
             ))
     }
-    private func gif(_ tag: String) throws -> Wallpaper {
+    func gif(_ tag: String) throws -> Wallpaper {
         let source = try videos.gif()
         return try WallpaperImporter.resolve(
             store.file(tag + ".gif", bytes: Data(contentsOf: source.url)))
     }
-    private func page(_ tag: String) throws -> Wallpaper {
+    func page(_ tag: String) throws -> Wallpaper {
         let url = try store.file(tag + "/index.html", bytes: Data("<html>x</html>".utf8))
         return Wallpaper(
             title: tag, path: url.path, root: url.deletingLastPathComponent().path, kind: .web)
     }
-    private func settle() async throws { try await Task.sleep(for: .milliseconds(300)) }
-    private func wait(
+    func settle() async throws { try await Task.sleep(for: .milliseconds(300)) }
+    func wait(
         _ label: String, file: StaticString = #filePath, line: UInt = #line,
         until condition: () -> Bool
     ) async throws {
