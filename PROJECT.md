@@ -308,6 +308,16 @@ folders ([web](docs/ARCHITECTURE.md#web-project-limits), E3, E4) and the
 selective scene import ([scenes](docs/ARCHITECTURE.md#native-scene-import), E5).
 Remaining limits are listed there.
 
+Image decoding failure test coverage (work order 24) is completed and
+technically accepted on 2026-12-05; no product code changed
+([record](docs/history/IMAGE-DECODE-TEST.md)).
+
+Open check task, for the next regular VM check before the final 0.9.1 CI run: run
+the new `RendererReadinessTests` with their synthetic HEIC file under macOS 26 and
+confirm that the intended decoder failure is reached there too. If the file
+decodes there, investigate the cause and work out a test solution that holds
+across platforms; no unconditional skip or weakened test.
+
 Reliability corrections (work orders 23 and 23b) are completed and manually
 accepted on 2026-12-05; the practical check of the release app showed no unusual
 behavior or new problem.
@@ -401,9 +411,6 @@ Candidates, investigations and stability:
 - Widget timer rate and frequent window observers (analysis findings B5, B6).
 - Wired multi-display topologies beyond the tested HDMI setup, and an earlier
   library window visibility issue after wake.
-- `RendererReadinessTests.testImageDecodeFailureAndCancellationAreTerminal`
-  fails on `ab714b5`: it expects the general image decode diagnostic, the renderer
-  reports the media resource one.
 - Unexplained test observations, to follow up if they recur: one uncaptured
   Starfield authoring failure and two window miniaturize timeouts in
   `WidgetWindowLifecycleTests` in large runs.

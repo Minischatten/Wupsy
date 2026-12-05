@@ -709,6 +709,12 @@ decoder (thumbnails, desktop, transitions), `GIFPlayer` and Apply use it. Files
 are never changed or scaled down to fit a limit. Image resources inside WSS
 scenes and in the editor keep their [own limits](#editor-resource-limits).
 
+Diagnostics follow the stage that refuses a picture. A refusal by the header
+check reports its media reason; a file that passes it but gets no picture from
+the decoder reports the general image decode diagnostic. A cancelled load reports
+cancellation only, even if a decoder result arrives afterwards
+([test record](history/IMAGE-DECODE-TEST.md)).
+
 Stored library entries beyond a limit stay unchanged. Their preview shows a
 warning symbol with the reason, and Apply reports it before the running wallpaper
 is touched. Backup restore is unchanged.

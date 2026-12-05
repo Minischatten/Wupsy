@@ -393,6 +393,40 @@ import XCTest
         }
     }
 
+    func testUndecodablePicturesKeepTheRunningWallpaper() async throws {
+        let library = try library()
+        let first = entry(try picture("ok.png", type: "public.png", width: 8, height: 8), .image)
+        guard case .accepted = await library.apply(first).outcome else {
+            return XCTFail("Expected acceptance")
+        }
+        let renderer = try XCTUnwrap(library.renderers.first)
+        // Refused by the header check before the apply touches anything.
+        let refused = entry(try write("text.png", Data("invalid image".utf8)), .image)
+        // Accepted by every file check, then refused by the decoder in the transition.
+        let damaged = entry(try write("damaged.heic", undecodablePictureData()), .image)
+        await assertFailsOnlyInDecoder(damaged.url)
+        for item in [refused, damaged] {
+            let bytes = try Data(contentsOf: item.url)
+            library.importFailureReport = nil
+            library.message = nil
+            guard case .failed(let error) = await library.apply(item).outcome else {
+                return XCTFail("Expected refusal")
+            }
+            if item.id == refused.id {
+                XCTAssertEqual(error as? MediaResourceError, .undecodable)
+                XCTAssertNotNil(library.importFailureReport)
+            } else {
+                XCTAssertEqual(error as? RuntimeDiagnostic, .imageDecode)
+                XCTAssertEqual(library.message, RuntimeDiagnostic.imageDecode.technicalDescription)
+            }
+            XCTAssertTrue(library.renderers.first === renderer)
+            XCTAssertFalse(renderer.stopped)
+            XCTAssertEqual(library.active?.id, first.id)
+            XCTAssertEqual(defaults.string(forKey: "activeWallpaper"), first.id.uuidString)
+            XCTAssertEqual(try Data(contentsOf: item.url), bytes)
+        }
+    }
+
     func testStoredIncompleteGIFWithinTheLimitsStaysUsable() async throws {
         let url = try write("stored.gif", gif(8, 8, frames: 3).dropLast(5))
         XCTAssertEqual(reason(url, import: true), .truncated)

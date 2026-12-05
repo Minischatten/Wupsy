@@ -29,28 +29,120 @@ import XCTest
         XCTAssertFalse(renderer.hasLiveResources)
     }
 
-    func testImageDecodeFailureAndCancellationAreTerminal() async throws {
+    func testImageRefusedByHeaderCheckIsTerminal() async throws {
         let fixture = try imageFixture()
         defer { try? fixture.helper.tearDownWithError() }
-        for cancel in [true, false] {
-            if !cancel { try Data("invalid image".utf8).write(to: fixture.item.url) }
-            let finished = expectation(description: "Image attempt resolved")
+        try Data("invalid image".utf8).write(to: fixture.item.url)
+        XCTAssertEqual(MediaResourceCheck.rejection(fixture.item.url), .undecodable)
+        try await assertImageFailure(fixture, .media(.undecodable))
+    }
+
+    func testImageDecodeFailureIsTerminal() async throws {
+        let fixture = try imageFixture()
+        defer { try? fixture.helper.tearDownWithError() }
+        try undecodablePictureData().write(to: fixture.item.url)
+        await assertFailsOnlyInDecoder(fixture.item.url)
+        try await assertImageFailure(fixture, .imageDecode)
+    }
+
+    func testCancelledImageInitializationIsTerminal() async throws {
+        try await assertCancelledImage(decodeFinishesFirst: false)
+    }
+
+    // The main actor stays blocked while the decoder works, so its result is
+    // delivered only after the cancellation.
+    func testImageResultArrivingAfterCancellationIsIgnored() async throws {
+        try await assertCancelledImage(decodeFinishesFirst: true)
+    }
+
+    func testImageTransitionPreparationKeepsBothFailureReasons() async throws {
+        let fixture = try imageFixture()
+        defer { try? fixture.helper.tearDownWithError() }
+        for refused in [true, false] {
+            try (refused ? Data("invalid image".utf8) : undecodablePictureData())
+                .write(to: fixture.item.url)
+            if !refused { await assertFailsOnlyInDecoder(fixture.item.url) }
+            let renderer = Renderer(
+                maintenance: MaintenanceCoordinator(), wallpaper: fixture.item,
+                screen: fixture.screen, initiallyPaused: true, onError: { XCTFail($0) })
+            defer { renderer.stop() }
+            do {
+                try await renderer.prepareTransition()
+                XCTFail("A transition was prepared without a picture")
+            } catch {
+                if refused {
+                    XCTAssertEqual(error as? MediaResourceError, .undecodable)
+                } else {
+                    XCTAssertEqual(error as? RuntimeDiagnostic, .imageDecode)
+                }
+            }
+            XCTAssertFalse(renderer.hasLiveResources)
+        }
+    }
+
+    private func assertImageFailure(
+        _ fixture: (helper: WSSNativeSceneTests, item: Wallpaper, screen: NSScreen),
+        _ expected: RuntimeDiagnostic, file: StaticString = #filePath, line: UInt = #line
+    ) async throws {
+        let finished = expectation(description: "Image attempt failed")
+        var results: [RendererReadiness] = []
+        var diagnostics: [RuntimeDiagnostic] = []
+        let renderer = Renderer(
+            maintenance: MaintenanceCoordinator(), wallpaper: fixture.item,
+            screen: fixture.screen, initiallyPaused: true,
+            onDiagnostic: { diagnostics.append($0) },
+            onReadiness: {
+                results.append($0)
+                finished.fulfill()
+            }, onError: { XCTFail($0) })
+        defer { renderer.stop() }
+        renderer.deferPresentation()
+        renderer.setPaused(false)
+        await fulfillment(of: [finished], timeout: 3)
+        XCTAssertNil(
+            (renderer.window.contentView as? NSImageView)?.image, file: file, line: line)
+        XCTAssertFalse(renderer.takesSettingsWhilePlaying, file: file, line: line)
+        await renderer.stopAndDrainForMaintenance()
+        XCTAssertEqual(results, [.failed(expected)], file: file, line: line)
+        XCTAssertEqual(diagnostics, [expected], file: file, line: line)
+        XCTAssertFalse(renderer.hasLiveResources, file: file, line: line)
+    }
+
+    /// Cancels a valid and a broken picture. The renderer is only paused, not
+    /// stopped, while a late result could arrive, so its callbacks still exist.
+    private func assertCancelledImage(decodeFinishesFirst: Bool) async throws {
+        let fixture = try imageFixture()
+        defer { try? fixture.helper.tearDownWithError() }
+        for broken in [false, true] {
+            if broken { try undecodablePictureData().write(to: fixture.item.url) }
             var results: [RendererReadiness] = []
+            var diagnostics: [RuntimeDiagnostic] = []
             let renderer = Renderer(
                 maintenance: MaintenanceCoordinator(), wallpaper: fixture.item,
                 screen: fixture.screen, initiallyPaused: true,
-                onReadiness: {
-                    results.append($0)
-                    finished.fulfill()
-                }, onError: { _ in })
+                onDiagnostic: { diagnostics.append($0) },
+                onReadiness: { results.append($0) }, onError: { XCTFail($0) })
             defer { renderer.stop() }
             renderer.deferPresentation()
             renderer.setPaused(false)
-            if cancel { renderer.setPaused(true) }
-            await fulfillment(of: [finished], timeout: 3)
-            await renderer.stopAndDrainForMaintenance()
-            XCTAssertEqual(results, [cancel ? .cancelled : .failed(.imageDecode)])
+            let view = try XCTUnwrap(renderer.window.contentView as? NSImageView)
+            if decodeFinishesFirst {
+                await Task.yield()
+                usleep(300_000)
+                XCTAssertTrue(results.isEmpty)
+            }
+            renderer.setPaused(true)
+            XCTAssertEqual(results, [.cancelled])
             XCTAssertFalse(renderer.hasLiveResources)
+            // The decoder is serial: this returns after the cancelled request.
+            _ = await ImageLoader.shared.image(fixture.item.url, maxPixel: 16)
+            try await Task.sleep(for: .milliseconds(100))
+            XCTAssertNil(view.image)
+            XCTAssertEqual(results, [.cancelled])
+            XCTAssertTrue(diagnostics.isEmpty)
+            XCTAssertFalse(renderer.hasLiveResources)
+            await renderer.stopAndDrainForMaintenance()
+            XCTAssertEqual(results, [.cancelled])
         }
     }
 
