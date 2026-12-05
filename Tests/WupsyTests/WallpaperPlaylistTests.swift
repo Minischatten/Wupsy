@@ -437,7 +437,8 @@ import XCTest
         try playlist.add(entries[1].id, to: a)
         clock.advance(5)
         XCTAssertNotEqual(applied.last?.id, entries[2].id)
-        XCTAssertEqual(mixes, 3)
+        // The next entry is reserved at once, so each of both changes draws anew.
+        XCTAssertEqual(mixes, 4)
         await accept()
         let current = try XCTUnwrap(playlist.state.playback?.currentWallpaperID)
         try playlist.remove(current, from: a)

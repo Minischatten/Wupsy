@@ -155,13 +155,108 @@ im Testprozess, je ein Durchlauf pro Fenstergröße:
 Nicht gemessen: Decoder- und Encoder-Hilfsprozesse, systemweite GPU-Last und die
 tatsächlich auf dem Bildschirm sichtbare Bildfolge beim Übernehmen.
 
+## Umsetzung von B (25g)
+
+Umgesetzt auf Basis `4711cc5`. Die Regeln stehen in der
+[Architektur](../ARCHITECTURE.md#playlist-video-look-ahead). Abweichend von der
+Skizze oben bricht die Sicherung nur eine laufende Vorbereitung ab; eine fertige
+Kopie bleibt.
+
+Messungen (M4 Max, 36 GB, ein Display mit 3840 × 2160 bei Skalierung 1, Profil
+Ausgewogen, künstliche Videos 3840 × 2160, 2 Minuten, echter Desktop,
+Testprozess, je ein Durchlauf), Zeiten ab Aktivierung:
+
+| | zwei neue Videos, 60 s | zwei neue Videos, 5 s |
+| --- | --- | --- |
+| Eintrag 1 übernommen | 15,05 s | 14,89 s |
+| Vorbereitung von Eintrag 2 beginnt | 15,06 s | 14,89 s |
+| Vorbereitung endet | 29,91 s | 29,82 s |
+| Wechsel fällig | 75,05 s | 19,89 s |
+| Eintrag 2 übernommen | 75,19 s | 29,94 s |
+| Verzögerung nach Fälligkeit | rund 0,1 s Übergabe | 10,0 s, davon 9,9 s Restaufbereitung und 0,1 s Übergabe |
+
+Bei 60 s entfällt die Exportverzögerung, die vorher bei rund 15 s lag. Bei 5 s
+bleibt nur der Rest der Aufbereitung. Eine Wiederholung aus dem Cache (vier
+Wechsel alle 5 s) startete keine Aufbereitung. In einer gemischten Liste (Bild,
+WSS, Video, GIF, Web) lief genau eine Vorbereitung, während die WSS-Szene vor dem
+Video gezeigt wurde.
+
+| Ressourcen | Wert |
+| --- | --- |
+| Footprint, Video läuft und nächstes wird aufbereitet | bis 240 MB, danach 22 bis 24 MB |
+| Metal während der Aufbereitung | bis 277 MB, danach 0 MB |
+| Prozess-CPU | 36 bis 37 % während, rund 10 % nach der Aufbereitung |
+| laufendes Video während der Aufbereitung | 29 bis 30 Bilder/s, längster Abstand 40 bis 54 ms |
+| längste Lücke eines Hauptthread-Taktgebers | 18 bis 25 ms, einmal 74 ms in der Phase mit der ersten Übernahme |
+| gleichzeitige Aufbereitungen, Player | je höchstens 1 |
+| Renderer | 1, bei der Übergabe kurz 2 |
+| temporäre Exportordner | höchstens 1, danach 0 |
+| Cache | rund 5 MB je Kopie dieser Testvideos |
+
+In der gemischten Liste lag der Footprint während der Aufbereitung neben der
+WSS-Szene bei 536 MB (Metal 327 MB) und fiel mit der Übernahme des Videos auf
+52 MB, vergleichbar mit 25f (571 MB). Beim großen GIF danach stieg er ohne
+Vorbereitung schrittweise auf 345 MB und fiel in den folgenden rund 20 s auch mit
+anderem Wallpaper und nach Stoppen nicht (359 MB); die Ursache wurde nicht
+untersucht, der Ausgangsstand nicht verglichen.
+
+Automatisiert geprüft mit simulierten Displays und echtem Export, für Halten,
+Fehler und niemals endende Aufbereitung mit ersetztem Export. Nicht gemessen:
+Hilfsprozesse für Dekodieren und Kodieren, systemweite GPU-Last, sichtbare
+Bildfolge.
+
+Gezielte Regressionstests (neue Prüfungen sowie die betroffenen der
+Arbeitsaufträge 16, 23 und 25 bis 25f): 353 ausgeführt, davon 17 neu in
+`PlaylistLookAheadTests`, 0 Fehler, 2 übersprungen. Strenge Metal-Prüfungen
+(`WUPSY_REQUIRE_METAL_PRESENTATION=1`): 85 ausgeführt, 0 Fehler. Keine
+vollständige Testsuite, keine CI.
+
+Cache: Die Grenze von 1 GB bleibt. Geschützt ist höchstens eine zusätzliche Kopie,
+die des nächsten Eintrags, bis sie benutzt oder freigegeben wird. Ausnahme: Sind
+sehr große Videodateien gleichzeitig geschützt, kann der Cache die Grenze
+vorübergehend überschreiten, wie zuvor schon mit angezeigtem und neuem Video.
+
+## Abnahme von B und offene Beobachtungen
+
+B ist am 2026-12-05 anhand von Bericht, automatisierten Prüfungen, Messungen und
+erfolgreicher manueller Abnahme akzeptiert; Arbeitsauftrag 25g ist abgeschlossen.
+Bei ausreichend langen Intervallen entfällt die zusätzliche Wartezeit durch die
+erste Videoaufbereitung, die Vorbereitung beginnt direkt nach Übernahme des
+aktuellen Eintrags, und die vollständigen Übergänge aus 25f verhalten sich wie
+erwartet.
+
+Hängende Videoaufbereitung: Die ursprüngliche Aufbereitung ohne Ergebnis über
+mehr als 90 s bleibt ohne geklärte Ursache offen und gilt nicht als behoben. Mit
+einer simulierten, nicht abbrechbaren Aufbereitung gilt:
+
+- Benutzeraktionen bleiben möglich.
+- Weitere gültige Aufbereitungen sind möglich.
+- Verspätete Ergebnisse werden nicht veröffentlicht.
+- Ein verwaister temporärer Exportordner kann bis zur bestehenden späteren
+  Bereinigung (mindestens 24 Stunden) erhalten bleiben.
+- Eine Wiedergabeliste kann ohne Benutzereingriff weiter auf den nicht
+  abgeschlossenen Export warten. Eine allgemeine Exportzeitbegrenzung wurde
+  bewusst nicht eingeführt.
+
+GIF-Speicherverbrauch, offen und nicht eingeordnet: In der gemischten Messung
+blieb der Prozess-Footprint nach dem Stoppen eines großen GIFs bei rund 359 MB.
+Zu diesem Zeitpunkt lief keine vorausschauende Videoaufbereitung, der Speicher
+ging im beobachteten Zeitraum von rund 20 s nicht zurück, und mit dem
+Ausgangsstand wurde nicht verglichen. Weder ein Speicherleck noch eine durch 25g
+verursachte Regression ist nachgewiesen.
+
+Weiterhin offen: mehrere physische kabelgebundene Anzeigen, macOS 14 und 15, die
+HEIC-Prüfung unter macOS 26 vor der abschließenden 0.9.1-CI, die früheren, nicht
+erneut aufgetretenen Metal-Darstellungsfehler und das einmal unsichtbare
+Mediathekfenster (Untersuchung nur bei erneutem Auftreten).
+
 ## Abnahme und offene Beobachtungen
 
 A ist am 2026-12-05 anhand von Bericht, automatisierten Prüfungen und manueller
 Abnahme akzeptiert und abgeschlossen. Das bisherige Wallpaper bleibt während der
 ersten Videoaufbereitung sichtbar, auch zwischen den Einträgen einer
 Wiedergabeliste mit noch nicht aufbereiteten Videos. Die Verzögerung im ersten
-Durchlauf gehört zum Umfang von A und ist Gegenstand von B (Arbeitsauftrag 25g).
+Durchlauf gehörte zum Umfang von A; B (Arbeitsauftrag 25g) setzt dort an.
 
 Der vorübergehende Mehrbedarf während der Videoaufbereitung betrug auf dem
 Desktop rund 227 MB Prozess-Footprint (52 → 279 MB, neben einer Szene
@@ -192,16 +287,17 @@ des Satzes zu geeigneten Bild- und WSS-Wechseln.
   bereit ist, auch während der ersten Aufbereitung einer Videokopie, und es bleibt
   bei einem Vorbereitungsfehler erhalten. Eine Pause oder der Ruhezustand verwirft
   deine Wahl nicht; sie wird danach angewendet. Das Ausschalten einer
-  Wiedergabeliste behält das angezeigte Wallpaper, Stopp entfernt alle Wallpaper.“
+  Wiedergabeliste behält das angezeigte Wallpaper, Stopp entfernt alle Wallpaper.
+  Eine Wiedergabeliste bereitet das nächste Video im Voraus auf; bei sehr kurzen
+  Intervallen kann der erste Durchlauf trotzdem länger dauern.“
 - Englisch: "When you change the wallpaper, the current one stays until the new one
   is ready, also during the first preparation of a video copy, and it stays if
   preparation fails. A pause or sleep does not discard your choice; it is applied
   afterwards. Switching a playlist off keeps the wallpaper that is shown, while
-  Stop removes all wallpapers."
+  Stop removes all wallpapers. A playlist prepares its next video in advance; with
+  very short intervals the first round can still take longer."
 
 ## Offen
 
-- Umsetzung von B (Arbeitsauftrag 25g) einschließlich Tests und manueller Abnahme,
-  als eigener Commit.
-- Unabhängig davon vor der abschließenden 0.9.1-CI: die HEIC-Prüfung unter
+- Vor der abschließenden 0.9.1-CI: die HEIC-Prüfung unter
   macOS 26 laut [Projektstand](../../PROJECT.md#version-091).

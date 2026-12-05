@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import IOKit.ps
 import SwiftUI
 import UniformTypeIdentifiers
@@ -105,6 +106,7 @@ import os
 
             defaults.set(profile.rawValue, forKey: "profile")
             if !changeSettingsOfRetainedRenderers() { reapply() }
+            scheduleLookAhead()
         }
     }
     @Published var sceneRenderResolution: SceneRenderResolution = .hiDPI {
@@ -157,7 +159,7 @@ import os
     private let beforeLibraryPublication: (String) async -> Void
     private var renaming = false
     @Published var importing = false
-    @Published private(set) var preparing = false
+    @Published private(set) var preparing = false { didSet { scheduleLookAhead() } }
     @Published private(set) var active: Wallpaper?
     @Published private(set) var usingOptimizedVideo = false
     private(set) var renderers: [Renderer] = [] {
@@ -192,8 +194,8 @@ import os
             return (.init(id: id, name: name), renderer)
         }
     }
-    @Published private(set) var pauseReason: PauseReason?
-    @Published private(set) var displaysMissing = false
+    @Published private(set) var pauseReason: PauseReason? { didSet { scheduleLookAhead() } }
+    @Published private(set) var displaysMissing = false { didSet { scheduleLookAhead() } }
     /// An accepted wallpaper, or a playlist change, has no display to prepare for.
     private var awaitingDisplay = false
     /// The configuration the desktop renderers were last built or adjusted for.
@@ -208,7 +210,7 @@ import os
     var isLibraryReadable: Bool { storageLoadError == nil }
     private var conditions = PlaybackConditions()
     private var preparation: Task<Void, Never>?
-    private var videoChange: Task<Void, Never>?
+    private var videoChange: Task<Void, Never>? { didSet { scheduleLookAhead() } }
     private var videoChangeID = UUID()
     private var videoChangeProfile: QualityProfile?
     private var incomingVideoURL: URL?
@@ -224,16 +226,30 @@ import os
 
     /// A change that waits until no pause reason applies and the shown wallpaper
     /// is available again.
-    private var deferredChange: (wallpaper: Wallpaper, request: WallpaperApplyRequest)?
-    private var pendingApply: WallpaperApplyRequest?
-    private var transitionRequest: WallpaperApplyRequest?
+    private var deferredChange: (wallpaper: Wallpaper, request: WallpaperApplyRequest)? {
+        didSet { scheduleLookAhead() }
+    }
+    private var pendingApply: WallpaperApplyRequest? { didSet { scheduleLookAhead() } }
+    private var transitionRequest: WallpaperApplyRequest? { didSet { scheduleLookAhead() } }
     private var transitionItem: Wallpaper?
     /// Identifies the running preparation; one request can need several.
     private var transitionTicket: UUID?
     /// The profile a running video transition prepares its file for.
     private var transitionProfile = QualityProfile.original
-    /// The latest transition that exports a video; its successor waits for it.
-    private var videoTransition: Task<Void, Never>?
+    /// The file preparation a running transition waits for.
+    private var transitionCopy: VideoCopyJob?
+    /// The latest started preparation; its successor lets it end first.
+    private var lastCopy: VideoCopyJob?
+    /// The playlist entry that follows the shown one.
+    private var upcoming: Wallpaper?
+    /// The preparation of that entry before it is due, or its finished file.
+    private var lookAhead: VideoCopyJob?
+    /// A look-ahead that failed is not repeated; the due change tries once.
+    private var failedLookAhead: (id: UUID, path: String, profile: QualityProfile)?
+    /// Set by clearing the video cache until the next playlist entry is shown.
+    private var lookAheadHeldBack = false
+    private var lookAheadScheduled = false
+    private var maintenanceState: AnyCancellable?
     private var transitionTask: Task<Void, Never>?
     private var replacementPreparationID: UUID?
     private var startingRenderers = false
@@ -261,6 +277,7 @@ import os
     private let scenePreparation: (Wallpaper) async throws -> PreparedScenePlayback
     private let makeVideoOptimizer: @MainActor () -> VideoOptimizer
     private let readinessLimit: Duration
+    private let copyEndLimit: Duration
     init(
         maintenance: MaintenanceCoordinator? = nil,
         beforeLibraryPublication: @escaping (String) async -> Void = { _ in },
@@ -281,7 +298,8 @@ import os
         confirmWebImport: @escaping @MainActor (WebImportConfirmation) -> Bool =
             WebImportConfirmation.ask,
         webThumbnails: WebThumbnailStore? = nil,
-        readinessLimit: Duration = .seconds(20)
+        readinessLimit: Duration = .seconds(20),
+        copyEndLimit: Duration = .seconds(3)
     ) {
         self.readinessLimit = readinessLimit
         // A Library on injected storage never writes into the user's caches.
@@ -299,6 +317,7 @@ import os
         self.scenePreparation = scenePreparation
         self.draftPreview = draftPreview
         self.makeVideoOptimizer = makeVideoOptimizer
+        self.copyEndLimit = copyEndLimit
         self.storage =
             storage
             ?? ProductPaths.current.library
@@ -359,6 +378,10 @@ import os
         NotificationCenter.default.addObserver(
             self, selector: #selector(displayConfigurationChanged),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        // A backup or restore ends a look-ahead; it continues afterwards.
+        maintenanceState = self.maintenance.$state.dropFirst().sink { [weak self] _ in
+            self?.scheduleLookAhead()
+        }
         let pressure = DispatchSource.makeMemoryPressureSource(
             eventMask: [.normal, .warning, .critical], queue: .main)
         pressure.setEventHandler { [weak self, weak pressure] in
@@ -405,6 +428,7 @@ import os
         }
         preparation?.cancel()
         transitionTask?.cancel()
+        lookAhead?.task.cancel()
         pressureSource?.cancel()
         memoryRecovery?.cancel()
         if let powerSource { CFRunLoopSourceInvalidate(powerSource) }
@@ -920,8 +944,11 @@ import os
         transitionRequest = nil
         transitionItem = nil
         transitionTicket = nil
+        transitionCopy?.cancel()
+        transitionCopy = nil
         transitionTask?.cancel()
         transitionTask = nil
+        incomingVideoURL = nil
         preparing = false
     }
 
@@ -974,7 +1001,10 @@ import os
         let topology = WSSDesktopRefreshTargets.topology(available)
         let screens = allDisplays ? available : Array(available.prefix(1))
         let quality = profile
-        let predecessor = item.kind == .video ? videoTransition : nil
+        // A matching look-ahead becomes the preparation of this change.
+        let copy = item.kind == .video ? takeCopy(of: item, profile: quality) : nil
+        transitionCopy = copy?.job
+        incomingVideoURL = copy?.job.url
         transitionRequest = request
         transitionItem = item
         transitionTicket = ticket
@@ -1000,15 +1030,19 @@ import os
                     guard !screens.isEmpty else {
                         throw ImportFailure.message(ProductText.noDisplay.text)
                     }
-                    // Never two exports of one request side by side.
-                    await predecessor?.value
                     try Task.checkCancellation()
                     let scene = item.kind == .scene ? try await scenePreparation(item) : nil
                     // The file is complete before any player or window exists.
-                    let url = try await makeVideoOptimizer().preparedURL(
-                        for: item, profile: quality,
-                        protectedURLs: { [weak self] in self?.usedVideoURLs ?? [] })
+                    var url = item.url
+                    if let copy {
+                        url = try await file(from: copy) { [weak self] retry in
+                            if self?.transitionTicket == ticket { self?.transitionCopy = retry }
+                        }
+                    } else if item.kind == .video {
+                        throw CancellationError()
+                    }
                     try Task.checkCancellation()
+                    incomingVideoURL = item.kind == .video ? url : nil
                     var stillBytes = 0
                     for (index, screen) in screens.enumerated() {
                         let renderer = makeRenderer(
@@ -1075,6 +1109,7 @@ import os
                     transitionRequest = nil
                     transitionItem = nil
                     transitionTicket = nil
+                    transitionCopy = nil
                     transitionTask = nil
                     preparing = false
                     defaults.set(item.id.uuidString, forKey: "activeWallpaper")
@@ -1112,10 +1147,7 @@ import os
         }
         transitionTask = task
         runtimeTasks.track(task)
-        if item.kind == .video {
-            videoTransition = task
-            videoTasks.track(task)
-        }
+        if item.kind == .video { videoTasks.track(task) }
     }
     /// The shown renderer a prepared one takes the place of.
     private func replaced(by candidate: Renderer, in previous: [Renderer]) -> Renderer? {
@@ -1212,16 +1244,17 @@ import os
             await MaintenanceOperation.$id.withValue(admission.id) {
 
                 do {
-                    let optimizer = makeVideoOptimizer()
                     let scenePlayback =
                         item.kind == .scene
                         ? try await scenePreparation(item) : nil
-                    let url = try await optimizer.preparedURL(
-                        for: item, profile: quality,
-                        protectedURLs: { [weak self] in
-                            self.map { ($0.renderers + $0.parkedDesktopSlots).map(\.mediaURL) }
-                                ?? []
-                        })
+                    try Task.checkCancellation()
+                    var url = item.url
+                    if item.kind == .video {
+                        guard let copy = takeCopy(of: item, profile: quality) else {
+                            throw CancellationError()
+                        }
+                        url = try await file(from: copy)
+                    }
                     try Task.checkCancellation()
                     guard generation == ticket else { return }
                     let current = currentPlaybackRecord(item)
@@ -1482,7 +1515,8 @@ import os
                 do {
                     let url = try await self.makeVideoOptimizer().preparedURL(
                         for: item, profile: quality,
-                        protectedURLs: { [weak self] in self?.usedVideoURLs ?? [] })
+                        protectedURLs: { [weak self] in self?.usedVideoURLs ?? [] },
+                        beforeExport: { [weak self] in await self?.yieldLookAhead() })
                     try Task.checkCancellation()
                     guard self.videoChangeID == id else { return }
                     self.incomingVideoURL = url
@@ -1521,8 +1555,150 @@ import os
             videoTasks.track(videoChange)
         }
     }
-    private var usedVideoURLs: [URL] {
-        (renderers + parkedDesktopSlots).map(\.mediaURL) + [incomingVideoURL].compactMap { $0 }
+    var usedVideoURLs: [URL] {
+        (renderers + parkedDesktopSlots).map(\.mediaURL)
+            + [incomingVideoURL, lookAhead?.url].compactMap { $0 }
+    }
+
+    // MARK: Video file preparation and playlist look-ahead
+
+    /// The playlist entry that is due next, or nil. A video that needs an own copy
+    /// is prepared at once; nothing else is prepared and no player is created.
+    func prepareAhead(_ item: Wallpaper?, afterAdoption: Bool = false) {
+        if afterAdoption { lookAheadHeldBack = false }
+        if let item, failedLookAhead.map({ $0.id != item.id || $0.path != item.path }) == true {
+            failedLookAhead = nil
+        }
+        upcoming = item
+        // Later, so that a change which is requested right now can take the job over.
+        scheduleLookAhead()
+    }
+    /// Whether the look-ahead preparation or its file exists.
+    var lookAheadWallpaperID: UUID? { lookAhead?.item.id }
+    var lookAheadFile: URL? { lookAhead?.url }
+
+    private func scheduleLookAhead() {
+        guard !lookAheadScheduled, upcoming != nil || lookAhead != nil else { return }
+        lookAheadScheduled = true
+        Task { [weak self] in
+            guard let self else { return }
+            lookAheadScheduled = false
+            reconcileLookAhead()
+        }
+    }
+
+    private func reconcileLookAhead() {
+        let wanted = upcoming.flatMap { entry in
+            items.first { $0.id == entry.id }.flatMap {
+                $0.kind == .video && $0.id != active?.id && $0.id != removingWallpaper ? $0 : nil
+            }
+        }
+        // A pause, a missing display, memory pressure, backup, restore and Quit.
+        let interrupted =
+            quitting || maintenanceStopped || maintenance.state != .normal || pauseReason != nil
+            || displaysMissing
+        if let job = lookAhead {
+            let current = wanted.map { job.matches($0, profile) } ?? false
+            if !current || interrupted && job.url == nil { dropLookAhead() }
+        }
+        // A change that is wanted now comes first.
+        guard !interrupted, !lookAheadHeldBack, !preparing, pendingApply == nil,
+            transitionRequest == nil, deferredChange == nil, videoChange == nil,
+            lookAhead == nil, profile != .original, let wanted
+        else { return }
+        if let failed = failedLookAhead, failed.id == wanted.id, failed.path == wanted.path,
+            failed.profile == profile
+        {
+            return
+        }
+        guard let job = startCopy(of: wanted, profile: profile, ahead: true) else { return }
+        lookAhead = job
+        let observer = Task { [weak self] in
+            do {
+                let url = try await job.value()
+                if self?.lookAhead === job { job.url = url }
+            } catch {
+                guard let self, lookAhead === job else { return }
+                lookAhead = nil
+                guard !(error is CancellationError) else { return }
+                failedLookAhead = (job.item.id, job.item.path, job.profile)
+                let value = error as NSError
+                Logger(subsystem: ProductIdentity.bundleIdentifier, category: "video-cache").notice(
+                    "look-ahead preparation failed: domain=\(value.domain, privacy: .public) code=\(value.code, privacy: .public)"
+                )
+            }
+        }
+        videoTasks.track(observer)
+    }
+
+    private func startCopy(of item: Wallpaper, profile: QualityProfile, ahead: Bool)
+        -> VideoCopyJob?
+    {
+        guard !quitting, let admission = try? maintenance.beginMutation(kind: .runtime) else {
+            return nil
+        }
+        // Only a cancelled one is waited for; a running one is displaced on demand.
+        let predecessor = lastCopy.flatMap { $0.task.isCancelled ? $0 : nil }
+        let optimizer = makeVideoOptimizer()
+        let task = Task { [weak self] () async throws -> URL in
+            defer { admission.finish() }
+            return try await MaintenanceOperation.$id.withValue(admission.id) {
+                // A cancelled preparation ends first, as far as it ends at all.
+                await predecessor?.ended()
+                try Task.checkCancellation()
+                return try await optimizer.preparedURL(
+                    for: item, profile: profile,
+                    protectedURLs: { [weak self] in self?.usedVideoURLs ?? [] },
+                    beforeExport: ahead ? nil : { [weak self] in await self?.yieldLookAhead() })
+            }
+        }
+        let job = VideoCopyJob(
+            item: item, profile: profile, limit: copyEndLimit, release: { admission.finish() },
+            task: task)
+        lastCopy = job
+        return job
+    }
+
+    /// The preparation for a change that is wanted now. A matching look-ahead is
+    /// taken over, running or finished.
+    private func takeCopy(of item: Wallpaper, profile: QualityProfile)
+        -> (job: VideoCopyJob, taken: Bool)?
+    {
+        if let job = lookAhead, job.matches(item, profile) {
+            lookAhead = nil
+            upcoming = nil
+            return (job, true)
+        }
+        return startCopy(of: item, profile: profile, ahead: false).map { ($0, false) }
+    }
+
+    /// A look-ahead that fails after it was taken over still leaves the change its
+    /// one regular attempt.
+    private func file(
+        from copy: (job: VideoCopyJob, taken: Bool), retrying: (VideoCopyJob) -> Void = { _ in }
+    ) async throws -> URL {
+        do {
+            return try await copy.job.value()
+        } catch {
+            guard copy.taken, !(error is CancellationError), !Task.isCancelled,
+                let retry = startCopy(of: copy.job.item, profile: copy.job.profile, ahead: false)
+            else { throw error }
+            retrying(retry)
+            return try await retry.value()
+        }
+    }
+
+    private func dropLookAhead() {
+        let job = lookAhead
+        lookAhead = nil
+        job?.cancel()
+    }
+
+    /// An export that is needed now displaces the look-ahead.
+    private func yieldLookAhead() async {
+        guard let job = lookAhead, job.url == nil else { return }
+        dropLookAhead()
+        await job.ended()
     }
     /// Rebuild the current target without creating or completing a new external request.
     private func reapply() {
@@ -1568,6 +1744,8 @@ import os
         }
         guard !maintenanceStopped, let admission = try? maintenance.beginMutation() else { return }
         removingWallpaper = existing.id
+        if upcoming?.id == existing.id { upcoming = nil }
+        if lookAhead?.item.id == existing.id { dropLookAhead() }
         removePlayback(of: existing.id)
         importing = true
         Task {
@@ -1576,6 +1754,10 @@ import os
 
                 defer { withExtendedLifetime(backupLease) {} }
                 do {
+                    // Its file is not removed under a preparation that reads it.
+                    if let copy = lastCopy, copy.item.id == existing.id, copy.task.isCancelled {
+                        await copy.ended()
+                    }
                     try await edits.acquire()
                     defer { edits.release() }
                     let warning = try await managedStore.remove(existing, existing: items)
@@ -1624,6 +1806,8 @@ import os
         }
 
         onPlaybackCommand?(preserveSelection ? .shutdown : .stop)
+        upcoming = nil
+        dropLookAhead()
         stopPlayback(
             preserveSelection: preserveSelection, clearManualPause: !preserveSelection)
 
@@ -1698,6 +1882,7 @@ import os
         await livePreview.shutdownAndDrain()
         await webThumbnails?.shutdownAndDrain()
         stop(preserveSelection: true)
+        await lastCopy?.ended()
         memoryRecovery?.cancel()
         pressureSource?.cancel()
         if let powerSource { CFRunLoopSourceInvalidate(powerSource) }
@@ -1716,6 +1901,9 @@ import os
                 message = ProductText.operationWait.text
                 return
             }
+            // Not refilled before the playlist has shown its next entry.
+            lookAheadHeldBack = true
+            dropLookAhead()
             do {
                 try makeVideoOptimizer().trim(to: 0, excluding: usedVideoURLs)
             } catch { showProductError(error.localizedDescription, presentation: .cacheError) }

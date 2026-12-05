@@ -353,9 +353,21 @@ For release preparation: the public README files still describe the released
 behavior; update their playback paragraph with the
 [prepared wording](docs/history/SEAMLESS-MEDIA-SWITCHES.md#vorgemerkter-readme-text).
 
-Open, needs a separate work order (25g): preparing only the next playlist video in
-advance (variant B,
-[investigation](docs/history/SEAMLESS-MEDIA-SWITCHES.md#b-nächstes-playlist-video-vorbereiten)).
+Preparing the next playlist video in advance (work order 25g, variant B) is
+completed and accepted on 2026-12-05 from the report, automated tests, strict
+Metal checks, measurements and the manual check: with long enough intervals the
+extra wait for a first video preparation is gone, and the complete media
+transitions of 25f still behave as expected
+([rules](docs/ARCHITECTURE.md#playlist-video-look-ahead),
+[results](docs/history/SEAMLESS-MEDIA-SWITCHES.md#umsetzung-von-b-25g)).
+Binding rules: **only the file of the immediately following video is prepared, at
+once after the current entry is shown, without a player or renderer**, and **a due
+change takes over the running preparation**. Open observations, causes unknown and
+not marked as fixed: the earlier video preparation without a result for more than
+90 s, and a process footprint of about 359 MB that did not fall within about 20 s
+after stopping a large GIF
+([record](docs/history/SEAMLESS-MEDIA-SWITCHES.md#abnahme-von-b-und-offene-beobachtungen)).
+No general export time limit exists.
 
 Reliability corrections (work orders 23 and 23b) are completed and manually
 accepted on 2026-12-05; the practical check of the release app showed no unusual

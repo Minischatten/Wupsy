@@ -251,6 +251,72 @@ Deleting the shown wallpaper removes it and keeps a different pending change.
 Without an accepted wallpaper, for example at launch or after Stop, there is
 nothing to keep and the desktop stays empty until preparation ends.
 
+### Playlist video look-ahead
+
+Binding rules since work order 25g (variant B of investigation 25e, accepted
+2026-12-05). As soon as a playlist entry is shown, the following entry is
+determined; if it is a video that needs a copy for the current quality profile,
+the copy is prepared at once in the background. Only the file is produced: no
+player, renderer, window or surface. It does not depend on the interval, an
+estimate or a lead time, and a finished copy waits in the cache without any early
+change. Only the immediately following entry counts; after an image, WSS, GIF or
+web entry nothing further is searched. Nothing happens with the Original profile,
+with a usable original or with an existing copy. At most one look-ahead exists.
+
+The next entry is the one the next rotation takes. In order that is the following
+member, after the last the first. In shuffle mode the entry is reserved in the
+round when it is determined and counts as played only when it is shown; the
+random and repeat rules are unchanged. Because the next entry is determined at
+once, a membership or order change draws a new round right away instead of at the
+next change.
+
+Look-ahead and change share one job per wallpaper file and profile
+(`VideoCopyJob`, built on the unchanged cache of
+[video cache exports](#video-cache-exports)). A due change, or a manual Apply of
+the same video, takes a running or finished job over; no second export starts.
+The interval starts when the entry is shown; nothing is caught up or skipped. A
+different export that is needed now cancels the look-ahead first, and a cache hit
+leaves it running.
+
+| Event | Look-ahead |
+| --- | --- |
+| members, order or mode changed | determine again; keep the job if the next entry stays the same |
+| interval, frame rate, scene resolution, display change | keeps running |
+| quality profile | cancel and prepare in the latest profile |
+| manual or automatic pause, display or system sleep, no display, critical memory pressure, backup | cancel a running job, keep a finished copy; start again afterwards |
+| manual Apply of something else, ending or switching the playlist, Stop, restore, Quit | cancel and release |
+| its wallpaper deleted | cancel, wait, then remove the file |
+| video cache cleared | cancel and clear; resume after the next entry has been shown |
+| cancelled activation of another playlist | determine the next entry of the running one again |
+
+A job that already serves a due change follows the rules of
+[media transitions](#media-transitions) for interruptions and cancellation.
+
+Failures: a failed look-ahead is only logged (error domain and code, no path) and
+not repeated ahead of time. When the entry is due, there is exactly one regular
+attempt, also if the failing job had already been taken over; if that fails, the
+playlist ends with its usual message and the shown wallpaper stays.
+
+An export that never ends: no time limit was added to exports. A due change that
+waits for such a job waits like any preparation, with the old wallpaper running,
+until the user chooses something else, switches the playlist off or stops. Every
+wait for a cancelled job ends after 3 s at the latest, so choosing, Stop,
+deleting, restore, Quit and a later preparation proceed. The abandoned temporary
+folder is then removed by a preparation at least 24 hours later. A result that
+arrives after cancellation is never published. This is verified with a simulated
+export that ignores cancellation; the once observed preparation without a result
+was not reproduced, and its cause stays unknown.
+
+Cache: the 1 GB limit is unchanged. At most one additional copy, the one of the
+following entry, is protected from trimming, only until it is used or the
+look-ahead is released; two very large protected copies can exceed the limit until
+then, as the shown and the incoming copy already could. Valid copies are not
+deleted because the list changed.
+
+Measured on the development Mac (M4 Max, 36 GB, one 3840 × 2160 display,
+Balanced, synthetic 3840 × 2160 videos of 2 minutes, test process, one run each):
+[values](history/SEAMLESS-MEDIA-SWITCHES.md#umsetzung-von-b-25g).
+
 ### Settings changes during a transition
 
 A change of quality profile, scene frame rate or scene resolution neither cancels
@@ -972,7 +1038,8 @@ Switching off an active playlist whose rotation change is pending discards that
 change; the last adopted wallpaper stays visible and no later adoption or resume
 of the playlist follows. A due rotation that is not ready yet leaves the running
 wallpaper in place; the entry counts as played only on adoption and the interval
-starts then, without catching up or skipping.
+starts then, without catching up or skipping. The video of the following entry is
+prepared ahead of time ([look-ahead](#playlist-video-look-ahead)).
 
 ## Maintenance and filesystem boundaries
 

@@ -328,6 +328,7 @@ struct VideoWorkCleanup: Sendable {
     private let moveFile: (URL, URL) throws -> Void
     private let removeWork: @Sendable (URL) throws -> Void
     private let onCleanup: ((VideoWorkCleanup) -> Void)?
+    private let runExport: @MainActor (AVAssetExportSession) async -> Void
     init(
         directory: URL? = nil,
         removeFile: @escaping (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) },
@@ -337,7 +338,10 @@ struct VideoWorkCleanup: Sendable {
         removeWork: @escaping @Sendable (URL) throws -> Void = {
             try FileManager.default.removeItem(at: $0)
         },
-        onCleanup: ((VideoWorkCleanup) -> Void)? = nil
+        onCleanup: ((VideoWorkCleanup) -> Void)? = nil,
+        runExport: @escaping @MainActor (AVAssetExportSession) async -> Void = {
+            await $0.export()
+        }
     ) {
         self.directory =
             directory
@@ -346,11 +350,13 @@ struct VideoWorkCleanup: Sendable {
         self.moveFile = moveFile
         self.removeWork = removeWork
         self.onCleanup = onCleanup
+        self.runExport = runExport
     }
     func cancel() { session?.cancelExport() }
     func preparedURL(
         for item: Wallpaper, profile: QualityProfile,
-        protectedURLs: () -> [URL] = { [] }
+        protectedURLs: () -> [URL] = { [] },
+        beforeExport: (() async -> Void)? = nil
     ) async throws -> URL {
         guard item.kind == .video, profile != .original else { return item.url }
         try Task.checkCancellation()
@@ -394,6 +400,8 @@ struct VideoWorkCleanup: Sendable {
                 [.modificationDate: Date()], ofItemAtPath: output.path)
             return output
         }
+        // Only a preparation that really exports may displace another one.
+        await beforeExport?()
         try Task.checkCancellation()
         // A cancelled export can still create its file afterwards. Without its own
         // folder, which is removed here, that file cannot appear in the cache.
@@ -450,7 +458,7 @@ struct VideoWorkCleanup: Sendable {
         try Task.checkCancellation()
         session = export
         await withTaskCancellationHandler(
-            operation: { await export.export() },
+            operation: { await runExport(export) },
             onCancel: { [weak self] in Task { @MainActor in self?.cancel() } })
         try Task.checkCancellation()
         guard export.status == .completed else {

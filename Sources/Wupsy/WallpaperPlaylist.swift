@@ -180,6 +180,7 @@ struct WallpaperPlaylistStore {
     private let scheduler: any PlaylistScheduling
     private let defaults: UserDefaults
     private let apply: @MainActor (Wallpaper, WallpaperApplySource) -> WallpaperApplyRequest
+    private let prepareAhead: @MainActor (Wallpaper?, Bool) -> Void
     private var subscriptions: Set<AnyCancellable> = []
     private var timer: AnyCancellable?
     private var deadline: TimeInterval?
@@ -301,6 +302,9 @@ struct WallpaperPlaylistStore {
                 return request
             }
             return library.apply(wallpaper, source: source)
+        }
+        prepareAhead = { [weak library] wallpaper, adopted in
+            library?.prepareAhead(wallpaper, afterAdoption: adopted)
         }
         refreshAvailable(library.items)
         do {
@@ -507,6 +511,7 @@ struct WallpaperPlaylistStore {
         guard definition(playlistID)?.playbackMode != mode else { return }
         try edit(playlistID) { $0.playbackMode = mode }
         if shuffleBag?.playlistID == playlistID { shuffleBag = nil }
+        announceNext()
     }
     func setInterval(_ seconds: Int, for playlistID: UUID) throws {
         guard PlaylistDefinition.intervalValues.contains(seconds) else {
@@ -559,7 +564,10 @@ struct WallpaperPlaylistStore {
         } else {
             disableAll()
         }
-        if withdrawsOnly { armTimer() }
+        if withdrawsOnly {
+            armTimer()
+            announceNext()
+        }
     }
     private func disableAll() {
         // Invalidate even if storage is unwritable, so manual Apply/Stop always wins.
@@ -633,6 +641,7 @@ struct WallpaperPlaylistStore {
         } catch { stopForStorageError(error) }
     }
     private func reconcile(_ previous: PlaylistCollectionState) {
+        defer { announceNext() }
         if let bag = shuffleBag,
             previous.definitions.first(where: { $0.id == bag.playlistID })?.wallpaperIDs
                 != definition(bag.playlistID)?.wallpaperIDs
@@ -685,6 +694,7 @@ struct WallpaperPlaylistStore {
         pendingWallpaperID = nil
         pendingActivationID = nil
         recovering = false
+        prepareAhead(nil, false)
     }
     private func beginApply(
         _ wallpaperID: UUID, purpose: Purpose, source: WallpaperApplySource = .automatic
@@ -795,6 +805,24 @@ struct WallpaperPlaylistStore {
         recovering = false
         remaining = seconds
         armTimer()
+        announceNext(afterAdoption: true)
+    }
+
+    /// Names the entry that follows the shown one, so that a video can be prepared
+    /// at once. The choice is the one the next rotation makes: a shuffled entry is
+    /// reserved in the round and counts as played only when it is shown. While a
+    /// change is pending, that change owns the preparation.
+    private func announceNext(afterAdoption: Bool = false) {
+        guard pendingWallpaperID == nil, pendingActivationID == nil else { return }
+        var next: Wallpaper?
+        if !shuttingDown, let id = activePlaylistID,
+            let current = state.playback?.currentWallpaperID,
+            let value = definition(id), value.wallpaperIDs.count >= 2,
+            let candidate = nextCandidate(id, current: current), candidate != current
+        {
+            next = available[candidate]
+        }
+        prepareAhead(next, afterAdoption)
     }
     private func stopForStorageError(_ error: Error) {
         runtimeStopped = true
