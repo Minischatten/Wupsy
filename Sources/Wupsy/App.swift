@@ -19,22 +19,28 @@ import SwiftUI
         guard let coordinator = Self.editorCoordinator else { return .terminateNow }
         deciding = true
         Task {
-            await Self.restoreCoordinator?.prepareToQuit()
-            if MaintenanceCoordinator.shared.state == .restartRequired {
-                deciding = false
-                sender.reply(toApplicationShouldTerminate: true)
-                return
-            }
-            let approved = await coordinator.approveTermination()
-            if approved {
-                await coordinator.finishTermination()
-            } else {
-                Self.updateCoordinator?.cancelTermination()
-            }
+            let approved = await Self.resolveTermination(
+                editors: coordinator, restore: Self.restoreCoordinator,
+                updates: Self.updateCoordinator)
             deciding = false
             sender.reply(toApplicationShouldTerminate: approved)
         }
         return .terminateLater
+    }
+    /// Everything of a regular quit between AppKit's question and the reply.
+    static func resolveTermination(
+        editors: WSSEditorCoordinator, restore: LibraryRestoreCoordinator?,
+        updates: UpdateCheckCoordinator?, maintenance: MaintenanceCoordinator? = nil
+    ) async -> Bool {
+        await restore?.prepareToQuit()
+        if (maintenance ?? .shared).state == .restartRequired { return true }
+        let approved = await editors.approveTermination()
+        if approved {
+            await editors.finishTermination()
+        } else {
+            updates?.cancelTermination()
+        }
+        return approved
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }
@@ -82,10 +88,8 @@ struct WupsyApp: App {
                 save: { try await library.saveWSSManifest($0) },
                 saveAs: { try await library.saveWSSAs($0) },
                 publishDraft: { try await library.publishWSSDraft($0) },
-                onTermination: {
-                    library.closePerformancePanel()
-                    library.stop(preserveSelection: true)
-                }))
+                onTermination: { library.prepareToQuit() },
+                finishRuntime: { await library.finishVideoPreparations() }))
         _playlist = StateObject(
             wrappedValue: WallpaperPlaylist(
                 library: library, storage: playlistURL,

@@ -160,3 +160,13 @@ enum MaintenanceError: LocalizedError, Equatable {
         }
     }
 }
+
+/// Resumes a continuation once; the first of two competing results wins.
+@MainActor final class OneShotContinuation<Value: Sendable> {
+    private var continuation: CheckedContinuation<Value, Never>?
+    init(_ continuation: CheckedContinuation<Value, Never>) { self.continuation = continuation }
+    func resume(_ value: Value) {
+        continuation?.resume(returning: value)
+        continuation = nil
+    }
+}

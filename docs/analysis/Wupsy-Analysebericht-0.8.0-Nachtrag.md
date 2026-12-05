@@ -17,7 +17,9 @@
 | B3, macOS 14/15 unverified | Open investigation. |
 | B4, no automatic regression run | The CI strategy is decided: workflows stay manual, see [PROJECT.md](../../PROJECT.md#testing-and-github-ci). The report's recommendation of checks on every push was not adopted. |
 | B7, GIF size limits | Open investigation. |
-| C1, concurrent video cache export; C2, GPU counter on a stalled command buffer; C3, decode cost of very large images | Open investigations. |
+| C1, concurrent video cache export | Safeguarded and accepted on 2026-12-05: a complete copy published in the meantime is used ([video cache](../ARCHITECTURE.md#video-cache-exports)). No trigger inside one app instance known. |
+| C2, GPU counter on a stalled command buffer | Investigation closed and accepted on 2026-12-05 without change: suspicion not sufficiently supported ([counter](../ARCHITECTURE.md#desktop-command-buffer-counter)). |
+| C3, decode cost of very large images | Open investigation. |
 | C4, Starfield color picker | Known limitation, see [Starfield](../effects/STARFIELD.md#known-limitation-color-picker-delivery). |
 
 ## A2 and A2.1: web wallpaper import

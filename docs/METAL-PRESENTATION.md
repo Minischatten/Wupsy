@@ -85,6 +85,20 @@ on-screen presentation. Presentation requirements stay limited to the strict
 setting as before. The shared setup was verified on the physical Mac only, not in
 the VM or in CI.
 
+## Paused editor frame and visibility
+
+A paused editor preview makes three attempts to present a requested frame. A
+visibility notification that arrived while the third attempt was still
+outstanding was ignored, and the preview kept its old picture until the next
+event (reproduced only in a forced order, 3 of 3; corrected on 2026-12-05). It now
+grants one further attempt, at most once per frame request. Notifications before
+the last attempt add nothing, a notification after the attempts ended starts a
+new request as before, and reports of a stopped player or a replaced request are
+ignored. Scene time stays frozen, no render loop starts, and desktop playback is
+unaffected. After the correction the forced order recovered 3 of 3 with a really
+covered test window; real system notifications recovered 6 of 6, as before.
+Accepted manually on 2026-12-05.
+
 ## Benchmarks
 
 A run without confirmed presentation stays invalid. The app's `--benchmark` report
@@ -104,6 +118,5 @@ harness runs were read without processing events and may be stale.
   sporadic failures had this cause is likely but cannot be proven afterwards.
 - The time jump of a pause under cover found here was corrected afterwards, see
   [native desktop pause](ARCHITECTURE.md#native-desktop-pause).
-- Code reading, not reproduced: a visibility notification that arrives while the
-  third attempt of a paused frame is still outstanding would be ignored. No
-  precautionary change.
+- Seldom orders of visibility notifications and outstanding attempts are covered
+  partly by forced test orders only; accepted on 2026-12-05.

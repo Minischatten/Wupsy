@@ -306,9 +306,27 @@ Resource protection (work order 17) is completed: decisions E1 to E6, approved o
 checks for images and GIFs (E1, E2, E6), limits and confirmation for web project
 folders ([web](docs/ARCHITECTURE.md#web-project-limits), E3, E4) and the
 selective scene import ([scenes](docs/ARCHITECTURE.md#native-scene-import), E5).
-Remaining limits are listed there. Separate open item, not part of order 17 and
-not approved: one
-[unexplained video test failure](docs/ARCHITECTURE.md#profile-changes-while-images-gifs-and-videos-play).
+Remaining limits are listed there.
+
+Reliability corrections (work orders 23 and 23b) are completed and manually
+accepted on 2026-12-05; the practical check of the release app showed no unusual
+behavior or new problem.
+
+- Fixed fault: temporary video export folders left behind after rapid profile
+  changes; removal is now retried within the job
+  ([video cache](docs/ARCHITECTURE.md#video-cache-exports)).
+- Safeguarded technical risks: regular Quit during a video export, two exports
+  publishing the same cache file (C6/C1,
+  [video cache](docs/ARCHITECTURE.md#video-cache-exports)) and a visibility
+  notification during the last attempt of a paused editor frame (C7,
+  [Metal presentation](docs/METAL-PRESENTATION.md#paused-editor-frame-and-visibility)).
+- Closed without change: the suspected GPU counter fault (C6/C2) is not
+  sufficiently supported
+  ([counter](docs/ARCHITECTURE.md#desktop-command-buffer-counter)), and the other
+  pause, resume and stop sequences examined in order 23 are sufficiently covered.
+- The remaining verification limits are accepted and need no further order
+  ([video cache](docs/ARCHITECTURE.md#video-cache-exports), counter, Metal
+  presentation).
 
 GIF playback (work orders 22 and 22b) is completed, manually accepted on
 2026-12-05, and the investigation of GIF playback performance is closed: one
@@ -380,24 +398,15 @@ Candidates, investigations and stability:
   removed from the temporary directory by macOS or another process is lost, since
   no descriptor keeps it
   ([staging files](docs/FLOW-RESOURCE-LIFETIME.md#staging-files-and-descriptors)).
-- Concurrent video cache export (C1) and GPU counter on a stalled command buffer
-  (C2); finding numbers from the
-  [analysis report](docs/analysis/Wupsy-Analysebericht-0.8.0.md).
 - Widget timer rate and frequent window observers (analysis findings B5, B6).
 - Wired multi-display topologies beyond the tested HDMI setup, and an earlier
   library window visibility issue after wake.
-- From code reading: a visibility notification during the third outstanding
-  attempt of a paused preview frame would be ignored
-  ([Metal presentation](docs/METAL-PRESENTATION.md#limits-and-open-findings)).
 - `RendererReadinessTests.testImageDecodeFailureAndCancellationAreTerminal`
   fails on `ab714b5`: it expects the general image decode diagnostic, the renderer
   reports the media resource one.
 - Unexplained test observations, to follow up if they recur: one uncaptured
   Starfield authoring failure and two window miniaturize timeouts in
   `WidgetWindowLifecycleTests` in large runs.
-- Open test observation: a temporary export entry left over once after rapid video
-  profile changes
-  ([details](docs/ARCHITECTURE.md#profile-changes-while-images-gifs-and-videos-play)).
 - Later Slime performance examinations
   ([details](docs/SLIME-PERFORMANCE.md#mögliche-spätere-untersuchungspunkte)):
   double frame computation in surface flow with depth control, preparation time of

@@ -2,6 +2,7 @@ import AVFoundation
 import AppKit
 import CryptoKit
 import ImageIO
+import os
 
 // Cache access stays available while a single generation job decodes or renders.
 actor ImageLoader {
@@ -299,19 +300,52 @@ actor ImageLoader {
     }
 }
 
+/// How the temporary folder of one export was removed.
+struct VideoWorkCleanup: Sendable {
+    var attempts = 1
+    var removed = true
+    /// Error numbers of the last failed attempt, without paths.
+    var failure: String?
+    var duration: Duration = .zero
+}
+
 @MainActor final class VideoOptimizer {
     static let budget: Int64 = 1024 * 1024 * 1024
+    /// Pauses before the further attempts after a failed removal. Right after a
+    /// cancelled export macOS can refuse the removal for a moment.
+    static let cleanupDelays: [Duration] = [
+        .milliseconds(10), .milliseconds(50), .milliseconds(100), .milliseconds(250),
+        .milliseconds(500),
+    ]
+    private static let log = Logger(
+        subsystem: ProductIdentity.bundleIdentifier, category: "video-cache")
+    /// Copies already published whose job is still removing its temporary folder.
+    /// No caller holds them yet, so every trim has to keep them.
+    private static var unclaimed: [URL] = []
     let directory: URL
     private var session: AVAssetExportSession?
     private let removeFile: (URL) throws -> Void
+    private let moveFile: (URL, URL) throws -> Void
+    private let removeWork: @Sendable (URL) throws -> Void
+    private let onCleanup: ((VideoWorkCleanup) -> Void)?
     init(
         directory: URL? = nil,
-        removeFile: @escaping (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
+        removeFile: @escaping (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) },
+        moveFile: @escaping (URL, URL) throws -> Void = {
+            try FileManager.default.moveItem(at: $0, to: $1)
+        },
+        removeWork: @escaping @Sendable (URL) throws -> Void = {
+            try FileManager.default.removeItem(at: $0)
+        },
+        onCleanup: ((VideoWorkCleanup) -> Void)? = nil
     ) {
         self.directory =
             directory
             ?? ProductPaths.current.videoCache
         self.removeFile = removeFile
+        self.moveFile = moveFile
+        self.removeWork = removeWork
+        self.onCleanup = onCleanup
     }
     func cancel() { session?.cancelExport() }
     func preparedURL(
@@ -360,16 +394,31 @@ actor ImageLoader {
                 [.modificationDate: Date()], ofItemAtPath: output.path)
             return output
         }
+        try Task.checkCancellation()
         // A cancelled export can still create its file afterwards. Without its own
         // folder, which is removed here, that file cannot appear in the cache.
         let work = directory.appendingPathComponent(
             UUID().uuidString + ".exporting", isDirectory: true)
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: false)
-        let temporary = work.appendingPathComponent("copy.partial.mp4")
-        defer {
-            try? FileManager.default.removeItem(at: work)
+        do {
+            try await export(
+                asset, track: track, source: source, transform: transform, rect: rect, rate: rate,
+                profile: profile, into: work.appendingPathComponent("copy.partial.mp4"),
+                publishingAs: output, protectedURLs: protectedURLs)
+        } catch {
             session = nil
+            await discard(work, published: nil)
+            throw error
         }
+        session = nil
+        await discard(work, published: output)
+        return output
+    }
+    private func export(
+        _ asset: AVURLAsset, track: AVAssetTrack, source: CGSize, transform: CGAffineTransform,
+        rect: CGRect, rate: Float, profile: QualityProfile, into temporary: URL,
+        publishingAs output: URL, protectedURLs: () -> [URL]
+    ) async throws {
         guard
             let export = AVAssetExportSession(
                 asset: asset, presetName: AVAssetExportPresetHEVCHighestQuality)
@@ -383,7 +432,8 @@ actor ImageLoader {
         composition.frameDuration = CMTime(
             value: 1, timescale: min(profile.fps, max(1, Int32(rate.rounded(.up)))))
         let instruction = AVMutableVideoCompositionInstruction()
-        instruction.timeRange = CMTimeRange(start: .zero, duration: try await asset.load(.duration))
+        let duration = try await asset.load(.duration)
+        instruction.timeRange = CMTimeRange(start: .zero, duration: duration)
         let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: track)
         let adjusted = transform.concatenating(
             CGAffineTransform(translationX: -rect.minX, y: -rect.minY)
@@ -397,6 +447,7 @@ actor ImageLoader {
         export.outputURL = temporary
         export.outputFileType = .mp4
         export.shouldOptimizeForNetworkUse = false
+        try Task.checkCancellation()
         session = export
         await withTaskCancellationHandler(
             operation: { await export.export() },
@@ -413,15 +464,101 @@ actor ImageLoader {
             )
         }
         try trim(to: Self.budget - size, excluding: protectedURLs())
-        try FileManager.default.moveItem(at: temporary, to: output)
-        return output
+        do {
+            try moveFile(temporary, output)
+        } catch {
+            // Another export of the same key may have published first. Only that
+            // case, and only with a complete copy, counts as a cache hit.
+            let value = error as NSError
+            guard value.domain == NSCocoaErrorDomain, value.code == NSFileWriteFileExistsError
+            else { throw error }
+            let usable = await Self.isCompleteCopy(output, size: target, duration: duration)
+            try Task.checkCancellation()
+            guard usable else { throw error }
+        }
+    }
+    /// A regular file within the budget whose video track has the expected size and
+    /// the length of its source. A cut file has no readable track.
+    static func isCompleteCopy(_ url: URL, size: CGSize, duration: CMTime) async -> Bool {
+        guard
+            let values = try? URL(fileURLWithPath: url.path).resourceValues(forKeys: [
+                .isRegularFileKey, .fileSizeKey,
+            ]), values.isRegularFile == true, let bytes = values.fileSize, bytes > 0,
+            Int64(bytes) <= budget
+        else { return false }
+        let asset = AVURLAsset(url: url)
+        guard let (playable, length) = try? await asset.load(.isPlayable, .duration), playable,
+            let track = try? await asset.loadTracks(withMediaType: .video).first,
+            let natural = try? await track.load(.naturalSize)
+        else { return false }
+        return abs(natural.width - size.width) <= 2 && abs(natural.height - size.height) <= 2
+            && abs(length.seconds - duration.seconds) <= 0.25
+    }
+    /// Removes the folder of this job only, and returns after the last attempt. The
+    /// further attempts run off the main thread and also for a cancelled job.
+    private func discard(_ work: URL, published: URL?) async {
+        let began = ContinuousClock.now
+        let remove = removeWork
+        var result = VideoWorkCleanup()
+        do {
+            try remove(work)
+        } catch {
+            if let published { Self.unclaimed.append(published) }
+            defer {
+                if let published, let index = Self.unclaimed.firstIndex(of: published) {
+                    Self.unclaimed.remove(at: index)
+                }
+            }
+            let first = Self.errorNumbers(error)
+            let delays = Self.cleanupDelays
+            // A detached task does not inherit the cancellation of this one.
+            result = await Task.detached(priority: .userInitiated) {
+                var result = VideoWorkCleanup(removed: false, failure: first)
+                for delay in delays {
+                    guard FileManager.default.fileExists(atPath: work.path) else {
+                        result.removed = true
+                        break
+                    }
+                    try? await Task.sleep(for: delay)
+                    result.attempts += 1
+                    do {
+                        try remove(work)
+                        result.removed = true
+                        break
+                    } catch { result.failure = Self.errorNumbers(error) }
+                }
+                if !result.removed, !FileManager.default.fileExists(atPath: work.path) {
+                    result.removed = true
+                }
+                return result
+            }.value
+        }
+        result.duration = ContinuousClock.now - began
+        if !result.removed {
+            Self.log.error(
+                "temporary export folder not removed after \(result.attempts, privacy: .public) attempts: \(result.failure ?? "unknown", privacy: .public)"
+            )
+        } else if result.attempts > 1 {
+            Self.log.notice(
+                "temporary export folder removed after \(result.attempts, privacy: .public) attempts: \(result.failure ?? "unknown", privacy: .public)"
+            )
+        }
+        onCleanup?(result)
+    }
+    nonisolated private static func errorNumbers(_ error: Error) -> String {
+        let value = error as NSError
+        var text = "domain=\(value.domain) code=\(value.code)"
+        if let underlying = value.userInfo[NSUnderlyingErrorKey] as? NSError {
+            text += " underlying=\(underlying.domain):\(underlying.code)"
+        }
+        return text
     }
     func trim(to budget: Int64, excluding usedURLs: [URL] = []) throws {
         let cache = directory.standardizedFileURL.resolvingSymlinksInPath()
         // Only direct members of this cache can be protected. Canonical URLs also
         // match percent-encoded paths and macOS /var -> /private/var aliases.
         let protected = Set(
-            usedURLs.filter { $0.isFileURL }.map {
+            (usedURLs + Self.unclaimed).filter { $0.isFileURL }.map {
                 $0.standardizedFileURL.resolvingSymlinksInPath()
             }.filter { $0.deletingLastPathComponent() == cache })
         let files =

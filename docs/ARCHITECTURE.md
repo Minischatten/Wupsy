@@ -130,6 +130,16 @@ missed emission slots. Frozen recovery frames leave the history and its
 scene time intact. Resuming outside the display disconnects the anchor
 and lets the remaining samples expire normally.
 
+#### Desktop command buffer counter
+
+The counter that a pause drains counts desktop command buffers in flight; it is
+not a detector for a hung GPU. Simulated stalls of 1 s and 12 s were handled:
+Metal ended the blocking command buffer with a timeout error and the counter
+drained. A shader that really hangs for good was not examined. The earlier
+suspicion of a pause that never finishes is not sufficiently supported, so nothing
+was changed (work order 23, closed and accepted on 2026-12-05). This is no
+guarantee against every GPU fault.
+
 ### Settings changes during a pause
 
 Quality profile, scene frame rate and scene resolution follow one rule for
@@ -224,19 +234,62 @@ applied on resume:
 If a new image cannot be decoded or a video copy cannot be prepared or started,
 the previous content keeps playing and the failure is reported. Pause, Stop,
 Apply, automatic wallpaper changes and Quit cancel the preparation. The playback
-status stays "playing" during a video export. Each export writes into its own
-temporary folder, because a cancelled AVFoundation export can create its file
-after cancellation has returned.
-
-Open technical observation, recorded on 2026-12-04, cause not examined and not
-disproved: `testRapidVideoChangesApplyOnlyTheLastChoice` in
-`RunningMediaSettingsTests` failed once in a combined run of related tests,
-because one temporary `.exporting` entry was still present after draining. Three
-repetitions of the single test passed.
+status stays "playing" during a video export.
 
 A renderer that reported a failure is rebuilt as before, and so is a change made
 while an Apply or the first preparation is running. HTML web wallpapers still
 rebuild.
+
+### Video cache exports
+
+Each export writes into its own temporary `.exporting` folder, because a
+cancelled AVFoundation export can create its file after cancellation has
+returned.
+
+Removal of that folder is part of the job and is finished when the job ends,
+also when its task is already cancelled. A first attempt runs at once. After a
+failure, up to five further attempts follow outside the main thread after 10, 50,
+100, 250 and 500 ms. Only the job's own folder is touched. A removal that never
+succeeds is logged with error domain and code, without paths; folders abandoned
+for 24 hours are still removed by a later export. A published copy whose job is
+still removing its folder is protected from cache trimming.
+
+Proven fault, corrected on 2026-12-05: under CPU load, removing the folder right
+after a cancellation failed with `EPERM` and left it behind; this very probably
+also explains a single failure of
+`testRapidVideoChangesApplyOnlyTheLastChoice` recorded on 2026-12-04. Why macOS
+refuses the removal is not conclusively explained. The export session is now
+released before the removal; an additional benefit of that is likely but not
+separately proven. Reproduction with synthetic video on the
+development Mac, same probe, rounds under CPU load: 12 leftovers in 48 rounds on
+`e02f462`, none in 66 rounds afterwards. A further run of 196 rounds (98 loaded,
+1,076 export jobs) left nothing; one job needed a second attempt and took 11 ms
+for its removal, the median removal took 0.1 ms.
+
+Publication: if moving the finished export fails because the target exists, the
+job uses the existing file only if it is a regular file within the cache budget,
+playable, and matches the expected picture size and duration. Otherwise the
+original error stands and the file stays untouched; other move failures are never
+a cache hit, and a cancelled job takes nothing over. This failure was reproduced
+only with two optimizers running concurrently; no way to trigger it inside one
+app instance is known. There is no coordination between processes.
+
+Regular Quit: the Library accepts no new playback or preparation, cancels running
+video preparations and waits until they and their folder removals have ended. The
+selection and the restore state stay as before. The wait ends after 3 s at the
+latest; Wupsy then quits anyway, logs this, and a remaining folder falls to the
+24 hour cleanup. Measured through the delegate's decision in a test process,
+30 quits each, median and maximum: without export 11 ms and 17 ms (under CPU load
+45 ms and 189 ms), during an export 11 ms and 38 ms (under load 21 ms and
+108 ms). Not measured in the started app; forced termination, crashes and power
+loss are not covered by the regular Quit.
+
+Work orders 23 and 23b were accepted manually and technically on 2026-12-05,
+including the reproduction under CPU load. Accepted limits: the points above
+(cause of `EPERM`, benefit of the earlier session release, Quit measured in a
+test process, uncovered kinds of termination), the check of an existing cache
+file does not decode every video frame, and some seldom event orders are covered
+only by forced tests.
 
 ### Image, video and GIF desktop pause
 

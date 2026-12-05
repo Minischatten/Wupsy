@@ -70,9 +70,15 @@ import os
         var attemptsRemaining = 3
         var waitingForSlot = false
         var submission: UUID?
+        /// A reveal during the last outstanding attempt, and whether the one
+        /// further attempt for it has been granted.
+        var revealedDuringLastAttempt = false
+        var grantedRevealAttempt = false
     }
     private var editorFrameRequest: EditorFrameRequest?
     var hasPendingEditorFrame: Bool { editorFrameRequest != nil }
+    /// Read by tests: the submitted editor frame still awaiting its presentation.
+    var editorSubmission: UUID? { editorFrameRequest?.submission }
     /// Read by tests. True when no draw attempt is scheduled, waiting for a slot,
     /// awaiting presentation or running on the GPU. A request that used up its
     /// attempts without confirmation counts as settled although it stays pending.
@@ -221,10 +227,13 @@ import os
     }
 
     func editorSurfaceRevealed() {
-        guard let request = editorFrameRequest,
-            request.attemptsRemaining == 0, request.submission == nil
-        else { return }
-        refreshEditorFrame()
+        guard let request = editorFrameRequest, request.attemptsRemaining == 0 else { return }
+        if request.submission == nil {
+            refreshEditorFrame()
+        } else {
+            // The outstanding drawable may belong to the covered window.
+            editorFrameRequest?.revealedDuringLastAttempt = true
+        }
     }
 
     private func refreshEditorFrame() {
@@ -257,12 +266,18 @@ import os
         }
     }
 
-    private func editorFramePresented(_ id: UUID, at time: Double) {
-        guard editorFrameRequest?.submission == id else { return }
+    func editorFramePresented(_ id: UUID, at time: Double) {
+        guard let request = editorFrameRequest, request.submission == id else { return }
         if time.isFinite, time > 0 {
             cancelEditorDraw()
         } else {
             editorFrameRequest?.submission = nil
+            if request.attemptsRemaining == 0, request.revealedDuringLastAttempt,
+                !request.grantedRevealAttempt
+            {
+                editorFrameRequest?.attemptsRemaining = 1
+                editorFrameRequest?.grantedRevealAttempt = true
+            }
             scheduleEditorDraw(delay: .milliseconds(30))
         }
     }

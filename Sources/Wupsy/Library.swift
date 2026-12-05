@@ -2,6 +2,7 @@ import AppKit
 import IOKit.ps
 import SwiftUI
 import UniformTypeIdentifiers
+import os
 
 @MainActor final class Library: NSObject, ObservableObject {
     @Published var items: [Wallpaper] = []
@@ -149,6 +150,9 @@ import UniformTypeIdentifiers
     private var maintenanceStopped = false
     private let runtimeTasks = RuntimeTaskDrain()
     private let rendererTasks = RuntimeTaskDrain()
+    /// Preparations that may export a video copy; a regular quit waits for them.
+    private let videoTasks = RuntimeTaskDrain()
+    private var quitting = false
     private let edits = LibraryEditQueue()
     private let beforeLibraryPublication: (String) async -> Void
     private var renaming = false
@@ -810,7 +814,7 @@ import UniformTypeIdentifiers
         _ requested: Wallpaper, source: WallpaperApplySource = .manual
     ) -> WallpaperApplyRequest {
         let item = currentPlaybackRecord(requested)
-        guard !maintenanceStopped, maintenance.allowsMutation else {
+        guard !quitting, !maintenanceStopped, maintenance.allowsMutation else {
             let request = WallpaperApplyRequest()
             request.finish(.superseded)
             return request
@@ -1077,7 +1081,8 @@ import UniformTypeIdentifiers
     }
     private func prepare(_ item: Wallpaper) {
         let afterImageReplacement = replacementPreparationID == item.id
-        guard !maintenanceStopped, let admission = try? maintenance.beginMutation(kind: .runtime)
+        guard !quitting, !maintenanceStopped,
+            let admission = try? maintenance.beginMutation(kind: .runtime)
         else { return }
 
         let ticket = UUID()
@@ -1154,7 +1159,10 @@ import UniformTypeIdentifiers
 
             }
         }
-        if let preparation { runtimeTasks.track(preparation) }
+        if let preparation {
+            runtimeTasks.track(preparation)
+            if item.kind == .video { videoTasks.track(preparation) }
+        }
 
     }
     // Shared native player/window construction. Refresh never enters apply() or emits a playlist command.
@@ -1316,7 +1324,8 @@ import UniformTypeIdentifiers
     /// A playing video continues with its current file while the copy for the new
     /// profile is prepared, and then continues with it at the same position.
     private func applyVideoProfileAfterResume() {
-        guard videoChange == nil, !preparing, transitionRequest == nil, pendingApply == nil,
+        guard !quitting, videoChange == nil, !preparing, transitionRequest == nil,
+            pendingApply == nil,
             let item = active, item.kind == .video,
             let quality = renderers.first(where: \.needsVideoCopy)?.profile,
             let admission = try? maintenance.beginMutation(kind: .runtime)
@@ -1366,7 +1375,10 @@ import UniformTypeIdentifiers
                 self.applyVideoProfileAfterResume()
             }
         }
-        if let videoChange { runtimeTasks.track(videoChange) }
+        if let videoChange {
+            runtimeTasks.track(videoChange)
+            videoTasks.track(videoChange)
+        }
     }
     private var usedVideoURLs: [URL] {
         (renderers + parkedDesktopSlots).map(\.mediaURL) + [incomingVideoURL].compactMap { $0 }
@@ -1455,6 +1467,37 @@ import UniformTypeIdentifiers
         stopPlayback(
             preserveSelection: preserveSelection, clearManualPause: !preserveSelection)
 
+    }
+    /// Ends playback for a regular quit and keeps the selection. Nothing new is
+    /// applied or exported afterwards.
+    func prepareToQuit() {
+        quitting = true
+        closePerformancePanel()
+        stop(preserveSelection: true)
+    }
+    /// Waits until cancelled video preparations have removed their temporary
+    /// folders, at most for `limit`. Without one it returns at once. A folder left
+    /// behind by a longer cancellation is removed by a later preparation.
+    @discardableResult func finishVideoPreparations(limit: Duration = .seconds(3)) async -> Bool {
+        let drain = videoTasks
+        let ended: Bool = await withCheckedContinuation {
+            (continuation: CheckedContinuation<Bool, Never>) in
+            let waiter = OneShotContinuation(continuation)
+            let timeout = Task {
+                do { try await Task.sleep(for: limit) } catch { return }
+                waiter.resume(false)
+            }
+            Task {
+                await drain.cancelAndDrain()
+                timeout.cancel()
+                waiter.resume(true)
+            }
+        }
+        if !ended {
+            Logger(subsystem: ProductIdentity.bundleIdentifier, category: "video-cache").error(
+                "quitting although a cancelled video preparation has not ended in time")
+        }
+        return ended
     }
     private func stopPlayback(
         preserveSelection: Bool = false, clearManualPause: Bool = false

@@ -34,6 +34,7 @@ extension WSSEditorWindow {
         let observation: AnyCancellable
     }
     private let onTermination: () -> Void
+    private let finishRuntime: () async -> Void
     typealias SaveAs = (WSSSaveAsSnapshot) async throws -> WSSSaveAsReceipt
     private let saveAs: SaveAs?
     private let publishDraft: SaveAs?
@@ -74,12 +75,14 @@ extension WSSEditorWindow {
         save: WSSEditorDocument.Save? = nil,
         saveAs: SaveAs? = nil, publishDraft: SaveAs? = nil,
         onTermination: @escaping () -> Void = {},
+        finishRuntime: @escaping () async -> Void = {},
         load: Load? = nil, makeWindow: MakeWindow? = nil,
         keyWindow: @escaping @MainActor () -> NSWindow? = { NSApp?.keyWindow }
     ) {
         self.maintenance = maintenance ?? .shared
         self.keyWindow = keyWindow
         self.onTermination = onTermination
+        self.finishRuntime = finishRuntime
         self.save = save
         self.saveAs = saveAs
         self.publishDraft = publishDraft
@@ -648,6 +651,7 @@ extension WSSEditorWindow {
         await creation?.value
         for document in documents { await document.closeAndDrainForMaintenance() }
         await documentDrains.cancelAndDrain()
+        await finishRuntime()
     }
     func shutdown() {
         guard !terminated else { return }
