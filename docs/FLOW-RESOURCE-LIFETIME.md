@@ -15,7 +15,8 @@ owner, type) recorded at creation, and returns only the bytes that match the
 fingerprint. The path is not opened a second time after that check. A missing or
 changed file fails the operation (`WSSStagingError`); lack of descriptors, storage
 or memory is reported separately (`WSSResourceExhaustion`). Removal skips a
-replaced directory.
+replaced directory. Consequences of a lost file, cleanup by macOS and the decision
+to keep this design are in [temporary editor files](EDITOR-TEMPORARY-FILES.md).
 
 Until 0.9.0 release candidate `1848738`, each generation kept two descriptors
 open. PNG generations stay owned until the editor closes, so about 120 mask states

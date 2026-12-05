@@ -76,7 +76,8 @@ The repository map is in [contributing](CONTRIBUTING.md#code-and-documentation-m
   [Deutsch](docs/anleitungen/MUSIKNOTEN.md)), Slime
   ([English](docs/anleitungen/SLIME.md), [Deutsch](docs/anleitungen/SCHLEIM.md)).
 - Ownership, lifecycle, pause, import and diagnostics:
-  [architecture](docs/ARCHITECTURE.md).
+  [architecture](docs/ARCHITECTURE.md),
+  [temporary editor files](docs/EDITOR-TEMPORARY-FILES.md).
 - Backup: [format](BACKUP-FORMAT.md),
   [restore transaction](RESTORE-TRANSACTION.md).
 - Development, tests and macOS 26 VM: [contributing](CONTRIBUTING.md),
@@ -278,6 +279,7 @@ known trigger; "accepted limit" a known, deliberately accepted restriction.
 | Seamless media transitions (25f) | The old wallpaper stays until the new one is ready ([transitions](docs/ARCHITECTURE.md#media-transitions)). | Completed. Accepted limit: about 227 MB temporary extra footprint during video preparation. |
 | Look-ahead video preparation (25g) | The next playlist video file is prepared in advance ([look-ahead](docs/ARCHITECTURE.md#playlist-video-look-ahead)). | Completed. See the delay cases below. |
 | Playlist choice and marking (26, 26b) | Double click plays from an entry, single click marks ([choosing](docs/ARCHITECTURE.md#choosing-an-entry), [mark](docs/ARCHITECTURE.md#marked-entry)). | Completed. Accepted limit: no automatic scrolling during rotation. |
+| Temporary editor files (27) | Investigation of loss and cleanup of temporary editor files; existing implementation kept ([record and decision](docs/EDITOR-TEMPORARY-FILES.md)). | Closed without product change. Accepted limit: long open sessions can lose temporary files. |
 
 ### Delays when changing media
 
@@ -317,15 +319,14 @@ orders below. New ideas are recorded but not added to the scope. Everything
 accepted so far stays part of 0.9.1.
 
 Binding order of the remaining work (decided 2026-12-05). The investigation orders
-(27 to 29) do not approve productive changes; follow-up orders, lettered as
+(28 and 29) do not approve productive changes; follow-up orders, lettered as
 before, are decided by management after each result.
 
 | Order | Topic | Scope and documented state |
 | --- | --- | --- |
-| 27 | Temporary editor files | Investigate the stability risk and a suitable safeguard. A staging file removed from the temporary directory by macOS or another process is lost, since no descriptor keeps it ([staging files](docs/FLOW-RESOURCE-LIFETIME.md#staging-files-and-descriptors)). The descriptor leak fixed in 0.9.0 must not return. |
 | 28 | GIF memory | Investigate release of resources after Stop and after repeated media changes. Existing observations, none proving a leak: about 839 MiB process memory stayed after Stop with a 4096 × 4096 test GIF in the Original profile (mean 1.26 GiB during playback; [GIF playback](docs/GIF-PLAYBACK.md#verbleibende-einschränkungen)); about 359 MB footprint did not fall within about 20 s after stopping a large GIF ([record](docs/history/SEAMLESS-MEDIA-SWITCHES.md#abnahme-von-b-und-offene-beobachtungen)). |
 | 29 | File check on the main thread | Investigate safe offloading of the synchronous image and GIF file check (`MediaResourceCheck`) during Apply: about 30 ms at 1920 × 1080, 84 ms at 3840 × 2160, 139 ms at 4096 × 4096. Separate from the finished protection limits. |
-| 30 | Editor limit messages | Review existing messages and improve selectively. Documented gaps: Rain mask message neither reproduced nor tested; the aggregate vector field budget (128 MiB) reports the general error; at the effect count and pass limits the add menu entry is disabled without explanation ([limits](docs/ARCHITECTURE.md#editor-resource-limits)). |
+| 30 | Editor limit messages | Review existing messages and improve selectively. Documented gaps: Rain mask message neither reproduced nor tested; the aggregate vector field budget (128 MiB) reports the general error; at the effect count and pass limits the add menu entry is disabled without explanation ([limits](docs/ARCHITECTURE.md#editor-resource-limits)). Also unclear messages for lost temporary editor files: state an understandable cause when Save, Save As or the first save of a draft fails and, where reliably possible, an existing way out; promise no recovery that is technically impossible ([findings](docs/EDITOR-TEMPORARY-FILES.md#consequences-of-a-lost-file)). |
 | 31 | User guides | Review completeness, currency and clarity of the German and English guides, missing translations, and whether released native effects need guides modeled on Music Notes. |
 | 32 | VM check script | Add a check mode to `scripts/verify-release-vm.sh` for an existing CI release artifact, without a new build and a full test run ([0.9.0 record](docs/releases/0.9.0-RECORD.md#verification-script)). |
 | Release | Publishing 0.9.1 | Final documentation, compatibility checks, CI, acceptance and publication by the [release checklist](docs/releases/0.9.1-CHECKLIST.md). |
@@ -346,6 +347,8 @@ opens an investigation; none is marked as fixed.
 - A library window once not visible after wake; a one-time return to the previous
   Space after **Open Editors** ([windows](docs/ARCHITECTURE.md#windows-and-activation)).
 - GIF memory observations: see work order 28.
+- Check of the macOS start cleanup after order 27 still to be recorded; it blocks
+  no work order ([pending check](docs/EDITOR-TEMPORARY-FILES.md#limits-of-verification)).
 - Not verifiable here: macOS 14 and 15 (keep the README compatibility note), wired
   setups with several physical displays beyond the tested HDMI setup, on-screen
   Metal presentation on the CI runner and in the VM. Such checks must never be
@@ -365,6 +368,9 @@ Deferred means neither fixed, discarded nor forgotten, and implies no promise fo
   ([open points](docs/SLIME-PERFORMANCE.md#offene-punkte)), and the unexplained
   manual versus benchmark pause readings
   ([0.8.0 record](docs/releases/0.8.0-RECORD.md)).
+- Hardening of temporary editor files (options B1, C and D1), without a target
+  version; user reports of lost files reopen the investigation
+  ([options](docs/EDITOR-TEMPORARY-FILES.md#deferred-hardening-options)).
 - Further Slime performance examinations
   ([points](docs/SLIME-PERFORMANCE.md#mögliche-spätere-untersuchungspunkte)).
 - Known editor limitations ([below](#known-limitations)) and the Cmd+D alert.
@@ -391,6 +397,9 @@ Deferred means neither fixed, discarded nor forgotten, and implies no promise fo
   WebView key but ignores it would go unnoticed ([widgets](WIDGETS.md)).
 - Web wallpaper scripts may access the network (see [security](SECURITY.md));
   HTML web wallpapers unload during pause and reload on resume (intended).
+- Editor sessions or unsaved drafts kept open for several days can lose temporary
+  files; the loss is detected, but unsaved work can become unsaveable
+  ([temporary editor files](docs/EDITOR-TEMPORARY-FILES.md#remaining-risk)).
 - Very large GIFs can still need much memory, especially in the Original profile
   (work order 28; [GIF playback](docs/GIF-PLAYBACK.md#verbleibende-einschränkungen)).
 - The macOS color panel can intermittently fail to deliver a new
