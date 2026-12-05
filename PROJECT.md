@@ -318,6 +318,27 @@ confirm that the intended decoder failure is reached there too. If the file
 decodes there, investigate the cause and work out a test solution that holds
 across platforms; no unconditional skip or weakened test.
 
+Display changes and playback stability (work orders 25 to 25d) are completed and
+accepted on 2026-12-05 from the reports, automated tests with simulated displays
+and manual checks. Binding rules:
+**temporary interruptions and changes of playback quality or frame rate never end
+an active playlist permanently**, and **a pending playlist activation can always
+be cancelled with the playlist switch**
+([displays](docs/ARCHITECTURE.md#display-changes-and-display-loss),
+[settings during a transition](docs/ARCHITECTURE.md#settings-changes-during-a-transition),
+[cancelling](docs/ARCHITECTURE.md#cancelling-a-pending-activation)). Cancelling a
+pending change from playlist A to B keeps A active. Unloading and reloading web
+wallpapers on pause and resume is intended. This closes the earlier multi-display
+and wake investigation item.
+
+Open, implementation needs separate work orders: video, GIF and web changes still
+remove the shown wallpaper before the new one is ready. The investigation of work
+order 25e found no documented technical reason for this and recommends complete
+media transitions first, then preparing only the next playlist video in advance
+([findings, measurements and recommendation](docs/history/SEAMLESS-MEDIA-SWITCHES.md)).
+Switching off an active playlist during such a change is to be handled with the
+complete transitions; no separate restore correction.
+
 Reliability corrections (work orders 23 and 23b) are completed and manually
 accepted on 2026-12-05; the practical check of the release app showed no unusual
 behavior or new problem.
@@ -409,8 +430,6 @@ Candidates, investigations and stability:
   no descriptor keeps it
   ([staging files](docs/FLOW-RESOURCE-LIFETIME.md#staging-files-and-descriptors)).
 - Widget timer rate and frequent window observers (analysis findings B5, B6).
-- Wired multi-display topologies beyond the tested HDMI setup, and an earlier
-  library window visibility issue after wake.
 - Unexplained test observations, to follow up if they recur: one uncaptured
   Starfield authoring failure and two window miniaturize timeouts in
   `WidgetWindowLifecycleTests` in large runs.
@@ -444,6 +463,15 @@ Candidates, ease of use and documentation:
 
 ## Known limitations
 
+- Wired setups with several physical displays beyond the tested HDMI setup are
+  unverified; tests only simulate them. A library window once not visible after
+  wake is unexplained and not proven fixed; investigate only if it recurs
+  ([displays](docs/ARCHITECTURE.md#display-changes-and-display-loss)).
+- While a playlist activation is pending, editing of the involved playlists stays
+  locked until it completes or is cancelled. Switching off an active playlist
+  whose video, GIF or web rotation change is pending leaves the desktop empty
+  ([playlists](docs/ARCHITECTURE.md#cancelling-a-pending-activation)). To be
+  handled with complete media transitions (see [Release plan](#release-plan)).
 - A jump back to the previous Space after choosing an editor under
   **Open Editors** was observed, but could not be reproduced afterwards. The cause
   is unexplained; investigate again only if it recurs

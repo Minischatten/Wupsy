@@ -223,6 +223,13 @@ wurde nicht aufgenommen.
 | 4K | 84 / 0,1 / 0,1 | 168 / 171 / 172 / 143 |
 | 4K Original | 93 / 0,1 / 0,1 | 690 / 634 / 602 / 476 |
 
+## Auflösung und Skalierung
+
+Ändert sich die Pixelgröße des Bildschirms, gilt die neue Decodiergröße im
+selben Player; Fenster, Bild, Position und verbleibende Bilddauer bleiben. In
+einer Pause wird erst beim Fortsetzen neu decodiert
+([Vertrag](ARCHITECTURE.md#display-changes-and-display-loss)).
+
 ## Prüfungen
 
 `GIFPlaybackTests` deckt Reihenfolge und Dauern, FPS-Obergrenze, künstlich

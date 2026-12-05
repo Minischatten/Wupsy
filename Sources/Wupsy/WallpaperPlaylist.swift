@@ -166,6 +166,8 @@ struct WallpaperPlaylistStore {
     @Published private(set) var pendingWallpaperID: UUID?
     @Published private(set) var suspended = false
     @Published private(set) var recovering = false
+    /// A pending change was interrupted and is prepared again once playback may continue.
+    @Published private(set) var waitingToResume = false
     // Diagnostic detail remains available to tests and internal inspection.
     @Published private(set) var error: String? { didSet { errorPresentation = nil } }
     @Published private var errorPresentation: String?
@@ -178,6 +180,7 @@ struct WallpaperPlaylistStore {
     private let scheduler: any PlaylistScheduling
     private let defaults: UserDefaults
     private let apply: @MainActor (Wallpaper, WallpaperApplySource) -> WallpaperApplyRequest
+    private let restoreWallpaper: @MainActor (UUID?) -> Void
     private var subscriptions: Set<AnyCancellable> = []
     private var timer: AnyCancellable?
     private var deadline: TimeInterval?
@@ -195,6 +198,14 @@ struct WallpaperPlaylistStore {
         var remainingIDs: [UUID]
     }
     private var shuffleBag: ShuffleBag?
+    private struct Interruption {
+        let wallpaperID: UUID
+        let purpose: Purpose
+        let source: WallpaperApplySource
+    }
+    private var interruption: Interruption? {
+        didSet { waitingToResume = interruption != nil }
+    }
 
     func canSetPlaybackMode(_ id: UUID) -> Bool {
         canEditDefinition(id) && !(id == activePlaylistID && pendingWallpaperID != nil)
@@ -248,7 +259,7 @@ struct WallpaperPlaylistStore {
             return ProductText.rotationOff.localized(language: language)
         }
         let name = definition(id)?.name ?? ProductText.playlistDefault.localized(language: language)
-        if pendingWallpaperID != nil {
+        if pendingWallpaperID != nil, !waitingToResume {
             return ProductText.playlistWaiting.format(name, language: language)
         }
         let resource: ProductText =
@@ -292,6 +303,9 @@ struct WallpaperPlaylistStore {
             }
             return library.apply(wallpaper, source: source)
         }
+        restoreWallpaper = { [weak library] fallback in
+            library?.restoreAfterCancelledChange(fallback: fallback)
+        }
         refreshAvailable(library.items)
         do {
             guard library.isLibraryReadable else {
@@ -322,9 +336,9 @@ struct WallpaperPlaylistStore {
         }
         library.$items.dropFirst().sink { [weak self] items in self?.updateLibrary(items) }.store(
             in: &subscriptions)
-        library.$preparing.combineLatest(library.$pauseReason).sink {
-            [weak self] preparing, reason in
-            self?.setSuspended(preparing || reason != nil)
+        library.$preparing.combineLatest(library.$pauseReason, library.$displaysMissing).sink {
+            [weak self] preparing, reason, displaysMissing in
+            self?.setSuspended(preparing || reason != nil || displaysMissing)
         }.store(in: &subscriptions)
         NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification).sink {
             [weak self] _ in
@@ -535,9 +549,25 @@ struct WallpaperPlaylistStore {
             target ?? nextCandidate(id, current: nil) ?? value.wallpaperIDs[0],
             purpose: .activation(id, recovery), source: .playlistActivation)
     }
+    /// The switch of a playlist that is active or about to become active is on.
+    func isSwitchedOn(_ id: UUID) -> Bool { activePlaylistID == id || pendingActivationID == id }
+    /// A playlist that is switched on can always be switched off again.
+    func canSwitch(_ id: UUID) -> Bool { canEdit && (isSwitchedOn(id) || canActivate(id)) }
     func deactivatePlaylist(id: UUID) {
-        guard activePlaylistID == id || pendingActivationID == id else { return }
-        disableAll()
+        guard isSwitchedOn(id) else { return }
+        let cancelsActivation = pendingActivationID != nil
+        let withdrawsOnly = cancelsActivation && activePlaylistID != id
+        if withdrawsOnly {
+            // Nothing of the requested activation has been saved. A playlist that
+            // was active before stays so and keeps its remaining time.
+            invalidateWork()
+        } else {
+            disableAll()
+        }
+        if cancelsActivation {
+            restoreWallpaper(activePlaylistID.flatMap { _ in state.playback?.currentWallpaperID })
+        }
+        if withdrawsOnly { armTimer() }
     }
     private func disableAll() {
         // Invalidate even if storage is unwritable, so manual Apply/Stop always wins.
@@ -659,6 +689,7 @@ struct WallpaperPlaylistStore {
         request = nil
         operation?.cancel()
         operation = nil
+        interruption = nil
         pendingWallpaperID = nil
         pendingActivationID = nil
         recovering = false
@@ -692,6 +723,13 @@ struct WallpaperPlaylistStore {
                 guard let self, self.generation == ticket, !Task.isCancelled else { return }
                 self.request = nil
                 self.operation = nil
+                if request.interrupted {
+                    // The entry stays pending; nothing is skipped or applied twice.
+                    self.interruption = Interruption(
+                        wallpaperID: wallpaperID, purpose: purpose, source: source)
+                    self.resumeInterrupted()
+                    return
+                }
                 self.pendingWallpaperID = nil
                 switch outcome {
                 case .accepted:
@@ -783,7 +821,25 @@ struct WallpaperPlaylistStore {
     private func setSuspended(_ value: Bool) {
         guard suspended != value else { return }
         suspended = value
-        if value { freezeTimer() } else { armTimer() }
+        if value {
+            freezeTimer()
+        } else {
+            armTimer()
+            resumeInterrupted()
+        }
+    }
+    /// Deferred: the library publishes a state before it has finished changing it.
+    private func resumeInterrupted() {
+        guard interruption != nil else { return }
+        let ticket = generation
+        Task { [weak self] in
+            guard let self, generation == ticket, !suspended, !shuttingDown,
+                let next = interruption
+            else { return }
+            interruption = nil
+            pendingWallpaperID = nil
+            beginApply(next.wallpaperID, purpose: next.purpose, source: next.source)
+        }
     }
     private func armTimer() {
         guard let id = activePlaylistID, !suspended, !shuttingDown, pendingWallpaperID == nil,

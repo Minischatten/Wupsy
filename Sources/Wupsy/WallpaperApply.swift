@@ -4,7 +4,8 @@ import Foundation
 enum WallpaperApplyOutcome {
     case accepted
     case failed(Error)
-    /// Replaced by another request, explicitly stopped, or cancelled by its caller.
+    /// Replaced by another request, explicitly stopped, cancelled by its caller
+    /// or by a temporary interruption of playback.
     case superseded
 }
 
@@ -12,6 +13,14 @@ enum WallpaperApplyOutcome {
     private var result: WallpaperApplyOutcome?
     private var waiters: [CheckedContinuation<WallpaperApplyOutcome, Never>] = []
     var cancel: (() -> Void)?
+    /// A pause, a lost display or a changed display configuration ended this
+    /// change. It was not replaced, stopped or found to be broken, so a playlist
+    /// repeats it later.
+    private(set) var interrupted = false
+    /// A change that is not an explicit Apply waits for a display instead of failing.
+    var waitsForDisplay = false
+
+    func markInterrupted() { if result == nil { interrupted = true } }
 
     var outcome: WallpaperApplyOutcome {
         get async {

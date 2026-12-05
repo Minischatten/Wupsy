@@ -83,6 +83,8 @@ enum RendererReadiness: Equatable {
     /// The decode limit of the current profile, the one the shown image was
     /// decoded with, and the one a running decode uses.
     private var imagePixelLimit: Int
+    /// The longest side of the display in pixels, as far as pictures know it.
+    private var displayPixels: Int
     private var shownImageLimit = 0
     private var decodingImageLimit: Int?
     /// A newer picture could not be loaded; the previous one stays in use.
@@ -167,7 +169,8 @@ enum RendererReadiness: Equatable {
         self.onEvent = onEvent
         self.onDiagnostic = onDiagnostic
         self.onReadiness = onReadiness
-        imagePixelLimit = Self.pixelLimit(profile, screen: screen, scale: screen.backingScaleFactor)
+        displayPixels = Self.pixels(screen)
+        imagePixelLimit = min(profile.maxDimension, displayPixels)
         window = DesktopWindow(
             contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
         super.init()
@@ -190,10 +193,8 @@ enum RendererReadiness: Equatable {
         }
         if !initiallyPaused { setPaused(false) }
     }
-    private static func pixelLimit(_ profile: QualityProfile, screen: NSScreen, scale: CGFloat)
-        -> Int
-    {
-        min(profile.maxDimension, Int(max(screen.frame.width, screen.frame.height) * scale))
+    private static func pixels(_ screen: NSScreen) -> Int {
+        Int(max(screen.frame.width, screen.frame.height) * screen.backingScaleFactor)
     }
     private func report(_ diagnostic: RuntimeDiagnostic) {
         hasFailed = true
@@ -411,6 +412,7 @@ enum RendererReadiness: Equatable {
     func presentTransition(above previous: Renderer?) {
         transitionPrepared = false
         paused = false
+        applyPendingSettings()
         if let previous {
             window.order(.above, relativeTo: previous.window.windowNumber)
         } else {
@@ -465,9 +467,19 @@ enum RendererReadiness: Equatable {
             maxDimension: profile.maxDimension, fps: sceneFrameRate,
             resolution: sceneRenderResolution)
         guard changedProfile else { return }
-        imagePixelLimit = Self.pixelLimit(profile, screen: screen, scale: displayScale)
+        imagePixelLimit = min(profile.maxDimension, displayPixels)
         gif?.configure(maxPixel: imagePixelLimit, fps: profile.fps)
         updateImage()
+    }
+    /// A changed resolution or scale changes the size a picture or GIF is decoded
+    /// at. A paused picture stays; resume decodes for the latest size.
+    private func updateDisplayPixels() {
+        let pixels = Self.pixels(screen)
+        guard pixels != displayPixels else { return }
+        displayPixels = pixels
+        imagePixelLimit = min(profile.maxDimension, pixels)
+        gif?.configure(maxPixel: imagePixelLimit, fps: profile.fps)
+        if !paused { updateImage() }
     }
     /// A running video whose file was prepared for another profile.
     var needsVideoCopy: Bool {
@@ -717,6 +729,7 @@ enum RendererReadiness: Equatable {
         self.screen = screen
         if window.frame != screen.frame { window.setFrame(screen.frame, display: true) }
         (scene as? WSSStaticPlayer)?.desktopGeometryChanged()
+        updateDisplayPixels()
         gif?.refresh()
     }
 

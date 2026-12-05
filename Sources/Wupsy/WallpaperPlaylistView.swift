@@ -28,7 +28,7 @@ struct WallpaperPlaylistView: View {
                 Toggle(
                     ProductText.playlistEnable.text,
                     isOn: Binding(
-                        get: { playlist.activePlaylistID == playlistID },
+                        get: { playlist.isSwitchedOn(playlistID) },
                         set: { enabled in
                             if enabled {
                                 playlist.activatePlaylist(id: playlistID)
@@ -39,11 +39,7 @@ struct WallpaperPlaylistView: View {
                     )
                 )
                 .toggleStyle(.switch)
-                .disabled(
-                    !playlist.canEdit || playlist.pendingActivationID != nil
-                        || (playlist.activePlaylistID != playlistID
-                            && !playlist.canActivate(playlistID))
-                )
+                .disabled(!playlist.canSwitch(playlistID))
             }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 20) { playlistControls }
@@ -238,7 +234,7 @@ struct WallpaperPlaylistView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 5))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.title).lineLimit(2)
-                    if playlist.pendingWallpaperID == item.id,
+                    if playlist.pendingWallpaperID == item.id, !playlist.waitingToResume,
                         playlist.pendingActivationID == playlistID
                             || playlist.activePlaylistID == playlistID
                     {

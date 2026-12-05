@@ -193,6 +193,17 @@ import os
         }
     }
     @Published private(set) var pauseReason: PauseReason?
+    @Published private(set) var displaysMissing = false
+    /// An accepted wallpaper, or a playlist change, has no display to prepare for.
+    private var awaitingDisplay = false
+    /// The configuration the desktop renderers were last built or adjusted for.
+    private var knownDisplays: DisplayConfiguration?
+    private struct DisplayConfiguration: Equatable {
+        let allDisplays: Bool
+        let topology: [WSSDesktopRefreshTargets.Display]
+        let slots: [DesktopPerformancePanel.DisplayID]
+        let colorProfiles: [Data?]
+    }
     var onPlaybackCommand: ((WallpaperPlaybackCommand) -> Void)?
     var isLibraryReadable: Bool { storageLoadError == nil }
     private var conditions = PlaybackConditions()
@@ -214,6 +225,8 @@ import os
     private var deferredFrozenApply: (wallpaper: Wallpaper, request: WallpaperApplyRequest)?
     private var pendingApply: WallpaperApplyRequest?
     private var transitionRequest: WallpaperApplyRequest?
+    /// The accepted wallpaper that is shown, or was until a pending change removed it.
+    private var shownWallpaperID: UUID?
     private var transitionTask: Task<Void, Never>?
     private var replacementPreparationID: UUID?
     private var startingRenderers = false
@@ -809,6 +822,18 @@ import os
         }
     }
 
+    /// After the user cancelled a pending change that had already removed the shown
+    /// wallpaper, as videos, GIFs and web wallpapers do, brings that one back.
+    /// Pause reasons stay as they are. `fallback` covers a change cancelled while a
+    /// failed one is being repaired.
+    func restoreAfterCancelledChange(fallback: UUID?) {
+        guard !quitting, active == nil, pendingApply == nil, transitionRequest == nil,
+            let id = shownWallpaperID ?? fallback,
+            let item = items.first(where: { $0.id == id })
+        else { return }
+        apply(item, source: .automatic)
+    }
+
     /// Existing UI callers may discard the handle; automatic callers await its outcome.
     @discardableResult func apply(
         _ requested: Wallpaper, source: WallpaperApplySource = .manual
@@ -836,6 +861,8 @@ import os
         cancelTransition()
         if pendingApply != nil { stopPlayback(preserveSelection: true) }
         let request = WallpaperApplyRequest()
+        request.waitsForDisplay =
+            source == .automatic || (source != .manual && !targetScreens().isEmpty)
         if removingWallpaper == item.id {
             reject(request, ProductText.operationWait.text)
             if releasesFrozenCoverage { updatePolicy() }
@@ -891,8 +918,9 @@ import os
         updatePolicy()
     }
 
-    private func cancelTransition() {
+    private func cancelTransition(interrupted: Bool = false) {
         guard let request = transitionRequest else { return }
+        if interrupted { request.markInterrupted() }
         transitionRequest = nil
         transitionTask?.cancel()
         transitionTask = nil
@@ -911,7 +939,6 @@ import os
         let topology = WSSDesktopRefreshTargets.topology(available)
         let screens = allDisplays ? available : Array(available.prefix(1))
         let quality = profile
-        let resolution = sceneRenderResolution
         transitionRequest = request
         preparing = true
         playbackStatus = .preparing(quality)
@@ -969,14 +996,14 @@ import os
                     guard transitionRequest === request, maintenance.allowsMutation else {
                         throw CancellationError()
                     }
-                    guard topology == WSSDesktopRefreshTargets.topology(targetScreens()),
-                        resolution == sceneRenderResolution
+                    guard topology == WSSDesktopRefreshTargets.topology(targetScreens())
                     else { throw ImportFailure.message(EditorText.desktopTopologyChanged.text) }
                     guard currentPlaybackRecord(item) == item, previous.count == renderers.count,
                         zip(previous, renderers).allSatisfy({ $0 === $1 })
                     else { throw CancellationError() }
 
                     generation = ticket
+                    knownDisplays = displayConfiguration()
                     renderers = candidates
                     active = item
                     usingOptimizedVideo = false
@@ -987,6 +1014,8 @@ import os
                                 || (display != nil
                                     && WSSDesktopRefreshTargets.number($0.screen) == display)
                         }
+                        // Settings may have changed since this renderer was built.
+                        renderer.changeSettings(rendererSettings)
                         renderer.presentTransition(above: old)
                     }
                     candidates.removeAll()
@@ -995,17 +1024,28 @@ import os
                     transitionTask = nil
                     preparing = false
                     defaults.set(item.id.uuidString, forKey: "activeWallpaper")
+                    shownWallpaperID = item.id
                     request.finish(.accepted)
                     updatePolicy()
                 } catch {
                     guard transitionRequest === request else { return }
                     transitionRequest = nil
                     transitionTask = nil
+                    noteDisplayAvailability()
+                    // A playlist change that a display change overtook is repeated.
+                    if !(error is CancellationError), request.waitsForDisplay,
+                        screens.isEmpty
+                            || topology != WSSDesktopRefreshTargets.topology(targetScreens())
+                    {
+                        request.markInterrupted()
+                    }
                     preparing = false
                     if error is CancellationError {
                         request.finish(.superseded)
                     } else {
-                        presentWallpaperFailure(error, item: item, operation: .playbackError)
+                        if !request.interrupted {
+                            presentWallpaperFailure(error, item: item, operation: .playbackError)
+                        }
                         request.finish(.failed(error))
                     }
                     updatePolicy()
@@ -1049,6 +1089,7 @@ import os
         presentWallpaperFailure(error, item: item, operation: .playbackError)
         pendingApply?.finish(.failed(error))
         pendingApply = nil
+        shownWallpaperID = nil
         stopPlayback(preserveSelection: true)
     }
     private func rendererFailed(_ diagnostic: RuntimeDiagnostic, ticket: UUID, renderer: Renderer) {
@@ -1089,6 +1130,8 @@ import os
         generation = ticket
         let quality = profile
         let scenePreparation = self.scenePreparation
+        awaitingDisplay = false
+        knownDisplays = displayConfiguration()
         preparing = true
         playbackStatus = .preparing(quality)
         preparation = Task { [self] in
@@ -1116,8 +1159,15 @@ import os
                     let available = targetScreens()
                     let screens = allDisplays ? available : Array(available.prefix(1))
                     guard !screens.isEmpty else {
+                        if pendingApply?.waitsForDisplay
+                            ?? (defaults.string(forKey: "activeWallpaper") == item.id.uuidString)
+                        {
+                            awaitDisplay()
+                            return
+                        }
                         throw ImportFailure.message(ProductText.noDisplay.text)
                     }
+                    knownDisplays = displayConfiguration()
                     usingOptimizedVideo = url != item.url
                     startingRenderers = true
                     startupError = nil
@@ -1141,6 +1191,7 @@ import os
                     preparing = false
                     replacementPreparationID = nil
                     defaults.set(item.id.uuidString, forKey: "activeWallpaper")
+                    shownWallpaperID = item.id
                     pendingApply?.finish(.accepted)
                     pendingApply = nil
                     updatePolicy()
@@ -1299,9 +1350,17 @@ import os
     /// their renderers. Each one applies the latest settings at once when it plays,
     /// otherwise when its own pause reasons have cleared.
     private func changeSettingsOfRetainedRenderers() -> Bool {
-        guard !maintenanceStopped, maintenance.allowsMutation, pendingApply == nil,
-            !preparing, transitionRequest == nil
-        else { return false }
+        guard !maintenanceStopped, maintenance.allowsMutation else { return false }
+        // A running transition goes on, so its request stays pending. The shown
+        // renderers take the change now, the prepared ones when they are adopted.
+        if transitionRequest != nil {
+            for renderer in renderers + parkedDesktopSlots {
+                renderer.changeSettings(rendererSettings)
+            }
+            playbackStatus = .preparing(profile)
+            return true
+        }
+        guard pendingApply == nil, !preparing else { return false }
         let slots = renderers + parkedDesktopSlots
         guard !slots.isEmpty, slots.allSatisfy(\.wallpaper.supportsRetainedDesktop),
             slots.contains(where: \.paused) || slots.allSatisfy(\.takesSettingsWhilePlaying)
@@ -1386,12 +1445,6 @@ import os
     /// Rebuild the current target without creating or completing a new external request.
     private func reapply() {
         guard !maintenanceStopped, maintenance.allowsMutation else { return }
-        if transitionRequest != nil {
-            cancelTransition()
-            if let active { prepareTransition(to: active, request: WallpaperApplyRequest()) }
-            return
-        }
-
         guard let item = active else { return }
         let request = pendingApply
         let replacementID = replacementPreparationID
@@ -1464,6 +1517,7 @@ import os
         }
 
         onPlaybackCommand?(preserveSelection ? .shutdown : .stop)
+        shownWallpaperID = nil
         stopPlayback(
             preserveSelection: preserveSelection, clearManualPause: !preserveSelection)
 
@@ -1517,6 +1571,7 @@ import os
         generation = UUID()
         preparation?.cancel()
         preparation = nil
+        awaitingDisplay = false
         preparing = false
         for renderer in renderers { retire(renderer) }
         renderers.removeAll()
@@ -1578,8 +1633,49 @@ import os
         scheduleWakeCompletion()
     }
 
+    private func displayConfiguration() -> DisplayConfiguration {
+        let screens = targetScreens()
+        return DisplayConfiguration(
+            allDisplays: allDisplays,
+            topology: WSSDesktopRefreshTargets.topology(screens),
+            slots: screens.enumerated().map { displaySlotID($0.element, $0.offset) },
+            colorProfiles: screens.map { $0.colorSpace?.iccProfileData })
+    }
+
+    private func noteDisplayAvailability() {
+        let missing = targetScreens().isEmpty
+        if displaysMissing != missing { displaysMissing = missing }
+    }
+
+    /// Keeps the wallpaper and a pending change until a display returns.
+    private func awaitDisplay() {
+        noteDisplayAvailability()
+        awaitingDisplay = true
+        preparation = nil
+        preparing = false
+        playbackStatus = .ready
+    }
+
     func displaysChanged() {
-        guard !maintenanceStopped, maintenance.allowsMutation, let item = active else { return }
+        guard !maintenanceStopped, maintenance.allowsMutation else { return }
+        noteDisplayAvailability()
+        guard let item = active else { return }
+        let configuration = displayConfiguration()
+        if awaitingDisplay {
+            guard !displaysMissing else { return }
+            knownDisplays = configuration
+            updatePolicy()
+            return
+        }
+        guard configuration != knownDisplays else {
+            // A repeated message must not cancel or restart a running change. Kept
+            // renderers are still reconciled: after sleep this restores their windows.
+            if !preparing, pendingApply == nil, item.supportsRetainedDesktop {
+                reconcileDesktopDisplays(item)
+            }
+            return
+        }
+        knownDisplays = configuration
         guard item.supportsRetainedDesktop, pendingApply == nil else {
             reapply()
             return
@@ -1587,7 +1683,7 @@ import os
         let releasesFrozenCoverage =
             transitionRequest != nil
             && renderers.contains(where: \.hasFrozenDesktop)
-        if transitionRequest != nil { cancelTransition() }
+        cancelTransition(interrupted: true)
         guard !preparing else {
             reapply()
             return
@@ -1599,6 +1695,8 @@ import os
     private func reconcileDesktopDisplays(
         _ item: Wallpaper, prepared: PreparedScenePlayback? = nil
     ) {
+        awaitingDisplay = false
+        knownDisplays = displayConfiguration()
         let targets = enabledScreens()
         let current = renderers + parkedDesktopSlots
         let targetIDs = targets.enumerated().map { displaySlotID($0.element, $0.offset) }
@@ -1813,6 +1911,7 @@ import os
     @objc func updatePolicy() {
         guard !maintenanceStopped, maintenance.allowsMutation else { return }
 
+        noteDisplayAvailability()
         conditions.manual = manuallyPaused
         conditions.lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         conditions.hot = [.serious, .critical].contains(ProcessInfo.processInfo.thermalState)
@@ -1827,7 +1926,7 @@ import os
         // Apply will either replace the renderers or keep their frozen coverage during preparation.
         if clearingManualPauseForApply { return }
         if reason != nil {
-            cancelTransition()
+            cancelTransition(interrupted: true)
             cancelVideoChange()
         }
         if reason != nil, preparing {
@@ -1868,7 +1967,11 @@ import os
             return
         }
         if renderers.isEmpty, !preparing, !wakeTransition {
-            prepare(active)
+            if awaitingDisplay, displaysMissing {
+                playbackStatus = .ready
+            } else {
+                prepare(active)
+            }
             return
         }
         if !preparing {

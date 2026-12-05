@@ -189,8 +189,24 @@ the pause starts with the current choice; an added video display uses the file
 of the other slots and follows after resume. Stop, Apply, wallpaper changes and
 Quit retire the renderer together with its remembered values.
 
-A pending or running Apply keeps the rebuild path. HTML web wallpapers are not
-covered: they unload during pause.
+A pending video, GIF or web Apply keeps the rebuild path and its request. A
+running image or WSS transition is not rebuilt
+([settings changes during a transition](#settings-changes-during-a-transition)).
+HTML web wallpapers are not covered: they unload during pause.
+
+### Settings changes during a transition
+
+A change of quality profile, scene frame rate or scene resolution neither cancels
+nor restarts a running image or WSS transition, so its request, whether from a
+playlist or an explicit Apply, stays pending and resolves once. The shown
+renderers take the change at once under the rules above and below. The prepared
+renderers receive the latest combination when they are adopted, before a scene
+player is created; a picture prepared for another limit is shown and then decoded
+again. Intermediate choices of rapid changes have no effect. The transition still
+frame keeps the raster size it was captured with until the first live frame. A
+pause or display change during the same transition cancels it as usual, and the
+repeated preparation starts with the choices current at that time. Real
+preparation errors are unaffected.
 
 ### Settings changes while a scene plays
 
@@ -338,6 +354,41 @@ policies release parked slots immediately. Media playback that was running
 before sleep resumes after stabilization once all pause reasons clear.
 HTML playback and the library window lifecycle are unchanged.
 
+### Display changes and display loss
+
+A display message alone is no change. The Library compares All Displays and, for
+every display in system order, its identity, frame, scale factor and color
+profile with the configuration its renderers were last built or adjusted for. A
+repeated message rebuilds no web wallpaper and neither cancels nor restarts a
+running transition or preparation. It still restarts the wake quiet interval and
+reconciles kept renderers of retained formats. A real change follows the rules
+above; web wallpapers are rebuilt and a running transition is cancelled.
+
+An accepted wallpaper that finds no display to prepare for waits: selection and
+`activeWallpaper` stay, no error is shown and no renderer exists. It is prepared
+when a display returns and no pause reason applies. This covers web wallpapers
+after a full disconnect or a wake without a display; retained formats keep their
+slot reconciliation. Stop ends the wait. An explicit Apply without a display
+still fails, and so does restoration at launch without one. Web wallpapers do not
+take part in the wake stabilization.
+
+A changed pixel size of a display, from resolution or scale factor, recomputes
+the decode size of pictures and GIFs within the quality profile, upwards and
+downwards. The same renderer and window stay and keep the old picture until the
+new one is decoded; an unchanged required size decodes nothing. During a pause
+the frozen picture stays while the window follows the display, and only the
+latest size is decoded on resume; a GIF keeps frame, position and remaining
+display time. Video files and their cache copies depend on the quality profile,
+not on the display, and WSS scenes and web pages size themselves.
+
+All display behavior is tested with simulated displays. Wired setups with several
+physical displays beyond the tested HDMI trace remain unverified. Two code
+observations have no correction: a wake deadline that expires during a long
+inactive session ends the stabilization at once, and an editor save during
+stabilization may leave a parked renderer with the previous scene (not
+reproduced). A library window that was once not visible after wake is
+unexplained, not proven fixed, and is investigated only if it recurs.
+
 ### HTML wallpaper pause analysis
 
 The HTML renderer loads local content in a nonpersistent WKWebView and
@@ -356,7 +407,7 @@ contract can be verified.
 
 ### Apply outcomes
 
-Library.apply starts an external WallpaperApplyRequest, whose outcome resolves exactly once. accepted means preparation and synchronous renderer startup completed for every current target display and ownership was handed to runtime; it does not promise a first visible frame or continued media health. failed covers preparation/validation/no-display/startup errors and stops partial renderer sets. superseded covers a newer apply, Stop, shutdown or caller cancellation; obsolete callbacks cannot affect successors.
+Library.apply starts an external WallpaperApplyRequest, whose outcome resolves exactly once. accepted means preparation and synchronous renderer startup completed for every current target display and ownership was handed to runtime; it does not promise a first visible frame or continued media health. failed covers preparation/validation/no-display/startup errors and stops partial renderer sets. superseded covers a newer apply, Stop, shutdown, caller cancellation or a temporary interruption; obsolete callbacks cannot affect successors. A request is marked interrupted when a pause reason or a real display change cancels its transition, or when its failed transition was overtaken by a display change. A request that is not an explicit Apply, and was not issued without a display, waits for a display instead of failing ([display loss](#display-changes-and-display-loss)).
 
 An apply started under effective pause remains pending until resume/startup. For ordinary startup, pausing cancels the preparation generation while keeping the request pending. Display/quality rebuilds retain a pending startup request and never revise a completed outcome. `activeWallpaper` stores the last accepted UUID. Pending or failed attempts preserve it, while Stop clears it. The in-memory active target may still be preparing and is not acceptance evidence.
 
@@ -834,7 +885,31 @@ confirmed macOS 26.6.2/27.2.1 results and future regression checklist.
 
 playlists.json stores named v1 collection definitions and playback metadata. Only one playlist rotates; activation requires two distinct available library items. Double-clicking an active playlist does not restart it. Sequential and shuffle modes preserve the current wallpaper and remaining interval when switched. Shuffle consumes each entry once per round and avoids immediate boundary repeats; changing active membership/order starts a new round with Current consumed. Shuffle bags are not persisted.
 
-Pause freezes rotation; Resume continues the remaining interval. Manual Apply/Stop disables rotation without deleting definitions. Failed/superseded ordinary changes stop rotation rather than retrying. Failed activation of another playlist can attempt one restoration of the previous activation/remaining interval; newer activation, Apply, Stop or Quit prevents stale restoration. Accepted activation is restored on launch with a fresh full interval, not a persisted shuffle bag. Definitions may be empty; deleting them never deletes wallpaper data. The former singular playlist.json is ignored, not migrated or deleted.
+Binding rule: temporary interruptions and changes of playback quality or frame rate never end an active playlist permanently. Quality profile, scene frame rate and scene resolution do not cancel a running change ([settings during a transition](#settings-changes-during-a-transition)) and do not change the remaining interval. Pause and missing displays freeze rotation; Resume continues the remaining interval without catching up. A temporary interruption never ends a playlist: manual pause, system pause reasons, display or system sleep, display loss and display changes may cancel a running change, but the playlist stays active and the same entry stays pending. It is prepared again once, after all pause reasons have cleared and a display is available; the cancelled preparation has no effect. Manual Apply/Stop disables rotation without deleting definitions, and a pending entry never undoes it, an explicit deactivation, another activation or Quit. While a rotation change is pending, its playlist cannot be deleted and its playback mode cannot be changed; name, membership, order and interval stay editable, and switching the playlist off ends it and unlocks everything. While an activation is pending, membership, order, interval, mode and deletion are locked for the involved playlists ([cancelling an activation](#cancelling-a-pending-activation)). These locks predate work order 25b, which lets them last longer because image and WSS changes now stay pending through a pause. Real preparation or playback errors and replacement by another request still stop rotation rather than retrying. Failed activation of another playlist can attempt one restoration of the previous activation/remaining interval; newer activation, Apply, Stop or Quit prevents stale restoration. Accepted activation is restored on launch with a fresh full interval, not a persisted shuffle bag. Definitions may be empty; deleting them never deletes wallpaper data. The former singular playlist.json is ignored, not migrated or deleted.
+
+### Cancelling a pending activation
+
+A pending playlist activation can always be cancelled with its playlist switch,
+also during a pause, a missing display or a settings change. The switch shows on
+for the activating playlist and stays usable; the other playlists' switches are
+usable too, and switching one on replaces the pending activation. The cancelled
+preparation, including a video export and its temporary folder, is dropped and a
+late result has no effect. Pause reasons are not changed.
+
+- Nothing of the requested activation has been saved, so cancelling only
+  withdraws it. A playlist that was active before stays active and continues
+  with its remaining time. Switching that previous playlist off instead ends
+  rotation altogether.
+- Cancelling the activation restored at launch, or the reactivation of the
+  active playlist, ends rotation like switching an active playlist off.
+- Image and WSS changes keep the shown wallpaper during preparation. Video, GIF
+  and web changes remove it first; after a cancelled activation the last accepted
+  wallpaper is prepared again, and during a pause it returns on resume. If
+  nothing was shown, for example after Stop or at launch, nothing appears.
+
+Switching off an active playlist whose rotation change is pending keeps its
+earlier effect: if that change had already removed the shown wallpaper (video,
+GIF or web), the desktop stays empty and the selection is retained.
 
 ## Maintenance and filesystem boundaries
 
