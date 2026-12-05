@@ -8,8 +8,9 @@ verschiedener Beobachtungen werden nicht addiert.
 
 Stand: Die Änderungen unten sind am 2026-12-04 umgesetzt und nach manueller
 Prüfung der Release-App abgenommen. Ein dabei gefundener Fehler, der schon in
-0.9.0 besteht (Profilwechsel während der Pause), ist als offener Arbeitspunkt in
-[PROJECT.md](../PROJECT.md#version-091) festgehalten.
+0.9.0 besteht (Profilwechsel während der Pause), wurde danach mit den nahtlosen
+Einstellungswechseln behoben
+([Abnahmeprotokolle](history/0.9.1-ACCEPTANCE.md)).
 
 ## Entscheidung
 

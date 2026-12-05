@@ -52,7 +52,7 @@ failed. No full test suite, no VM check, no CI.
   passes the header check and fails in the decoder. If another macOS version
   decodes it, the precondition fails visibly. The behavior depends on the ImageIO
   version. macOS 26 is a noted check before the final 0.9.1 CI run
-  ([open check](../../PROJECT.md#version-091)); older macOS versions remain an
+  ([open check](../releases/0.9.1-CHECKLIST.md)); older macOS versions remain an
   unverified limit.
 - A decoder failure during a transition apply shows the general playback error
   message, not the image decode text (existing behavior).

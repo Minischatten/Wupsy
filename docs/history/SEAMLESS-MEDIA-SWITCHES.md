@@ -337,4 +337,4 @@ des Satzes zu geeigneten Bild- und WSS-Wechseln.
 ## Offen
 
 - Vor der abschließenden 0.9.1-CI: die HEIC-Prüfung unter
-  macOS 26 laut [Projektstand](../../PROJECT.md#version-091).
+  macOS 26 laut [Release-Prüfliste](../releases/0.9.1-CHECKLIST.md).

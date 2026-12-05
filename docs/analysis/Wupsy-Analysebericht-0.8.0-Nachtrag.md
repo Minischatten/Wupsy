@@ -3,7 +3,10 @@
 > The [analysis report](Wupsy-Analysebericht-0.8.0.md) stays unchanged as the
 > snapshot of `7943738`. This follow-up records what happened afterwards. Current
 > technical rules are in [architecture](../ARCHITECTURE.md). `dist/` paths are
-> local and unversioned.
+> local and unversioned. The labels A to D, including C1 to C4, belong to that
+> analysis report only; the 2026-12-02 consolidation report used the same letters
+> with other meanings. The current task plan uses work order numbers, see the
+> [release plan](../../PROJECT.md#release-plan).
 
 ## Status of the findings
 
@@ -13,13 +16,13 @@
 | A2, single HTML import copied the parent folder | Corrected and accepted on 2026-11-28, with A2.1. |
 | B1, web wallpaper scripts and network access | Known limitation, documented in [SECURITY.md](../../SECURITY.md). |
 | B2, private WebView key | Secured and accepted on 2026-12-02; limitation in [widgets](../../WIDGETS.md). |
-| B5, widget timer rate; B6, window update observers; section D | Optional, not implemented. |
+| B5, widget timer rate; B6, window update observers; section D | Optional, not implemented; deferred, not scheduled for 0.9.1. |
 | B3, macOS 14/15 unverified | Open investigation. |
 | B4, no automatic regression run | The CI strategy is decided: workflows stay manual, see [PROJECT.md](../../PROJECT.md#testing-and-github-ci). The report's recommendation of checks on every push was not adopted. |
-| B7, GIF size limits | Open investigation. |
+| B7, GIF size limits | Protection limits for size, area and frames implemented and accepted on 2026-12-04 (work order 17a, [limits](../ARCHITECTURE.md#picture-resource-limits)). Remaining, as separate work orders in [PROJECT.md](../../PROJECT.md#release-plan): memory release of very large GIFs (28) and the synchronous file check (29). |
 | C1, concurrent video cache export | Safeguarded and accepted on 2026-12-05: a complete copy published in the meantime is used ([video cache](../ARCHITECTURE.md#video-cache-exports)). No trigger inside one app instance known. |
 | C2, GPU counter on a stalled command buffer | Investigation closed and accepted on 2026-12-05 without change: suspicion not sufficiently supported ([counter](../ARCHITECTURE.md#desktop-command-buffer-counter)). |
-| C3, decode cost of very large images | Open investigation. |
+| C3, decode cost of very large images | Addressed by the size limits and the header check before decoding (work order 17a, accepted on 2026-12-04). No separate measurement of the decode cost is recorded. The synchronous file check on the main thread is work order 29. |
 | C4, Starfield color picker | Known limitation, see [Starfield](../effects/STARFIELD.md#known-limitation-color-picker-delivery). |
 
 ## A2 and A2.1: web wallpaper import

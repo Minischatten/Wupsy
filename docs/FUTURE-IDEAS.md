@@ -1,14 +1,19 @@
 # Future ideas
 
-Feature ideas that are not implemented. Priorities and implementation approval
-are in the [release plan](../PROJECT.md#release-plan).
+Feature ideas that are not implemented. Nothing here is part of the current
+release scope: priorities and implementation approval are in the
+[release plan](../PROJECT.md#release-plan), where a feature freeze applies to 0.9.1.
+Deferred does not mean fixed, discarded or forgotten.
 
-## Planned for 0.9.1
+## Later versions
+
+Optional, without a scheduled version.
 
 ### Original image files inside WSS scenes
 
-Open work item, recorded on 2026-12-03; analysis and implementation need separate
-approval. Importing a JPEG currently turns it into an RGBA PNG inside the scene
+Recorded on 2026-12-03. Removed from the 0.9.1 scope on 2026-12-05 (feature
+freeze); neither analysis nor implementation is approved. Candidate for 0.9.2 or
+later, without a promise. Importing a JPEG currently turns it into an RGBA PNG inside the scene
 (found in the 0.9.1 memory work). For photographic 4K wallpapers this makes WSS
 files considerably larger without adding image information. Goal: store suitable
 original image files as unchanged as possible and without recompression.
@@ -24,10 +29,6 @@ To cover:
   scene format versioning and the behavior of older Wupsy versions.
 - No automatic lossy conversion of existing scenes. Masks and other resources
   that technically require lossless storage are not affected.
-
-## Later versions
-
-Optional, without a scheduled version.
 
 ### Import a GIF as a video
 
