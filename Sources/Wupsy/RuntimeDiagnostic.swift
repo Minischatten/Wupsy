@@ -5,7 +5,7 @@ import Foundation
 enum RuntimeDiagnostic: Error, LocalizedError, Equatable {
     case videoResuming, decoderRebuilding, memoryRecovered
     case imageDecode, videoRecoveryFailed, webStopped, wssGPU
-    case gifRead, gifFrames
+    case gifRead, gifFrames, mediaNotReady
     case media(MediaResourceError)
     case sceneUnsupported(String)
     case failure(String)
@@ -30,6 +30,7 @@ enum RuntimeDiagnostic: Error, LocalizedError, Equatable {
             return "The web wallpaper stopped unexpectedly. Apply it again to restart."
         case .wssGPU: return "The WSS static renderer reported a GPU error."
         case .gifRead: return "Could not read this GIF."
+        case .mediaNotReady: return "The wallpaper was not ready to be shown in time."
         case .gifFrames:
             return
                 "This GIF has no frames or exceeds 20,000 frames. Convert it to MP4 for efficient playback."
@@ -51,6 +52,7 @@ enum RuntimeDiagnostic: Error, LocalizedError, Equatable {
         case .webStopped: resource = .webStopped
         case .wssGPU: resource = .wssGPU
         case .gifRead: resource = .gifRead
+        case .mediaNotReady: resource = .mediaNotReady
         case .gifFrames:
             return RuntimeText.gifFrames.format(
                 Int64(MediaResourceLimit.maximumGIFFrames), language: language)
@@ -96,6 +98,7 @@ enum RuntimeText: String, CaseIterable {
     case failure = "runtime.failure"
     case activity = "runtime.activity"
     case gifRead = "runtime.gifRead"
+    case mediaNotReady = "runtime.mediaNotReady"
     case gifFrames = "runtime.gifFrames"
     case sceneUnsupported = "runtime.sceneUnsupported"
 

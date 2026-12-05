@@ -516,10 +516,13 @@ import XCTest
         XCTAssertFalse(library.manuallyPaused)
         XCTAssertEqual(library.pauseReason, .sleep)
         XCTAssertEqual(library.playbackStatus, .paused(.sleep))
-        XCTAssertEqual(library.active?.id, fixture.staticScene.id)
-        XCTAssertTrue(library.renderers.isEmpty)
+        // The shown wallpaper stays until the requested one is ready after waking.
+        XCTAssertEqual(library.active?.id, fixture.animatedScene.id)
+        XCTAssertFalse(library.renderers.isEmpty)
         library.systemWake()
+        library.finishWakeTransition()
         try await accepted(request)
+        XCTAssertEqual(library.active?.id, fixture.staticScene.id)
         XCTAssertEqual(library.playbackStatus, .playing(displayCount: 1))
     }
 
@@ -715,7 +718,7 @@ import XCTest
             screens: { available },
             rendererStart: { renderer, _ in
                 renderer.setPaused(false)
-                if renderer.wallpaper.id == fixture.secondImage.id {
+                if renderer.wallpaper.id == fixture.secondImage.id, candidate == nil {
                     candidate = renderer
                     available = []
                 }
@@ -723,15 +726,33 @@ import XCTest
         defer { library.stop() }
         try await accepted(library.apply(fixture.image))
         let old = try XCTUnwrap(library.renderers.first)
-        guard case .failed = await library.apply(fixture.secondImage).outcome else {
-            return XCTFail("Expected topology rejection")
+        // A playlist change ends as interrupted and is issued again by its owner.
+        let rotation = library.apply(fixture.secondImage, source: .automatic)
+        guard case .superseded = await rotation.outcome else {
+            return XCTFail("Expected the overtaken change to end")
         }
+        XCTAssertTrue(rotation.interrupted)
         XCTAssertTrue(library.renderers.first === old)
         XCTAssertFalse(old.stopped)
         XCTAssertFalse(try XCTUnwrap(candidate).hasLiveResources)
+        // An explicit Apply waits and is prepared again for the new configuration.
+        available = [fixture.screen]
+        candidate = nil
+        let manual = library.apply(fixture.secondImage)
+        for _ in 0..<200 where candidate == nil || library.preparing {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertTrue(library.renderers.first === old)
+        XCTAssertFalse(try XCTUnwrap(candidate).hasLiveResources)
+        XCTAssertEqual(library.active?.id, fixture.image.id)
+        available = [fixture.screen]
+        library.displaysChanged()
+        library.updatePolicy()
+        try await accepted(manual)
+        XCTAssertEqual(library.active?.id, fixture.secondImage.id)
     }
 
-    func testWebAndGIFStillUseTheExistingStartPath() async throws {
+    func testWebAndGIFReplaceOnlyAfterTheyAreReady() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
         let html = try fixture.store.file("index.html", bytes: Data("<html>Test</html>".utf8))
@@ -748,8 +769,10 @@ import XCTest
                 title: "Media", path: url.path, root: url.deletingLastPathComponent().path,
                 kind: .web)
             let request = library.apply(item)
-            XCTAssertTrue(old.stopped)
+            XCTAssertFalse(old.stopped)
+            XCTAssertTrue(library.renderers.first === old)
             try await accepted(request)
+            XCTAssertTrue(old.stopped)
             let current = try XCTUnwrap(library.renderers.first)
             XCTAssertEqual(current.gif != nil, nativeGIF)
             XCTAssertEqual(current.web != nil, !nativeGIF)

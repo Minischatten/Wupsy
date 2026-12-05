@@ -16035,6 +16035,22 @@
         }
       }
     },
+    "runtime.mediaNotReady": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wallpaper was not ready to be shown in time."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Wallpaper war nicht rechtzeitig darstellungsbereit."
+          }
+        }
+      }
+    },
     "runtime.gifRead": {
       "localizations": {
         "en": {

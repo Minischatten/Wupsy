@@ -5,7 +5,7 @@ enum WallpaperApplyOutcome {
     case accepted
     case failed(Error)
     /// Replaced by another request, explicitly stopped, cancelled by its caller
-    /// or by a temporary interruption of playback.
+    /// or, for a change its owner repeats, by a temporary interruption.
     case superseded
 }
 
@@ -19,6 +19,9 @@ enum WallpaperApplyOutcome {
     private(set) var interrupted = false
     /// A change that is not an explicit Apply waits for a display instead of failing.
     var waitsForDisplay = false
+    /// An explicit Apply stays pending through temporary interruptions. Other
+    /// changes end as interrupted and are issued again by their owner.
+    var keepsThroughInterruption = false
 
     func markInterrupted() { if result == nil { interrupted = true } }
 

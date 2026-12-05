@@ -124,6 +124,12 @@ enum RendererReadiness: Equatable {
     }
     private var presentationDeferred = false
     private var transitionPrepared = false
+    /// How long a replacement of a video, GIF or web wallpaper may take to become
+    /// ready before it fails and the shown wallpaper stays.
+    var readinessLimit: Duration = .seconds(20)
+    private var preparingTransition = false
+    private var preparationFailure: RuntimeDiagnostic?
+    private var navigationFinished = false
     private var transitionStill: NSImage?
     private weak var transitionStillView: NSImageView?
     var hasTransitionStill: Bool { transitionStill != nil }
@@ -198,6 +204,7 @@ enum RendererReadiness: Equatable {
     }
     private func report(_ diagnostic: RuntimeDiagnostic) {
         hasFailed = true
+        if preparingTransition { preparationFailure = preparationFailure ?? diagnostic }
         if let transitionStill {
             scene?.stop()
             scene = nil
@@ -225,18 +232,7 @@ enum RendererReadiness: Equatable {
         }
         switch wallpaper.kind {
         case .video:
-            let view = VideoView(frame: NSRect(origin: .zero, size: window.frame.size))
-            let player = AVQueuePlayer()
-            player.isMuted = true
-            player.preventsDisplaySleepDuringVideoPlayback = false
-            let item = AVPlayerItem(url: mediaURL)
-            item.preferredForwardBufferDuration = 1
-            let looper = AVPlayerLooper(player: player, templateItem: item)
-            self.looper = looper
-            observeLooper(looper)
-            self.player = player
-            view.video.player = player
-            window.contentView = view
+            let player = installVideo()
             // A new paused slot needs a frame without starting the playback clock.
             if paused {
                 player.seek(to: resumeTime, toleranceBefore: .zero, toleranceAfter: .zero)
@@ -295,6 +291,21 @@ enum RendererReadiness: Equatable {
         }
         if !stopped && !paused && !presentationDeferred { window.orderBack(nil) }
         if wallpaper.kind != .image && wallpaper.kind != .scene { finishReadiness(.unsupported) }
+    }
+    private func installVideo() -> AVQueuePlayer {
+        let view = VideoView(frame: NSRect(origin: .zero, size: window.frame.size))
+        let player = AVQueuePlayer()
+        player.isMuted = true
+        player.preventsDisplaySleepDuringVideoPlayback = false
+        let item = AVPlayerItem(url: mediaURL)
+        item.preferredForwardBufferDuration = 1
+        let looper = AVPlayerLooper(player: player, templateItem: item)
+        self.looper = looper
+        observeLooper(looper)
+        self.player = player
+        view.video.player = player
+        window.contentView = view
+        return player
     }
     // The window stays black until the first frame has been decoded off main.
     private func loadGIF() {
@@ -388,6 +399,9 @@ enum RendererReadiness: Equatable {
             maxDimension: profile.maxDimension)
     }
 
+    /// Brings a replacement up to the point where it can be shown, without showing
+    /// it. A picture or scene gets a still picture; a video, GIF or web wallpaper
+    /// is loaded in its unordered window. Playback does not start.
     func prepareTransition() async throws {
         if let preparedScene {
             let size = transitionRasterSize
@@ -396,7 +410,7 @@ enum RendererReadiness: Equatable {
             try Task.checkCancellation()
             transitionStill = still
             window.contentView = imageView(still, scaling: .scaleAxesIndependently)
-        } else {
+        } else if wallpaper.kind == .image {
             let image = await ImageLoader.shared.image(wallpaper.url, maxPixel: imagePixelLimit)
             try Task.checkCancellation()
             guard let image else {
@@ -405,23 +419,122 @@ enum RendererReadiness: Equatable {
             }
             window.contentView = imageView(image, scaling: .scaleProportionallyUpOrDown)
             shownImageLimit = imagePixelLimit
+        } else {
+            try await prepareMedia()
         }
         transitionPrepared = true
     }
 
-    func presentTransition(above previous: Renderer?) {
-        transitionPrepared = false
-        paused = false
-        applyPendingSettings()
-        if let previous {
+    private func prepareMedia() async throws {
+        guard !stopped, maintenance.allowsMutation else { throw CancellationError() }
+        // Pause reasons must not start a candidate; only its adoption may.
+        transitionPrepared = true
+        preparingTransition = true
+        let deadline = ContinuousClock.now.advanced(by: readinessLimit)
+        switch wallpaper.kind {
+        case .video:
+            _ = installVideo()
+            // A status alone is not enough: the layer must have a picture.
+            try await awaitReadiness(until: deadline) {
+                if looper?.status == .failed || player?.currentItem?.status == .failed {
+                    let error = player?.currentItem?.error ?? looper?.error
+                    report(error.map(RuntimeDiagnostic.capturing) ?? .videoRecoveryFailed)
+                    return false
+                }
+                return player?.currentItem?.status == .readyToPlay
+                    && (window.contentView as? VideoView)?.video.isReadyForDisplay == true
+            }
+        case .web where wallpaper.isGIF:
+            loadGIF()
+            try await awaitReadiness(until: deadline) {
+                guard let gif, gif.lastFrame >= 0 else { return false }
+                if gif.view.image == nil { report(.gifRead) }
+                return gif.view.image != nil
+            }
+        case .web:
+            loadWeb()
+            try await awaitReadiness(until: deadline) { navigationFinished }
+            // A finished navigation promises no picture. A snapshot has to be
+            // produced by the web process; its content is not judged, since a
+            // page may be plain or transparent on purpose.
+            var rendered: Bool?
+            web?.takeSnapshot(with: nil) { image, _ in rendered = image != nil }
+            try await awaitReadiness(until: deadline) {
+                if rendered == false { report(.mediaNotReady) }
+                return rendered == true
+            }
+        default:
+            throw RuntimeDiagnostic.mediaNotReady
+        }
+    }
+
+    private func awaitReadiness(
+        until deadline: ContinuousClock.Instant, _ ready: () -> Bool
+    ) async throws {
+        while true {
+            try Task.checkCancellation()
+            guard !stopped else { throw CancellationError() }
+            let isReady = ready()
+            if let preparationFailure { throw preparationFailure }
+            if isReady { return }
+            guard ContinuousClock.now < deadline else { throw RuntimeDiagnostic.mediaNotReady }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    private func order(above previous: Renderer?) {
+        if let previous, previous.window.isVisible {
             window.order(.above, relativeTo: previous.window.windowNumber)
         } else {
             window.orderBack(nil)
         }
+    }
+
+    /// Puts a prepared video or web wallpaper on screen above the shown one while
+    /// it is still fully transparent, so the shown one stays visible. A web page
+    /// runs its frame callbacks only in a window on screen; waiting for two of them
+    /// is bounded, because a covered desktop delivers none.
+    func surfaceTransition(above previous: Renderer?) async throws {
+        guard wallpaper.kind == .video || web != nil, let content = window.contentView else {
+            return
+        }
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        content.alphaValue = 0
+        order(above: previous)
+        var drawn = false
+        web?.callAsyncJavaScript(
+            "await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))",
+            arguments: [:], in: nil, in: .defaultClient
+        ) { _ in drawn = true }
+        let limit: Duration = web == nil ? .milliseconds(50) : .seconds(1)
+        let deadline = ContinuousClock.now.advanced(by: limit)
+        while !drawn, ContinuousClock.now < deadline {
+            try Task.checkCancellation()
+            if let preparationFailure { throw preparationFailure }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        try Task.checkCancellation()
+        if let preparationFailure { throw preparationFailure }
+    }
+
+    /// Adopts a prepared replacement: shows it and starts its playback.
+    func presentTransition(above previous: Renderer?) {
+        transitionPrepared = false
+        preparingTransition = false
+        paused = false
+        health = VideoHealth()
+        applyPendingSettings()
+        window.contentView?.alphaValue = 1
+        window.isOpaque = true
+        window.backgroundColor = .black
+        order(above: previous)
         if let preparedScene {
             self.preparedScene = nil
             installScene(preparedScene)
         } else {
+            if let player { playVideo(player) }
+            gif?.play()
             finishReadiness(.ready)
         }
     }
@@ -658,6 +771,8 @@ enum RendererReadiness: Equatable {
         transitionStill = nil
         transitionStillView = nil
         transitionPrepared = false
+        preparingTransition = false
+        navigationFinished = false
         healthTimer?.invalidate()
         healthTimer = nil
         if let time = player?.currentTime(), time.isNumeric { resumeTime = time }
@@ -853,6 +968,15 @@ enum RendererReadiness: Equatable {
         withError error: Error
     ) {
         if (error as NSError).code != NSURLErrorCancelled {
+            report(.capturing(error))
+        }
+    }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if webView === web { navigationFinished = true }
+    }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        // Only a replacement fails on this; a shown page keeps what it has.
+        if preparingTransition, (error as NSError).code != NSURLErrorCancelled {
             report(.capturing(error))
         }
     }

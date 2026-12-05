@@ -180,7 +180,6 @@ struct WallpaperPlaylistStore {
     private let scheduler: any PlaylistScheduling
     private let defaults: UserDefaults
     private let apply: @MainActor (Wallpaper, WallpaperApplySource) -> WallpaperApplyRequest
-    private let restoreWallpaper: @MainActor (UUID?) -> Void
     private var subscriptions: Set<AnyCancellable> = []
     private var timer: AnyCancellable?
     private var deadline: TimeInterval?
@@ -302,9 +301,6 @@ struct WallpaperPlaylistStore {
                 return request
             }
             return library.apply(wallpaper, source: source)
-        }
-        restoreWallpaper = { [weak library] fallback in
-            library?.restoreAfterCancelledChange(fallback: fallback)
         }
         refreshAvailable(library.items)
         do {
@@ -555,17 +551,13 @@ struct WallpaperPlaylistStore {
     func canSwitch(_ id: UUID) -> Bool { canEdit && (isSwitchedOn(id) || canActivate(id)) }
     func deactivatePlaylist(id: UUID) {
         guard isSwitchedOn(id) else { return }
-        let cancelsActivation = pendingActivationID != nil
-        let withdrawsOnly = cancelsActivation && activePlaylistID != id
+        let withdrawsOnly = pendingActivationID != nil && activePlaylistID != id
         if withdrawsOnly {
             // Nothing of the requested activation has been saved. A playlist that
             // was active before stays so and keeps its remaining time.
             invalidateWork()
         } else {
             disableAll()
-        }
-        if cancelsActivation {
-            restoreWallpaper(activePlaylistID.flatMap { _ in state.playback?.currentWallpaperID })
         }
         if withdrawsOnly { armTimer() }
     }

@@ -454,8 +454,7 @@ import XCTest
                 waiter.cancel()
                 superseded(await waiter.value)
             }
-            superseded(await request.outcome)
-            let continuation = try XCTUnwrap(preparation)
+            var continuation = try XCTUnwrap(preparation)
             preparation = nil
             continuation.resume(returning: prepared)
             try await waitUntil { lib.maintenance.activeOperationCount == 0 }
@@ -466,6 +465,16 @@ import XCTest
             XCTAssertEqual(defaults.string(forKey: "activeWallpaper"), first.id.uuidString)
             XCTAssertTrue(lib.renderers.first === previous)
             XCTAssertFalse(previous.stopped)
+            guard userPause else { continue }
+            // The explicit choice survives the pause and is prepared again.
+            lib.manuallyPaused = false
+            try await waitUntil { preparation != nil }
+            continuation = try XCTUnwrap(preparation)
+            preparation = nil
+            continuation.resume(returning: prepared)
+            accepted(await request.outcome)
+            XCTAssertEqual(lib.active?.id, next.id)
+            XCTAssertTrue(previous.stopped)
         }
     }
 

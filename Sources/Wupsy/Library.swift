@@ -222,11 +222,18 @@ import os
     private var wakeDeadline: ContinuousClock.Instant?
     private var wakeCompletion: Task<Void, Never>?
 
-    private var deferredFrozenApply: (wallpaper: Wallpaper, request: WallpaperApplyRequest)?
+    /// A change that waits until no pause reason applies and the shown wallpaper
+    /// is available again.
+    private var deferredChange: (wallpaper: Wallpaper, request: WallpaperApplyRequest)?
     private var pendingApply: WallpaperApplyRequest?
     private var transitionRequest: WallpaperApplyRequest?
-    /// The accepted wallpaper that is shown, or was until a pending change removed it.
-    private var shownWallpaperID: UUID?
+    private var transitionItem: Wallpaper?
+    /// Identifies the running preparation; one request can need several.
+    private var transitionTicket: UUID?
+    /// The profile a running video transition prepares its file for.
+    private var transitionProfile = QualityProfile.original
+    /// The latest transition that exports a video; its successor waits for it.
+    private var videoTransition: Task<Void, Never>?
     private var transitionTask: Task<Void, Never>?
     private var replacementPreparationID: UUID?
     private var startingRenderers = false
@@ -253,6 +260,7 @@ import os
     private let confirmWebImport: @MainActor (WebImportConfirmation) -> Bool
     private let scenePreparation: (Wallpaper) async throws -> PreparedScenePlayback
     private let makeVideoOptimizer: @MainActor () -> VideoOptimizer
+    private let readinessLimit: Duration
     init(
         maintenance: MaintenanceCoordinator? = nil,
         beforeLibraryPublication: @escaping (String) async -> Void = { _ in },
@@ -272,8 +280,10 @@ import os
         draftPreview: ((WSSLoadedEditorProject) async -> Bool)? = nil,
         confirmWebImport: @escaping @MainActor (WebImportConfirmation) -> Bool =
             WebImportConfirmation.ask,
-        webThumbnails: WebThumbnailStore? = nil
+        webThumbnails: WebThumbnailStore? = nil,
+        readinessLimit: Duration = .seconds(20)
     ) {
+        self.readinessLimit = readinessLimit
         // A Library on injected storage never writes into the user's caches.
         self.webThumbnails =
             webThumbnails
@@ -387,9 +397,11 @@ import os
     deinit {
         let request = pendingApply
         let transition = transitionRequest
+        let deferred = deferredChange?.request
         Task { @MainActor in
             request?.finish(.superseded)
             transition?.finish(.superseded)
+            deferred?.finish(.superseded)
         }
         preparation?.cancel()
         transitionTask?.cancel()
@@ -682,6 +694,9 @@ import os
         do {
             // A newer editor save must never be replaced by this older receipt.
             try project.diskBasis.verify(project.handle)
+            let repeats = transitionRequest != nil
+            interruptTransition()
+            defer { if repeats { updatePolicy() } }
             if active?.id == item.id && (pendingApply != nil || preparing || renderers.isEmpty) {
                 retargetPreparation(to: item)
             } else {
@@ -700,6 +715,7 @@ import os
     // Preserve the original request/outcome and playlist transition. No apply(),
     // manual command, preference write, Stop or intermediate ready state.
     private func retargetPreparation(to item: Wallpaper) {
+        interruptTransition()
         generation = UUID()
         preparation?.cancel()
         preparation = nil
@@ -822,18 +838,6 @@ import os
         }
     }
 
-    /// After the user cancelled a pending change that had already removed the shown
-    /// wallpaper, as videos, GIFs and web wallpapers do, brings that one back.
-    /// Pause reasons stay as they are. `fallback` covers a change cancelled while a
-    /// failed one is being repaired.
-    func restoreAfterCancelledChange(fallback: UUID?) {
-        guard !quitting, active == nil, pendingApply == nil, transitionRequest == nil,
-            let id = shownWallpaperID ?? fallback,
-            let item = items.first(where: { $0.id == id })
-        else { return }
-        apply(item, source: .automatic)
-    }
-
     /// Existing UI callers may discard the handle; automatic callers await its outcome.
     @discardableResult func apply(
         _ requested: Wallpaper, source: WallpaperApplySource = .manual
@@ -859,8 +863,10 @@ import os
         let releasesFrozenCoverage =
             transitionRequest != nil && renderers.contains(where: \.hasFrozenDesktop)
         cancelTransition()
+        dropDeferredChange()
         if pendingApply != nil { stopPlayback(preserveSelection: true) }
         let request = WallpaperApplyRequest()
+        request.keepsThroughInterruption = source == .manual
         request.waitsForDisplay =
             source == .automatic || (source != .manual && !targetScreens().isEmpty)
         if removingWallpaper == item.id {
@@ -875,37 +881,28 @@ import os
             return request
         }
         if source.clearsManualPause { cancelWakeTransition() }
-        let existingSlots = renderers + parkedDesktopSlots
         if source.clearsManualPause, manuallyPaused {
-            deferredFrozenApply?.request.finish(.superseded)
-            deferredFrozenApply = nil
             clearingManualPauseForApply = true
             manuallyPaused = false
             clearingManualPauseForApply = false
-        } else if manuallyPaused, !existingSlots.isEmpty,
-            existingSlots.allSatisfy(\.hasFrozenDesktop)
-        {
-            deferredFrozenApply?.request.finish(.superseded)
-            deferredFrozenApply = (item, request)
-            request.cancel = { [weak self, weak request] in
-                guard let self, let request, deferredFrozenApply?.request === request else {
-                    return
-                }
-                deferredFrozenApply = nil
-                request.finish(.superseded)
-            }
-            return request
         }
         startApply(item, request: request)
         return request
     }
 
+    /// An accepted wallpaper stays until its replacement is ready. Only without one
+    /// is a new wallpaper prepared directly.
     private func startApply(_ item: Wallpaper, request: WallpaperApplyRequest) {
-        if pauseReason == nil, !renderers.isEmpty,
-            item.kind == .image || item.kind == .scene,
-            renderers.allSatisfy({ $0.wallpaper.kind == .image || $0.wallpaper.kind == .scene })
-        {
+        if active != nil, pendingApply == nil {
+            if pauseReason != nil {
+                deferChange(item, request: request)
+                updatePolicy()
+                return
+            }
             prepareTransition(to: item, request: request)
+            // A wallpaper released by a pause that has just ended is loaded again
+            // while its replacement is prepared. A frozen one stays as it is.
+            if renderers.contains(where: { $0.paused && !$0.hasFrozenDesktop }) { updatePolicy() }
             return
         }
         stopPlayback(preserveSelection: true)
@@ -918,14 +915,47 @@ import os
         updatePolicy()
     }
 
-    private func cancelTransition(interrupted: Bool = false) {
-        guard let request = transitionRequest else { return }
-        if interrupted { request.markInterrupted() }
+    /// Ends the running preparation but not its request.
+    private func endTransition() {
         transitionRequest = nil
+        transitionItem = nil
+        transitionTicket = nil
         transitionTask?.cancel()
         transitionTask = nil
         preparing = false
+    }
+
+    private func cancelTransition(interrupted: Bool = false) {
+        guard let request = transitionRequest else { return }
+        if interrupted { request.markInterrupted() }
+        endTransition()
         request.finish(.superseded)
+    }
+
+    /// A temporary interruption keeps the requested change: an explicit Apply stays
+    /// pending here, any other one is issued again by its owner.
+    private func interruptTransition() {
+        guard let request = transitionRequest else { return }
+        guard request.keepsThroughInterruption, let item = transitionItem else {
+            cancelTransition(interrupted: true)
+            return
+        }
+        endTransition()
+        deferChange(item, request: request)
+    }
+
+    private func deferChange(_ item: Wallpaper, request: WallpaperApplyRequest) {
+        deferredChange = (item, request)
+        request.cancel = { [weak self, weak request] in
+            guard let self, let request, deferredChange?.request === request else { return }
+            dropDeferredChange()
+        }
+    }
+
+    private func dropDeferredChange() {
+        let request = deferredChange?.request
+        deferredChange = nil
+        request?.finish(.superseded)
     }
 
     private func prepareTransition(to item: Wallpaper, request: WallpaperApplyRequest) {
@@ -933,13 +963,22 @@ import os
             request.finish(.superseded)
             return
         }
+        // The shown wallpaper keeps its file; other work on it stops.
+        preparation?.cancel()
+        preparation = nil
+        cancelVideoChange()
+        for renderer in renderers { renderer.abandonVideoReplacement() }
         let ticket = UUID()
         let previous = renderers
         let available = targetScreens()
         let topology = WSSDesktopRefreshTargets.topology(available)
         let screens = allDisplays ? available : Array(available.prefix(1))
         let quality = profile
+        let predecessor = item.kind == .video ? videoTransition : nil
         transitionRequest = request
+        transitionItem = item
+        transitionTicket = ticket
+        transitionProfile = quality
         preparing = true
         playbackStatus = .preparing(quality)
         request.cancel = { [weak self, weak request] in
@@ -961,25 +1000,30 @@ import os
                     guard !screens.isEmpty else {
                         throw ImportFailure.message(ProductText.noDisplay.text)
                     }
+                    // Never two exports of one request side by side.
+                    await predecessor?.value
+                    try Task.checkCancellation()
                     let scene = item.kind == .scene ? try await scenePreparation(item) : nil
+                    // The file is complete before any player or window exists.
+                    let url = try await makeVideoOptimizer().preparedURL(
+                        for: item, profile: quality,
+                        protectedURLs: { [weak self] in self?.usedVideoURLs ?? [] })
                     try Task.checkCancellation()
                     var stillBytes = 0
                     for (index, screen) in screens.enumerated() {
                         let renderer = makeRenderer(
-                            item, screen: screen, mediaURL: item.url, quality: quality,
+                            item, screen: screen, mediaURL: url, quality: quality,
                             playback: scene, ticket: ticket, slotID: displaySlotID(screen, index),
-                            onError: {
-                                [weak self, weak transition = request] diagnostic, renderer in
+                            onError: { [weak self] diagnostic, renderer in
                                 guard let self else { return }
-                                if let transition, self.transitionRequest === transition,
-                                    self.generation != ticket
-                                {
+                                if self.transitionTicket == ticket, self.generation != ticket {
                                     candidateFailure = candidateFailure ?? diagnostic
                                 } else {
                                     self.rendererFailed(
                                         diagnostic, ticket: ticket, renderer: renderer)
                                 }
                             })
+                        renderer.readinessLimit = readinessLimit
                         candidates.append(renderer)
                         if scene != nil {
                             let size = renderer.transitionRasterSize
@@ -988,12 +1032,19 @@ import os
                                 throw ImportFailure.message(ProductText.playbackError.text)
                             }
                         }
+                        incomingVideoURL = item.kind == .video ? url : nil
                         try await renderer.prepareTransition()
                         try Task.checkCancellation()
                         try rendererStart(renderer, index)
                         if let candidateFailure { throw candidateFailure }
                     }
-                    guard transitionRequest === request, maintenance.allowsMutation else {
+                    for renderer in candidates {
+                        try await renderer.surfaceTransition(
+                            above: replaced(by: renderer, in: previous))
+                    }
+                    if let candidateFailure { throw candidateFailure }
+                    try Task.checkCancellation()
+                    guard transitionTicket == ticket, maintenance.allowsMutation else {
                         throw CancellationError()
                     }
                     guard topology == WSSDesktopRefreshTargets.topology(targetScreens())
@@ -1004,47 +1055,54 @@ import os
 
                     generation = ticket
                     knownDisplays = displayConfiguration()
+                    awaitingDisplay = false
+                    displayReconciliationPending = false
+                    disconnectedSceneTime = 0
+                    replacementPreparationID = nil
+                    incomingVideoURL = nil
                     renderers = candidates
                     active = item
-                    usingOptimizedVideo = false
+                    usingOptimizedVideo = url != item.url
                     for renderer in candidates {
-                        let display = WSSDesktopRefreshTargets.number(renderer.screen)
-                        let old = previous.first {
-                            $0.screen === renderer.screen
-                                || (display != nil
-                                    && WSSDesktopRefreshTargets.number($0.screen) == display)
-                        }
                         // Settings may have changed since this renderer was built.
                         renderer.changeSettings(rendererSettings)
-                        renderer.presentTransition(above: old)
+                        renderer.presentTransition(above: replaced(by: renderer, in: previous))
                     }
                     candidates.removeAll()
+                    // The new pictures reach the window server before the old ones leave.
+                    CATransaction.flush()
                     for renderer in previous { retire(renderer) }
                     transitionRequest = nil
+                    transitionItem = nil
+                    transitionTicket = nil
                     transitionTask = nil
                     preparing = false
                     defaults.set(item.id.uuidString, forKey: "activeWallpaper")
-                    shownWallpaperID = item.id
                     request.finish(.accepted)
                     updatePolicy()
                 } catch {
-                    guard transitionRequest === request else { return }
-                    transitionRequest = nil
-                    transitionTask = nil
+                    guard transitionTicket == ticket else { return }
                     noteDisplayAvailability()
-                    // A playlist change that a display change overtook is repeated.
-                    if !(error is CancellationError), request.waitsForDisplay,
-                        screens.isEmpty
-                            || topology != WSSDesktopRefreshTargets.topology(targetScreens())
+                    incomingVideoURL = nil
+                    // A change that a display change overtook is repeated.
+                    let overtaken =
+                        !screens.isEmpty
+                        && topology != WSSDesktopRefreshTargets.topology(targetScreens())
+                    if !(error is CancellationError),
+                        overtaken && request.keepsThroughInterruption
+                            || request.waitsForDisplay && (overtaken || screens.isEmpty)
                     {
-                        request.markInterrupted()
+                        interruptTransition()
+                        updatePolicy()
+                        return
                     }
-                    preparing = false
+                    endTransition()
                     if error is CancellationError {
                         request.finish(.superseded)
                     } else {
-                        if !request.interrupted {
-                            presentWallpaperFailure(error, item: item, operation: .playbackError)
+                        presentWallpaperFailure(error, item: item, operation: .playbackError)
+                        if let diagnostic = error as? RuntimeDiagnostic, message != nil {
+                            messagePresentation = diagnostic.localized()
                         }
                         request.finish(.failed(error))
                     }
@@ -1054,6 +1112,18 @@ import os
         }
         transitionTask = task
         runtimeTasks.track(task)
+        if item.kind == .video {
+            videoTransition = task
+            videoTasks.track(task)
+        }
+    }
+    /// The shown renderer a prepared one takes the place of.
+    private func replaced(by candidate: Renderer, in previous: [Renderer]) -> Renderer? {
+        let display = WSSDesktopRefreshTargets.number(candidate.screen)
+        return previous.first {
+            $0.screen === candidate.screen
+                || (display != nil && WSSDesktopRefreshTargets.number($0.screen) == display)
+        }
     }
     private func currentPlaybackRecord(_ requested: Wallpaper) -> Wallpaper {
         if requested.kind == .image,
@@ -1089,8 +1159,11 @@ import os
         presentWallpaperFailure(error, item: item, operation: .playbackError)
         pendingApply?.finish(.failed(error))
         pendingApply = nil
-        shownWallpaperID = nil
+        let waiting = deferredChange
+        deferredChange = nil
         stopPlayback(preserveSelection: true)
+        // A requested change does not depend on restoring the previous wallpaper.
+        if let waiting { startApply(waiting.wallpaper, request: waiting.request) }
     }
     private func rendererFailed(_ diagnostic: RuntimeDiagnostic, ticket: UUID, renderer: Renderer) {
         let text = diagnostic.technicalDescription
@@ -1191,7 +1264,6 @@ import os
                     preparing = false
                     replacementPreparationID = nil
                     defaults.set(item.id.uuidString, forKey: "activeWallpaper")
-                    shownWallpaperID = item.id
                     pendingApply?.finish(.accepted)
                     pendingApply = nil
                     updatePolicy()
@@ -1264,6 +1336,9 @@ import os
             item.id == id, item.kind == .scene
         else { throw ScenePlaybackError.notSceneWallpaper }
         cancelDisplayPreparation()
+        let repeats = transitionRequest != nil
+        interruptTransition()
+        defer { if repeats { updatePolicy() } }
         if pendingApply != nil || preparing || renderers.isEmpty {
             guard previous?.id == id else { throw CancellationError() }
             retargetPreparation(to: item)
@@ -1353,11 +1428,18 @@ import os
         guard !maintenanceStopped, maintenance.allowsMutation else { return false }
         // A running transition goes on, so its request stays pending. The shown
         // renderers take the change now, the prepared ones when they are adopted.
-        if transitionRequest != nil {
+        if let request = transitionRequest, let item = transitionItem {
             for renderer in renderers + parkedDesktopSlots {
                 renderer.changeSettings(rendererSettings)
             }
-            playbackStatus = .preparing(profile)
+            // Only a video file depends on the profile: the same request starts
+            // over, and the outdated export is discarded.
+            if item.kind == .video, transitionProfile != profile {
+                endTransition()
+                prepareTransition(to: item, request: request)
+            } else {
+                playbackStatus = .preparing(profile)
+            }
             return true
         }
         guard pendingApply == nil, !preparing else { return false }
@@ -1446,11 +1528,15 @@ import os
     private func reapply() {
         guard !maintenanceStopped, maintenance.allowsMutation else { return }
         guard let item = active else { return }
+        interruptTransition()
         let request = pendingApply
+        let waiting = deferredChange
         let replacementID = replacementPreparationID
         pendingApply = nil
+        deferredChange = nil
         stopPlayback(preserveSelection: true)
         pendingApply = request
+        deferredChange = waiting
         replacementPreparationID = replacementID
         active = item
         updatePolicy()
@@ -1482,7 +1568,7 @@ import os
         }
         guard !maintenanceStopped, let admission = try? maintenance.beginMutation() else { return }
         removingWallpaper = existing.id
-        if active?.id == existing.id { stopPlayback() }
+        removePlayback(of: existing.id)
         importing = true
         Task {
             defer { admission.finish() }
@@ -1511,13 +1597,33 @@ import os
         }
 
     }
+    /// Ends what involves a wallpaper that is about to be deleted.
+    private func removePlayback(of id: UUID) {
+        let change =
+            transitionRequest.flatMap { request in transitionItem.map { ($0, request) } }
+            ?? deferredChange.map { ($0.wallpaper, $0.request) }
+        if active?.id == id {
+            // A different wallpaper that was already requested is still wanted.
+            if let change, change.0.id != id {
+                if transitionRequest != nil { endTransition() }
+                deferredChange = nil
+                stopPlayback()
+                startApply(change.0, request: change.1)
+            } else {
+                stopPlayback()
+            }
+        } else if change?.0.id == id {
+            cancelTransition()
+            dropDeferredChange()
+            updatePolicy()
+        }
+    }
     func stop(preserveSelection: Bool = false) {
         guard preserveSelection || (!maintenanceStopped && maintenance.allowsMutation) else {
             return
         }
 
         onPlaybackCommand?(preserveSelection ? .shutdown : .stop)
-        shownWallpaperID = nil
         stopPlayback(
             preserveSelection: preserveSelection, clearManualPause: !preserveSelection)
 
@@ -1565,8 +1671,7 @@ import os
         replacementPreparationID = nil
         pendingApply?.finish(.superseded)
         pendingApply = nil
-        deferredFrozenApply?.request.finish(.superseded)
-        deferredFrozenApply = nil
+        dropDeferredChange()
         if !preserveSelection { defaults.removeObject(forKey: "activeWallpaper") }
         generation = UUID()
         preparation?.cancel()
@@ -1683,13 +1788,13 @@ import os
         let releasesFrozenCoverage =
             transitionRequest != nil
             && renderers.contains(where: \.hasFrozenDesktop)
-        cancelTransition(interrupted: true)
+        interruptTransition()
         guard !preparing else {
             reapply()
             return
         }
         reconcileDesktopDisplays(item)
-        if releasesFrozenCoverage { updatePolicy() }
+        if releasesFrozenCoverage || deferredChange != nil { updatePolicy() }
     }
 
     private func reconcileDesktopDisplays(
@@ -1791,6 +1896,7 @@ import os
                         else { return }
                         self.reconcileDesktopDisplays(
                             item, prepared: prepared)
+                        if self.deferredChange != nil { self.updatePolicy() }
                     } catch {
                         guard !Task.isCancelled, self.displayPreparationID == id,
                             self.generation == ticket, self.active == item
@@ -1926,7 +2032,7 @@ import os
         // Apply will either replace the renderers or keep their frozen coverage during preparation.
         if clearingManualPauseForApply { return }
         if reason != nil {
-            cancelTransition(interrupted: true)
+            interruptTransition()
             cancelVideoChange()
         }
         if reason != nil, preparing {
@@ -1945,11 +2051,6 @@ import os
             renderer.applyPauseReasons(reasons, surfaceAvailable: !conditions.surfaceUnavailable)
         }
         defer { applyVideoProfileAfterResume() }
-        if reason == nil, let deferred = deferredFrozenApply {
-            deferredFrozenApply = nil
-            startApply(currentPlaybackRecord(deferred.wallpaper), request: deferred.request)
-            return
-        }
         guard let active else {
             playbackStatus = .ready
             return
@@ -1960,10 +2061,16 @@ import os
         {
             reconcileDesktopDisplays(active)
             if let reason { playbackStatus = .paused(reason) }
-            return
+            if reason != nil || deferredChange == nil { return }
         }
         if let reason {
             playbackStatus = .paused(reason)
+            return
+        }
+        // A waiting change starts once the shown wallpaper is back; it needs a display.
+        if !preparing, !displaysMissing, !renderers.isEmpty, let deferred = deferredChange {
+            deferredChange = nil
+            startApply(currentPlaybackRecord(deferred.wallpaper), request: deferred.request)
             return
         }
         if renderers.isEmpty, !preparing, !wakeTransition {

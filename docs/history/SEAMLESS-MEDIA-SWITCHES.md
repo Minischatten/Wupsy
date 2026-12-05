@@ -1,9 +1,9 @@
 # Untersuchung nahtloser Medienwechsel (Arbeitsauftrag 25e)
 
-> Stand der Untersuchung vom 2026-12-05. Sie hat keinen Produktcode geändert und
-> ist keine geltende Regel. Die beschriebenen Erweiterungen sind nicht umgesetzt
-> und brauchen eigene Arbeitsaufträge. Das geltende Verhalten steht in der
-> [Architektur](../ARCHITECTURE.md#apply-outcomes).
+> Untersuchung vom 2026-12-05, die selbst keinen Produktcode geändert hat.
+> Variante A ist mit Arbeitsauftrag 25f [umgesetzt](#umsetzung-von-a-25f) und
+> [abgeschlossen](#abnahme-und-offene-beobachtungen); Variante B steht aus. Geltendes Verhalten
+> steht in der [Architektur](../ARCHITECTURE.md#media-transitions).
 
 ## Ausgangslage und Ursache
 
@@ -115,8 +115,93 @@ und Bereinigung bleiben, neu wäre eine kleine gemeinsame Verwaltung des laufend
 Auftrags. Bei Intervallen unter der Aufbereitungsdauer wartet nur der erste
 Durchlauf, das alte Wallpaper läuft mit A weiter.
 
+## Umsetzung von A (25f)
+
+Umgesetzt auf Basis `34df4e0` ohne zweite Übergangsarchitektur: der Weg für Bild
+und Szene gilt jetzt für alle Formate. Die Bereitschaftskriterien und ihre
+Grenzen stehen in der [Architektur](../ARCHITECTURE.md#media-transitions). Die in
+25e beschriebene verlorene manuelle Wahl bei Pause ist behoben.
+
+Geprüft mit simulierten Displays und künstlichen Dateien: alle 25 Kombinationen
+aus alt und neu, Fehler ohne Wiederholung, Pausenwege, Abbruch vor und nach der
+Bereitschaft, schnelle Wechsel, Profilwechsel während der Videoaufbereitung, zwei
+Displays, Wiedergabeliste, Stoppen, App-Ende und kritischer Speicherdruck.
+
+Messungen wie oben (M4 Max, 36 GB, Profil Ausgewogen, künstliche Videos
+3840 × 2160, 60 FPS, 2 Minuten, ein Display mit 3840 × 2160 bei Skalierung 1),
+im Testprozess, je ein Durchlauf pro Fenstergröße:
+
+| Wechsel auf dem echten Desktop | Dauer | Footprint vorher → Spitze | Metal-Spitze | Altes Video |
+| --- | --- | --- | --- | --- |
+| Video → neues Video | 14,8 s | 52 → 279 MB | 291 MB | 30,0 Bilder/s, Abstand ≤ 37 ms |
+| WSS-Szene → neues Video | 14,8 s | 344 → 571 MB | 321 MB | entfällt |
+| Video → vorhandene Kopie | 0,11 s | 52 → 52 MB | 0 MB | entfällt |
+| GIF → Web | 1,3 s | 59 → 59 MB | 0 MB | entfällt |
+
+- Prozess-CPU während der Aufbereitung 36 bis 39 %, laufendes Video 7 bis 8 %.
+- Längste Lücke eines Hauptthread-Taktgebers meist unter 30 ms, beim Anlegen
+  einer Webansicht 62 bis 91 ms.
+- Nach drei Runden mit je fünf Wechseln unveränderter Footprint (52 beziehungsweise
+  74 MB), ein Renderer, keine Metal-Zuteilung auf Video, keine temporären Ordner.
+- Im Testfenster mit 1920 × 1080 vergleichbare Werte (Aufbereitung 14,8 s, rund
+  230 bis 290 MB zusätzlich).
+- Einmal blieb die allererste Aufbereitung direkt nach dem Schreiben der
+  Testquellen länger als 90 s ohne Ergebnis. Zwei gezielte Wiederholungen endeten
+  nach je 15 s; die Ursache ist offen. Dieser Weg ohne vorhandenes Wallpaper wurde
+  durch 25f nicht geändert.
+- Die Webzeit von 1,3 s entsteht auf dem verdeckten Desktop durch das Warten auf
+  Animationsbilder.
+
+Nicht gemessen: Decoder- und Encoder-Hilfsprozesse, systemweite GPU-Last und die
+tatsächlich auf dem Bildschirm sichtbare Bildfolge beim Übernehmen.
+
+## Abnahme und offene Beobachtungen
+
+A ist am 2026-12-05 anhand von Bericht, automatisierten Prüfungen und manueller
+Abnahme akzeptiert und abgeschlossen. Das bisherige Wallpaper bleibt während der
+ersten Videoaufbereitung sichtbar, auch zwischen den Einträgen einer
+Wiedergabeliste mit noch nicht aufbereiteten Videos. Die Verzögerung im ersten
+Durchlauf gehört zum Umfang von A und ist Gegenstand von B (Arbeitsauftrag 25g).
+
+Der vorübergehende Mehrbedarf während der Videoaufbereitung betrug auf dem
+Desktop rund 227 MB Prozess-Footprint (52 → 279 MB, neben einer Szene
+344 → 571 MB), Metal-Spitzen von 291 bis 321 MB und 36 bis 39 % Prozess-CPU.
+
+Offen beobachtet:
+
+- Die oben genannte erste Videoaufbereitung, die über 90 s ohne Ergebnis blieb.
+  Die Ursache ist nicht geklärt.
+- Während der Umsetzung schlugen in einem nicht strengen Lauf auf dem M4 Max zwei
+  Prüfungen von `testScenePresentationWithDesktopWindowCover`
+  (`RendererReadinessTests`) fehl: Die vorgeschaltete Metal-Probe hatte die
+  Darstellung bestätigt, das sichtbare WSS-Testfenster zählte danach aber keine
+  bestätigte Darstellung und lieferte keine Darstellungsrate. Spätere Läufe,
+  auch streng, bestanden ohne Änderung an diesem Test. Die Ursache ist nicht
+  geklärt; mit dem Ausgangsstand `34df4e0` wurde der Fehlschlag nicht verglichen.
+
+Prüfgrenzen: Mehrere physische kabelgebundene Displays, Display-Verlust und
+Ruhezustand sind in den automatisierten Tests nur simuliert, macOS 14 und 15 sind
+praktisch ungeprüft. Bereitschaft belegt kein Bild auf dem Bildschirm.
+
+## Vorgemerkter README-Text
+
+Erst bei der Release-Vorbereitung in den Absatz zur Wiedergabe übernehmen, anstelle
+des Satzes zu geeigneten Bild- und WSS-Wechseln.
+
+- Deutsch: „Beim Wechseln bleibt das bisherige Wallpaper stehen, bis das neue
+  bereit ist, auch während der ersten Aufbereitung einer Videokopie, und es bleibt
+  bei einem Vorbereitungsfehler erhalten. Eine Pause oder der Ruhezustand verwirft
+  deine Wahl nicht; sie wird danach angewendet. Das Ausschalten einer
+  Wiedergabeliste behält das angezeigte Wallpaper, Stopp entfernt alle Wallpaper.“
+- Englisch: "When you change the wallpaper, the current one stays until the new one
+  is ready, also during the first preparation of a video copy, and it stays if
+  preparation fails. A pause or sleep does not discard your choice; it is applied
+  afterwards. Switching a playlist off keeps the wallpaper that is shown, while
+  Stop removes all wallpapers."
+
 ## Offen
 
-- Umsetzung von A und B einschließlich Tests und manueller Abnahme.
+- Umsetzung von B (Arbeitsauftrag 25g) einschließlich Tests und manueller Abnahme,
+  als eigener Commit.
 - Unabhängig davon vor der abschließenden 0.9.1-CI: die HEIC-Prüfung unter
   macOS 26 laut [Projektstand](../../PROJECT.md#version-091).

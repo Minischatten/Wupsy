@@ -9,7 +9,7 @@ import XCTest
 @testable import Wupsy
 
 /// A display whose values a test can change. It does not touch the real displays.
-private final class SimulatedScreen: NSScreen {
+final class SimulatedScreen: NSScreen {
     nonisolated(unsafe) var simulatedFrame = NSRect(x: 0, y: 0, width: 640, height: 360)
     nonisolated(unsafe) var simulatedScale: CGFloat = 1
     nonisolated(unsafe) var simulatedNumber: UInt32 = 901
@@ -175,11 +175,12 @@ private final class SimulatedScreen: NSScreen {
         guard case .failed = await library.apply(other).outcome else {
             return XCTFail("An explicit Apply without a display must fail")
         }
-        XCTAssertNil(library.active)
+        // The accepted wallpaper is not given up for a change that failed.
+        XCTAssertEqual(library.active?.id, item.id)
         XCTAssertNotNil(library.message)
         returnDisplays(library)
-        try await settle()
-        XCTAssertTrue(library.renderers.isEmpty)
+        try await wait("restored") { !library.renderers.isEmpty && !library.preparing }
+        XCTAssertEqual(library.renderers.first?.wallpaper.id, item.id)
     }
 
     func testUnchangedDisplayMessagesDoNotRebuildAWebWallpaper() async throws {
@@ -352,7 +353,7 @@ private final class SimulatedScreen: NSScreen {
         XCTAssertEqual(built.filter { !$0.stopped }.count, 1)
     }
 
-    func testRealDisplayChangeStillCancelsAManualSwitch() async throws {
+    func testRealDisplayChangePreparesAManualSwitchAgain() async throws {
         let a = try picture("a")
         let b = try picture("b")
         let library = try makeLibrary([a, b])
@@ -360,12 +361,11 @@ private final class SimulatedScreen: NSScreen {
         let request = library.apply(b)
         screen.resize(800, 450, scale: 1)
         library.displaysChanged()
-        guard case .superseded = await request.outcome else {
-            return XCTFail("A real change cancels the transition")
-        }
-        XCTAssertTrue(request.interrupted)
-        XCTAssertEqual(library.active?.id, a.id)
+        try await accepted(request)
+        XCTAssertFalse(request.interrupted)
+        XCTAssertEqual(library.active?.id, b.id)
         XCTAssertEqual(library.renderers.first?.window.frame.width, 800)
+        XCTAssertEqual(built.filter { !$0.stopped }.count, 1)
     }
 
     func testUnchangedDisplayMessagesDoNotRestartTheFirstPreparation() async throws {
@@ -495,7 +495,9 @@ private final class SimulatedScreen: NSScreen {
                 && playlist.pendingWallpaperID == nil
         }
         XCTAssertEqual(library.active?.id, items[1].id)
-        XCTAssertEqual(built.count, 1)
+        // The lost web wallpaper is loaded again before it is replaced.
+        XCTAssertEqual(built.map(\.wallpaper.id), [items[0].id, items[1].id])
+        XCTAssertEqual(built.filter { !$0.stopped }.count, 1)
         XCTAssertNil(playlist.error)
     }
 
@@ -1072,7 +1074,7 @@ private final class SimulatedScreen: NSScreen {
         }
     }
 
-    func testCancellingAVideoActivationBringsBackTheShownWallpaper() async throws {
+    func testCancellingAVideoActivationKeepsTheShownWallpaper() async throws {
         for paused in [false, true] {
             let shown = try picture("before\(paused)")
             let videos = [try await video("a\(paused)"), try await video("b\(paused)")]
@@ -1083,10 +1085,12 @@ private final class SimulatedScreen: NSScreen {
             let other = try playlist.createPlaylist(name: "other\(paused)")
             for item in others { try playlist.add(item.id, to: other) }
             try await accepted(library.apply(shown))
+            let kept = try XCTUnwrap(library.renderers.first)
             built = []
             playlist.activatePlaylist(id: id)
             try await wait("export") { !self.exportFolders().isEmpty }
-            XCTAssertTrue(library.renderers.isEmpty)
+            XCTAssertTrue(library.renderers.first === kept)
+            XCTAssertTrue(kept.window.isVisible)
             // A second activation replaces the first; the cancel still returns to the start.
             playlist.activatePlaylist(id: other)
             if paused { library.manuallyPaused = true }
@@ -1095,15 +1099,17 @@ private final class SimulatedScreen: NSScreen {
             XCTAssertNil(playlist.pendingActivationID)
             if paused {
                 try await settle()
-                XCTAssertTrue(library.renderers.isEmpty)
+                XCTAssertTrue(library.renderers.first === kept)
                 library.manuallyPaused = false
             }
-            try await wait("back") { !library.renderers.isEmpty && !library.preparing }
+            XCTAssertFalse(library.preparing)
             let finished = await library.finishVideoPreparations(limit: .seconds(10))
             XCTAssertTrue(finished)
             try await settle()
             XCTAssertEqual(library.active?.id, shown.id)
-            XCTAssertEqual(built.filter { !$0.stopped }.map(\.wallpaper.id), [shown.id])
+            XCTAssertTrue(library.renderers.first === kept)
+            XCTAssertFalse(kept.stopped)
+            XCTAssertTrue(built.isEmpty)
             XCTAssertEqual(exportFolders(), [])
             XCTAssertNil(playlist.activePlaylistID)
             XCTAssertNil(playlist.error)
@@ -1114,7 +1120,7 @@ private final class SimulatedScreen: NSScreen {
         }
     }
 
-    func testCancellingAVideoSwitchRestoresThePreviousPlaylist() async throws {
+    func testCancellingAVideoSwitchKeepsThePreviousPlaylist() async throws {
         let pictures = [try picture("p-a"), try picture("p-b")]
         let videos = [try await video("v-a"), try await video("v-b")]
         let library = try makeLibrary(pictures + videos)
@@ -1125,17 +1131,20 @@ private final class SimulatedScreen: NSScreen {
         playlist.activatePlaylist(id: a)
         try await wait("a") { playlist.activePlaylistID == a && !library.preparing }
         clock.advance(300)
+        let kept = try XCTUnwrap(library.renderers.first)
         built = []
         playlist.activatePlaylist(id: b)
         try await wait("export") { !self.exportFolders().isEmpty }
+        XCTAssertTrue(library.renderers.first === kept)
         playlist.deactivatePlaylist(id: b)
-        try await wait("back") { !library.renderers.isEmpty && !library.preparing }
+        XCTAssertFalse(library.preparing)
         let finished = await library.finishVideoPreparations(limit: .seconds(10))
         XCTAssertTrue(finished)
         try await settle()
         XCTAssertEqual(playlist.activePlaylistID, a)
         XCTAssertEqual(library.active?.id, pictures[0].id)
-        XCTAssertEqual(built.filter { !$0.stopped }.map(\.wallpaper.id), [pictures[0].id])
+        XCTAssertTrue(library.renderers.first === kept)
+        XCTAssertTrue(built.isEmpty)
         XCTAssertEqual(exportFolders(), [])
         XCTAssertEqual(clock.count, 1)
         clock.advance(599)
@@ -1144,7 +1153,7 @@ private final class SimulatedScreen: NSScreen {
         XCTAssertEqual(playlist.pendingWallpaperID, pictures[1].id)
     }
 
-    func testCancellingWhileAFailedActivationIsRepairedBringsThePreviousOneBack() async throws {
+    func testCancellingWhileAFailedActivationIsRepairedKeepsThePreviousOne() async throws {
         let gate = Gate()
         let scenesA = try scenePair("repair")
         let videos = [try await video("repair-a"), try await video("repair-b")]
@@ -1158,6 +1167,7 @@ private final class SimulatedScreen: NSScreen {
         let handle = try FileHandle(forWritingTo: videos[0].url)
         try handle.truncate(atOffset: 40)
         try handle.close()
+        let kept = try XCTUnwrap(library.renderers.first)
         built = []
         gate.held = [scenesA[0].id]
         playlist.activatePlaylist(id: b)
@@ -1166,12 +1176,13 @@ private final class SimulatedScreen: NSScreen {
         playlist.deactivatePlaylist(id: b)
         gate.held = []
         gate.release()
-        try await wait("back") { !library.renderers.isEmpty && !library.preparing }
+        try await wait("done") { !library.preparing }
         try await settle()
         XCTAssertEqual(playlist.activePlaylistID, a)
         XCTAssertNil(playlist.pendingActivationID)
         XCTAssertEqual(library.active?.id, scenesA[0].id)
-        XCTAssertEqual(built.filter { !$0.stopped }.map(\.wallpaper.id), [scenesA[0].id])
+        XCTAssertTrue(library.renderers.first === kept)
+        XCTAssertTrue(built.allSatisfy(\.stopped))
         XCTAssertEqual(clock.count, 1)
     }
 

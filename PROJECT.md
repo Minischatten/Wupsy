@@ -331,13 +331,31 @@ pending change from playlist A to B keeps A active. Unloading and reloading web
 wallpapers on pause and resume is intended. This closes the earlier multi-display
 and wake investigation item.
 
-Open, implementation needs separate work orders: video, GIF and web changes still
-remove the shown wallpaper before the new one is ready. The investigation of work
-order 25e found no documented technical reason for this and recommends complete
-media transitions first, then preparing only the next playlist video in advance
-([findings, measurements and recommendation](docs/history/SEAMLESS-MEDIA-SWITCHES.md)).
-Switching off an active playlist during such a change is to be handled with the
-complete transitions; no separate restore correction.
+Complete media transitions (work order 25f, variant A of investigation 25e) are
+completed and accepted on 2026-12-05 from the report, automated tests and the
+manual check: the shown wallpaper stays during a first video preparation, also
+between playlist entries with unprepared videos. The remaining delay of a first
+playlist round is within the scope of 25f. Binding rules
+([media transitions](docs/ARCHITECTURE.md#media-transitions)): **on a normal
+change the old wallpaper stays until the new one is ready**, **temporary
+interruptions discard neither a manual selection nor a pending playlist change**,
+and **ending a playlist and stopping playback are different actions**. About
+215 MB additional temporary process footprint during video preparation was
+accepted in advance, and 25f measured about 227 MB with Metal peaks up to 321 MB;
+this is no general approval for permanent additional renderers. The observation
+of work order 25d, an empty desktop after switching off an active playlist during
+a video change, is resolved without a separate restore path. Open observations:
+one first video preparation without a result for more than 90 s, cause unknown,
+and one earlier failed run of a Metal presentation test
+([record](docs/history/SEAMLESS-MEDIA-SWITCHES.md#abnahme-und-offene-beobachtungen)).
+
+For release preparation: the public README files still describe the released
+behavior; update their playback paragraph with the
+[prepared wording](docs/history/SEAMLESS-MEDIA-SWITCHES.md#vorgemerkter-readme-text).
+
+Open, needs a separate work order (25g): preparing only the next playlist video in
+advance (variant B,
+[investigation](docs/history/SEAMLESS-MEDIA-SWITCHES.md#b-nächstes-playlist-video-vorbereiten)).
 
 Reliability corrections (work orders 23 and 23b) are completed and manually
 accepted on 2026-12-05; the practical check of the release app showed no unusual
@@ -468,10 +486,11 @@ Candidates, ease of use and documentation:
   wake is unexplained and not proven fixed; investigate only if it recurs
   ([displays](docs/ARCHITECTURE.md#display-changes-and-display-loss)).
 - While a playlist activation is pending, editing of the involved playlists stays
-  locked until it completes or is cancelled. Switching off an active playlist
-  whose video, GIF or web rotation change is pending leaves the desktop empty
-  ([playlists](docs/ARCHITECTURE.md#cancelling-a-pending-activation)). To be
-  handled with complete media transitions (see [Release plan](#release-plan)).
+  locked until it completes or is cancelled
+  ([playlists](docs/ARCHITECTURE.md#cancelling-a-pending-activation)).
+- Media transitions: readiness is no confirmed picture on glass, especially for
+  web pages; the first preparation of a playlist video still delays its entry
+  ([media transitions](docs/ARCHITECTURE.md#media-transitions)).
 - A jump back to the previous Space after choosing an editor under
   **Open Editors** was observed, but could not be reproduced afterwards. The cause
   is unexplained; investigate again only if it recurs
