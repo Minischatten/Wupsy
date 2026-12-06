@@ -72,6 +72,78 @@ The build scripts fail unless these checks pass:
 - App (`build-app.sh`): arm64 only, macOS minimum and SDK version in the executable, product identity and required resources (`verify-app.py`), English and German localization, and a strict signature check.
 - DMG (`build-dmg.sh`): image verification, then on the read-only mounted image its layout, contents and app identity (`verify-dmg.py`) and the embedded app signature. The `.sha256` file is written afterwards.
 
+### Checking a CI release artifact
+
+`scripts/verify-release-vm.sh --artifact` checks a release DMG that GitHub Actions
+already built. It starts no product build and no test run, and it leaves the DMG,
+its checksum file and the checkout unchanged. It creates no replacement app or DMG.
+Run it in the macOS 26 VM from a clean checkout of the release commit (see
+[source synchronization](CONTRIBUTING.md#source-synchronization)); the script comes
+from that checkout.
+
+```sh
+scripts/verify-release-vm.sh --artifact /path/to/Wupsy-0.9.1.dmg \
+    --sha256-datei /path/to/Wupsy-0.9.1.dmg.sha256 \
+    --layout-python ~/WupsyVM/venvs/release-layout/bin/python \
+    <full commit SHA> 0.9.1 <build>
+```
+
+Options: `--sha256 <hex>` instead of or beside `--sha256-datei` (two values must
+agree); `--layout-python` names a Python with the packages of
+`scripts/requirements-dmg.txt`. Commit SHA, version and build are all required. The
+expected checksum should come from the release record or the CI run, not from a file
+next to the DMG alone.
+
+The checks, in order: inputs (regular file, name `Wupsy-<version>.dmg`, well-formed
+values); source state (macOS, arm64, checkout HEAD equals the SHA, no changed tracked
+files, `VERSION` and build number equal the expected values); SHA-256; `hdiutil
+verify`; read-only mount; layout and contents of the image (`verify-dmg.py`); app
+identity, resources, notices byte-identical to the checkout, arm64, ad-hoc signature
+(`verify-app.py` and the signature checks of the full mode); macOS minimum 14.0 in the
+executable; image detached; DMG and checksum file unchanged; checkout unchanged. Its
+own temporary files are removed.
+
+#### Python environment for the layout check
+
+The layout check needs the pinned packages of `scripts/requirements-dmg.txt`
+(`ds-store==1.3.4`, `mac-alias==2.2.4`), which require Python 3.11 or newer. The
+macOS 26 VM ships only Python 3.9, which stays untouched. Set up a separate
+environment once, without administrator rights and without changing `PATH`:
+
+```sh
+# 1. Download uv (aarch64-apple-darwin tarball) from its GitHub release page and
+#    compare it with the published .sha256 file, then unpack it into ~/WupsyVM/tools.
+# 2. Install Python 3.13 into the tools folder and create the environment:
+export UV_PYTHON_INSTALL_DIR=~/WupsyVM/tools/python UV_PYTHON_PREFERENCE=only-managed
+~/WupsyVM/tools/uv-dl/uv-aarch64-apple-darwin/uv venv --seed --python 3.13 ~/WupsyVM/venvs/release-layout
+# 3. Install the pinned packages the regular way (never --ignore-requires-python):
+~/WupsyVM/venvs/release-layout/bin/python -m pip install -r scripts/requirements-dmg.txt
+~/WupsyVM/venvs/release-layout/bin/python -m pip check
+```
+
+Installed on 2026-12-06: CPython 3.13.18 (arm64), `ds-store 1.3.4`, `mac-alias 2.2.4`,
+`pip check` clean. The environment lives outside the repository and is reused for every
+artifact check through `--layout-python`; recreate it only if the VM is set up anew.
+With the system Python the layout step reports "not verified" and the script exits
+with 3. The earlier 0.9.0 trial with Python 3.9 and `--ignore-requires-python` was
+only a trial and is not a valid check.
+
+Proof run on the unchanged 0.9.0 CI DMG (version 0.9.0, build 5, source
+`5c8fa7f99bae4c40416dbfb08811409c797f9615`, SHA-256 `d62e7165…9af0c3`) with this
+environment: exit 0, all eleven steps passed, layout check executed, no build, no
+test run, DMG and checkout unchanged, nothing left mounted or in temporary folders.
+
+Exit codes: 0 everything ran and passed; 1 a check failed or inputs are invalid;
+2 wrong call; 3 passed, but the layout check could not run because its Python
+packages are missing (reported as not verified, never as passed). The full mode is
+unchanged.
+
+What it does not prove: the artifact contains no commit information. The source state
+rests on the SHA given by the caller, the matching checkout, version, build and notice
+files, and the checksum from the release record. It does not replace the complete CI
+test run, a check on physical Apple silicon, the manual acceptance, the update test or
+the VoiceOver checks, and a pass is not a release acceptance.
+
 ### Building a release candidate
 
 1. If Swift code changed since the last successful check, run the [compiler compatibility check](CONTRIBUTING.md#compiler-compatibility-check) in the macOS 26 VM first.

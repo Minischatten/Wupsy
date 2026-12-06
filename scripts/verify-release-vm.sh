@@ -1,6 +1,11 @@
 #!/bin/bash
 # Run from the transferred checkout on an Apple silicon macOS VM.
-# Usage: verify-release-vm.sh <full commit SHA> [version] [build]
+# Full check (build, release checks, complete test run):
+#   verify-release-vm.sh <full commit SHA> [version] [build]
+# Artifact check (existing release DMG only; no build, no test run):
+#   verify-release-vm.sh --artifact <Wupsy-version.dmg> \
+#       (--sha256 <hex> | --sha256-datei <file>) [--layout-python <python>] \
+#       <full commit SHA> <version> <build>
 set -u
 set -o pipefail
 umask 077
@@ -11,13 +16,56 @@ while IFS= read -r name; do
 done < <(compgen -e)
 unset BUILD_NUMBER SIGNING_IDENTITY
 
-if [ -z "${1:-}" ]; then
-    printf 'Aufruf: %s <vollständiger Commit-SHA> [Version] [Build]\n' "$0" >&2
+usage() {
+    {
+        [ -z "${1:-}" ] || printf 'Eingabefehler: %s\n' "$1"
+        printf 'Aufruf Vollprüfung:\n  %s <vollständiger Commit-SHA> [Version] [Build]\n' "$0"
+        printf 'Aufruf Artefaktprüfung (kein Build, kein Testlauf):\n'
+        printf '  %s --artifact <Wupsy-Version.dmg> (--sha256 <Hex> | --sha256-datei <Datei>) \\\n' "$0"
+        printf '      [--layout-python <Python>] <vollständiger Commit-SHA> <Version> <Build>\n'
+        printf 'Exit-Codes Artefaktprüfung: 0 alles geprüft und bestanden, 1 Prüfung fehlgeschlagen,\n'
+        printf '  2 Aufruf fehlerhaft, 3 bestanden, aber Teile nicht verifiziert (Layoutprüfung).\n'
+    } >&2
     exit 2
+}
+
+MODE=full
+ARTIFACT="" ARTIFACT_SHA256="" ARTIFACT_SHA256_FILE="" LAYOUT_PYTHON_BIN="python3"
+if [ "${1:-}" = "--artifact" ]; then
+    MODE=artifact
+    shift
+    [ $# -ge 1 ] || usage 'Das DMG fehlt.'
+    ARTIFACT="$1"
+    shift
+    positional=()
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --sha256|--sha256-datei|--layout-python)
+                [ $# -ge 2 ] || usage "Wert für $1 fehlt."
+                case "$1" in
+                    --sha256) [ -z "$ARTIFACT_SHA256" ] || usage '--sha256 doppelt angegeben.'; ARTIFACT_SHA256="$2" ;;
+                    --sha256-datei) [ -z "$ARTIFACT_SHA256_FILE" ] || usage '--sha256-datei doppelt angegeben.'; ARTIFACT_SHA256_FILE="$2" ;;
+                    --layout-python) LAYOUT_PYTHON_BIN="$2" ;;
+                esac
+                shift 2 ;;
+            -*) usage "Unbekannte Option $1." ;;
+            *) positional+=("$1"); shift ;;
+        esac
+    done
+    [ ${#positional[@]} -eq 3 ] || usage 'Commit-SHA, Version und Build sind in der Artefaktprüfung alle drei erforderlich.'
+    EXPECTED_HEAD="${positional[0]}"
+    EXPECTED_VERSION="${positional[1]}"
+    EXPECTED_BUILD="${positional[2]}"
+    if [ -z "$ARTIFACT_SHA256" ] && [ -z "$ARTIFACT_SHA256_FILE" ]; then
+        usage 'Erwartete Prüfsumme fehlt (--sha256 oder --sha256-datei).'
+    fi
+else
+    [ -n "${1:-}" ] || usage
+    case "$1" in -*) usage "Unbekannte Option $1." ;; esac
+    EXPECTED_HEAD="$1"
+    EXPECTED_VERSION="${2:-0.9.0}"
+    EXPECTED_BUILD="${3:-5}"
 fi
-EXPECTED_HEAD="$1"
-EXPECTED_VERSION="${2:-0.9.0}"
-EXPECTED_BUILD="${3:-5}"
 ROOT="$(git rev-parse --show-toplevel)" || exit 1
 cd "$ROOT" || exit 1
 LOG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/wupsy-release-vm.XXXXXXXX")" || exit 1
@@ -195,6 +243,216 @@ report() {
     fi
     return "$rc"
 }
+
+# ---------------------------------------------------------------------------
+# Artifact mode: checks an existing release DMG. It never builds the product,
+# never runs the product tests and never writes into the artifact, the checksum
+# file or the checkout. Everything it creates lives in one temporary directory.
+# ---------------------------------------------------------------------------
+unverified=0
+MOUNT=""
+
+artifact_cleanup() {
+    if [ -n "$MOUNT" ] && mount | grep -F " on $MOUNT " >/dev/null 2>&1; then
+        hdiutil detach -quiet "$MOUNT" || hdiutil detach -force -quiet "$MOUNT"
+    fi
+    if [ -n "$MOUNT" ] && mount | grep -F " on $MOUNT " >/dev/null 2>&1; then
+        printf 'Das Image ist noch eingebunden; temporäre Dateien bleiben in %s\n' "$LOG_DIR" >&2
+        return
+    fi
+    rm -rf "$LOG_DIR"
+}
+
+artifact_state() {
+    printf '%s %s ' "$(stat -f '%z %m' "$1")" "$(shasum -a 256 "$1" | awk '{print $1}')"
+}
+
+artifact_inputs() (
+    local name want file_hash file_name
+    [ -e "$ARTIFACT" ] || { printf 'DMG fehlt: %s\n' "$ARTIFACT" >&2; exit 1; }
+    [ -f "$ARTIFACT" ] && [ ! -L "$ARTIFACT" ] || { printf 'DMG ist keine reguläre Datei: %s\n' "$ARTIFACT" >&2; exit 1; }
+    [ -r "$ARTIFACT" ] || { printf 'DMG ist nicht lesbar: %s\n' "$ARTIFACT" >&2; exit 1; }
+    name="$(basename "$ARTIFACT")"
+    [[ "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ ]] || { printf 'Commit-SHA ist nicht 40-stellig hexadezimal: %s\n' "$EXPECTED_HEAD" >&2; exit 1; }
+    [[ "$EXPECTED_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { printf 'Ungültige Version: %s\n' "$EXPECTED_VERSION" >&2; exit 1; }
+    [[ "$EXPECTED_BUILD" =~ ^[0-9]+$ ]] || { printf 'Ungültige Buildnummer: %s\n' "$EXPECTED_BUILD" >&2; exit 1; }
+    equal Dateiname "$name" "Wupsy-$EXPECTED_VERSION.dmg" || exit 1
+    want=""
+    if [ -n "$ARTIFACT_SHA256" ]; then
+        want="$(printf '%s' "$ARTIFACT_SHA256" | tr 'A-F' 'a-f')"
+        [[ "$want" =~ ^[0-9a-f]{64}$ ]] || { printf 'Ungültige SHA-256-Prüfsumme: %s\n' "$ARTIFACT_SHA256" >&2; exit 1; }
+    fi
+    if [ -n "$ARTIFACT_SHA256_FILE" ]; then
+        [ -f "$ARTIFACT_SHA256_FILE" ] && [ ! -L "$ARTIFACT_SHA256_FILE" ] || { printf 'Prüfsummendatei fehlt oder ist keine reguläre Datei: %s\n' "$ARTIFACT_SHA256_FILE" >&2; exit 1; }
+        [ "$(wc -l < "$ARTIFACT_SHA256_FILE" | tr -d ' ')" = 1 ] || { printf 'Die Prüfsummendatei muss genau eine Zeile enthalten.\n' >&2; exit 1; }
+        read -r file_hash file_name < "$ARTIFACT_SHA256_FILE"
+        file_hash="$(printf '%s' "$file_hash" | tr 'A-F' 'a-f')"
+        file_name="${file_name#\*}"
+        [[ "$file_hash" =~ ^[0-9a-f]{64}$ ]] || { printf 'Ungültige Prüfsumme in der Prüfsummendatei.\n' >&2; exit 1; }
+        equal 'Dateiname in der Prüfsummendatei' "$file_name" "$name" || exit 1
+        if [ -n "$want" ] && [ "$want" != "$file_hash" ]; then
+            printf 'Widerspruch: --sha256 und Prüfsummendatei nennen verschiedene Werte.\n' >&2
+            exit 1
+        fi
+        want="$file_hash"
+    fi
+    printf 'DMG %s\nErwartete SHA-256 %s\n' "$name" "$want"
+    printf '%s\n' "$want" > "$LOG_DIR/erwartete-sha256.txt"
+)
+
+artifact_preflight() (
+    sw_vers || exit 1
+    for tool in xcrun codesign hdiutil plutil shasum python3; do
+        command -v "$tool" >/dev/null || { printf 'Werkzeug fehlt: %s\n' "$tool" >&2; exit 1; }
+    done
+    equal Architektur "$(uname -m)" arm64 || exit 1
+    equal HEAD "$(git rev-parse HEAD)" "$EXPECTED_HEAD" || exit 1
+    local dirty
+    dirty="$(git status --porcelain --untracked-files=no)" || exit 1
+    if [ -n "$dirty" ]; then
+        printf 'Der Checkout hat Änderungen an verfolgten Dateien; die Quellstandzuordnung wäre nicht belastbar:\n%s\n' "$dirty" >&2
+        exit 1
+    fi
+    for path in VERSION scripts/config.sh scripts/verify-app.py scripts/verify-dmg.py; do
+        if [ ! -r "$path" ]; then
+            printf 'Datei fehlt oder ist nicht lesbar: %s\n' "$path" >&2
+            exit 1
+        fi
+    done
+    source scripts/config.sh || exit 1
+    equal Version "$VERSION" "$EXPECTED_VERSION" || exit 1
+    equal Build "$BUILD_NUMBER" "$EXPECTED_BUILD" || exit 1
+    printf 'Checkout sauber. Kein Build und kein Testlauf in diesem Modus.\n'
+)
+
+artifact_checksum() (
+    local want got
+    want="$(cat "$LOG_DIR/erwartete-sha256.txt")" || exit 1
+    got="$(shasum -a 256 "$ARTIFACT" | awk '{print $1}')" || exit 1
+    artifact_state "$ARTIFACT" > "$LOG_DIR/dmg-vorher.txt" || exit 1
+    equal SHA-256 "$got" "$want" || exit 1
+)
+
+artifact_hdiutil_verify() { hdiutil verify "$ARTIFACT"; }
+
+artifact_attach() (
+    hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$MOUNT" "$ARTIFACT" || exit 1
+    mount | grep -F " on $MOUNT " | grep -F 'read-only' >/dev/null || {
+        printf 'Das Image ist nicht schreibgeschützt eingebunden.\n' >&2
+        exit 1
+    }
+    ls -A "$MOUNT"
+)
+
+artifact_layout() (
+    local image="$ARTIFACT"
+    if ! "$LAYOUT_PYTHON_BIN" -c 'import ds_store, mac_alias' >/dev/null 2>&1; then
+        printf 'Layoutwerkzeuge (ds-store, mac-alias) fehlen für %s. Übergeben Sie --layout-python.\n' "$LAYOUT_PYTHON_BIN" >&2
+        exit 77
+    fi
+    "$LAYOUT_PYTHON_BIN" scripts/verify-dmg.py "$MOUNT" "$EXPECTED_VERSION" "$EXPECTED_BUILD" "$image"
+)
+
+artifact_minos() (
+    local out minos
+    out="$(xcrun vtool -show-build "$APP/Contents/MacOS/Wupsy")" || exit 1
+    printf '%s\n' "$out"
+    minos="$(printf '%s\n' "$out" | awk '$1 == "minos" { print $2 }')"
+    equal 'Mindestversion macOS (Mach-O)' "$minos" "$MACOS_DEPLOYMENT_TARGET" || exit 1
+)
+
+artifact_unchanged() (
+    local before after
+    before="$(cat "$LOG_DIR/dmg-vorher.txt")" || exit 1
+    after="$(artifact_state "$ARTIFACT")" || exit 1
+    equal 'DMG (Größe, Änderungszeit, SHA-256)' "$after" "$before" || exit 1
+    if [ -n "$ARTIFACT_SHA256_FILE" ]; then
+        equal Prüfsummendatei "$(shasum -a 256 "$ARTIFACT_SHA256_FILE" | awk '{print $1}')" "$(cat "$LOG_DIR/sha256-datei-vorher.txt")" || exit 1
+    fi
+)
+
+artifact_detach() (
+    hdiutil detach -quiet "$MOUNT" || exit 1
+    if mount | grep -F " on $MOUNT " >/dev/null; then
+        printf 'Das Image ist noch eingebunden.\n' >&2
+        exit 1
+    fi
+    printf 'Image ausgehängt.\n'
+)
+
+artifact_checkout_clean() (
+    local dirty
+    dirty="$(git status --porcelain --untracked-files=normal)" || exit 1
+    if [ -n "$dirty" ]; then
+        printf 'Der Checkout wurde verändert:\n%s\n' "$dirty" >&2
+        exit 1
+    fi
+    printf 'Checkout unverändert.\n'
+)
+
+if [ "$MODE" = artifact ]; then
+    export PYTHONDONTWRITEBYTECODE=1
+    trap artifact_cleanup EXIT
+    MOUNT="$(cd "$LOG_DIR" && pwd -P)/mount"
+    mkdir "$MOUNT" || exit 1
+    if [ -n "$ARTIFACT_SHA256_FILE" ] && [ -f "$ARTIFACT_SHA256_FILE" ]; then
+        shasum -a 256 "$ARTIFACT_SHA256_FILE" | awk '{print $1}' > "$LOG_DIR/sha256-datei-vorher.txt"
+    fi
+    printf 'Artefaktprüfung (kein Build, kein Testlauf)\n'
+    ok=1
+    attached=0
+    for entry in 01-eingaben:artifact_inputs 02-ausgangslage:artifact_preflight \
+                 03-pruefsumme:artifact_checksum 04-dmg-integritaet:artifact_hdiutil_verify \
+                 05-dmg-einbindung:artifact_attach; do
+        if [ "$ok" -eq 1 ]; then
+            run "${entry%%:*}" "${entry#*:}" || ok=0
+        else
+            skip "${entry%%:*}" 'Eine vorherige Prüfung ist fehlgeschlagen.'
+        fi
+    done
+    mount | grep -F " on $MOUNT " >/dev/null 2>&1 && attached=1
+    if [ "$ok" -eq 1 ]; then
+        APP="$MOUNT/Wupsy.app"
+        source scripts/config.sh
+        # Layout and contents of the image. Missing tools are reported, never passed.
+        printf '\n== 06-dmg-layout ==\n'
+        artifact_layout 2>&1 | tee "$LOG_DIR/06-dmg-layout.log"
+        rc=${PIPESTATUS[0]}
+        steps+=(06-dmg-layout)
+        if [ "$rc" -eq 0 ]; then codes+=(0)
+        elif [ "$rc" -eq 77 ]; then codes+=("nicht verifiziert"); unverified=1
+        else codes+=("$rc"); failed=1; printf 'FEHLER [06-dmg-layout] Exit-Code %s\n' "$rc"; fi
+        run 07-app-bundle-signatur verify_app
+        run 08-app-mindestversion artifact_minos
+    else
+        for step in 06-dmg-layout 07-app-bundle-signatur 08-app-mindestversion; do
+            skip "$step" 'Eine vorherige Prüfung ist fehlgeschlagen.'
+        done
+    fi
+    if [ "$attached" -eq 1 ]; then run 09-dmg-aushaengen artifact_detach; else skip 09-dmg-aushaengen 'Das Image wurde nicht eingebunden.'; fi
+    if [ -f "$LOG_DIR/dmg-vorher.txt" ]; then run 10-artefakt-unveraendert artifact_unchanged; else skip 10-artefakt-unveraendert 'Es liegt kein Zustand vor der Prüfung vor.'; fi
+    run 11-checkout-unveraendert artifact_checkout_clean
+    {
+        printf '\n%-30s %s\n' 'Prüfschritt' 'Exit-Code'
+        for ((i=0; i<${#steps[@]}; i++)); do
+            printf '%-30s %s\n' "${steps[$i]}" "${codes[$i]}"
+        done
+        if [ "$failed" -ne 0 ]; then result='FEHLGESCHLAGEN (Exit-Code 1)'
+        elif [ "$unverified" -ne 0 ]; then result='Bestanden, aber nicht vollständig verifiziert (Exit-Code 3)'
+        else result='Bestanden (Exit-Code 0)'; fi
+        printf '%-30s %s\n' 'Gesamtergebnis' "$result"
+        printf '\nUmfang: Diese Prüfung betrachtet nur das übergebene Artefakt. Sie startete weder einen\n'
+        printf 'Produkt-Build noch einen Testlauf und ersetzt weder den CI-Testlauf noch die Prüfung auf\n'
+        printf 'physischer Apple-Silicon-Hardware, die manuelle Abnahme, den Update-Test oder die\n'
+        printf 'VoiceOver-Prüfungen. Sie ist keine vollständige Release-Abnahme.\n'
+        printf 'Quellstand: Das Artefakt enthält keine Commit-Angabe. Belegt sind nur der erwartete SHA\n'
+        printf '(Checkout-HEAD), Version und Build der Konfiguration, die Hinweisdateien (byteidentisch\n'
+        printf 'zum Checkout) und die übergebene Prüfsumme. Ein Beweis des Bauquellstands ist das nicht.\n'
+    } | tee "$LOG_DIR/00-zusammenfassung.log"
+    [ "$failed" -eq 0 ] || exit 1
+    [ "$unverified" -eq 0 ] || exit 3
+    exit 0
+fi
 
 printf 'Protokolle %s\n' "$LOG_DIR"
 if run 01-ausgangslage preflight; then

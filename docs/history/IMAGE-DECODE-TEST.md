@@ -45,14 +45,30 @@ confirmed that the decoder finishes before the cancellation in the late result
 test; with the cancellation guard temporarily removed, both cancellation tests
 failed. No full test suite, no VM check, no CI.
 
+## Check under macOS 26
+
+Order 32, on 2026-12-06, in the macOS 26 test VM (macOS 26.6.2, Xcode 26.6,
+Swift 6.3.3, arm64), source state `d78154c` synchronized by `scripts/sync-vm.py`.
+The existing synthetic picture is suitable there; nothing in tests or product code
+changed.
+
+- The three required properties were shown explicitly with a temporary test that
+  existed only in the VM copy (15,594 bytes): `MediaResourceCheck.inspect` accepts
+  the file, `MediaResourceCheck.inspectImport` accepts it, and
+  `ImageLoader` returns no picture at 480 and at 8192 pixels.
+- `MediaResourceLimitTests` and `RendererReadinessTests` (24 tests): 0 failures,
+  1 skipped. The skipped test is `testScenePresentationWithDesktopWindowCover`,
+  which skips by design when the VM does not confirm on-screen Metal
+  presentation. All six tests that use the picture passed.
+- Not covered: macOS 14 and 15.
+
 ## Remaining limitations
 
 - The undecodable picture relies on ImageIO returning no scaled picture for this
   extreme shape. It is not a damaged file; no damaged sample was found that
   passes the header check and fails in the decoder. If another macOS version
   decodes it, the precondition fails visibly. The behavior depends on the ImageIO
-  version. macOS 26 is a noted check before the final 0.9.1 CI run
-  ([open check](../releases/0.9.1-CHECKLIST.md)); older macOS versions remain an
-  unverified limit.
+  version. macOS 26 was checked in order 32 ([result](#check-under-macos-26));
+  older macOS versions remain an unverified limit.
 - A decoder failure during a transition apply shows the general playback error
   message, not the image decode text (existing behavior).

@@ -261,7 +261,7 @@ Ausgangsstand wurde nicht verglichen. Weder ein Speicherleck noch eine durch 25g
 verursachte Regression ist nachgewiesen.
 
 Weiterhin offen: mehrere physische kabelgebundene Anzeigen, macOS 14 und 15, die
-HEIC-Prüfung unter macOS 26 vor der abschließenden 0.9.1-CI, die früheren, nicht
+HEIC-Prüfung unter macOS 26 (inzwischen erledigt, Auftrag 32), die früheren, nicht
 erneut aufgetretenen Metal-Darstellungsfehler und das einmal unsichtbare
 Mediathekfenster (Untersuchung nur bei erneutem Auftreten).
 
@@ -344,5 +344,5 @@ des Satzes zu geeigneten Bild- und WSS-Wechseln.
 
 ## Offen
 
-- Vor der abschließenden 0.9.1-CI: die HEIC-Prüfung unter
-  macOS 26 laut [Release-Prüfliste](../releases/0.9.1-CHECKLIST.md).
+- Die HEIC-Prüfung unter macOS 26 ist erledigt (Auftrag 32,
+  [Ergebnis](IMAGE-DECODE-TEST.md#check-under-macos-26)).

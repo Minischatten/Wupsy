@@ -124,6 +124,10 @@ python3 scripts/sync-vm.py --check
   checkout of the release commit beside it, never in `~/WupsyVM/Wupsy`
   (`sync-vm.py` refuses a destination with `.git`). Pass the full commit SHA as
   the first argument; version and build default to the release being prepared.
+  The same script has an artifact mode for an existing CI release DMG, without a
+  build or test run ([usage](DISTRIBUTION.md#checking-a-ci-release-artifact)). Its
+  layout check uses a separate Python 3.13 environment in `~/WupsyVM/venvs/release-layout`
+  ([setup](DISTRIBUTION.md#python-environment-for-the-layout-check)).
 
 ### Compiler compatibility check
 
