@@ -1,0 +1,264 @@
+[English](EDITOR.md) | [Deutsch](EDITOR.de.md)
+
+# Native editor
+
+This guide covers the wallpaper editor: layers, effects, saving and what to do when a limit or a saving problem stops you. Installing, the library, playback and playlists are in the [Wupsy user guide](GUIDE.md). Every effect has a guide of its own; see [Effects at a glance](#effects-at-a-glance).
+
+## Create or open
+
+Create a native wallpaper in Wupsy or import a project folder containing scene.wss.json. Open the native wallpaper in the editor. Images and masks are user content; Wupsy does not supply personal reference wallpapers or convert external engine projects. An invalid project is an error, not a request to reconstruct missing files.
+
+Importing the WSS project folder or its `scene.wss.json` entry uses the
+relative paths in that manifest. If the same selection includes referenced
+files or directories containing them, Wupsy imports that project once.
+An independently selected image outside those references can still be
+imported as an image wallpaper. The same rules apply to file selection and
+drag-and-drop. If only part of a batch succeeds, the result lists the
+imported wallpapers and the failed sources. A component associated with a
+failed project is reported as unimported.
+
+If a native wallpaper cannot be opened, the library shows the reason. Use
+**Details** to inspect or copy the diagnosis. Only a higher WSS version or an
+unknown feature suggests that a newer Wupsy version may help.
+
+
+## Windows and switching
+
+Wupsy has no Dock icon, also while you edit, and it does not appear in the
+Command-Tab application switcher. Its own menu bar is not shown; the menu bar
+keeps showing the previously used app.
+
+- To find a covered editor, use Mission Control or the Wupsy icon in the menu
+  bar: **Open Editors** lists every open editor, including never saved
+  wallpapers. Equal names are numbered. Choosing an entry brings that editor to
+  the front and restores it if minimized.
+- **Command-W** closes only the active Wupsy window (editor, enlarged preview,
+  Library or Settings), like its red close button. An editor with unsaved changes
+  asks first; Cancel keeps it. Wupsy and desktop playback keep running.
+
+## Layers
+
+The layer list controls painter order and shows the front layer at the top: upper rows appear in front of lower rows. The effect rows of an image layer stay below it, indented, in processing order. Next to the visibility button, only image layers show a picture symbol; every effect layer (Music Notes, Starfield, Storm, Rain, Cursor Trail, Fog, Slime and Slime Puddle) shows the FX mark without indentation, and image effects show it indented. A hidden layer shows no symbol. New layers appear at the top, and the arrow buttons, **Option-Up/Down** and drag and drop move layers in the visible direction. A wallpaper opens with the top layer selected; after deleting a layer, the one below it is selected, otherwise the one above. Revert to Saved keeps the selected layer if it still exists and otherwise selects the top layer; the transform mode belongs to the selected layer. The scene file keeps painter order, back layer first. Add image, Rain or Cursor Trail layers, reorder them, toggle visibility or delete layers while retaining a valid scene. Image transforms use logical canvas coordinates; image Add/Replace normalizes PNG/JPEG/HEIC/TIFF input to independently owned PNG data. Replacing an image preserves the layer's existing transform/effect semantics rather than automatically resampling its fields.
+
+Select a layer and press Return, or double-click its name, to edit it in place.
+The current name is selected. Return or moving focus away accepts a valid name,
+and Escape cancels. Names can repeat and must fit on one line with 1 to 256
+characters after trimming leading and trailing spaces. Invalid input leaves the
+previous name in place. Each changed name is one Undo step. The inspector and
+layer pickers show the new name, and Save stores it with the scene.
+
+An image layer’s **Opacity** slider goes from 0% to 100% in 1% steps. The
+inspector displays the current percentage, and the Live Preview updates as you
+drag. A continuous drag is one Undo step. The setting affects both Live Preview
+sizes and the saved desktop wallpaper.
+
+## Effects at a glance
+
+Wupsy has eleven native effects. Three act on an image layer; the others are layers of their own. To add an image effect, select an image layer, click **+** next to **Layers / Effects** and choose **Ripple**, **Clouds** or **Flow**. The other effects are in the same menu and need no selection. Effect layers can be hidden, renamed, reordered, duplicated, undone and saved like any other layer. Live Preview shows the motion; the Edit Canvas shows only the arrangement. Each effect has its own guide:
+
+| Effect | Kind | Guide |
+| --- | --- | --- |
+| **Flow** | image effect: moves the image along directions you paint | [Flow](FLOW.md) |
+| **Ripple** | image effect: distorts the image with moving waves | [Ripple](RIPPLE.md) |
+| **Clouds** | image effect: drifting cloud patterns | [Clouds](CLOUDS.md) |
+| **Fog** | layer: drifting mist you paint in | [Fog](FOG.md) |
+| **Rain** | layer: falling rain streaks | [Rain](RAIN.md) |
+| **Storm** | layer: lightning and flashes of light | [Storm](STORM.md) |
+| **Starfield** | layer: stars, shooting stars and a Milky Way | [Starfield](STARFIELD.md) |
+| **Music Notes** | layer: notes and staff lines along paths | [Music Notes](MUSIC-NOTES.md) |
+| **Cursor Trail** | layer: a ribbon behind the pointer | [Cursor Trail](CURSOR-TRAIL.md) |
+| **Slime** | layer: threads, drops and flows of slime | [Slime](SLIME.md) |
+| **Slime Puddle** | layer: a pool that reacts to drops | [Slime](SLIME.md) |
+
+Ripple, Clouds and Flow are stacked on an image layer and work one after another in list order; see [shared stack ordering and validation](../effects/COMMON.md). Painting a mask for an effect writes independent file generations and never changes the original file. The selected mask overlay belongs to the editor state; it is not a saved layer. Where an effect has a mask, the **Mask** menu offers **Create Mask**, **Fill Mask**, **Clear Mask**, **Import Mask…** and **Remove Mask**. The central [overview of all guides](GUIDE.md#guides-for-every-topic) lists everything in one place.
+
+## Magnetic snapping
+
+While you move an image layer on the Edit Canvas, it snaps to the left, right,
+top and bottom canvas edges and to both canvas middle lines, each axis on its
+own. It catches within 7 screen points and lets go beyond 11, at every zoom.
+Magenta lines show the active targets. Snapping applies only to moving image
+layers, not to scaling, rotating, other layer types or numeric fields.
+
+The magnet button beside the zoom menu switches snapping on or off. Hold **⌘**
+while dragging to suspend it; pressing or releasing the key works also while the
+mouse rests. The arrow beside the magnet chooses the bounds:
+
+- **Visible content** (default): pixels with an alpha value of at least 8 of 255
+  count, including soft shadows and half transparent areas from that value on.
+  Transparent margins are ignored, and the middle lines align the middle of the
+  visible content. A rotated image snaps with its outermost visible pixels. A
+  thin dashed frame shows the bounds in use during the move. An image without
+  any visible pixel uses its full bounds.
+- **Full image bounds**: the whole image including transparent areas; a rotated
+  image uses the upright box around its corners.
+
+Layer opacity, effects and effect masks do not change the bounds, and image
+files are never cropped or changed. The visible content is determined once per
+image in the background. A move that starts before this has finished does not
+snap; the next one does. Both settings apply to all editors and are not stored
+in the wallpaper.
+
+## Live Preview and performance diagnostics
+
+Use the gauge in Live Preview to open optional performance diagnostics. The
+preview measures frame timings independently of desktop diagnostics. Expanded
+details show Wupsy CPU and memory figures. Closing diagnostics stops sampling.
+
+## Duplicate a layer
+
+Use **Duplicate Layer** in a layer row's context menu, or press **Command-D**
+with a layer selected and focus outside a text field. The copy appears
+directly above the source row in the list, in front of it, and becomes selected.
+The copy retains the source placement and settings. Changes to a shared
+image, mask or field use the usual independent asset generations. Undo and
+Redo restore the layer and selection together.
+
+## Resource limits
+
+Wupsy limits what a wallpaper may contain so that editing, preview and playback stay dependable. An action that would exceed a limit is not applied. The message names the effect, the limit and what to change. Sizes in MiB are mebibytes (1 MiB = 1,048,576 bytes).
+
+**Limits on the content** apply to the wallpaper as it is. Hidden layers count. Deleting content relieves these limits at once.
+
+| What | Limit |
+| --- | --- |
+| Layers | 128 per wallpaper |
+| Image effects | 32 per image layer and 256 effect passes per wallpaper (one for each Ripple, Clouds or Flow effect) |
+| An image you add | one PNG, JPEG, HEIC or TIFF image of up to 8192 pixels per side and about 33.5 million pixels, in a file of up to 128 MiB |
+| Decoded images | the pictures of a wallpaper, including Flow and Rain data, share a decoded-image budget of 128 MiB |
+| Masks | the masks of all Ripple, all Clouds, all Rain and all Fog layers each use up to 32 MiB per wallpaper; large image layers have large masks |
+| Starfield | 8 layers and 65,536 stars together |
+| Storm | 8 layers |
+| Music Notes | 8 layers and 512 notes together |
+| Cursor Trail | 4,096 particles alive together (lifetime × emission rate) |
+| Rain | 8,192 raindrops together, including the margin outside the areas |
+| Slime | 16 Slime layers, 8 Slime Puddles, 64 drops falling at once and 32 flow segments at once in the scene |
+| Save As | a copy of up to 512 MiB |
+
+**Two session budgets** apply to the work you do in one editor session:
+
+- **Temporary working files: 512 MiB.** It counts the images, masks and direction fields of the current state **and** of earlier Undo and Redo steps.
+- **Flow direction fields and regions: 128 MiB**, shared by all Flow effects of the wallpaper. It also counts the data that Undo and Redo steps still hold.
+
+These budgets do **not** shrink when you delete a layer, an effect or a mask, and Undo does not free them either, because Wupsy keeps the data of earlier steps until the editor is closed. If a message says a session budget is reached, **save the wallpaper, wait until saving has finished successfully, then close the editor and open it again**. The new session starts with an empty budget and the saved state; changes you did not save are lost, so close only after a successful save. If saving fails, do not close the editor; see [Saving problems and temporary files](#saving-problems-and-temporary-files). For a wallpaper that was never saved, use **Save** first.
+
+**What to do when something is refused**
+
+1. Read the message. It says which limit was reached.
+2. For a limit on the content, reduce the amount, shorten a lifetime or delete a layer, an effect or a mask of that kind.
+3. For a session budget, save successfully, then close and reopen as described above. Deleting content alone does not help.
+4. The entry of an effect in the **+** menu can be disabled. A caption below the heading of the layer list names the cause: the image layer already has 32 effects, the wallpaper uses all 256 effect passes, or no image layer is selected. It disappears when the cause is gone. After a refused addition of another layer type, the message under the list disappears as soon as the same addition would work.
+5. The messages for adding Fog, Clouds or Flow stay until the next successful addition, because the session budgets above are not relieved by deleting.
+
+A file that is invalid or already beyond a limit when it is opened is reported as invalid data.
+
+## Numeric fields and Undo
+
+Numeric fields keep their displayed spelling when focused. Empty/incomplete text is permitted while typing. Return and successful focus loss commit valid, finite, in-range input. Invalid text keeps an error hint and does not change the document; Escape restores the latest model value. German decimal commas are accepted; direct input retains supported Float/Double precision.
+
+Display rounding does not round persisted parameters. Focus without a text change preserves the original internal value even if the label is rounded. Slider/model updates refresh untouched fields; a modified draft remains editable while its cancellation baseline follows the newer model. Only real model changes enter document Undo/Redo. Save validates pending editing before publication.
+
+## Copying and pasting colors
+
+Every color field of the inspector has a context menu (right-click or
+Control-click) with **Copy Color**, **Paste Color**, **Copy HEX Value** and
+**Paste HEX Value**. A left click opens the color picker as before. This covers
+Fog, Slime and Slime Puddle (color and reflection color), Music Notes (notes,
+single note and staff), Starfield and Milky Way, Storm (bolt and illumination)
+and both Cursor Trail colors.
+
+**Copy/Paste Color** transfers the stored value without the eyedropper or HEX,
+also between editor windows and scenes. Depending on the effect, Wupsy stores
+colors in sRGB or linear sRGB. Within one model the value stays unchanged at
+equal storage precision; a double precision value (Starfield, Storm) is rounded
+accordingly in single precision fields. Between the models the sRGB transfer
+function applies, with differences within single precision at most.
+
+**HEX values** are for exchange with other applications and always mean sRGB
+with 8 bits per channel, so the more precise stored color is rounded. Pasting
+accepts `#RRGGBB`, `RRGGBB` and `#RGB`. Values with alpha are rejected because
+the color fields have no transparency.
+
+Pasting changes only the color, never opacity, gloss, refraction or intensity,
+and is one Undo step. Copying changes nothing. If the clipboard does not fit,
+the paste items are disabled.
+
+## Rejected input
+
+While a numeric field holds invalid input, the document does not change. You can
+correct the input, edit text inside that field, or discard changes. Playback,
+frame stepping, preview size, scrolling and window and interface size keep
+working, as do brush diameter and opacity.
+
+- Save and Save As show "Cannot Save" and write nothing.
+- Closing (button, Cmd+W, quit, restore) warns with Cancel and Close Without
+  Saving; Return and Escape cancel, and Cancel keeps draft, focus and changes.
+- Revert to Saved discards the draft and restores the saved version as one
+  undoable step, without confirmation.
+- Other layer, effect, control, picker and resource actions are refused quietly
+  and the hint stays. Image and mask actions show "Action Not Possible" before
+  any file panel. Tab and clicking another input field sound the standard alert.
+- With a valid value in a focused field, the trash button and layer context menu
+  first commit the value, then delete or duplicate.
+
+Known behavior, unchanged:
+
+- Cmd+D in a text field sounds the alert; Cmd+D and delete commands stay with
+  text editing.
+- Numeric fields have no text undo; Cmd+Z is the document command.
+- A never saved wallpaper has no saved version, so Revert to Saved and Save As
+  stay unavailable.
+- A typed but unconfirmed Starfield or Storm name is not applied by mouse delete
+  or duplicate (concluded from the code, not verified in practice).
+
+## Canvas and preview
+
+While paused, **Previous frame** and **Next frame** move scene time by one interval of the preview’s target frame rate. At 30 target FPS, each step is 1/30 second. The buttons flank playback in both the normal and expanded Live Preview. At the start of the scene, only the forward step is available. Every rapid click counts even if the preview skips some intermediate images. The first step that changes the time clears all Cursor Trail traces. Trails build again from new pointer input after playback resumes at the selected time.
+
+The static Edit Canvas shows image layout without effects, Rain or Trail. Live Preview renders the working native scene, using the same runtime as desktop playback. Pointer movement and preview time are not document edits. Parameter/structure changes can replace preview resources and clear transient trail history; pause/sleep/session gates do not rewrite the project.
+
+## Save, Save As and close
+
+Editing updates the working model. Save validates encoded JSON, referenced assets and loaded fingerprints, installs immutable assets first and atomically replaces scene.wss.json last. Save never chooses another desktop wallpaper; an already active matching UUID refreshes to the committed snapshot without changing playlist state.
+
+Save As creates an independently owned managed project, limited to 512 MiB, with a new title/identity. Successful publication switches the same editor to clean B with empty Undo/Redo, leaving A and desktop/playlist references unchanged. Failed library publication may leave a complete unreferenced project; no automatic garbage collection is performed.
+
+Closing resolves unsaved changes. Native backup captures saved state, not dirty editor drafts or Undo history. Restore resolves all editors and drains runtime before irreversible publication, then requires quitting/reopening. See [architecture](../ARCHITECTURE.md), [backup](../../BACKUP-FORMAT.md) and [restore](../../RESTORE-TRANSACTION.md).
+
+Managed static images can be opened with “Edit Wallpaper…” as independent WSS drafts. First Save offers an additional scene (default) or replacement of the original entry. Reopening the same source focuses its existing editor session. Only single-image inputs are accepted; multipage TIFFs are rejected. Normalization uses eight-bit sRGB PNG, so HDR/wide-gamut fidelity is not preserved. Source provenance remains session-only and is not encoded in scene JSON.
+
+Image replacement keeps the source UUID and its current library position, so favorites and playlist references remain valid. It validates the opening receipt (record and source-byte fingerprint), publishes an independent project, then atomically replaces library.json. Source rename/removal/replacement/content changes are conflicts; the draft can still be saved additionally. Duplicate display names remain allowed. Neither external nor old managed image bytes are deleted. Replacing is supported during wallpaper and playlist playback. Inactive replacements do not switch the desktop; the playlist uses the scene on its next regular turn. Active replacements stage new renderer windows before exchanging only matching UUID slots, preserving pause, playlist timer and shuffle state. A newer action takes priority. A failed desktop update leaves the saved scene committed and reports a warning; the prior renderer is retained when synchronous startup fails. A pending Apply is retargeted without creating a second request. Display changes can defer automatic handoff; the next activation uses the saved scene. Startup is not a guarantee of a first visible GPU frame. Ordinary creation and Save As keep their existing naming flow.
+
+## Saving problems and temporary files
+
+While you edit, the editor keeps imported or replaced images, painted masks and direction fields in temporary working files in the system's temporary folder. A wallpaper that was never saved also lives there as a draft. **Save** copies the files into the wallpaper's project. Closing the editor or quitting Wupsy removes the working files and discards unsaved drafts. After a crash they stay behind, and Wupsy neither looks for them nor restores them.
+
+If such a file is missing, was changed or replaced, or cannot be read, or if the system runs short of resources (open files, storage or memory), the action fails with a message instead of writing wrong data. Wupsy does not know why a file is gone and never claims a cause. What the message says about your work depends on the action:
+
+| Action | State of your work | What you can try |
+| --- | --- | --- |
+| **Save** | The last saved version is unchanged. The newer changes were not saved. | **Undo** or **Redo** to a state whose files still exist, or remove the affected layer, effect or mask. This loses editing steps or content and does not work in every case. If you close without saving and open the wallpaper again, you return to the last saved version and lose the unsaved changes. |
+| **Save As…** | No copy was created. The original is unchanged and your changes stay in the editor. | The same as for Save. |
+| First **Save** of a never saved wallpaper | Nothing has been saved yet, so there is no saved version at all. | Undo, Redo or removal as above. If the draft files themselves are gone, nothing can be saved and the files cannot be restored: create the wallpaper again. |
+| Another action (a mask stroke, painting directions, adding an image) | Nothing was changed. | The same ways out as for Save. |
+| System resources used up | Nothing was changed; a Save leaves the last saved version as it was. | Free resources (for example disk space or other open apps) and try again. |
+
+Good to know:
+
+- Newer unsaved changes are not recovered automatically. A saved scene keeps its last successfully saved state, but anything newer may be lost.
+- Undo, Redo or removing a layer, effect or mask can help in some cases and can cost editing steps or content. Closing and reopening an already saved wallpaper returns to the last saved state. Neither is a general remedy, so use them only when the message points to a missing or unusable working file.
+- If a mask stroke or a direction stroke is refused for lack of resources, the previous mask or field stays as it was.
+- Saving often keeps the loss small if a problem occurs later.
+
+## Interface size
+
+Choose **Settings…** in the menu of the Wupsy menu bar icon, or open Settings
+from the Library's three-dot menu. Under **Appearance**, set **Interface Size**
+to 100%, 125% or 150%. The change applies at once, also while the Library, an
+editor or a Wupsy panel is open, without reopening documents. It is an app
+setting, not part of the wallpaper or its Undo history.
+
+Text, controls and spacing grow. The Library's columns reflow, the editor's
+inspector and layer list stay scrollable, and Canvas handles get larger. Canvas
+zoom, wallpaper resolution and the Library's image preview size are independent
+of it. Native menus, file pickers and system tooltips keep the system size.

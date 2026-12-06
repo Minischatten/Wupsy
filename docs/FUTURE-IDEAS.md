@@ -73,3 +73,24 @@ A possible optional design setting for each wallpaper.
 
 For all native effects with a numeric seed, designed uniformly, with manual entry
 retained.
+
+### Built-in user manual
+
+Management idea, 2026-12-06, not binding and no release commitment. A native manual
+inside Wupsy that works offline. Basic idea:
+
+- Opened from the Wupsy menu in the menu bar, in a window of its own with chapter
+  navigation.
+- German and English, following the app language.
+- Searchable.
+- It reuses the same Markdown sources as GitHub: the guides in
+  [`docs/anleitungen/`](anleitungen/GUIDE.md#guides-for-every-topic) stay the one
+  and only source. No second, separately maintained collection of guides.
+- Optionally later, context help from the editor that jumps to the matching
+  chapter, for example from an effect's inspector to its guide.
+
+To prepare this, all user guides sit in one folder with paired file names and an
+overview in each language. Anything the manual needs, such as chapter order and
+titles, should be derived from those files. To examine later: how the Markdown is
+bundled and rendered, how links between guides and anchors are resolved, and how
+the technical documents stay out of the manual.

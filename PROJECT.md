@@ -70,11 +70,14 @@ The repository map is in [contributing](CONTRIBUTING.md#code-and-documentation-m
   [widgets](WIDGETS.md).
 - Effects: [index](WSS-EFFECTS.md), [shared contracts](docs/effects/COMMON.md),
   [scene format](WSS-SCENE-FORMAT.md).
-- Editor: [English](docs/EDITOR.md), [Deutsch](docs/EDITOR.de.md),
-  [inspector units](docs/INSPECTOR-UNITS.md).
-- User guides: Music Notes ([English](docs/anleitungen/MUSIC-NOTES.md),
-  [Deutsch](docs/anleitungen/MUSIKNOTEN.md)), Slime
-  ([English](docs/anleitungen/SLIME.md), [Deutsch](docs/anleitungen/SCHLEIM.md)).
+- User guides, English and German, all in `docs/anleitungen/`: the overview of every
+  guide is in the general guide ([English](docs/anleitungen/GUIDE.md#guides-for-every-topic),
+  [Deutsch](docs/anleitungen/ANLEITUNG.md#anleitungen-zu-jedem-thema)); it covers the
+  editor and one guide for each of the eleven effects. `docs/EDITOR.md` and
+  `docs/EDITOR.de.md` only forward to the moved editor guides. Technical effect
+  contracts stay in `docs/effects/`. Keep one source per guide, so a later built-in
+  manual can reuse it ([idea](docs/FUTURE-IDEAS.md#built-in-user-manual)).
+- Editor details: [inspector units](docs/INSPECTOR-UNITS.md).
 - Ownership, lifecycle, pause, import and diagnostics:
   [architecture](docs/ARCHITECTURE.md),
   [temporary editor files](docs/EDITOR-TEMPORARY-FILES.md).
@@ -93,7 +96,7 @@ The repository map is in [contributing](CONTRIBUTING.md#code-and-documentation-m
 - Legal and security: [security](SECURITY.md),
   [third-party notices](THIRD-PARTY-NOTICES.md), branding
   ([Deutsch](BRANDING.md), [English](BRANDING.en.md)).
-- Feature ideas: [future ideas](docs/FUTURE-IDEAS.md).
+- Feature ideas: [future ideas](docs/FUTURE-IDEAS.md), including a possible built-in user manual ([note](docs/FUTURE-IDEAS.md#built-in-user-manual)).
 - Historical records: [analyses](docs/analysis) (CI, pause, presentation and the
   [independent analysis of `7943738`](docs/analysis/Wupsy-Analysebericht-0.8.0.md)
   with [follow-up](docs/analysis/Wupsy-Analysebericht-0.8.0-Nachtrag.md)) and
@@ -265,7 +268,7 @@ known trigger; "accepted limit" a known, deliberately accepted restriction.
 | Topic (work orders) | Result | Classification |
 | --- | --- | --- |
 | Memory (investigation M0 to M3, M9; 1.4, 1.5b, 1.6c, 1.7b) | Less graphics and process memory: refraction render-pass copy, surface flow without body list, static wallpaper loading and resume, Library preview renderer released while the main window is closed ([graphics regions](docs/SLIME-PERFORMANCE.md#grafikregionen-im-laufenden-rendern-091), [static wallpapers](docs/STATIC-WALLPAPER-MEMORY.md), [preview](docs/LIBRARY-PREVIEW-MEMORY.md)). Investigation closed. | Fixed: animated Library preview frozen after reopening (also in 0.9.0). Accepted limits: more memory with only 2560 × 1440 sources in Balanced; brief placeholder when the Library opens. |
-| Color copy and paste in the editor | 14 color fields, own lossless clipboard format plus HEX ([editor](docs/EDITOR.md#copying-and-pasting-colors)). | Accepted limit: conversion limits between sRGB/linear and Float/Double; HEX has no alpha. |
+| Color copy and paste in the editor | 14 color fields, own lossless clipboard format plus HEX ([editor](docs/anleitungen/EDITOR.md#copying-and-pasting-colors)). | Accepted limit: conversion limits between sRGB/linear and Float/Double; HEX has no alpha. |
 | Seamless settings changes (16 to 16d) | Profile, frame rate and resolution keep the window ([architecture](docs/ARCHITECTURE.md#settings-changes-while-a-scene-plays)). | Fixed: paused scene lost on profile change (also in 0.9.0). Accepted limits: HTML web wallpapers still unload; a video handoff briefly uses a second player; a video export shows no status. |
 | Resource and integrity protection (17a, 17b) | Limits and integrity checks for images, GIFs and web project folders, selective WSS import ([limits](docs/ARCHITECTURE.md#picture-resource-limits), [web](docs/ARCHITECTURE.md#web-project-limits)). Completed. | Safeguarded. The synchronous file check on the main thread is a separate matter (work order 29). |
 | Web thumbnails (18, 18b) | Static previews from an isolated capture process ([contract](docs/ARCHITECTURE.md#web-wallpaper-thumbnails)). | Accepted limit: about 0.2 to 0.3 s and 20 MiB extra per capture, 12 s limit. |
@@ -327,7 +330,7 @@ before, are decided by management after each result. Orders 28, 29 and 30 are cl
 | Order | Topic | Scope and documented state |
 | --- | --- | --- |
 | 30 | Editor limit messages | Completed and accepted on 2026-12-06 (with 30c to 30e; 30b was reverted in full). Understandable resource messages in German and English, separate texts for Save, Save As and first save, explanation of disabled add entries, refused-addition messages for seven layer kinds and the Rain sliders clear when the attempt would succeed. Limits, resource lifetime, Undo/Redo, save order and file format unchanged. No further orders derived. Details: [messages](docs/EDITOR-TEMPORARY-FILES.md#messages-for-lost-and-unusable-files), [record](docs/history/0.9.1-ACCEPTANCE.md). |
-| 31 | User guides (next) | Review completeness, currency and clarity of the German and English guides, missing translations, and whether released native effects need guides modeled on Music Notes. Include the editor messages of order 30 ([note](docs/EDITOR-TEMPORARY-FILES.md#note-for-order-31)). Order 32 and the release preparation follow. |
+| 31, 31b | User guides | Completed and accepted on 2026-12-06. German and English guides, all in `docs/anleitungen/`: general guide, editor guide (moved, old paths forward) and one guide for each of the eleven effects, with an overview in both general guides. README wording prepared in the [draft](docs/releases/0.9.1-README-DRAFT.md); the READMEs change only at release. Not verified: macOS 14 and 15, VoiceOver, update test 0.9.0 to 0.9.1. A built-in manual stays a non-binding [idea](docs/FUTURE-IDEAS.md#built-in-user-manual), not part of 0.9.1. Order 32 and the release preparation follow. |
 | 32 | VM check script | Add a check mode to `scripts/verify-release-vm.sh` for an existing CI release artifact, without a new build and a full test run ([0.9.0 record](docs/releases/0.9.0-RECORD.md#verification-script)). |
 | Release | Publishing 0.9.1 | Final documentation, compatibility checks, CI, acceptance and publication by the [release checklist](docs/releases/0.9.1-CHECKLIST.md). |
 
@@ -411,6 +414,6 @@ Deferred means neither fixed, discarded nor forgotten, and implies no promise fo
 - Editor: Cmd+D alert in text fields, no text undo in numeric fields, no Revert or
   Save As for never saved wallpapers, and unconfirmed Starfield/Storm names are
   not applied by mouse delete or duplicate
-  ([rejected input](docs/EDITOR.md#rejected-input)).
+  ([rejected input](docs/anleitungen/EDITOR.md#rejected-input)).
 - One accepted deprecation [warning](CONTRIBUTING.md#compiler-warnings) remains
   in the test code.

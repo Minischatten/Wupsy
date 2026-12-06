@@ -2,7 +2,7 @@
 
 Model defaults describe native constructors; required JSON fields must still be supplied. Slider ranges may be narrower than valid stored ranges.
 
-See [shared image coordinates, validation and stacks](COMMON.md), [scene assets and mask descriptors](../../WSS-SCENE-FORMAT.md#asset-and-resource-boundary) and [editor workflows](../EDITOR.md).
+See [shared image coordinates, validation and stacks](COMMON.md), [scene assets and mask descriptors](../../WSS-SCENE-FORMAT.md#asset-and-resource-boundary) and [editor workflows](../anleitungen/EDITOR.md).
 
 Clouds generates its own seeded periodic scalar noise; it uses no external noise texture. The primary field combines shape, interior and finer detail at distinct frequencies, rather than averaging identical octaves. Optional secondary noise has its own velocity, scale and orientation.
 

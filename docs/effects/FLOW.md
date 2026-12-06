@@ -2,7 +2,7 @@
 
 Model defaults describe native constructors; required JSON fields must still be supplied. Slider ranges may be narrower than valid stored ranges.
 
-See [shared image coordinates, validation and stacks](COMMON.md), [scene assets and mask descriptors](../../WSS-SCENE-FORMAT.md#asset-and-resource-boundary) and [editor workflows](../EDITOR.md).
+See [shared image coordinates, validation and stacks](COMMON.md), [scene assets and mask descriptors](../../WSS-SCENE-FORMAT.md#asset-and-resource-boundary) and [editor workflows](../anleitungen/EDITOR.md).
 
 Flow performs bounded image transport along a local vector field. Three overlapping age windows blend finite source samples. It is not unlimited advection, frame feedback or fluid simulation; crossfades can soften or duplicate image details.
 

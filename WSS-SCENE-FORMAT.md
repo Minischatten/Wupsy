@@ -178,7 +178,7 @@ The [Ripple contract](docs/effects/RIPPLE.md) owns its spatial extension fields.
 
 ## Non-destructive native editing
 
-The editor works on a typed native document and independently owned immutable asset generations. Import copies source content; editing the managed copy never rewrites the external original. Missing/invalid project data is an error, never permission to regenerate it. Runtime history and editor session state are not serialized. See [editor workflows](docs/EDITOR.md) and [architecture](docs/ARCHITECTURE.md).
+The editor works on a typed native document and independently owned immutable asset generations. Import copies source content; editing the managed copy never rewrites the external original. Missing/invalid project data is an error, never permission to regenerate it. Runtime history and editor session state are not serialized. See [editor workflows](docs/anleitungen/EDITOR.md) and [architecture](docs/ARCHITECTURE.md).
 
 ## Native cursorTrail layer
 
@@ -194,7 +194,7 @@ resource paths, explicit asset contracts, sampling and seeds retain their meanin
 Unknown fields and unsupported versions remain errors; the 2-MiB manifest limit
 applies to encoded candidates too. No editor state is added to the format.
 
-The editor supports native Ripple, Clouds and Flow controls, Rain/profile and Trail authoring, as described in [the editor guide](docs/EDITOR.md).
+The editor supports native Ripple, Clouds and Flow controls, Rain/profile and Trail authoring, as described in [the editor guide](docs/anleitungen/EDITOR.md).
 Save never activates a different wallpaper. If its UUID is already active, the
 running desktop refreshes to the committed snapshot; playlist state is preserved.
 Image Add/Replace is limited to PNG/JPEG normalization and immutable generations.
@@ -252,7 +252,7 @@ are never modified. Session target IDs, brush/stroke state and undo are not seri
 Mask generations use the same catalog, exclusive asset publication and manifest-last
 Save as image generations, and are physically copied by Save As. Canvas Brush state,
 selected-only overlays and cursor geometry are editor-local and add no format fields.
-Supported mask creation/painting and Flow field/region editing use independent immutable generations and the same save safeguards; see [the editor guide](docs/EDITOR.md).
+Supported mask creation/painting and Flow field/region editing use independent immutable generations and the same save safeguards; see [the editor guide](docs/anleitungen/EDITOR.md).
 
 ## Starfield
 

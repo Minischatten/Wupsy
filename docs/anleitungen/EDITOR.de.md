@@ -1,0 +1,282 @@
+[English](EDITOR.md) | [Deutsch](EDITOR.de.md)
+
+# Nativer Editor
+
+Diese Anleitung behandelt den Hintergrundbild-Editor: Ebenen, Effekte, Sichern und was du tun kannst, wenn eine Grenze oder ein Sicherungsproblem dich aufhält. Installation, Mediathek, Wiedergabe und Playlists stehen in der [Wupsy-Benutzeranleitung](ANLEITUNG.md). Jeder Effekt hat eine eigene Anleitung; siehe [Effekte im Überblick](#effekte-im-überblick).
+
+## Erstellen oder öffnen
+
+Erstelle in Wupsy ein natives Hintergrundbild oder importiere einen Projektordner mit scene.wss.json. Öffne das native Hintergrundbild im Editor. Bilder und Masken sind Benutzerinhalte; Wupsy liefert keine persönlichen Referenz-Hintergrundbilder mit und konvertiert keine Projekte externer Engines. Ein ungültiges Projekt ist ein Fehler und kein Auftrag, fehlende Dateien zu rekonstruieren.
+
+Beim Import eines WSS-Projektordners oder seiner `scene.wss.json` verwendet
+Wupsy die relativen Ressourcenpfade im Manifest. Enthält dieselbe Auswahl
+referenzierte Dateien oder deren Ordner, wird das Projekt einmal importiert.
+Ein separat ausgewähltes Bild, auf das das Manifest nicht verweist, bleibt
+ein eigener Importauftrag. Diese Regeln gelten für Dateiauswahl und
+Drag-and-drop. Bei Teilerfolg nennt der Bericht die importierten Hintergrundbilder
+und die fehlgeschlagenen Quellen. Bestandteile eines fehlgeschlagenen
+Projekts werden als nicht importiert gemeldet.
+
+Kann ein natives Hintergrundbild nicht geöffnet werden, zeigt die Mediathek den
+Grund an. Unter **Details** lässt sich die technische Diagnose ansehen und
+kopieren. Nur eine höhere WSS-Version oder eine unbekannte Funktion deutet darauf
+hin, dass eine neuere Wupsy-Version helfen kann.
+
+## Fenster und Wechseln
+
+Wupsy hat auch beim Bearbeiten kein Dock-Symbol und erscheint nicht im
+Programmumschalter (⌘-Tab). Eine eigene Menüleiste wird nicht angezeigt; dort
+steht weiterhin das zuvor benutzte Programm.
+
+- Einen verdeckten Editor findest du über Mission Control oder über das
+  Wupsy-Symbol in der Menüleiste: **Offene Editoren** listet jeden geöffneten
+  Editor, auch noch nie gesicherte Hintergrundbilder. Gleiche Namen werden
+  durchnummeriert. Die Auswahl holt diesen Editor nach vorn und stellt ihn aus
+  dem Dock wieder her, falls er minimiert ist.
+- **⌘W** schließt nur das aktive Wupsy-Fenster (Editor, vergrößerte Vorschau,
+  Mediathek oder Einstellungen), genau wie der rote Knopf. Ein Editor mit
+  ungesicherten Änderungen fragt vorher; Abbrechen behält ihn. Wupsy und die
+  Desktop-Wiedergabe laufen weiter.
+
+## Ebenen
+
+Die Ebenenliste bestimmt die Zeichenreihenfolge und zeigt die vorderste Ebene oben: Obere Zeilen liegen vor den unteren. Die Effektzeilen einer Bildebene stehen eingerückt in ihrer Verarbeitungsreihenfolge darunter. Neben der Sichtbarkeitstaste zeigen nur Bildebenen ein Bildsymbol; jede Effektebene (Musiknoten, Sternenfeld, Gewitter, Regen, Maustrail, Nebel, Schleim und Schleimpfütze) zeigt das FX-Zeichen ohne Einzug, Bildeffekte zeigen es eingerückt. Eine ausgeblendete Ebene zeigt kein Symbol. Neue Ebenen erscheinen ganz oben; Pfeiltasten unter der Liste, **⌥↑/⌥↓** und Ziehen verschieben Ebenen in der sichtbaren Richtung. Beim Öffnen ist die oberste Ebene ausgewählt; nach dem Löschen die darunter, sonst die darüber. Das Zurücksetzen auf den gesicherten Stand behält die ausgewählte Ebene, wenn es sie noch gibt, und wählt sonst die oberste; der Transformmodus gehört zur ausgewählten Ebene. Die Szenendatei behält die Zeichenreihenfolge mit der hintersten Ebene zuerst. Füge Bild-, Regen- oder Maustrail-Ebenen hinzu, ordne sie um, schalte die Sichtbarkeit um oder lösche Ebenen, solange eine gültige Szene erhalten bleibt. Bildtransformationen verwenden logische Canvas-Koordinaten; das Hinzufügen oder Ersetzen eines Bildes normalisiert PNG/JPEG/HEIC/TIFF-Eingaben zu unabhängig verwalteten PNG-Daten. Beim Ersetzen bleiben die vorhandenen Transformations- und Effektregeln der Ebene erhalten; ihre Felder werden nicht automatisch neu abgetastet.
+
+Wähle eine Ebene aus und drücke die Eingabetaste, oder doppelklicke ihren Namen,
+um ihn direkt zu ändern. Der aktuelle Name ist dabei ausgewählt. Die
+Eingabetaste oder ein Fokuswechsel übernimmt einen gültigen Namen, Escape bricht
+ab. Namen dürfen sich wiederholen und müssen nach dem Entfernen führender und
+abschließender Leerzeichen einzeilig 1 bis 256 Zeichen lang sein. Eine ungültige
+Eingabe lässt den bisherigen Namen bestehen. Jede Namensänderung ist ein
+Undo-Schritt. Inspektor und Ebenenauswahlen zeigen den neuen Namen, und Sichern
+speichert ihn mit der Szene.
+
+Der Regler **Deckkraft** einer Bildebene reicht in 1-%-Schritten von 0 % bis
+100 %. Der Inspektor zeigt den aktuellen Prozentwert, und die Live-Vorschau
+folgt beim Ziehen. Ein durchgehendes Ziehen ist ein Undo-Schritt. Die
+Einstellung wirkt in beiden Größen der Live-Vorschau und im gesicherten
+Desktop-Hintergrundbild.
+
+## Effekte im Überblick
+
+Wupsy hat elf native Effekte. Drei wirken auf eine Bildebene; die übrigen sind eigene Ebenen. Um einen Bildeffekt hinzuzufügen, wähle eine Bildebene, klicke neben **Ebenen / Effekte** auf **+** und wähle **Wellen**, **Wolken** oder **Strömung**. Die anderen Effekte stehen im selben Menü und brauchen keine Auswahl. Effektebenen lassen sich wie jede andere Ebene ausblenden, umbenennen, umordnen, duplizieren, rückgängig machen und sichern. Die Live-Vorschau zeigt die Bewegung; die Arbeitsfläche zeigt nur die Anordnung. Jeder Effekt hat eine eigene Anleitung:
+
+| Effekt | Art | Anleitung |
+| --- | --- | --- |
+| **Strömung** | Bildeffekt: bewegt das Bild entlang gemalter Richtungen | [Strömung](STROEMUNG.md) |
+| **Wellen** | Bildeffekt: verzerrt das Bild mit bewegten Wellen | [Wellen](WELLEN.md) |
+| **Wolken** | Bildeffekt: ziehende Wolkenmuster | [Wolken](WOLKEN.md) |
+| **Nebel** | Ebene: ziehender Dunst, den du einmalst | [Nebel](NEBEL.md) |
+| **Regen** | Ebene: fallende Regenstreifen | [Regen](REGEN.md) |
+| **Gewitter** | Ebene: Blitze und Lichtblitze | [Gewitter](GEWITTER.md) |
+| **Sternenfeld** | Ebene: Sterne, Sternschnuppen und Milchstraße | [Sternenfeld](STERNENFELD.md) |
+| **Musiknoten** | Ebene: Noten und Notenlinien entlang von Pfaden | [Musiknoten](MUSIKNOTEN.md) |
+| **Maustrail** | Ebene: ein Band hinter dem Zeiger | [Maustrail](MAUSTRAIL.md) |
+| **Schleim** | Ebene: Fäden, Tropfen und Flüsse aus Schleim | [Schleim](SCHLEIM.md) |
+| **Schleimpfütze** | Ebene: eine Pfütze, die auf Tropfen reagiert | [Schleim](SCHLEIM.md) |
+
+Wellen, Wolken und Strömung liegen gestapelt auf einer Bildebene und arbeiten nacheinander in der Reihenfolge der Liste; siehe [gemeinsame Regeln für Effektreihenfolge und Validierung](../effects/COMMON.md). Das Malen einer Maske für einen Effekt schreibt unabhängige Dateigenerationen und verändert niemals die Originaldatei. Die ausgewählte Maskenüberlagerung gehört zum Editorzustand und ist keine gespeicherte Ebene. Hat ein Effekt eine Maske, bietet das Menü **Maske** **Maske erstellen**, **Maske füllen**, **Maske leeren**, **Maske importieren …** und **Maske entfernen**. Die zentrale [Übersicht aller Anleitungen](ANLEITUNG.md#anleitungen-zu-jedem-thema) zeigt alles an einer Stelle.
+
+## Magnetisches Ausrichten
+
+Beim Verschieben einer Bildebene auf der Arbeitsfläche rastet sie am linken,
+rechten, oberen und unteren Rand sowie an beiden Mittellinien der Arbeitsfläche
+ein, jede Achse für sich. Sie fängt innerhalb von 7 Bildschirmpunkten und löst
+sich erst jenseits von 11, bei jeder Zoomstufe. Magentafarbene Linien zeigen die
+aktiven Ziele. Das Ausrichten gilt nur für das Verschieben von Bildebenen, nicht
+für Skalieren, Drehen, andere Ebenentypen oder Zahlenfelder.
+
+Der Magnetknopf neben dem Zoom-Menü schaltet das Ausrichten ein oder aus. Wird
+beim Ziehen **⌘** gehalten, setzt es aus; Drücken und Loslassen der Taste wirken
+auch bei ruhender Maus. Der Pfeil neben dem Magneten wählt die Grenzen:
+
+- **Sichtbarer Inhalt** (Standard): Pixel ab einem Alpha-Wert von 8 von 255
+  zählen, auch weiche Schatten und halbtransparente Bereiche ab diesem Wert.
+  Transparente Außenbereiche bleiben unberücksichtigt, an den Mittellinien wird
+  die Mitte des sichtbaren Inhalts ausgerichtet. Ein gedrehtes Bild rastet mit
+  seinen äußersten sichtbaren Pixeln ein. Ein dünner gestrichelter Rahmen zeigt
+  während des Verschiebens die verwendeten Grenzen. Ein Bild ohne sichtbare
+  Pixel verwendet die ganze Bildfläche.
+- **Ganze Bildfläche**: das ganze Bild einschließlich transparenter Bereiche;
+  bei einem gedrehten Bild gilt das aufrechte Rechteck um seine Ecken.
+
+Deckkraft, Effekte und Effektmasken ändern die Grenzen nicht, und Bilddateien
+werden weder zugeschnitten noch verändert. Der sichtbare Inhalt wird je Bild
+einmal im Hintergrund ermittelt. Beginnt ein Verschieben, bevor das fertig ist,
+rastet dabei nichts ein; beim nächsten Mal greift es. Beide Einstellungen gelten
+für alle Editoren und werden nicht im Hintergrundbild gespeichert.
+
+## Live-Vorschau und Performance-Diagnose
+
+Öffne die optionale Performance-Diagnose über das Tachometersymbol in der
+Live-Vorschau. Sie erfasst Frame-Zeiten unabhängig von der Desktop-Diagnose.
+Die erweiterten Details zeigen auch CPU- und Speicherwerte von Wupsy.
+Beim Schließen endet die Messung.
+
+## Ebene duplizieren
+
+Im Kontextmenü einer Ebenenzeile **Ebene duplizieren** wählen oder bei
+ausgewählter Ebene außerhalb eines Textfelds **⌘D** drücken. Die Kopie erscheint
+direkt über der Originalzeile, also davor, und wird ausgewählt.
+Position und Einstellungen werden übernommen. Bilder, Masken und Felder
+bleiben gemeinsam referenziert, bis eine Bearbeitung eine eigene
+Ressourcenversion erzeugt. Undo und Redo stellen Ebene und Auswahl gemeinsam
+wieder her.
+
+## Ressourcengrenzen
+
+Wupsy begrenzt, was ein Hintergrundbild enthalten darf, damit Bearbeiten, Vorschau und Wiedergabe zuverlässig bleiben. Eine Aktion, die eine Grenze überschreiten würde, wird nicht ausgeführt. Die Meldung nennt den Effekt, die Grenze und was du ändern kannst. Angaben in MiB sind Mebibyte (1 MiB = 1.048.576 Byte).
+
+**Grenzen für den Inhalt** gelten für das Hintergrundbild, wie es ist. Ausgeblendete Ebenen zählen mit. Das Löschen von Inhalt entlastet diese Grenzen sofort.
+
+| Was | Grenze |
+| --- | --- |
+| Ebenen | 128 je Hintergrundbild |
+| Bildeffekte | 32 je Bildebene und 256 Effektdurchläufe je Hintergrundbild (einer für jeden Wellen-, Wolken- oder Strömungseffekt) |
+| Ein hinzugefügtes Bild | ein einzelnes PNG-, JPEG-, HEIC- oder TIFF-Bild mit bis zu 8192 Pixeln je Seite und etwa 33,5 Millionen Pixeln, in einer Datei von bis zu 128 MiB |
+| Dekodierte Bilder | die Bilder eines Hintergrundbilds teilen sich einschließlich der Daten von Strömung und Regen ein Budget von 128 MiB für dekodierte Bilder |
+| Masken | die Masken aller Wellen-, aller Wolken-, aller Regen- und aller Nebelebenen belegen je Art höchstens 32 MiB je Hintergrundbild; große Bildebenen haben große Masken |
+| Sternenfeld | 8 Ebenen und zusammen 65.536 Sterne |
+| Gewitter | 8 Ebenen |
+| Musiknoten | 8 Ebenen und zusammen 512 Noten |
+| Maustrail | zusammen 4096 gleichzeitige Partikel (Lebenszeit × Ausstoßrate) |
+| Regen | zusammen 8192 Regentropfen, einschließlich des Randbereichs außerhalb der Flächen |
+| Schleim | 16 Schleimebenen, 8 Schleimpfützen, 64 gleichzeitig fallende Tropfen und 32 gleichzeitige Flussabschnitte in der Szene |
+| Sichern unter | eine Kopie von bis zu 512 MiB |
+
+**Zwei Sitzungsbudgets** gelten für die Arbeit in einer Editorsitzung:
+
+- **Temporäre Arbeitsdateien: 512 MiB.** Es zählt die Bilder, Masken und Richtungsfelder des aktuellen Stands **und** früherer Rückgängig- und Wiederholen-Schritte.
+- **Strömungs-Richtungsfelder und -Regionen: 128 MiB**, gemeinsam für alle Strömungseffekte des Hintergrundbilds. Es zählt auch die Daten, die Rückgängig- und Wiederholen-Schritte noch halten.
+
+Diese Budgets werden **nicht** kleiner, wenn du eine Ebene, einen Effekt oder eine Maske löschst, und Rückgängig gibt sie ebenfalls nicht frei, weil Wupsy die Daten früherer Schritte bis zum Schließen des Editors behält. Meldet eine Meldung ein erreichtes Sitzungsbudget, **sichere das Hintergrundbild, warte, bis das Sichern erfolgreich abgeschlossen ist, schließe dann den Editor und öffne es erneut**. Die neue Sitzung beginnt mit leerem Budget und dem gesicherten Stand; nicht gesicherte Änderungen gehen verloren, schließe also erst nach erfolgreichem Sichern. Schlägt das Sichern fehl, schließe den Editor nicht; siehe [Sicherungsprobleme und temporäre Dateien](#sicherungsprobleme-und-temporäre-dateien). Bei einem Hintergrundbild, das noch nie gesichert wurde, nutze zuerst **Sichern**.
+
+**Was tun, wenn etwas abgelehnt wird**
+
+1. Lies die Meldung. Sie nennt die erreichte Grenze.
+2. Bei einer Grenze für den Inhalt verringere die Menge, verkürze eine Lebenszeit oder lösche eine Ebene, einen Effekt oder eine Maske dieser Art.
+3. Bei einem Sitzungsbudget sichere erfolgreich, schließe dann und öffne erneut, wie oben beschrieben. Das Löschen von Inhalt allein hilft nicht.
+4. Der Eintrag eines Effekts im **+**-Menü kann ausgegraut sein. Eine Beschriftung unter der Überschrift der Ebenenliste nennt die Ursache: Die Bildebene hat schon 32 Effekte, das Hintergrundbild belegt alle 256 Effektdurchläufe, oder es ist keine Bildebene ausgewählt. Sie verschwindet, wenn die Ursache entfällt. Nach einer abgelehnten Ergänzung eines anderen Ebenentyps verschwindet die Meldung unter der Liste, sobald dieselbe Ergänzung möglich wäre.
+5. Die Meldungen beim Hinzufügen von Nebel, Wolken oder Strömung bleiben bis zur nächsten erfolgreichen Ergänzung stehen, weil die oben genannten Sitzungsbudgets durch Löschen nicht entlastet werden.
+
+Eine Datei, die beim Öffnen ungültig oder bereits über einer Grenze ist, wird als ungültige Daten gemeldet.
+
+## Zahlenfelder und Rückgängig
+
+Zahlenfelder behalten ihre angezeigte Schreibweise, solange sie den Fokus haben. Während der Eingabe sind leere oder unvollständige Texte zulässig. Return und ein erfolgreicher Fokuswechsel übernehmen gültige, endliche Werte innerhalb des zulässigen Bereichs. Ungültiger Text behält einen Fehlerhinweis und verändert das Dokument nicht; Escape stellt den letzten Modellwert wieder her. Deutsche Dezimalkommas werden akzeptiert; die direkte Eingabe erhält die unterstützte Float/Double-Genauigkeit.
+
+Eine gerundete Anzeige rundet nicht die gespeicherten Parameter. Ein Fokuswechsel ohne Textänderung erhält den ursprünglichen internen Wert, auch wenn die Anzeige gerundet ist. Aktualisierungen durch Regler oder Modell aktualisieren unveränderte Felder; ein bearbeiteter Entwurf bleibt editierbar, während der beim Abbrechen wiederherzustellende Ausgangswert dem neueren Modell folgt. Nur tatsächliche Modelländerungen werden in den Rückgängig-/Wiederholen-Verlauf des Dokuments aufgenommen. Sichern prüft noch ausstehende Eingaben vor der Übernahme der Daten.
+
+## Farben kopieren und einfügen
+
+Jedes Farbfeld des Inspektors hat ein Kontextmenü (Rechtsklick oder
+Control-Klick) mit **Farbe kopieren**, **Farbe einfügen**, **HEX-Wert
+kopieren** und **HEX-Wert einfügen**. Ein Linksklick öffnet wie bisher die
+Farbauswahl. Das betrifft Nebel, Schleim und Schleimpfütze (Farbe und
+Reflexfarbe), Musiknoten (Noten, Einzelnote und Notenlinien), Sternenfeld und
+Milchstraße, Gewitter (Blitz und Aufhellung) sowie beide Farben des Maustrails.
+
+**Farbe kopieren/einfügen** überträgt den gespeicherten Farbwert ohne Umweg
+über Pipette oder HEX, auch zwischen Editorfenstern und Szenen. Wupsy speichert
+Farben je nach Effekt in sRGB oder linearem sRGB. Innerhalb desselben Modells
+bleibt der Wert bei gleicher Speichergenauigkeit unverändert; ein Wert mit
+doppelter Genauigkeit (Sternenfeld, Gewitter) wird in Feldern mit einfacher
+Genauigkeit entsprechend gerundet. Zwischen den Modellen wird die
+sRGB-Kennlinie angewendet, mit Abweichungen höchstens im Rahmen der einfachen
+Genauigkeit.
+
+**HEX-Werte** dienen dem Austausch mit anderen Programmen und stehen immer für
+sRGB mit 8 Bit je Kanal; die genauere gespeicherte Farbe wird dabei gerundet.
+Eingefügt werden `#RRGGBB`, `RRGGBB` und `#RGB`. Werte mit Alphakanal werden
+nicht angenommen, denn die Farbfelder haben keine Transparenz.
+
+Einfügen ändert nur die Farbe, nie Deckkraft, Glanz, Lichtbrechung oder
+Intensität, und ist ein Rückgängig-Schritt. Kopieren ändert nichts. Passt die
+Zwischenablage nicht, sind die Einfügen-Einträge deaktiviert.
+
+## Ungültige Eingaben
+
+Solange ein Zahlenfeld eine ungültige Eingabe enthält, wird das Dokument nicht
+verändert. Möglich sind die Korrektur, Textbearbeitung in diesem Feld und das
+Verwerfen der Änderungen. Wiedergabe, Einzelbildschritte, Vorschaugröße,
+Scrollen, Fenster- und Oberflächengröße sowie Pinselgröße und -deckkraft
+bleiben bedienbar.
+
+- Sichern und Sichern unter melden, dass nicht gesichert werden kann, und
+  schreiben nichts.
+- Beim Schließen (Schaltfläche, ⌘W, Beenden, Wiederherstellung) erscheint eine
+  Warnung mit Abbrechen und Ohne Sichern schließen. Return und Escape brechen
+  ab; Entwurf, Fokus und Änderungen bleiben erhalten.
+- „Zurück zur gesicherten Version“ verwirft den Entwurf und stellt den
+  gesicherten Stand als widerrufbaren Schritt ohne Rückfrage wieder her.
+- Andere Ebenen-, Effekt-, Regler-, Auswahl- und Ressourcenaktionen werden
+  ohne Ton abgelehnt. Bild- und Maskenaktionen melden vor jedem Dateidialog,
+  dass sie nicht möglich sind. Tab und der Klick in ein anderes Eingabefeld
+  erzeugen den üblichen Warnton.
+- Bei gültigem Wert im fokussierten Feld übernehmen Papierkorb und Kontextmenü
+  der Ebene zuerst den Wert und löschen oder duplizieren dann.
+
+Unverändertes bekanntes Verhalten:
+
+- ⌘D erzeugt im Textfeld den Warnton; ⌘D und Löschbefehle bleiben bei der
+  Textbearbeitung.
+- Zahlenfelder haben kein eigenes Text-Undo; ⌘Z ist der Dokumentbefehl.
+- Ein nie gesichertes Hintergrundbild hat keine gesicherte Version, daher bleiben
+  „Zurück zur gesicherten Version“ und „Sichern unter …“ nicht verfügbar.
+- Ein eingegebener, noch nicht bestätigter Sternenfeld- oder Gewitter-Name wird
+  beim Löschen oder Duplizieren per Maus nicht übernommen (aus dem Code
+  geschlossen, nicht praktisch geprüft).
+
+## Arbeitsfläche und Vorschau
+
+Im pausierten Zustand verschieben **Einzelbild zurück** und **Einzelbild vor** die Szenenzeit um je einen Schritt der Zielbildrate. Bei 30 Ziel-FPS sind das 1/30 Sekunde. Die Buttons stehen in der normalen und der vergrößerten Live-Vorschau jeweils neben Wiedergabe. Am Szenenbeginn ist nur der Vorwärtsschritt verfügbar. Bei schnellen Klickfolgen zählt jeder Schritt, auch wenn die Vorschau einzelne Zwischenbilder überspringt. Beim ersten wirksamen Schritt wird jede Maustrail-Spur geleert. Nach dem Fortsetzen entsteht sie aus neuen Zeigereingaben. Die Wiedergabe setzt an der gewählten Zeitposition ein.
+
+Die statische Arbeitsfläche zeigt das Bildlayout ohne Effekte, Regen oder Maustrail. Die Live-Vorschau rendert die bearbeitete native Szene mit derselben Laufzeitumgebung wie die Desktop-Wiedergabe. Mauszeigerbewegungen und Vorschauzeit sind keine Dokumentänderungen. Parameter- oder Strukturänderungen können Vorschauressourcen ersetzen und den flüchtigen Maustrail-Verlauf zurücksetzen; Pausen-, Ruhezustands- und Sitzungssteuerung schreiben das Projekt nicht um.
+
+## Sichern, Sichern unter und schließen
+
+Die Bearbeitung aktualisiert das Arbeitsmodell. Sichern validiert das codierte JSON, referenzierte Assets und die beim Laden erfassten Fingerabdrücke, installiert zuerst unveränderliche Assets und ersetzt scene.wss.json zuletzt atomar. Sichern wählt niemals ein anderes Desktop-Hintergrundbild aus; bei einer bereits aktiven passenden UUID wird die laufende Desktop-Wiedergabe auf den gesicherten Stand aktualisiert, ohne den Zustand der Wiedergabelisten zu ändern.
+
+Sichern unter erstellt ein unabhängig verwaltetes Projekt in der Mediathek, begrenzt auf 512 MiB, mit neuem Titel und neuer Identität. Nach erfolgreicher Übernahme wechselt derselbe Editor zum gesicherten Projekt B ohne ausstehende Änderungen und mit leerem Rückgängig-/Wiederholen-Verlauf; A sowie die Verweise von Desktop und Wiedergabelisten bleiben unverändert. Scheitert die Übernahme in die Mediathek, kann ein vollständiges, aber nicht referenziertes Projekt zurückbleiben; es findet keine automatische Speicherbereinigung statt.
+
+Beim Schließen werden ungesicherte Änderungen geklärt. Eine native Sicherung erfasst den gesicherten Stand, nicht ungesicherte Editorentwürfe oder den Rückgängig-Verlauf. Die Wiederherstellung klärt den Zustand aller Editoren und wartet vor der unumkehrbaren Übernahme auf das Ende laufender Laufzeitoperationen; anschließend muss die App beendet und erneut geöffnet werden. Siehe [Architektur](../ARCHITECTURE.md), [Sicherung](../../BACKUP-FORMAT.md) und [Wiederherstellung](../../RESTORE-TRANSACTION.md).
+
+Verwaltete statische Bilder lassen sich über „Hintergrundbild bearbeiten …“ als unabhängige WSS-Entwürfe öffnen. Das erste Speichern bietet eine zusätzliche Szene (Voreinstellung) oder das Ersetzen des ursprünglichen Eintrags an. Erneutes Öffnen derselben Quelle fokussiert die vorhandene Editorsitzung. Akzeptiert werden nur Einzelbilder; mehrseitige TIFFs werden abgewiesen. Die Normalisierung verwendet acht Bit sRGB-PNG und erhält daher nicht den vollen HDR-/Wide-Gamut-Farbumfang. Die Herkunft bleibt Sitzungszustand und wird nicht im Szenen-JSON gespeichert.
+
+Beim Ersetzen bleiben Quell-UUID und aktuelle Mediathekposition erhalten; Favoriten und Playlist-Verweise bleiben gültig. Datensatz und Fingerprint der beim Öffnen gelesenen Bildbytes werden erneut geprüft. Erst nach unabhängiger Projektveröffentlichung wird library.json atomar ausgetauscht. Umbenennen, Entfernen, Ersetzen oder geänderte Bildbytes führen zu einem Konflikt; zusätzliches Speichern bleibt möglich. Gleiche Anzeigenamen bleiben erlaubt. Externe und alte verwaltete Bilddateien werden nicht gelöscht. Ersetzen ist während der Hintergrundbild- und Playlist-Wiedergabe möglich. Inaktive Einträge lösen keinen Desktopwechsel aus; die Playlist verwendet die Szene beim nächsten regulären Durchlauf. Aktive Einträge erhalten zunächst verdeckt gestartete Ersatzrenderer. Nur Renderer mit derselben UUID werden ausgetauscht; Pause, Playlist-Timer und Shuffle-Zustand bleiben erhalten. Neuere Aktionen haben Vorrang. Bei einem Fehler der Desktopaktualisierung bleibt die Szene gespeichert und eine Warnung erscheint; bei synchronem Startfehler bleibt der vorherige Renderer erhalten. Laufende Apply-Anfragen werden ohne zweiten Request auf den neuen Datensatz umgestellt. Displayänderungen können die automatische Übergabe verhindern; die nächste Aktivierung verwendet die gespeicherte Szene. Ein erfolgreicher Start garantiert noch keinen ersten sichtbaren GPU-Frame. Normales Erstellen und „Sichern unter …“ behalten ihren bisherigen Namensdialog.
+
+## Sicherungsprobleme und temporäre Dateien
+
+Beim Bearbeiten hält der Editor importierte oder ersetzte Bilder, gemalte Masken und Richtungsfelder in temporären Arbeitsdateien im temporären Ordner des Systems. Ein Hintergrundbild, das noch nie gesichert wurde, liegt dort außerdem als Entwurf. **Sichern** kopiert die Dateien in das Projekt des Hintergrundbilds. Das Schließen des Editors oder das Beenden von Wupsy entfernt die Arbeitsdateien und verwirft nicht gesicherte Entwürfe. Nach einem Absturz bleiben sie zurück; Wupsy sucht sie weder, noch stellt es sie wieder her.
+
+Fehlt eine solche Datei, wurde sie verändert oder ersetzt oder lässt sie sich nicht lesen, oder gehen dem System die Ressourcen aus (offene Dateien, Speicherplatz oder Arbeitsspeicher), schlägt die Aktion mit einer Meldung fehl, statt falsche Daten zu schreiben. Wupsy weiß nicht, warum eine Datei fehlt, und behauptet nie eine Ursache. Was die Meldung über deine Arbeit sagt, hängt von der Aktion ab:
+
+| Aktion | Stand deiner Arbeit | Was du versuchen kannst |
+| --- | --- | --- |
+| **Sichern** | Der zuletzt gesicherte Stand ist unverändert. Die neueren Änderungen wurden nicht gesichert. | **Rückgängig** oder **Wiederholen**, um zu einem Stand zu wechseln, dessen Dateien noch vorhanden sind, oder die betroffene Ebene, den Effekt oder die Maske entfernen. Dabei gehen Bearbeitungsschritte oder Inhalte verloren, und es gelingt nicht in jedem Fall. Schließt du ohne Sichern und öffnest das Hintergrundbild erneut, kehrst du zum zuletzt gesicherten Stand zurück und verlierst die nicht gesicherten Änderungen. |
+| **Sichern unter …** | Es wurde keine Kopie angelegt. Das Original ist unverändert, und deine Änderungen bleiben im Editor. | Dasselbe wie beim Sichern. |
+| Erstes **Sichern** eines nie gesicherten Hintergrundbilds | Noch nichts ist gesichert, es gibt also überhaupt keine gesicherte Fassung. | Rückgängig, Wiederholen oder Entfernen wie oben. Sind die Entwurfsdateien selbst weg, lässt sich nichts sichern, und die Dateien lassen sich nicht wiederherstellen: Erstelle das Hintergrundbild neu. |
+| Eine andere Aktion (ein Maskenstrich, das Malen von Richtungen, das Hinzufügen eines Bilds) | Es wurde nichts geändert. | Dieselben Wege wie beim Sichern. |
+| Systemressourcen erschöpft | Es wurde nichts geändert; Sichern lässt den zuletzt gesicherten Stand, wie er war. | Gib Ressourcen frei (zum Beispiel Speicherplatz oder andere geöffnete Programme) und versuche es erneut. |
+
+Gut zu wissen:
+
+- Neuere nicht gesicherte Änderungen werden nicht automatisch wiederhergestellt. Ein gesichertes Hintergrundbild behält seinen zuletzt erfolgreich gesicherten Stand, alles Neuere kann aber verloren sein.
+- Rückgängig, Wiederholen oder das Entfernen einer Ebene, eines Effekts oder einer Maske kann in manchen Fällen helfen und Bearbeitungsschritte oder Inhalte kosten. Das Schließen und erneute Öffnen eines bereits gesicherten Hintergrundbilds führt zum zuletzt gesicherten Stand zurück. Beides ist kein allgemeines Mittel; nutze es nur, wenn die Meldung auf eine fehlende oder unbrauchbare Arbeitsdatei hinweist.
+- Wird ein Maskenstrich oder ein Richtungsstrich wegen fehlender Ressourcen abgelehnt, bleiben die bisherige Maske oder das bisherige Feld, wie sie waren.
+- Häufiges Sichern hält den Verlust klein, falls später ein Problem auftritt.
+
+## Größe der Bedienoberfläche
+
+Wähle **Einstellungen …** im Menü des Wupsy-Symbols in der Menüleiste oder öffne
+die Einstellungen über das Drei-Punkte-Menü der Mediathek. Unter
+**Darstellung** stellst du bei **Größe der Bedienoberfläche** 100 %, 125 % oder
+150 % ein. Die Änderung wirkt sofort, auch bei geöffneter Mediathek, geöffnetem
+Editor oder Wupsy-Panel, ohne Dokumente neu zu öffnen. Sie ist eine
+App-Einstellung und gehört weder zum Hintergrundbild noch zu dessen Undo-Verlauf.
+
+Texte, Bedienelemente und Abstände werden größer. Die Spalten der Mediathek
+brechen neu um, Inspektor und Ebenenliste des Editors bleiben scrollbar, und die
+Griffe auf der Arbeitsfläche werden größer. Canvas-Zoom, Wallpaper-Auflösung und
+die Größe der Bildvorschau in der Mediathek sind davon unabhängig. Native Menüs,
+Dateidialoge und System-Tooltips behalten die Systemgröße.

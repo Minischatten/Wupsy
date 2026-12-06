@@ -44,7 +44,7 @@ Alle Angaben in **px** sind Szenenpixel, also Pixel deines Wallpapers, nicht dei
 | **Lichtbrechung** | Verzerrt, was hinter dem Schleim liegt, wie bei einer durchsichtigen Flüssigkeit | Vorgabe aus |
 | **Stärke (%)** | Wie stark sich das Bild dahinter verbiegt. Nur bei eingeschalteter Lichtbrechung bedienbar; der Wert bleibt beim Ausschalten erhalten | `0` bis `100`, Vorgabe `50` |
 
-Auch bei Deckkraft `1` schimmert der Hintergrund ganz leicht durch. Die Glanzlichter sind Teil des Materials. Sie spiegeln nicht dein Hintergrundbild. Wähle deshalb eine Reflexionsfarbe, die zur Beleuchtung im Bild passt.
+Auch bei Deckkraft `1` schimmert der Hintergrund ganz leicht durch. Die Glanzlichter sind Teil des Materials. Sie spiegeln nicht dein Hintergrundbild. Wähle deshalb eine Reflexionsfarbe, die zur Beleuchtung im Bild passt. Per Rechtsklick auf ein Farbfeld kannst du Farben und HEX-Werte kopieren und einfügen, auch zwischen Szenen ([Details](EDITOR.de.md#farben-kopieren-und-einfügen)).
 
 #### Lichtbrechung
 
@@ -316,7 +316,7 @@ Spritzer sind reine Zierde: Sie lösen keine weiteren Treffer oder Wellen aus. S
 - **Vergrößern:** **Live-Vorschau vergrößern** zeigt Details wie Glanzlichter und Spritzer. **Live-Vorschau in den Editor zurückholen** stellt die normale Ansicht wieder her.
 - **Rückgängig:** **⌘Z** nimmt eine Änderung zurück, **⇧⌘Z** stellt sie wieder her. Jeder Pinselstrich ist ein eigener Schritt.
 
-Die Arbeitsfläche zeigt ruhende Zustände: den Ansatz, den ruhenden Abschnitt eines Flusses und die Pfütze ohne Wellen. Bewegung siehst du in der Live-Vorschau und auf dem Desktop. Näheres zu Zahlenfeldern, ungültigen Eingaben und Sichern steht in der [Editor-Anleitung](../EDITOR.de.md).
+Die Arbeitsfläche zeigt ruhende Zustände: den Ansatz, den ruhenden Abschnitt eines Flusses und die Pfütze ohne Wellen. Bewegung siehst du in der Live-Vorschau und auf dem Desktop. Näheres zu Zahlenfeldern, ungültigen Eingaben und Sichern steht in der [Editor-Anleitung](EDITOR.de.md).
 
 ## Fünf Beispiele zum Nachmachen
 
@@ -417,4 +417,4 @@ Wupsy rechnet vorsorglich mit dem, was gleichzeitig vorkommen kann, auch bei aus
 - **Der Tiefenwechsel wirkt nicht.** Wähle eine sichtbare Bildebene als **Vordergrund-Layer** und prüfe **Tiefenwechsel aktivieren** und die Wechselpunkte.
 - **Zwei Kopien laufen exakt gleich.** Ändere **Zyklusversatz** oder **Seed**.
 
-[Zur deutschen Editor-Anleitung](../EDITOR.de.md) · [Technische Dokumentation zum Slime-Effekt](../effects/SLIME.md)
+[Zur deutschen Editor-Anleitung](EDITOR.de.md) · [Technische Dokumentation zum Slime-Effekt](../effects/SLIME.md)

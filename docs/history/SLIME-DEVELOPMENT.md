@@ -207,7 +207,7 @@ step clears the editor’s transient CursorTrail history. Playback resumes at
 the selected time and subsequent pointer input builds new trails. Paused window
 transfers keep the player and prepared resources and renew only the MetalKit
 view to recover drawable presentation in the destination window. See the
-[editor documentation](../EDITOR.md).
+[editor documentation](../anleitungen/EDITOR.md).
 
 All 84 focused regression tests passed on Apple M4 Max, including confirmed
 Metal presentation in the normal and expanded preview, a pending backward

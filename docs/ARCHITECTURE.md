@@ -949,7 +949,7 @@ offers Open Wupsy, pause or resume, desktop widget editing, Settings, a manual
 update check, About and Quit. Picture quality, scene resolution, frame rate and
 Stop stay in the Library window. Interface sizing (100%, 125%, 150%) is one
 live, UserDefaults-backed setting; canvas coordinates, zoom and wallpaper
-rendering keep their units, see [interface size](EDITOR.md#interface-size).
+rendering keep their units, see [interface size](anleitungen/EDITOR.md#interface-size).
 The setting is the integer `interfaceScale` in the app's preferences; missing or
 invalid values use 100%. SwiftUI reads the shared metrics from its environment,
 also at the roots of separately hosted AppKit windows, and native input fields,
@@ -1116,7 +1116,7 @@ does not change. The only exceptions are correcting that input, ordinary text
 editing inside its field, and discarding changes through the confirmed close and
 Revert to Saved actions. Playback, frame stepping, preview size, scrolling,
 window and interface size, and brush diameter and opacity stay usable. User
-behavior is described in the [editor guide](EDITOR.md#rejected-input).
+behavior is described in the [editor guide](anleitungen/EDITOR.md#rejected-input).
 
 Implementation requirements for editor changes:
 
@@ -1195,7 +1195,7 @@ the field takes only context clicks. The pasteboard type
 `com.wirdschonsoftware.wupsy.color` holds a versioned JSON value, independent of
 the scene format; HEX text is always sRGB. A paste deactivates a color well
 bound to the color panel, so the panel cannot report a converted value back.
-User behavior: [editor](EDITOR.md#copying-and-pasting-colors).
+User behavior: [editor](anleitungen/EDITOR.md#copying-and-pasting-colors).
 
 ## Verification
 

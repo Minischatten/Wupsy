@@ -149,7 +149,7 @@ Start with [PROJECT.md](PROJECT.md) and read only the contracts needed for the c
 - Tests: isolated unit, filesystem, renderer, editor, playback and recovery checks.
 - Test-Wallpaper: self-generated fixtures and their parameter/rights descriptions.
 - scripts: build/verification, formatting and deterministic fixture generation.
-- [Editor](docs/EDITOR.md), [architecture](docs/ARCHITECTURE.md), [scene format](WSS-SCENE-FORMAT.md), [effect contracts via the index](WSS-EFFECTS.md), [Trail](WSS-TRAIL.md), [backup](BACKUP-FORMAT.md) and [restore](RESTORE-TRANSACTION.md) define the current contracts.
+- [Editor](docs/anleitungen/EDITOR.md), [architecture](docs/ARCHITECTURE.md), [scene format](WSS-SCENE-FORMAT.md), [effect contracts via the index](WSS-EFFECTS.md), [Trail](WSS-TRAIL.md), [backup](BACKUP-FORMAT.md) and [restore](RESTORE-TRANSACTION.md) define the current contracts.
 
 ## Change requirements
 

@@ -44,7 +44,7 @@ All values in **px** are scene pixels, meaning pixels of your wallpaper rather t
 | **Refraction** | Distorts what is behind the slime, like a transparent liquid | Off by default |
 | **Strength (%)** | How strongly the picture behind bends. Only available while Refraction is on; the value is kept when you switch it off | `0` to `100`, default `50` |
 
-Even at opacity `1`, the background shows through very slightly. The highlights are part of the material. They don’t mirror your background image. Pick a reflection color that suits the lighting in your picture.
+Even at opacity `1`, the background shows through very slightly. The highlights are part of the material. They don’t mirror your background image. Pick a reflection color that suits the lighting in your picture. Right-click a color field to copy and paste colors or HEX values, also between scenes ([details](EDITOR.md#copying-and-pasting-colors)).
 
 #### Refraction
 
@@ -316,7 +316,7 @@ Splashes are purely decorative: they cause no further hits or waves. They may fl
 - **Enlarge:** **Enlarge Live Preview** shows details such as highlights and splashes. **Return Live Preview to Editor** restores the normal view.
 - **Undo:** **⌘Z** undoes a change and **⇧⌘Z** redoes it. Each brush stroke is a step of its own.
 
-The Edit Canvas shows resting states: the anchor, a resting flow segment and the puddle without waves. Motion appears in Live Preview and on the desktop. For number fields, rejected input and saving, see the [editor guide](../EDITOR.md).
+The Edit Canvas shows resting states: the anchor, a resting flow segment and the puddle without waves. Motion appears in Live Preview and on the desktop. For number fields, rejected input and saving, see the [editor guide](EDITOR.md).
 
 ## Five examples to try
 
@@ -417,4 +417,4 @@ Wupsy plans ahead for everything that could be present at once, including hidden
 - **Depth changes have no effect.** Choose a visible image as the **Foreground layer** and check **Enable depth changes** and the change points.
 - **Two copies run exactly alike.** Change **Cycle Offset** or **Seed**.
 
-[Back to the English editor guide](../EDITOR.md) · [Technical documentation for Slime](../effects/SLIME.md)
+[Back to the English editor guide](EDITOR.md) · [Technical documentation for Slime](../effects/SLIME.md)

@@ -11,8 +11,6 @@ Mit einer Musiknotenebene kannst du Noten über dein Hintergrundbild schweben la
 3. Wähle unter **Platzierung** den Modus **Entlang der Strecke bewegen**. Aktiviere die Symbole, die vorkommen sollen. Zur Auswahl stehen **Viertelnote**, **Achtelnote**, **Doppelnote** und **Violinschlüssel**. Mindestens eines bleibt ausgewählt. Der Violinschlüssel ist bei einer neuen Ebene zunächst ausgeschaltet.
 4. Stelle **Anzahl der Noten**, **Größe**, **Farbe** und **Deckkraft** ein. Bei der Deckkraft steht `1` für volle Sichtbarkeit und `0` für vollständig durchsichtig. Mit einer Anzahl von `0` kannst du die Notenlinien allein zeigen.
 
-> **Screenshot-Platzhalter – Einstieg.** Zeige den Editor mit geöffnetem Plusmenü und markiertem Eintrag **Musiknoten**. Ein zweiter Ausschnitt soll die vier Symbolschalter und mehrere sichtbare Noten in der Live-Vorschau zeigen.
-
 ## Geradeaus, auf einer Linie oder im Kreis
 
 | Gewünschte Bewegung | Einstellung im Inspektor |
@@ -35,9 +33,6 @@ Ein **Anker** ist ein Punkt, durch den die Kurve verläuft. Die **Griffe** am au
 4. Wähle einen überflüssigen Anker aus und drücke **⌫** oder **⌦**. Mindestens zwei Anker müssen erhalten bleiben. **Escape** bricht ein laufendes Ziehen ab.
 5. Klicke auf **Pfadbearbeitung beenden**, um wieder den Bewegungsrahmen zu bearbeiten. Ziehe in den Rahmen, um ihn zu verschieben. Seiten ändern jeweils eine Abmessung, Ecken beide. So kannst du die Kurve als Ganzes im Bild ausrichten.
 
-> **Screenshot-Platzhalter – Kurve bearbeiten.** Zeige eine offene Kurve mit einem ausgewählten mittleren Anker und zwei sichtbaren Griffen. Beschrifte Anker, Griffe, Start, Ende und Richtungspfeil. Im Inspektor soll **Pfadbearbeitung beenden** sichtbar sein.
-
-
 Wenn eine Kurve an einem Punkt knickt, wähle in **Pfad bearbeiten** den
 betroffenen Anker aus und klicke auf **Anker glätten**. Wupsy richtet die
 wirksamen Griffe entlang einer gemeinsamen Linie aus und kürzt zu lange
@@ -52,7 +47,7 @@ Nachbaranker ausgehen, können bestehen bleiben.
 Aktiviere unter **Notenlinien** den Schalter **Notenlinien anzeigen**. Bei **Pfad** folgt die mittlere Linie deiner Kurve. Bei **Linear** verläuft sie durch die Mitte des Bewegungsrahmens in der gewählten Richtung.
 
 - **Linienabstand** regelt den Abstand der fünf Linien. **Linienstärke** muss kleiner als der Abstand sein.
-- **Linienfarbe** und **Liniendeckkraft** gelten unabhängig von Farbe und Deckkraft der Noten.
+- **Linienfarbe** und **Liniendeckkraft** gelten unabhängig von Farbe und Deckkraft der Noten. Per Rechtsklick auf ein Farbfeld kannst du Farben und HEX-Werte kopieren und einfügen ([Details](EDITOR.de.md#farben-kopieren-und-einfügen)).
 - Bei engen Bögen können sich Linien überschneiden. Ziehe die Kurve weiter oder verringere den Linienabstand.
 
 ### Sanftes Schweben und Schaukeln
@@ -90,8 +85,6 @@ Mit **Perspektive** wirken Noten so, als bewegten sie sich in die Ferne oder auf
 
 Anfang und Ende beziehen sich auf die gezeichnete Kurve. Bei **Rückwärts** durchlaufen die Noten den Größenverlauf in umgekehrter Richtung. **Anfang und Ende tauschen** ändert nur den Größenverlauf. Auf einem **geschlossenen** Pfad setzt Wupsy die Perspektive aus, damit die Größe am Übergang nicht springt. Die Werte werden wieder wirksam, sobald du zu einem offenen Pfad mit bewegten Noten zurückkehrst.
 
-> **Abbildungsplatzhalter – Größenverlauf.** Zeige zwei Ansichten desselben offenen Pfads mit **Vorwärts**. Markiere in beiden den Pfadanfang und das Pfadende. Zeige oben `100 → 30 %` und unten `30 → 100 %`, jeweils mit sichtbaren Noten und den passenden Werten im Inspektor.
-
 ## Drei Beispiele zum Nachmachen
 
 ### 1. Noten schweben von links nach rechts
@@ -106,8 +99,6 @@ Anfang und Ende beziehen sich auf die gezeichnete Kurve. Bei **Rückwärts** dur
 2. Füge **Musiknoten** hinzu. Wähle **Pfad** → **Pfadvorlagen** → **Gerade Linie**, dann **Pfad bearbeiten**. Füge per Doppelklick einen Anker nahe der Bildmitte ein und ziehe ihn etwas nach oben. Forme mit seinen Griffen einen weichen Bogen, der die Person auf Höhe der Schultern kreuzt.
 3. Wähle die Personenebene als **Vordergrund-Layer**. Aktiviere **Tiefenwechsel** und setze **Am Pfadanfang** auf **Vor dem Bildlayer**.
 4. Setze zwei Wechselpunkte, als Startwerte etwa bei `35` und `65`. Wähle nach dem ersten Punkt **Hinter dem Bildlayer** und nach dem zweiten **Vor dem Bildlayer**. Passe beide Prozentwerte an den tatsächlichen Verlauf vor der Person an. Wenn du die Linien mit verdecken möchtest, aktiviere sie und wähle **Noten und Notenlinien**.
-
-> **Screenshot-Platzhalter – Verdeckung.** Zeige die freigestellte Figur vor einem ruhigen Hintergrund. In der Live-Vorschau sollen die Noten links und rechts der Figur sichtbar sein und hinter ihrer Silhouette verschwinden. Der Inspektor soll den gewählten Vordergrund-Layer und beide Wechselpunkte zeigen.
 
 ### 3. Noten wachsen auf dich zu
 
@@ -124,4 +115,4 @@ Anfang und Ende beziehen sich auf die gezeichnete Kurve. Bei **Rückwärts** dur
 - **Das Ziel für den Tiefenwechsel fehlt.** Wähle eine geeignete sichtbare Bildebene. Ist das gewählte Ziel ausgeblendet oder fehlt es, gilt wieder die normale Ebenenreihenfolge. **Tiefenwechsel** und **Perspektive** stehen für einzelne Symbole nicht zur Verfügung.
 - **Du möchtest neu anfangen.** **Auf Standardwerte zurücksetzen** stellt die Vorgaben wieder her und wechselt zu **Linear**. Die gezeichnete Kurve und der Bewegungsrahmen bleiben erhalten. Mit **Sichern** speicherst du deine fertige Szene.
 
-[Zur deutschen Editor-Anleitung](../EDITOR.de.md) · [Technische Dokumentation zum Musiknoten-Effekt](../effects/MUSIC-NOTES.md)
+[Zur deutschen Editor-Anleitung](EDITOR.de.md) · [Technische Dokumentation zum Musiknoten-Effekt](../effects/MUSIC-NOTES.md)

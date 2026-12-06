@@ -11,8 +11,6 @@ A Music Notes layer lets you float notes across your wallpaper, send them along 
 3. Under **Placement**, choose **Animate along route**. Turn on the symbols you want to use. The choices are **Quarter note**, **Eighth note**, **Double eighth note**, and **Treble clef**. At least one symbol stays selected. The treble clef starts out unchecked on a new layer.
 4. Set **Note count**, **Size**, **Color**, and **Opacity**. An opacity of `1` is fully visible, and `0` is fully transparent. Set the note count to `0` to show the staff lines on their own.
 
-> **Screenshot placeholder – Getting started.** Show the editor with the plus menu open and **Music Notes** highlighted. A second crop should show all four symbol toggles and several visible notes in Live Preview.
-
 ## Move in a straight direction, along a line, or around a loop
 
 | How you want the notes to move | What to set in the inspector |
@@ -35,9 +33,6 @@ An **anchor** is a point the curve passes through. The **grips** on the selected
 4. Select an anchor you no longer need and press **⌫** or **⌦**. Keep at least two anchors. Press **Escape** to cancel a drag in progress.
 5. Click **Finish Path Editing** to return to the movement frame. Drag inside the frame to move it. Drag a side to resize one dimension or a corner to resize both. This lets you reposition or resize the entire curve in the image.
 
-> **Screenshot placeholder – Editing a curve.** Show an open curve with a middle anchor selected and both grips visible. Label the anchor, grips, start, end, and direction arrow. Keep **Finish Path Editing** visible in the inspector.
-
-
 If the curve has a kink, select that anchor in **Edit Path** and click
 **Smooth Anchor**. Wupsy lines up the active grips and shortens any that are
 too long. The anchor stays in place. Smoothing is optional and you can undo
@@ -50,7 +45,7 @@ it. Bulges caused by grips at neighboring anchors may remain.
 Under **Staff**, turn on **Show staff lines**. In **Path** mode, the middle line follows your curve. In **Linear** mode, it runs through the center of the movement frame in the chosen direction.
 
 - **Line spacing** controls how far apart the five lines are. **Line thickness** must be smaller than the spacing.
-- **Line color** and **Line opacity** are independent of the notes’ color and opacity.
+- **Line color** and **Line opacity** are independent of the notes’ color and opacity. Right-click a color field to copy and paste colors or HEX values ([details](EDITOR.md#copying-and-pasting-colors)).
 - The lines can overlap on tight bends. Make the bend wider or reduce the line spacing.
 
 ### Make the notes float and rock gently
@@ -88,8 +83,6 @@ Notes remain visible through transparent parts of the image. Partially transpare
 
 The start and end refer to the curve as drawn. In **Reverse**, the notes travel through the size change in the opposite direction. **Swap start and end** changes only how the size varies along the path. On a closed path, Wupsy suspends perspective so the size stays continuous at the join. The saved values take effect again when you return to an open path with moving notes.
 
-> **Illustration placeholder – Size along the path.** Show two views of the same open path with **Forward** selected. Mark the start and end in both views. Show `100 → 30 %` at the top and `30 → 100 %` below, with visible notes and the corresponding inspector values in each view.
-
 ## Three examples to try
 
 ### 1. Float notes from left to right
@@ -104,8 +97,6 @@ The start and end refer to the curve as drawn. In **Reverse**, the notes travel 
 2. Add **Music Notes**. Choose **Path** → **Path templates** → **Straight line**, then **Edit Path**. Double-click the line near the middle of the image to add an anchor and drag it up a little. Use its grips to shape a soft bend that crosses the person at shoulder height.
 3. Select the image of the person under **Foreground layer**. Turn on **Enable depth changes** and set **At path start** to **In front of image layer**.
 4. Add two change points. Try `35` and `65` as starting values. Choose **Behind image layer** after the first point and **In front of image layer** after the second. Adjust both percentages to suit where the curve crosses the person. To hide the staff lines as well, turn them on and choose **Notes and staff lines**.
-
-> **Screenshot placeholder – Hiding notes behind a person.** Show the cutout figure against a simple background. In Live Preview, the notes should be visible on either side of the figure and disappear behind its outline. Show the selected foreground layer and both change points in the inspector.
 
 ### 3. Make notes grow as they come toward you
 
@@ -122,4 +113,4 @@ The start and end refer to the curve as drawn. In **Reverse**, the notes travel 
 - **The depth-change target is missing.** Choose an eligible, visible image layer. If the selected target is hidden or missing, the usual layer order applies. Single symbols have no **Depth changes** or **Perspective** controls.
 - **I want to start over.** **Reset to Defaults** restores the default settings and switches to **Linear**. It keeps the curve you drew and the movement frame. Use **Save** to keep your finished scene.
 
-[Back to the English editor guide](../EDITOR.md) · [Technical documentation for Music Notes](../effects/MUSIC-NOTES.md)
+[Back to the English editor guide](EDITOR.md) · [Technical documentation for Music Notes](../effects/MUSIC-NOTES.md)
