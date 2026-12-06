@@ -2,7 +2,8 @@
 
 > Untersuchung vom 2026-12-05, die selbst keinen Produktcode geändert hat.
 > Variante A ist mit Arbeitsauftrag 25f [umgesetzt](#umsetzung-von-a-25f) und
-> [abgeschlossen](#abnahme-und-offene-beobachtungen); Variante B steht aus. Geltendes Verhalten
+> [abgeschlossen](#abnahme-und-offene-beobachtungen); Variante B ist mit Arbeitsauftrag
+> 25g [umgesetzt](#umsetzung-von-b-25g) und abgenommen. Geltendes Verhalten
 > steht in der [Architektur](../ARCHITECTURE.md#media-transitions).
 
 ## Ausgangslage und Ursache
@@ -198,7 +199,12 @@ WSS-Szene bei 536 MB (Metal 327 MB) und fiel mit der Übernahme des Videos auf
 52 MB, vergleichbar mit 25f (571 MB). Beim großen GIF danach stieg er ohne
 Vorbereitung schrittweise auf 345 MB und fiel in den folgenden rund 20 s auch mit
 anderem Wallpaper und nach Stoppen nicht (359 MB); die Ursache wurde nicht
-untersucht, der Ausgangsstand nicht verglichen.
+untersucht, der Ausgangsstand nicht verglichen. Nachtrag: Auftrag 28 hat das
+allgemeine GIF-Speicherverhalten untersucht und eingeordnet (Speicher in
+ImageIO/CoreGraphics, in den untersuchten Fällen kein Leck nachgewiesen, siehe
+[GIF-Speicher](../GIF-MEMORY.md)). Die konkrete gemischte Messfolge aus 25g wurde
+dabei nicht identisch reproduziert, ihre Speicherbelegung nicht vollständig
+zugeordnet.
 
 Automatisiert geprüft mit simulierten Displays und echtem Export, für Halten,
 Fehler und niemals endende Aufbereitung mit ersetztem Export. Nicht gemessen:
@@ -245,7 +251,9 @@ einer simulierten, nicht abbrechbaren Aufbereitung gilt:
   abgeschlossenen Export warten. Eine allgemeine Exportzeitbegrenzung wurde
   bewusst nicht eingeführt.
 
-GIF-Speicherverbrauch, offen und nicht eingeordnet: In der gemischten Messung
+GIF-Speicherverbrauch (allgemeines Verhalten durch Auftrag 28 eingeordnet, die
+konkrete gemischte Messfolge nicht identisch reproduziert und nicht vollständig
+zugeordnet, siehe [GIF-Speicher](../GIF-MEMORY.md)): In der gemischten Messung
 blieb der Prozess-Footprint nach dem Stoppen eines großen GIFs bei rund 359 MB.
 Zu diesem Zeitpunkt lief keine vorausschauende Videoaufbereitung, der Speicher
 ging im beobachteten Zeitraum von rund 20 s nicht zurück, und mit dem

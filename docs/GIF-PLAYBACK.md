@@ -1,7 +1,8 @@
 # GIF-Wiedergabe
 
 Arbeitsaufträge 22 (Untersuchung) und 22b (Umsetzung der Stufe 1), abgeschlossen
-und manuell abgenommen am 2026-12-05. Der Untersuchungspunkt zur
+und manuell abgenommen am 2026-12-05. Speicher nach Stop: Auftrag 28,
+siehe [GIF-Speicher](GIF-MEMORY.md). Der Untersuchungspunkt zur
 GIF-Wiedergabeleistung ist damit geschlossen. Nur der Desktop spielt GIFs ab;
 Vorschaubilder zeigen das erste Bild.
 
@@ -98,11 +99,15 @@ Desktopfenster bis zum ersten Bild.
   beanspruchen; Verkleinern kostet in ImageIO viel Zeit und Speicher. 4096 × 4096
   im Profil Original (Verkleinerung auf 3840) belegte beim Abspielen im Mittel
   1,26 GiB.
-- Bekannte Beobachtung: Bei diesem Fall blieben nach Stop rund 839 MiB
-  Prozessspeicher belegt. Eine Probe außerhalb der App blieb über fünf
-  Durchläufe konstant bei etwa 1,0 GiB, ohne weiteres Wachstum. Eine
-  vollständige Ressourcenfreigabe ist damit nicht nachgewiesen. Keine weitere
-  Speicheruntersuchung freigegeben.
+- Speicher nach Stop: Bei diesem Fall blieben nach Stop rund 839 MiB (22b) und in
+  der späteren Untersuchung rund 1035 MiB Footprint belegt. Auftrag 28 hat das
+  eingeordnet: Wupsys Player, Decoder, Quelle und Aufträge sind danach
+  freigegeben, der Rest liegt in ImageIO/CoreGraphics (große Puffer in einem
+  CoreGraphics-Cache), bleibt über Wiederholungen auf einem Plateau, wird
+  wiederverwendet und tritt auch in einem Minimalprogramm ohne Wupsy-Code auf. In
+  den untersuchten Fällen wurde kein Speicherleck nachgewiesen. Keine Änderung
+  für 0.9.1; Messwerte, Allokationsstapel und offene Beobachtungen in
+  [GIF-Speicher](GIF-MEMORY.md).
 - Die gemessenen Bildraten beschreiben die Übergabe an die Ansicht, nicht
   zwingend die tatsächlich auf dem Bildschirm dargestellten Bilder.
 - Mehrere physische Anzeigen wurden nicht live geprüft. Nicht gemessen: ein
