@@ -136,7 +136,10 @@ not proposed.
 - Sleep, low disk space, missing permissions, replacement of the whole temporary
   directory and third-party cleaners were not tried.
 - Memory use was not measured again; no complete test suite and no CI run.
-- Pending: synthetic test files with differing timestamps, placed on 2026-12-05
-  in a `wupsy-order27-probe` directory in the temporary directory, are to be
-  checked after the next regular machine start. Expected: the whole directory is
-  gone. The result will be recorded here. It concerns the start rule only.
+- Start probe (2026-12-06): synthetic test files with differing creation and
+  access times, including one with a future access time and an empty
+  subdirectory, were placed in the temporary directory on 2026-12-05. After the
+  next regular machine start the whole test directory was gone, and no entry of
+  the temporary directory was older than that start. This agrees with the start
+  path described above, which ignores file age. It says nothing about the age
+  mode.

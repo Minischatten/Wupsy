@@ -347,8 +347,6 @@ opens an investigation; none is marked as fixed.
 - A library window once not visible after wake; a one-time return to the previous
   Space after **Open Editors** ([windows](docs/ARCHITECTURE.md#windows-and-activation)).
 - GIF memory observations: see work order 28.
-- Check of the macOS start cleanup after order 27 still to be recorded; it blocks
-  no work order ([pending check](docs/EDITOR-TEMPORARY-FILES.md#limits-of-verification)).
 - Not verifiable here: macOS 14 and 15 (keep the README compatibility note), wired
   setups with several physical displays beyond the tested HDMI setup, on-screen
   Metal presentation on the CI runner and in the VM. Such checks must never be
