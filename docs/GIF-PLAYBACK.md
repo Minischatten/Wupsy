@@ -91,10 +91,14 @@ Desktopfenster bis zum ersten Bild.
 - Große GIFs laufen langsamer als vorgesehen, siehe Messungen. Eine flüssige
   Wiedergabe wird nicht zugesichert.
 - Die Dateiprüfung beim Anwenden (`MediaResourceCheck`) läuft weiterhin synchron
-  auf dem Hauptthread. Anwenden kehrte bei 1920 × 1080 erst nach etwa 30 ms
-  zurück, bei 3840 × 2160 nach etwa 84 ms und bei 4096 × 4096 nach etwa 139 ms.
-  Möglicher späterer Untersuchungspunkt des allgemeinen Anwenden-Vorgangs, nicht
-  freigegeben.
+  auf dem Hauptthread (`Library.apply`). Anwenden kehrte bei den synthetischen
+  GIFs mit 35, 156 und 314 MiB (1920 × 1080, 3840 × 2160, 4096 × 4096) nach etwa
+  30, 84 und 139 ms zurück; Auftrag 29 hat das reproduziert. Die Zeit folgt der
+  Dateigröße und der Blockstruktur (ImageIO liest beim ersten Zugriff die ganze
+  Datei), nicht der Auflösung allein; Standbilder kosten 3 bis 6 ms. Eine
+  asynchrone Prüfung ist machbar, wurde aber nicht umgesetzt. Keine Änderung für
+  0.9.1; Messwerte, Varianten und Entscheidung in
+  [Dateiprüfung beim Anwenden](GIF-VALIDATION.md).
 - Sehr große GIFs können besonders im Profil Original weiterhin viel Speicher
   beanspruchen; Verkleinern kostet in ImageIO viel Zeit und Speicher. 4096 × 4096
   im Profil Original (Verkleinerung auf 3840) belegte beim Abspielen im Mittel
