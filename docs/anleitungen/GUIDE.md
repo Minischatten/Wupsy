@@ -158,7 +158,7 @@ When you change the wallpaper by hand, by activating a playlist or by rotation, 
 | **Balanced** | edge of up to 2560 pixels, up to 30 FPS | an HEVC copy is made only if the source is larger or faster than that | decoded within the limits |
 | **Eco** | edge of up to 1280 pixels, up to 24 FPS | an HEVC copy is made only if the source is larger or faster than that | decoded within the limits |
 
-For scenes, **Resolution** (**Standard** or **HiDPI**) and **FPS** (24, 30 or 60) appear while a scene is selected or running. The profile may lower them. Video frame rates are not changed by the FPS setting, and the frame rate of a web wallpaper depends on its project. Optimized video copies are kept in a cache of limited size; your originals are never changed.
+For scenes, **Resolution** (**Standard** or **HiDPI**) and **FPS** (24, 30 or 60) appear while a scene is selected or running. The profile may lower them. The frame rate actually reached depends on your display's refresh rate: it is the refresh rate divided by a whole number. On a 60 Hz display, 24 FPS therefore gives about 20 FPS; on a 120 Hz display it gives exactly 24 FPS. Video frame rates are not changed by the FPS setting, and the frame rate of a web wallpaper depends on its project. Optimized video copies are kept in a cache of limited size; your originals are never changed.
 
 The first optimized copy of a video can use extra processor and graphics power while it is made. Lower profiles reduce the load, but Wupsy promises no fixed values for speed or memory: what you see depends on the media, your Mac and the screen.
 

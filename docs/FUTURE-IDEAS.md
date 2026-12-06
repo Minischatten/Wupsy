@@ -94,3 +94,12 @@ overview in each language. Anything the manual needs, such as chapter order and
 titles, should be derived from those files. To examine later: how the Markdown is
 bundled and rendered, how links between guides and anchors are resolved, and how
 the technical documents stay out of the manual.
+
+### Render timing independent of the display refresh rate
+
+Idea from the 0.9.1 release check (2026-12-06), no commitment. `MTKView` delivers the
+display refresh rate divided by a whole number, so the FPS setting 24 gives 20 FPS on
+a 60 Hz display (measured, [release record](releases/0.9.1-RECORD.md)). The behavior is
+older than 0.9.1. A later investigation could examine an own render clock that
+decouples the scene time and the submitted frames from the display link, and whether
+that is worth its cost in power use and complexity. Not examined so far.

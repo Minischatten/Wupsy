@@ -17,7 +17,7 @@ import XCTest
         let controller: WSSEditorWindowController
         let layer: WSSLayerID
         let kind: Kind
-        var window: NSWindow { controller.window! }
+        @MainActor var window: NSWindow { controller.window! }
         @MainActor var speed: Double {
             kind == .musicNotes
                 ? Double(document.musicNotesLayer(layer)!.notes.speed)
@@ -98,7 +98,8 @@ import XCTest
         object.responds(to: Selector((key))) ? object.value(forKey: key) : nil
     }
 
-    /// The speed slider is the only unlabelled 0...1 slider of both inspectors.
+    /// The speed slider is the only 0...1 slider labelled with the speed title. Its
+    /// accessibility element is the representation with the single step.
     private func speedSlider(_ editor: Editor) throws -> NSObject {
         func find(_ any: Any, _ depth: Int) -> [NSObject] {
             guard depth < 40, let object = any as? NSObject else { return [] }
@@ -109,7 +110,7 @@ import XCTest
             return children.flatMap { find($0, depth + 1) }
         }
         let matches = find(editor.window.contentView!, 0).filter {
-            (value($0, "accessibilityLabel") as? String ?? "").isEmpty
+            (value($0, "accessibilityLabel") as? String) == editor.speedTitle
                 && (value($0, "accessibilityMaxValue") as? NSNumber)?.doubleValue == 1
                 && (value($0, "accessibilityMinValue") as? NSNumber)?.doubleValue == 0
         }
@@ -251,7 +252,7 @@ import XCTest
     func testNumericFieldsBesideTheSlidersKeepDraftsAndCommit() async throws {
         for kind in Kind.allCases {
             try await withEditor(kind) { editor in
-                func fields(_ view: NSView) -> [NSTextField] {
+                @MainActor func fields(_ view: NSView) -> [NSTextField] {
                     if let field = view as? NSTextField,
                         field.delegate is WSSParameterTextField.Coordinator
                     {
@@ -307,7 +308,7 @@ import XCTest
                     "keyboard focus needs a key window and keyboard navigation")
                 try editor.setSpeed(2)
                 try await settle()
-                func fields(_ view: NSView) -> [NSTextField] {
+                @MainActor func fields(_ view: NSView) -> [NSTextField] {
                     if let field = view as? NSTextField,
                         field.delegate is WSSParameterTextField.Coordinator
                     {
@@ -320,7 +321,9 @@ import XCTest
                         $0.accessibilityLabel()?.hasPrefix(editor.speedTitle) == true
                     })
                 XCTAssertTrue(window.makeFirstResponder(after))
-                func key(_ code: UInt16, _ character: String, _ flags: NSEvent.ModifierFlags)
+                @MainActor func key(
+                    _ code: UInt16, _ character: String, _ flags: NSEvent.ModifierFlags
+                )
                     async throws
                 {
                     let event = try XCTUnwrap(

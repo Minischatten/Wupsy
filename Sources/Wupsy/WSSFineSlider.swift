@@ -20,6 +20,8 @@ enum WSSFineSliderPosition {
 /// every inspector update cost about 0.2 s. Rounding the binding keeps the
 /// resolution; arrow keys and accessibility adjustments keep the single step,
 /// which a continuous slider would otherwise replace with 5 and 10 percent.
+/// Accessibility is a separate undrawn slider with that step, because macOS 26 ignores
+/// `accessibilityAdjustableAction` on the visible one.
 /// Reading never rounds: a stored value changes only through user input.
 struct WSSFineSlider<Label: View>: View {
     @Environment(\.isEnabled) private var isEnabled
@@ -29,23 +31,29 @@ struct WSSFineSlider<Label: View>: View {
 
     var body: some View {
         Slider(
-            value: Binding(
-                get: { position },
-                set: { position = WSSFineSliderPosition.snapped($0) }),
+            value: snappedPosition,
             in: 0...1, label: label, onEditingChanged: onEditingChanged
         )
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: step(up: true)
-            case .decrement: step(up: false)
-            @unknown default: break
-            }
+        .labelsHidden()
+        // The accessibility element is a separate slider with the single step. It is
+        // not drawn, so it creates no step marks. `accessibilityAdjustableAction` on
+        // the visible slider is ignored under macOS 26, which then steps by 5 percent.
+        .accessibilityRepresentation {
+            Slider(
+                value: snappedPosition, in: 0...1,
+                step: 1 / WSSFineSliderPosition.stepsPerRange, label: label)
         }
         .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
             guard isEnabled else { return .ignored }
             step(up: press.key == .rightArrow || press.key == .upArrow)
             return .handled
         }
+    }
+
+    private var snappedPosition: Binding<Double> {
+        Binding(
+            get: { position },
+            set: { position = WSSFineSliderPosition.snapped($0) })
     }
 
     private func step(up: Bool) {

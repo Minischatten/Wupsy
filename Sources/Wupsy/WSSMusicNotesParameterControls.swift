@@ -221,19 +221,24 @@ struct WSSMusicNotesParameterControls: View {
                             $0.direction = $1
                         }
                     }
-                    WSSMusicNotesSpeedSlider(speed: notes.speed, begin: document.finishEditing) {
-                        speed in
-                        perform {
+                    WSSMusicNotesSpeedControl(
+                        speed: notes.speed, begin: document.finishEditing,
+                        commit: { speed in
+                            perform {
+                                try document.changeMusicNotes(
+                                    layer, name: WSSMusicNotesText.text("speed")
+                                ) {
+                                    $0.speed = speed
+                                }
+                            }
+                        },
+                        commitField: { speed in
                             try document.changeMusicNotes(
                                 layer, name: WSSMusicNotesText.text("speed")
                             ) {
                                 $0.speed = speed
                             }
-                        }
-                    }
-                    field("speed", value: notes.speed, range: WSSMusicNotesLayer.speedRange) {
-                        $0.speed = $1
-                    }
+                        })
                 } else {
                     if value.placementMode == .anchoredSingle { pathControls(value) }
                     singleControls(value)
@@ -604,19 +609,35 @@ struct WSSMusicNotesParameterControls: View {
     }
 }
 
-private struct WSSMusicNotesSpeedSlider: View {
+/// Label, range and numeric field above the slider, like the other slider rows.
+private struct WSSMusicNotesSpeedControl: View {
     let speed: Float
     let begin: () -> Bool
     let commit: (Float) -> Void
+    let commitField: (Float) throws -> Void
     @State private var dragging = false
     @State private var draft: Double?
     private let logRange = log1p(Double(WSSMusicNotesLayer.speedRange.upperBound) / 0.1)
 
     var body: some View {
         let position = log1p(Double(speed) / 0.1) / logRange
-        let formatted = (draft.map(speed(at:)) ?? speed).formatted(
-            .number.precision(.fractionLength(0...3)))
-        HStack {
+        let shown = draft.map(speed(at:)) ?? speed
+        let formatted = shown.formatted(.number.precision(.fractionLength(0...3)))
+        let title = WSSMusicNotesText.text("speed")
+        let range = WSSMusicNotesLayer.speedRange
+        let bounds = "\(range.lowerBound.formatted())–\(range.upperBound.formatted())"
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                VStack(alignment: .leading) {
+                    Text(title).wupsyFont(.caption)
+                    Text(bounds).wupsyFont(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                WSSParameterTextField(
+                    value: shown, range: range, title: "\(title) (\(bounds))",
+                    maximumFractionDigits: 3
+                ) { try commitField($0) }.wupsyControlFrame(width: 85)
+            }
             WSSFineSlider(
                 position: Binding(
                     get: { draft ?? position },
@@ -628,7 +649,7 @@ private struct WSSMusicNotesSpeedSlider: View {
                         }
                     })
             ) {
-                Text(WSSMusicNotesText.text("speed")).wupsyFont(.caption)
+                Text(title).wupsyFont(.caption)
             } onEditingChanged: { active in
                 dragging = active
                 if active {
@@ -639,10 +660,6 @@ private struct WSSMusicNotesSpeedSlider: View {
                 }
             }
             .accessibilityValue(formatted)
-            Text(formatted).wupsyFont(.caption).monospacedDigit().frame(
-                minWidth: 48, alignment: .trailing
-            )
-            .accessibilityHidden(true)
         }
     }
 

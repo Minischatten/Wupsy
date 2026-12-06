@@ -255,7 +255,7 @@ import XCTest
         let gate = Gate(blocking: 1)
         var player: GIFPlayer? = makePlayer(
             try write(SyntheticGIF(delays: [5, 5, 5])), probe: gate.wait)
-        weak var released = player
+        weak let released = player
         var frames: [Int] = []
         player?.onFrame = { frames.append($0) }
         player?.play()
@@ -362,7 +362,7 @@ import XCTest
         var players: [() -> GIFPlayer?] = []
         for round in 0..<12 {
             let renderer = Renderer(wallpaper: wallpaper, screen: screen, onError: { XCTFail($0) })
-            weak var player = renderer.gif
+            weak let player = renderer.gif
             players.append { player }
             if round % 3 == 0 {
                 try await wait("picture") { renderer.gif?.view.image != nil }

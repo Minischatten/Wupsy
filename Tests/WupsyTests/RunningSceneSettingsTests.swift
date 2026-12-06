@@ -67,7 +67,29 @@ import os
         try await wait("still playing") { frames.all.count > 5 }
     }
 
-    /// Counts submitted frames, which is the rate the view's own timer delivers.
+    /// The rate `MTKView` delivers for a preferred rate: the display's refresh rate
+    /// divided by a whole number, the nearest one that does not exceed the preferred
+    /// rate. A 60 Hz display delivers 20 FPS for 24; a 120 Hz display delivers 24.
+    /// Measured with a bare `MTKView` on 60 Hz and 120 Hz displays (release record R3b).
+    private static func deliveredRate(refresh: Int, preferred: Int) -> Double {
+        Double(refresh) / (Double(refresh) / Double(preferred)).rounded(.up)
+    }
+
+    func testDeliveredRateModel() {
+        let cases: [(refresh: Int, preferred: Int, expected: Double)] = [
+            (60, 24, 20), (60, 30, 30), (60, 60, 60),
+            (120, 24, 24), (120, 30, 30), (120, 60, 60),
+        ]
+        for item in cases {
+            XCTAssertEqual(
+                Self.deliveredRate(refresh: item.refresh, preferred: item.preferred),
+                item.expected, "\(item.refresh) Hz, \(item.preferred) FPS")
+        }
+    }
+
+    /// Counts submitted frames, which is the rate the view's own timer delivers. The
+    /// expectation comes from the display's refresh rate, which the screen reports
+    /// independently of the measured frames.
     func testChangedFrameRateIsReached() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
@@ -76,16 +98,23 @@ import os
         library.profile = .original
         try await accepted(library.apply(fixture.animatedScene))
         let player = try XCTUnwrap(library.renderers.first?.scene as? WSSStaticPlayer)
+        let screen = try XCTUnwrap(player.view.window?.screen ?? NSScreen.main)
+        let refresh = screen.maximumFramesPerSecond
+        XCTAssertGreaterThan(refresh, 0, "the screen reports no refresh rate")
         let frames = Frames(player)
         for fps in [24, 60, 30] {
             library.sceneFPS = fps
+            XCTAssertEqual(player.view.preferredFramesPerSecond, fps, "\(fps) FPS not applied")
             try await Task.sleep(for: .milliseconds(300))
             let count = frames.all.count
             let start = ProcessInfo.processInfo.systemUptime
             try await Task.sleep(for: .seconds(2))
             let rate =
                 Double(frames.all.count - count) / (ProcessInfo.processInfo.systemUptime - start)
-            XCTAssertEqual(rate, Double(fps), accuracy: Double(fps) * 0.1, "\(fps) FPS")
+            let expected = Self.deliveredRate(refresh: refresh, preferred: fps)
+            XCTAssertEqual(
+                rate, expected, accuracy: expected * 0.1,
+                "\(fps) FPS on a \(refresh) Hz display")
         }
     }
 

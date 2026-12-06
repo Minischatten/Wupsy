@@ -204,8 +204,7 @@ struct WSSFogParameterControls: View {
                                 try document.selectFogDriftDirection(direction, layer: layer)
                             }
                         }
-                        speedSlider(value.driftSpeed)
-                        speedField(value.driftSpeed)
+                        speedControl(value.driftSpeed)
                     }
                     let title = WSSFogText.text(parameter.rawValue)
                     HStack {
@@ -236,28 +235,14 @@ struct WSSFogParameterControls: View {
         .disabled(!document.permitsStructureEditing)
     }
 
-    private func speedField(_ speed: Double) -> some View {
-        let title = WSSFogText.text("speed")
+    private func speedControl(_ speed: Double) -> some View {
         let limit = WSSFogConfiguration.driftSpeedLimit(in: document.fogSpeedDirection(layer))
-        return HStack {
-            Text(title).wupsyFont(.caption)
-            Spacer()
-            WSSParameterTextField(
-                value: Float(speed), range: 0...Float(limit), title: title,
-                maximumFractionDigits: 3, exactValue: speed, exactRange: 0...limit,
-                commitExact: { try document.setFogNumericSpeed($0, layer: layer) },
-                commit: { try document.setFogNumericSpeed(Double($0), layer: layer) }
-            ).wupsyControlFrame(width: 100)
-        }
-    }
-
-    private func speedSlider(_ speed: Double) -> some View {
-        let limit = WSSFogConfiguration.driftSpeedLimit(in: document.fogSpeedDirection(layer))
-        return WSSFogSpeedSlider(
-            speed: speed, logRange: log1p(limit / 0.1),
+        return WSSFogSpeedControl(
+            speed: speed, limit: limit,
             begin: { document.beginFogSpeedSlider(layer) },
             update: { value in perform { try document.setFogSpeed(value, layer: layer) } },
-            end: { document.endFogSpeedSlider() })
+            end: { document.endFogSpeedSlider() },
+            commitExact: { try document.setFogNumericSpeed($0, layer: layer) })
     }
 
     private func perform(_ action: () throws -> Void) {
@@ -268,29 +253,48 @@ struct WSSFogParameterControls: View {
     }
 }
 
-// A mouse drag updates only this row and the native preview until it commits.
-private struct WSSFogSpeedSlider: View {
+// A mouse drag updates only this row and the native preview until it commits. Label,
+// range and numeric field sit above the slider, like the other slider rows.
+private struct WSSFogSpeedControl: View {
     let speed: Double
-    let logRange: Double
+    let limit: Double
     let begin: () -> Bool
     let update: (Double) -> Void
     let end: () -> Void
+    let commitExact: (Double) throws -> Void
     @State private var draftPosition: Double?
 
     var body: some View {
+        let logRange = log1p(limit / 0.1)
         let position = min(1, log1p(speed / 0.1) / logRange)
-        let displayedSpeed = draftPosition.map(speed(at:)) ?? speed
+        let displayedSpeed = draftPosition.map { speed(at: $0, logRange: logRange) } ?? speed
         let formatted = displayedSpeed.formatted(.number.precision(.fractionLength(0...3)))
-        HStack {
+        let title = WSSFogText.text("speed")
+        let bounds = "0–\(limit.formatted(.number.precision(.fractionLength(0...3))))"
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                VStack(alignment: .leading) {
+                    Text(title).wupsyFont(.caption)
+                    Text(bounds).wupsyFont(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                WSSParameterTextField(
+                    value: Float(displayedSpeed), range: 0...Float(limit),
+                    title: "\(title) (\(bounds))", maximumFractionDigits: 3,
+                    exactValue: displayedSpeed, exactRange: 0...limit,
+                    commitExact: { try commitExact($0) },
+                    commit: { try commitExact(Double($0)) }
+                ).wupsyControlFrame(width: 85)
+            }
             WSSFineSlider(
                 position: Binding(
                     get: { draftPosition ?? position },
                     set: { value in
                         if draftPosition != nil { draftPosition = value }
-                        update(speed(at: value))
+                        update(speed(at: value, logRange: logRange))
                     })
             ) {
-                Text(WSSFogText.text("speed")).wupsyFont(.caption)
+                Text(title).wupsyFont(.caption)
             } onEditingChanged: { active in
                 if active {
                     if begin() { draftPosition = position }
@@ -300,14 +304,12 @@ private struct WSSFogSpeedSlider: View {
                 }
             }
             .accessibilityValue(formatted)
-            Text(formatted).wupsyFont(.caption).monospacedDigit().frame(
-                minWidth: 48, alignment: .trailing
-            )
-            .accessibilityHidden(true)
         }
     }
 
-    private func speed(at position: Double) -> Double { 0.1 * expm1(position * logRange) }
+    private func speed(at position: Double, logRange: Double) -> Double {
+        0.1 * expm1(position * logRange)
+    }
 }
 
 /// The opaque sRGB colour field of the editor, with copy and paste.

@@ -156,7 +156,7 @@ extension PlaylistLookAheadTests {
         playlist.deactivatePlaylist(id: other)
         playlist.play(items[0].id, in: id)
         try await shows(items[0], library, playlist)
-        try await VideoOptimizer(directory: cache()).trim(to: 0)
+        try VideoOptimizer(directory: cache()).trim(to: 0)
         playlist.play(items[4].id, in: other)
         try await wait("preparing") { self.exports.running == 1 && library.preparing }
         playlist.play(items[1].id, in: id)
@@ -430,7 +430,7 @@ extension PlaylistLookAheadTests {
         // A chosen video that still prepares is marked, the shown one stays current.
         playlist.deactivatePlaylist(id: id)
         library.stop()
-        try await VideoOptimizer(directory: cache()).trim(to: 0)
+        try VideoOptimizer(directory: cache()).trim(to: 0)
         exports.mode = .hold
         try await view.click(1, count: 2)
         try await shows(items[1], library, playlist)

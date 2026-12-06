@@ -1162,8 +1162,16 @@ reworking existing sliders; measure before changing one.
 `WSSFineSlider` does this for the two speed sliders. It rounds only values the
 slider writes to 0.001 and never rounds on reading, so showing or loading a value
 does not change it. A continuous slider would step by 10 percent for
-accessibility actions and 5 percent for arrow keys, so it handles both with the
-former single step, snapping an off-grid position as the stepped slider did.
+accessibility actions and 5 percent for arrow keys. Arrow keys therefore use the
+single step through the keyboard handler.
+
+Accessibility actions: the accessibility element of `WSSFineSlider` is a separate,
+undrawn slider with `step: 0.001` (`accessibilityRepresentation`), labelled like the
+control and with the same binding. Under macOS 26, `accessibilityAdjustableAction` on
+the visible `Slider` is ignored (the native cell steps by 5 percent; macOS 27 calls
+it), shown with a minimal view in the 0.9.1 release record. The representation gives
+the step 0.001 and role AXSlider under both versions. It creates no step marks
+because it is not laid out: the measured inspector update stays at about 30 ms.
 
 Measured longest main-thread block, medians, optimized test build, before and
 after: inspector update about 210–220 ms and 30 ms; first text change in the note
