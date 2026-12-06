@@ -16,6 +16,8 @@ For focused changes, first run the relevant test filters. The complete suite inc
 
 Formatting is xcrun swift-format using .swift-format. The format script without --check edits source, tests and Swift scripts; run it deliberately. CI checks formatting/tests and builds a development DMG without signing secrets or automatic publication.
 
+**Format rule (binding).** Before every commit that changes Swift sources or Swift tests, the format check (`bash scripts/format.sh --check`) must pass completely. Fix format errors before asking for the commit approval, or report them explicitly as an unresolved finding. Do not leave the check to the release preparation or to CI. If the local `swift-format` differs from the CI toolchain, the check with the CI-compatible toolchain (the macOS 26 VM) stays part of the release preparation. No new hooks, background processes or extra automation scripts.
+
 ## Test and CI notes
 
 The CI strategy is binding and summarized in

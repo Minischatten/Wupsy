@@ -59,7 +59,9 @@ actor WSSManifestSaveValidator {
         } catch let error as WSSSaveError { throw error } catch is CancellationError {
             throw CancellationError()
         } catch {
-            if let fault = WSSEditorResourceFault(error) { throw WSSSaveError.editorResource(fault) }
+            if let fault = WSSEditorResourceFault(error) {
+                throw WSSSaveError.editorResource(fault)
+            }
             throw WSSSaveError.validationFailed(error.localizedDescription)
         }
     }

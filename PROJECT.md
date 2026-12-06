@@ -193,6 +193,11 @@ checklist for 0.9.1 is [docs/releases/0.9.1-CHECKLIST.md](docs/releases/0.9.1-CH
 
 - Run targeted local tests and checks after each implementation, not repeated
   full runs. Report skipped checks. See [contributing](CONTRIBUTING.md).
+- Before every commit that changes Swift sources or tests, the format check
+  (`scripts/format.sh --check`) must pass; fix errors first or report them as an
+  unresolved finding, never leave them for the release preparation or CI. With a
+  differing local `swift-format`, the check with the CI-compatible toolchain (VM)
+  stays part of the release preparation ([rule](CONTRIBUTING.md#development-and-checks)).
 - The CI test step uses the optimized debug build, never plain `-O`; local builds
   stay unoptimized. After a toolchain change repeat the guard tests and safety
   counter-checks ([rules](CONTRIBUTING.md#optimized-test-build)).
@@ -235,9 +240,12 @@ Latest release:
 published 2026-12-02, ARM64, ad-hoc signed
 ([release record](docs/releases/0.9.0-RECORD.md),
 [release text](docs/releases/0.9.0-DRAFT.md)). The tag `v0.9.0` points to the
-release commit `5c8fa7f`; the 0.9.0 release is closed. `VERSION` still says 0.9.0
-(Build 5). The next version 0.9.1 is in development; the last accepted and pushed
-commit is `d18d5c9`.
+release commit `5c8fa7f`; the 0.9.0 release is closed. Version 0.9.1 (Build 6)
+is in release preparation: development, the feature freeze and all work orders
+are closed (last: 32b); the steps are in the
+[checklist](docs/releases/0.9.1-CHECKLIST.md) and the
+[record](docs/releases/0.9.1-RECORD.md); the release text is drafted in
+[0.9.1-DRAFT.md](docs/releases/0.9.1-DRAFT.md). Nothing of 0.9.1 is published.
 
 Verification state:
 
@@ -332,7 +340,7 @@ before, are decided by management after each result. Orders 28, 29 and 30 are cl
 | 30 | Editor limit messages | Completed and accepted on 2026-12-06 (with 30c to 30e; 30b was reverted in full). Understandable resource messages in German and English, separate texts for Save, Save As and first save, explanation of disabled add entries, refused-addition messages for seven layer kinds and the Rain sliders clear when the attempt would succeed. Limits, resource lifetime, Undo/Redo, save order and file format unchanged. No further orders derived. Details: [messages](docs/EDITOR-TEMPORARY-FILES.md#messages-for-lost-and-unusable-files), [record](docs/history/0.9.1-ACCEPTANCE.md). |
 | 31, 31b | User guides | Completed and accepted on 2026-12-06. German and English guides, all in `docs/anleitungen/`: general guide, editor guide (moved, old paths forward) and one guide for each of the eleven effects, with an overview in both general guides. README wording prepared in the [draft](docs/releases/0.9.1-README-DRAFT.md); the READMEs change only at release. Not verified: macOS 14 and 15, VoiceOver, update test 0.9.0 to 0.9.1. A built-in manual stays a non-binding [idea](docs/FUTURE-IDEAS.md#built-in-user-manual), not part of 0.9.1. Order 32 and the release preparation follow. |
 | 32, 32b | VM compatibility and artifact check | Completed and accepted on 2026-12-06. HEIC test picture verified under macOS 26.6.2 without any change ([record](docs/history/IMAGE-DECODE-TEST.md#check-under-macos-26)). `scripts/verify-release-vm.sh --artifact` checks an existing release DMG without a build or test run, with a Python 3.13 environment in the VM for the layout check ([usage](DISTRIBUTION.md#checking-a-ci-release-artifact)); proven on the 0.9.0 CI DMG (exit 0, eleven steps). |
-| Release | Publishing 0.9.1 | Final documentation, compatibility checks, CI, acceptance and publication by the [release checklist](docs/releases/0.9.1-CHECKLIST.md). |
+| Release (R1 to R9) | Publishing 0.9.1 | Plan accepted on 2026-12-06. R2 and R2b (preparation commit with version 0.9.1, build 6, READMEs, release text and the format correction) completed and accepted on 2026-12-06. Open: R3 VM compatibility check, R4 VoiceOver and complete strict Metal run on a physical Mac (both before CI), then the CI run by the project lead, R6 check of the CI artifact, R7 manual acceptance and update test, R8 publication, R9 website and closing. Binding steps: [release checklist](docs/releases/0.9.1-CHECKLIST.md). |
 
 ### Open observations and limits of verification
 

@@ -85,7 +85,8 @@ enum EditorErrorPresentation {
             case .library: return text(.errorCopyLibrary)
             case .editorResource(let fault, let firstSave):
                 return workFileMessage(
-                    fault, context: firstSave ? .firstSave : .saveAs, language: presentationLanguage)
+                    fault, context: firstSave ? .firstSave : .saveAs, language: presentationLanguage
+                )
             }
         case let error as WSSMaskError:
             switch error {
@@ -138,15 +139,18 @@ enum EditorErrorPresentation {
             sentences += [text(.workFileNothingChanged), text(.workFileOptions)]
         case .save:
             sentences.append(text(.workFileStateSave))
-            sentences += fault == .systemResources
+            sentences +=
+                fault == .systemResources
                 ? [text(.workFileTryAgain)] : [text(.workFileOptions), text(.workFileReopen)]
         case .saveAs:
             sentences.append(text(.workFileStateSaveAs))
-            sentences += fault == .systemResources
+            sentences +=
+                fault == .systemResources
                 ? [text(.workFileTryAgain)] : [text(.workFileOptions), text(.workFileReopen)]
         case .firstSave:
             sentences.append(text(.workFileStateFirstSave))
-            sentences += fault == .systemResources
+            sentences +=
+                fault == .systemResources
                 ? [text(.workFileTryAgain)] : [text(.workFileOptions)]
         }
         return sentences.joined(separator: " ")
@@ -156,7 +160,8 @@ enum EditorErrorPresentation {
     /// temporary draft: a draft file that is gone or changed shows up as an external
     /// change or a vanished target, and neither can be reloaded.
     static func firstSaveMessage(_ error: Error, language: String? = nil) -> String {
-        if let error = error as? WSSSaveError, error == .externalConflict || error == .targetDisappeared
+        if let error = error as? WSSSaveError,
+            error == .externalConflict || error == .targetDisappeared
         {
             return EditorText.draftFilesUnavailable.localized(language: language)
         }

@@ -56,7 +56,8 @@ enum WSSEffectAddBlock: Equatable {
 
     func localized(language: String? = nil) -> String {
         switch self {
-        case .needsImageLayer: return EditorText.effectAddNeedsImageLayer.localized(language: language)
+        case .needsImageLayer:
+            return EditorText.effectAddNeedsImageLayer.localized(language: language)
         case .layerLimit(let limit):
             return EditorText.effectAddLayerLimit.format(Int64(limit), language: language)
         case .sceneLimit(let limit):

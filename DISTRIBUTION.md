@@ -146,6 +146,8 @@ the VoiceOver checks, and a pass is not a release acceptance.
 
 ### Building a release candidate
 
+Before step 1, change the version-dependent values in one preparation commit: `VERSION`, the default `BUILD_NUMBER` in `scripts/config.sh` (it rises by one per release, CI sets none), the expected values in `OverviewActionsTests.testBuildMetadataDefaults` and the defaults of the full mode in `scripts/verify-release-vm.sh`. Everything else (Info.plist, DMG name, About window, update check) is derived.
+
 1. If Swift code changed since the last successful check, run the [compiler compatibility check](CONTRIBUTING.md#compiler-compatibility-check) in the macOS 26 VM first.
 2. Push the intended source commit to `main` and note its full SHA.
 3. In GitHub, open **Actions → macOS → Run workflow**, select `main` and start one run. Confirm that the run's commit matches the intended SHA.

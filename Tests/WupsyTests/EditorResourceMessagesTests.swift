@@ -100,7 +100,8 @@ import XCTest
         let english = try XCTUnwrap(doc.effectAddBlock).localized(language: "en")
         let german = try XCTUnwrap(doc.effectAddBlock).localized(language: "de")
         XCTAssertTrue(english.hasPrefix("This image layer already has the maximum of 32 effects."))
-        XCTAssertTrue(german.hasPrefix("Diese Bildebene hat bereits die höchste Anzahl von 32 Effekten."))
+        XCTAssertTrue(
+            german.hasPrefix("Diese Bildebene hat bereits die höchste Anzahl von 32 Effekten."))
         XCTAssertFalse(english.contains("passes"))
         XCTAssertFalse(german.contains("Effektdurchläufe"))
 
@@ -201,8 +202,10 @@ import XCTest
         let opened = try await open(
             scene(
                 canvas: size,
-                layers: [imageLayer(size: size), rainLayer(size: size), rainLayer(size: size),
-                    rainLayer(size: size)]))
+                layers: [
+                    imageLayer(size: size), rainLayer(size: size), rainLayer(size: size),
+                    rainLayer(size: size),
+                ]))
         let doc = opened.doc
         defer { doc.close() }
         var presented: [(String, String)] = []
@@ -269,7 +272,8 @@ import XCTest
     func testFaultCategoriesFollowTheExistingChecksOnly() {
         XCTAssertEqual(WSSEditorResourceFault(WSSStagingError.missing), .fileMissing)
         XCTAssertEqual(WSSEditorResourceFault(WSSStagingError.changed), .fileChanged)
-        XCTAssertEqual(WSSEditorResourceFault(WSSResourceExhaustion(code: EMFILE)), .systemResources)
+        XCTAssertEqual(
+            WSSEditorResourceFault(WSSResourceExhaustion(code: EMFILE)), .systemResources)
         XCTAssertNil(WSSEditorResourceFault(WSSImageImportError.storage))
         XCTAssertNil(WSSEditorResourceFault(WSSSaveError.externalConflict))
         XCTAssertNil(WSSEditorResourceFault(CocoaError(.fileReadNoSuchFile)))
@@ -289,9 +293,12 @@ import XCTest
                     fault, context: context, language: "de")
                 XCTAssertNotEqual(english, german)
                 XCTAssertEqual(
-                    EditorErrorPresentation.workFileMessage(fault, context: context, language: "zz"),
+                    EditorErrorPresentation.workFileMessage(
+                        fault, context: context, language: "zz"),
                     english)
-                XCTAssertTrue(seen.insert(german).inserted || (fault == .systemResources && context == .operation),
+                XCTAssertTrue(
+                    seen.insert(german).inserted
+                        || (fault == .systemResources && context == .operation),
                     "\(fault) \(context)")
                 for text in [english, german] {
                     XCTAssertFalse(text.contains("%"), text)
@@ -309,7 +316,8 @@ import XCTest
             EditorErrorPresentation.workFileMessage(.fileMissing, context: .save, language: "de"),
             EditorErrorPresentation.workFileMessage(.fileChanged, context: .save, language: "de"))
 
-        let save = EditorErrorPresentation.workFileMessage(.fileMissing, context: .save, language: "en")
+        let save = EditorErrorPresentation.workFileMessage(
+            .fileMissing, context: .save, language: "en")
         XCTAssertTrue(save.contains("The last saved version is unchanged"))
         XCTAssertTrue(save.contains("you return to the last saved version"))
         XCTAssertTrue(save.contains("loses editing steps or content"))
@@ -327,7 +335,8 @@ import XCTest
             let first = EditorErrorPresentation.workFileMessage(
                 .fileMissing, context: .firstSave, language: language)
             XCTAssertFalse(first.contains(language == "en" ? "last saved" : "zuletzt gesicherte"))
-            XCTAssertTrue(first.contains(language == "en" ? "no saved version" : "noch keine gesicherte"))
+            XCTAssertTrue(
+                first.contains(language == "en" ? "no saved version" : "noch keine gesicherte"))
             XCTAssertFalse(first.contains(language == "en" ? "reopen" : "erneut öffnest"))
             XCTAssertFalse(first.contains(language == "en" ? "original" : "ursprüngliche"))
         }
@@ -641,7 +650,8 @@ import XCTest
             }
             for language in ["en", "de"] {
                 let text = EditorText.draftFilesUnavailable.localized(language: language)
-                XCTAssertFalse(text.contains(language == "en" ? "last saved" : "zuletzt gesicherte"))
+                XCTAssertFalse(
+                    text.contains(language == "en" ? "last saved" : "zuletzt gesicherte"))
                 XCTAssertFalse(text.contains(language == "en" ? "Reload" : "neu laden"))
             }
         } catch {
@@ -677,15 +687,21 @@ import XCTest
 
     func testGeneralAndStrokeMessagesNameTheFileAndKeepTheDocumentAsItWas() {
         for language in ["en", "de"] {
-            let missing = EditorErrorPresentation.message(WSSStagingError.missing, language: language)
-            let changed = EditorErrorPresentation.message(WSSStagingError.changed, language: language)
+            let missing = EditorErrorPresentation.message(
+                WSSStagingError.missing, language: language)
+            let changed = EditorErrorPresentation.message(
+                WSSStagingError.changed, language: language)
             XCTAssertNotEqual(missing, changed)
-            XCTAssertTrue(missing.contains(EditorText.workFileMissing.localized(language: language)))
-            XCTAssertTrue(changed.contains(EditorText.workFileChanged.localized(language: language)))
+            XCTAssertTrue(
+                missing.contains(EditorText.workFileMissing.localized(language: language)))
+            XCTAssertTrue(
+                changed.contains(EditorText.workFileChanged.localized(language: language)))
             XCTAssertTrue(
                 missing.contains(EditorText.workFileNothingChanged.localized(language: language)))
-            let stroke = WSSMaskDiagnostics.strokeMessage(WSSStagingError.missing, language: language)
-            XCTAssertTrue(stroke.hasPrefix(EditorText.maskStrokeError.localized(language: language)))
+            let stroke = WSSMaskDiagnostics.strokeMessage(
+                WSSStagingError.missing, language: language)
+            XCTAssertTrue(
+                stroke.hasPrefix(EditorText.maskStrokeError.localized(language: language)))
             XCTAssertTrue(stroke.contains(EditorText.workFileMissing.localized(language: language)))
             XCTAssertEqual(
                 WSSMaskDiagnostics.strokeMessage(
@@ -729,14 +745,16 @@ import XCTest
         XCTAssertTrue(
             missing.localizedMessage(language: "en").contains(
                 EditorText.workFileMissing.localized(language: "en")))
-        XCTAssertNotEqual(missing.localizedMessage(language: "en"), missing.localizedMessage(language: "de"))
+        XCTAssertNotEqual(
+            missing.localizedMessage(language: "en"), missing.localizedMessage(language: "de"))
     }
 
     // MARK: Shared budgets (5.2)
 
     func testSharedBudgetMessagesNameWhatCountsAndOnlyOfferWhatRelievesTheBudget() {
         let vector = EditorErrorPresentation.message(WSSVectorFieldEditError.budget, language: "en")
-        let vectorDE = EditorErrorPresentation.message(WSSVectorFieldEditError.budget, language: "de")
+        let vectorDE = EditorErrorPresentation.message(
+            WSSVectorFieldEditError.budget, language: "de")
         XCTAssertTrue(vector.contains("128 MiB"))
         XCTAssertTrue(vector.contains("direction fields and regions of Flow effects"))
         XCTAssertTrue(vector.contains("undo and redo steps still hold"))
@@ -756,7 +774,9 @@ import XCTest
             let history = language == "en" ? "undo and redo" : "Rückgängig- und Wiederholen"
             XCTAssertTrue(staging.contains(history), staging)
             // Removing a layer or mask does not free staged image and mask files.
-            XCTAssertTrue(staging.contains(language == "en" ? "does not free" : "gibt dieses Budget nicht frei"))
+            XCTAssertTrue(
+                staging.contains(
+                    language == "en" ? "does not free" : "gibt dieses Budget nicht frei"))
             XCTAssertTrue(staging.contains(language == "en" ? "open it again" : "öffne es erneut"))
         }
     }
@@ -807,8 +827,9 @@ import XCTest
         try stage(width: 2048, height: 2048, fill: 1)
         let perTexel = Double(held[0].fingerprint.byteCount) / Double(2048 * 2048)
         var fill: UInt8 = 2
-        while Double(WSSVectorFieldEditorBudget.remainingGenerationBytes(
-            assets: doc.state.sessionAssets)) > Double(held[0].fingerprint.byteCount) * 1.5
+        while Double(
+            WSSVectorFieldEditorBudget.remainingGenerationBytes(
+                assets: doc.state.sessionAssets)) > Double(held[0].fingerprint.byteCount) * 1.5
         {
             try stage(width: 2048, height: 2048, fill: fill)
             fill += 1
@@ -870,7 +891,10 @@ import XCTest
     func testRainDropLimitRejectionClearsWhenRainLayersAreRemoved() async throws {
         // The scene of the manual check: a 4096 × 4096 canvas, Rain added by the menu.
         let size = 4096
-        let opened = try await open(scene(canvas: size, layers: [imageLayer(size: size)] + (0..<3).map { _ in rainLayer(size: size) }))
+        let opened = try await open(
+            scene(
+                canvas: size,
+                layers: [imageLayer(size: size)] + (0..<3).map { _ in rainLayer(size: size) }))
         let doc = opened.doc
         defer { doc.close() }
         XCTAssertTrue(doc.addingRainWouldSucceed)
@@ -920,7 +944,10 @@ import XCTest
 
     func testRainDropLimitIsRelievedByLowerDensityButNotByAnUnrelatedChange() async throws {
         let size = 4096
-        let opened = try await open(scene(canvas: size, layers: [imageLayer(size: size)] + (0..<3).map { _ in rainLayer(size: size) }))
+        let opened = try await open(
+            scene(
+                canvas: size,
+                layers: [imageLayer(size: size)] + (0..<3).map { _ in rainLayer(size: size) }))
         let doc = opened.doc
         defer { doc.close() }
         try doc.addRain()
@@ -940,7 +967,8 @@ import XCTest
     }
 
     func testOnlyAShownRejectionIsRemovedAndOnlyWhenTheSameAttemptWouldNowSucceed() {
-        let rain = "rain limit", other = "another message"
+        let rain = "rain limit"
+        let other = "another message"
         let rejection = WSSAddRejection(message: rain, kind: .rain)
         func result(_ m: String?, _ r: WSSAddRejection?, _ ok: Bool) -> (String?, WSSAddRejection?)
         {

@@ -169,7 +169,7 @@ struct WSSEditorView: View {
                 .accessibilityHint(effectAddBlock?.localized() ?? "")
                 .disabled(!document.permitsStructureEditing)
             }.wupsyPadding(.all, 10)
-            .onChange(of: document.state.workingRevision) { _, _ in refreshAddRejection() }
+                .onChange(of: document.state.workingRevision) { _, _ in refreshAddRejection() }
             // A reached limit stays visible as text, not only as dimmed menu items.
             if let effectAddBlock, effectAddBlock != .needsImageLayer {
                 Text(effectAddBlock.localized()).wupsyFont(.caption).foregroundStyle(.secondary)
