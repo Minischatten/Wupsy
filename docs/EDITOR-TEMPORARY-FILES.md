@@ -128,8 +128,10 @@ Known limits of the wording: the Save As and first-save validation texts of
 destination problems still speak of the original wallpaper for a first save.
 The messages of Fog, Clouds and Flow stay until the next successful addition; the
 budgets of 128 and 512 MiB still count what Undo and Redo hold; nothing is restored
-automatically. No VoiceOver check and no automated GUI check was run; the tests cover
-model and logic only. Evidence: `EditorResourceMessagesTests`. The draft-files case and the session budgets
+automatically. The tests cover model and logic only, with no automated GUI check. The add menu and its
+explanation of disabled entries were checked manually with VoiceOver for 0.9.1; the missing
+automatic announcement of the reason on each disabled entry is accepted behavior, see the
+[0.9.1 record](releases/0.9.1-RECORD.md#manual-checks-before-ci-r4). Evidence: `EditorResourceMessagesTests`. The draft-files case and the session budgets
 are verified only by automated tests; the manual guide of order 30 covers the rest.
 
 ## Note for order 31

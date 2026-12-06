@@ -1189,8 +1189,11 @@ Limits of the verification, accepted on 2026-12-04:
 - The measurements are programmatic main-thread blocking times, not the complete
   visible input latency.
 - Accessibility operation was checked through the corresponding objects in the
-  test process. A manual check with VoiceOver actually enabled has not been done;
-  it is noted for the next release acceptance.
+  test process. The manual check with VoiceOver actually enabled was done for both
+  speed sliders (Music Notes and Fog) under macOS 26 and 27 and accepted for 0.9.1, see the
+  [0.9.1 record](releases/0.9.1-RECORD.md#manual-checks-before-ci-r4) and its R3c/R3d
+  section. It is repeated after relevant changes or concrete regression hints, not
+  merely for a new version number.
 - The automated arrow key test is skipped without an active test window.
 - Behavior on older macOS versions has not been measured.
 
