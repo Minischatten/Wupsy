@@ -564,7 +564,7 @@ final class DescriptorSampler: @unchecked Sendable {
             try FileManager.default.removeItem(at: XCTUnwrap(staged))
             session.finish(transform.point(SIMD2(0.3, 0.2)))
             await session.waitForFinish()
-            XCTAssertEqual(messages, [EditorText.maskStrokeStagingError.text])
+            XCTAssertEqual(messages, [WSSMaskDiagnostics.strokeMessage(WSSStagingError.missing)])
             XCTAssertEqual(session.lastFailure, "mask apply failed: staging-file missing")
             XCTAssertEqual(doc.state.workingModel, current)
             XCTAssertFalse(content.isEmpty)
@@ -601,8 +601,8 @@ final class DescriptorSampler: @unchecked Sendable {
         XCTAssertTrue(
             WSSMaskDiagnostics.summary(.apply, WSSMaskError.stale).contains("WSSMaskError.stale"))
         for resource in [
-            EditorText.maskStrokeResourceError, .maskStrokeStagingError, .errorResources,
-            .errorStagedFile,
+            EditorText.maskStrokeResourceError, .maskStrokeStagingBudget, .errorResources,
+            .workFileMissing, .workFileChanged, .workFileOptions,
         ] {
             XCTAssertNotEqual(
                 resource.localized(language: "de"), resource.localized(language: "en"))

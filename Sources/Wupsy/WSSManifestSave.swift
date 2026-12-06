@@ -58,7 +58,10 @@ actor WSSManifestSaveValidator {
                 playback: PreparedScenePlayback(wss: resources))
         } catch let error as WSSSaveError { throw error } catch is CancellationError {
             throw CancellationError()
-        } catch { throw WSSSaveError.validationFailed(error.localizedDescription) }
+        } catch {
+            if let fault = WSSEditorResourceFault(error) { throw WSSSaveError.editorResource(fault) }
+            throw WSSSaveError.validationFailed(error.localizedDescription)
+        }
     }
 }
 
@@ -124,13 +127,21 @@ enum WSSManifestWriter {
                 }
                 try verifyTarget()
                 try snapshot.diskBasis.verify(candidate.handle)
-                try WSSAssetPublication.install(
-                    generation, directory: directory, identity: snapshot.diskBasis.identity,
-                    checkpoint: checkpoint,
-                    verifyTarget: {
-                        try verifyTarget()
-                        try snapshot.diskBasis.verify(candidate.handle)
-                    })
+                do {
+                    try WSSAssetPublication.install(
+                        generation, directory: directory, identity: snapshot.diskBasis.identity,
+                        checkpoint: checkpoint,
+                        verifyTarget: {
+                            try verifyTarget()
+                            try snapshot.diskBasis.verify(candidate.handle)
+                        })
+                } catch {
+                    // The manifest is replaced last: an unusable work file leaves it unchanged.
+                    if let fault = WSSEditorResourceFault(error) {
+                        throw WSSSaveError.editorResource(fault)
+                    }
+                    throw error
+                }
             }
         }
         try verifyTarget()

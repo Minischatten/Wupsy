@@ -7,18 +7,22 @@ extension WSSEditorDocument {
         else { return nil }
         return layer
     }
+    func modelAddingStorm() throws -> WSSSceneDocumentV1 {
+        var model = state.workingModel
+        guard model.layers.count < 128 else { throw WSSImageImportError.layerLimit }
+        var configuration = WSSStormConfiguration()
+        configuration.x = Double(model.canvas.width) * 0.5
+        configuration.y = Double(model.canvas.height) * 0.95
+        configuration.length = max(1, Double(model.canvas.height) * 0.8)
+        configuration.spread = min(120, Double(model.canvas.width) * 0.1)
+        model.layers.append(.init(content: .storm(.init(storm: configuration))))
+        _ = try model.explainingLimits { try model.encoded() }
+        return model
+    }
     func addStorm() throws {
         guard permitsStructureEditing, finishEditing(), permitsStructureEditing else { return }
         try maintenance.withMutation {
-            var model = state.workingModel
-            guard model.layers.count < 128 else { throw WSSImageImportError.layerLimit }
-            var configuration = WSSStormConfiguration()
-            configuration.x = Double(model.canvas.width) * 0.5
-            configuration.y = Double(model.canvas.height) * 0.95
-            configuration.length = max(1, Double(model.canvas.height) * 0.8)
-            configuration.spread = min(120, Double(model.canvas.width) * 0.1)
-            model.layers.append(.init(content: .storm(.init(storm: configuration))))
-            _ = try model.explainingLimits { try model.encoded() }
+            let model = try modelAddingStorm()
             var ids = identity
             let id = WSSLayerID()
             ids.layers.append(.init(id: id, effects: []))

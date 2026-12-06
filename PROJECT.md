@@ -322,12 +322,12 @@ accepted so far stays part of 0.9.1.
 
 Binding order of the remaining work (decided 2026-12-05). The investigation orders
 (30 and following) do not approve productive changes; follow-up orders, lettered as
-before, are decided by management after each result. Orders 28 and 29 are closed.
+before, are decided by management after each result. Orders 28, 29 and 30 are closed.
 
 | Order | Topic | Scope and documented state |
 | --- | --- | --- |
-| 30 | Editor limit messages | Review existing messages and improve selectively. Documented gaps: Rain mask message neither reproduced nor tested; the aggregate vector field budget (128 MiB) reports the general error; at the effect count and pass limits the add menu entry is disabled without explanation ([limits](docs/ARCHITECTURE.md#editor-resource-limits)). Also unclear messages for lost temporary editor files: state an understandable cause when Save, Save As or the first save of a draft fails and, where reliably possible, an existing way out; promise no recovery that is technically impossible ([findings](docs/EDITOR-TEMPORARY-FILES.md#consequences-of-a-lost-file)). |
-| 31 | User guides | Review completeness, currency and clarity of the German and English guides, missing translations, and whether released native effects need guides modeled on Music Notes. |
+| 30 | Editor limit messages | Completed and accepted on 2026-12-06 (with 30c to 30e; 30b was reverted in full). Understandable resource messages in German and English, separate texts for Save, Save As and first save, explanation of disabled add entries, refused-addition messages for seven layer kinds and the Rain sliders clear when the attempt would succeed. Limits, resource lifetime, Undo/Redo, save order and file format unchanged. No further orders derived. Details: [messages](docs/EDITOR-TEMPORARY-FILES.md#messages-for-lost-and-unusable-files), [record](docs/history/0.9.1-ACCEPTANCE.md). |
+| 31 | User guides (next) | Review completeness, currency and clarity of the German and English guides, missing translations, and whether released native effects need guides modeled on Music Notes. Include the editor messages of order 30 ([note](docs/EDITOR-TEMPORARY-FILES.md#note-for-order-31)). Order 32 and the release preparation follow. |
 | 32 | VM check script | Add a check mode to `scripts/verify-release-vm.sh` for an existing CI release artifact, without a new build and a full test run ([0.9.0 record](docs/releases/0.9.0-RECORD.md#verification-script)). |
 | Release | Publishing 0.9.1 | Final documentation, compatibility checks, CI, acceptance and publication by the [release checklist](docs/releases/0.9.1-CHECKLIST.md). |
 

@@ -24,34 +24,37 @@ extension WSSEditorDocument {
         return layer
     }
 
+    func modelAddingSlime() throws -> WSSSceneDocumentV1 {
+        var model = state.workingModel
+        guard model.layers.count < 128 else { throw WSSImageImportError.layerLimit }
+        // Report the regular limit itself; validation only knows invalid data.
+        guard model.slimeLayerCount < WSSSlimeLayer.maximumLayers else {
+            throw WSSSlimeTimingError.layerCapacity
+        }
+        let size = WSSSlimeLayer.newSourceSize
+        let transform = WSSSceneDocumentV1.Transform(
+            center: [
+                Float(model.canvas.width) * 0.5,
+                Float(model.canvas.height) * (1 - 83.0 / 360.0),
+            ],
+            size: [size, size])
+        let phases = model.layers.compactMap { node -> Float? in
+            guard case .slime(let layer) = node.content else { return nil }
+            return layer.configuration.cycleOffset
+        }
+        var configuration = WSSSlimeConfiguration()
+        configuration.cycleOffset = WSSSlimeConfiguration.nextCycleOffset(occupied: phases)
+        model.layers.append(
+            .init(
+                content: .slime(
+                    .init(
+                        transform: transform, configuration: configuration))))
+        return model
+    }
     func addSlime() throws {
         guard permitsStructureEditing, finishEditing(), permitsStructureEditing else { return }
         try maintenance.withMutation {
-            var model = state.workingModel
-            guard model.layers.count < 128 else { throw WSSImageImportError.layerLimit }
-            // Report the regular limit itself; validation only knows invalid data.
-            guard model.slimeLayerCount < WSSSlimeLayer.maximumLayers else {
-                throw WSSSlimeTimingError.layerCapacity
-            }
-            let size = WSSSlimeLayer.newSourceSize
-            let transform = WSSSceneDocumentV1.Transform(
-                center: [
-                    Float(model.canvas.width) * 0.5,
-                    Float(model.canvas.height) * (1 - 83.0 / 360.0),
-                ],
-                size: [size, size])
-            let phases = model.layers.compactMap { node -> Float? in
-                guard case .slime(let layer) = node.content else { return nil }
-                return layer.configuration.cycleOffset
-            }
-            var configuration = WSSSlimeConfiguration()
-            configuration.cycleOffset = WSSSlimeConfiguration.nextCycleOffset(occupied: phases)
-            model.layers.append(
-                .init(
-                    content: .slime(
-                        .init(
-                            transform: transform, configuration: configuration))))
-
+            let model = try modelAddingSlime()
             var ids = identity
             let id = WSSLayerID()
             ids.layers.append(.init(id: id, effects: []))

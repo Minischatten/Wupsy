@@ -44,11 +44,19 @@ enum WSSMaskDiagnostics {
     }
 
     /// The hint shown for a stroke that was not applied.
-    static func strokeMessage(_ error: Error) -> String {
+    static func strokeMessage(_ error: Error, language: String? = nil) -> String {
         switch error {
-        case is WSSResourceExhaustion: return EditorText.maskStrokeResourceError.text
-        case is WSSStagingError: return EditorText.maskStrokeStagingError.text
-        default: return EditorText.maskStrokeError.text
+        case is WSSResourceExhaustion:
+            return EditorText.maskStrokeResourceError.localized(language: language)
+        case let error as WSSStagingError:
+            // The stroke changed nothing; the unusable file is the new fact.
+            let lead: EditorText = error == .missing ? .workFileMissing : .workFileChanged
+            return [EditorText.maskStrokeError, lead, .workFileOptions]
+                .map { $0.localized(language: language) }.joined(separator: " ")
+        case WSSImageImportError.stagingBudget:
+            return EditorText.maskStrokeStagingBudget.format(
+                Int64(WSSImageImporter.stagingLimit / (1024 * 1024)), language: language)
+        default: return EditorText.maskStrokeError.localized(language: language)
         }
     }
 }

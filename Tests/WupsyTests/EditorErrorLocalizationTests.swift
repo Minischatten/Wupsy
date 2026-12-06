@@ -53,7 +53,7 @@ final class EditorErrorLocalizationTests: XCTestCase {
             }
             XCTAssertEqual(
                 EditorErrorPresentation.message(error, language: "de"),
-                "Die Vektorfeldänderung überschreitet das Editor-Ressourcenbudget von 128 MiB.")
+                EditorText.errorVectorBudget.format(Int64(128), language: "de"))
         }
         do {
             _ = try WSSNewVectorField.dimensions(SIMD2(0, 64))

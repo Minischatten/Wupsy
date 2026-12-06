@@ -93,10 +93,16 @@ struct WSSSaveAsReceipt {
     // Construction means library.json has committed. Follow-up failures cannot undo it.
 }
 
-enum WSSSaveAsError: LocalizedError {
+enum WSSSaveAsError: LocalizedError, Equatable {
     case name, budget, conflict, collision, storage, invalid, cleanup, library, busy
+    /// A temporary editor work file the copy needed was unusable. Raised before
+    /// anything was published; `firstSave` marks a never saved draft.
+    case editorResource(WSSEditorResourceFault, firstSave: Bool)
     var errorDescription: String? {
         switch self {
+        case .editorResource(let fault, _):
+            return "Could not create the copy, " + fault.technicalDescription + "."
+
         case .busy: return "Wait for Save As to finish before opening this copy."
         case .name: return "Use a wallpaper name with at most 1024 UTF-8 bytes."
         case .budget: return "The new wallpaper exceeds the 512 MiB project budget."
@@ -338,6 +344,10 @@ actor WSSSaveAsPreparation {
             do { try staging.discard() } catch { throw WSSSaveAsError.cleanup }
             if let known = error as? WSSSaveAsError { throw known }
             if error is CancellationError { throw CancellationError() }
+            if let fault = WSSEditorResourceFault(error) {
+                throw WSSSaveAsError.editorResource(
+                    fault, firstSave: snapshot.source.origin == .draft)
+            }
             throw WSSSaveAsError.invalid
         }
     }

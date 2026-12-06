@@ -19,17 +19,22 @@ extension WSSEditorDocument {
     func addMusicNotes() throws {
         guard permitsStructureEditing, finishEditing(), permitsStructureEditing else { return }
         try maintenance.withMutation {
-            var model = state.workingModel
-            guard model.layers.count < 128 else { throw WSSImageImportError.layerLimit }
-            let region = WSSSceneDocumentV1.Region(
-                x: 0, y: 0, width: Float(model.canvas.width), height: Float(model.canvas.height))
-            model.layers.append(.init(content: .musicNotes(.init(region: region))))
+            let model = try modelAddingMusicNotes()
             var ids = identity
             let id = WSSLayerID()
             ids.layers.append(.init(id: id, effects: []))
             try mutate(model, name: WSSMusicNotesText.title, ids: ids, selected: .layer(id))
             _ = activateTransformMode(id)
         }
+    }
+
+    func modelAddingMusicNotes() throws -> WSSSceneDocumentV1 {
+        var model = state.workingModel
+        guard model.layers.count < 128 else { throw WSSImageImportError.layerLimit }
+        let region = WSSSceneDocumentV1.Region(
+            x: 0, y: 0, width: Float(model.canvas.width), height: Float(model.canvas.height))
+        model.layers.append(.init(content: .musicNotes(.init(region: region))))
+        return model
     }
 
     func resetMusicNotes(_ id: WSSLayerID) throws {

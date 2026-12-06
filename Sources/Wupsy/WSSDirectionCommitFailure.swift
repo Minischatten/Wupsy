@@ -3,7 +3,11 @@ import Foundation
 // Internal typed evidence only; never log the underlying project path or bytes.
 struct WSSDirectionCommitFailure {
     enum Stage: Equatable { case paint, adoption }
-    enum Category: Equatable { case budget, storage, validation, stale, cancelled, other }
+    enum Category: Equatable {
+        case budget, storage, validation, stale, cancelled, other
+        /// A temporary editor work file or system resource was unusable.
+        case workFile(WSSEditorResourceFault)
+    }
     let stage: Stage
     let cause: Error
     let retainedVectorBytes: Int
@@ -11,6 +15,7 @@ struct WSSDirectionCommitFailure {
     private static func classify(_ error: Error) -> Category {
         if let wrapped = error as? WSSDirectionPaintFailure { return classify(wrapped.cause) }
         if error is CancellationError { return .cancelled }
+        if let fault = WSSEditorResourceFault(error) { return .workFile(fault) }
         if let error = error as? WSSVectorFieldEditError {
             switch error {
             case .budget: return .budget
@@ -36,12 +41,23 @@ struct WSSDirectionCommitFailure {
         if error is WSSSaveError { return .stale }
         return .other
     }
-    var message: String {
+    var message: String { localizedMessage() }
+    func localizedMessage(language: String? = nil) -> String {
+        func text(_ resource: EditorText) -> String { resource.localized(language: language) }
         switch category {
-        case .budget: return EditorText.directionResourceBudget.text
-        case .storage: return EditorText.directionStorageError.text
-        case .stale: return EditorText.directionTargetChanged.text
-        default: return EditorText.directionCommitError.text
+        case .budget: return text(.directionResourceBudget)
+        case .storage: return text(.directionStorageError)
+        case .stale: return text(.directionTargetChanged)
+        case .workFile(let fault):
+            // The stroke changed nothing; the unusable file or resource is the new fact.
+            let reason: [EditorText]
+            switch fault {
+            case .fileMissing: reason = [.workFileMissing, .workFileOptions]
+            case .fileChanged: reason = [.workFileChanged, .workFileOptions]
+            case .systemResources: reason = [.workFileSystemResources, .workFileTryAgain]
+            }
+            return ([.directionCommitError] + reason).map(text).joined(separator: " ")
+        default: return text(.directionCommitError)
         }
     }
 }

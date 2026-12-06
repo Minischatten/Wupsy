@@ -879,7 +879,7 @@ import SwiftUI
             } catch {
                 guard !closed else { return false }
                 await presentMessage?(
-                    EditorText.saveError.text, EditorErrorPresentation.message(error))
+                    EditorText.saveError.text, EditorErrorPresentation.firstSaveMessage(error))
                 return false
             }
         }

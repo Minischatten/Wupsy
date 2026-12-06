@@ -85,25 +85,7 @@ extension WSSEditorDocument {
     func addRain() throws {
         guard permitsStructureEditing, finishEditing(), permitsStructureEditing else { return }
         try maintenance.withMutation {
-            var model = state.workingModel
-            guard model.layers.count < 128 else { throw WSSImageImportError.layerLimit }
-            var rain = WSSRainEffect(profiles: WSSRainEffect.authoredProfiles, density: 150)
-            // Keep the general default except where rounding would produce no drops.
-            let area = Double(model.canvas.width) * Double(model.canvas.height)
-            if (Double(rain.density) * area / 1_000_000).rounded() == 0 {
-                let minimum = Float(1_000_000 / area)
-                guard minimum <= 2000 else { throw WSSRainAuthoringError.smallRegion }
-                rain.density = minimum
-            }
-            model.layers.append(
-                .init(
-                    content: .rain(
-                        .init(
-                            region: .init(
-                                x: 0, y: 0, width: Float(model.canvas.width),
-                                height: Float(model.canvas.height)),
-                            rain: .init(effect: rain), visible: true, composition: "sourceOver"))))
-            try validateRainCandidate(model)
+            let model = try modelAddingRain()
             _ = try model.encoded()
             var ids = identity
             let id = WSSLayerID()
@@ -111,23 +93,63 @@ extension WSSEditorDocument {
             try mutate(model, name: EditorText.addRain.text, ids: ids, selected: .layer(id))
         }
     }
+    func modelAddingRain() throws -> WSSSceneDocumentV1 {
+        var model = state.workingModel
+        guard model.layers.count < 128 else { throw WSSImageImportError.layerLimit }
+        var rain = WSSRainEffect(profiles: WSSRainEffect.authoredProfiles, density: 150)
+        // Keep the general default except where rounding would produce no drops.
+        let area = Double(model.canvas.width) * Double(model.canvas.height)
+        if (Double(rain.density) * area / 1_000_000).rounded() == 0 {
+            let minimum = Float(1_000_000 / area)
+            guard minimum <= 2000 else { throw WSSRainAuthoringError.smallRegion }
+            rain.density = minimum
+        }
+        model.layers.append(
+            .init(
+                content: .rain(
+                    .init(
+                        region: .init(
+                            x: 0, y: 0, width: Float(model.canvas.width),
+                            height: Float(model.canvas.height)),
+                        rain: .init(effect: rain), visible: true, composition: "sourceOver"))))
+        try validateRainCandidate(model)
+        return model
+    }
     func setRain(_ parameter: WSSRainParameter, value: Float, layer: WSSLayerID, undo: Bool = true)
         throws
     {
         guard permitsStructureEditing,
             let index = identity.layers.firstIndex(where: { $0.id == layer }),
-            case .rain(var rain) = state.workingModel.layers[index].content
+            case .rain(let current) = state.workingModel.layers[index].content
         else { return }
-        guard parameter.value(rain.rain.effect) != value else { return }
+        guard parameter.value(current.rain.effect) != value else { return }
         if undo { endRainSlider() }
+        let model = try modelSettingRain(parameter, value: value, layer: layer)
+        try mutate(model, name: parameter.title, undo: undo)
+    }
+    /// The model after the change, validated over the real padded population of all layers.
+    func modelSettingRain(_ parameter: WSSRainParameter, value: Float, layer: WSSLayerID) throws
+        -> WSSSceneDocumentV1
+    {
+        guard let index = identity.layers.firstIndex(where: { $0.id == layer }),
+            case .rain(var rain) = state.workingModel.layers[index].content
+        else { throw WSSDocumentError.invalid("rain layer") }
         var effect = rain.rain.effect
         try parameter.apply(value, to: &effect)
         rain.rain = .init(effect: effect)
         var model = state.workingModel
         model.layers[index].content = .rain(rain)
-        // Validate real padded population across all layers before installing anything.
         try validateRainCandidate(model)
-        try mutate(model, name: parameter.title, undo: undo)
+        return model
+    }
+    /// Whether the same parameter change would be accepted now (nothing is installed).
+    func rainParameterWouldSucceed(_ parameter: WSSRainParameter, value: Float, layer: WSSLayerID)
+        -> Bool
+    {
+        guard let model = try? modelSettingRain(parameter, value: value, layer: layer) else {
+            return false
+        }
+        return (try? model.explainingLimits { try model.scene() }) != nil
     }
     private func validateRainCandidate(_ model: WSSSceneDocumentV1) throws {
         do { _ = try model.scene() } catch {

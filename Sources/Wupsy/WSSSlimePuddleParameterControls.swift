@@ -14,33 +14,37 @@ extension WSSEditorDocument {
         return layer
     }
 
+    func modelAddingSlimePuddle() throws -> WSSSceneDocumentV1 {
+        var model = state.workingModel
+        guard model.layers.count < 128 else { throw WSSImageImportError.layerLimit }
+        let seeds = model.layers.compactMap { node -> UInt32? in
+            guard case .slimePuddle(let layer) = node.content else { return nil }
+            return layer.configuration.seed
+        }
+        guard seeds.count < WSSSlimePuddleLayer.maximumLayers else {
+            throw WSSSlimePuddleError.sceneCapacity
+        }
+        let canvas = SIMD2(Float(model.canvas.width), Float(model.canvas.height))
+        let range = WSSSlimePuddleLayer.sizeRange
+        let width = min(480, max(range.lowerBound * 2, canvas.x * 0.4))
+        var configuration = WSSSlimePuddleConfiguration()
+        configuration.seed =
+            (1...UInt32(WSSSlimePuddleLayer.maximumLayers + 1))
+            .first { !seeds.contains($0) } ?? 1
+        // Scene coordinates have Y up.
+        let transform = WSSSceneDocumentV1.Transform(
+            center: [canvas.x / 2, canvas.y / 4], size: [width, width / 2])
+        model.layers.append(
+            .init(
+                content: .slimePuddle(
+                    .init(transform: transform, configuration: configuration))))
+        return model
+    }
     /// A puddle in the lower part of the canvas, with a seed not yet in use.
     func addSlimePuddle() throws {
         guard permitsStructureEditing, finishEditing(), permitsStructureEditing else { return }
         try maintenance.withMutation {
-            var model = state.workingModel
-            guard model.layers.count < 128 else { throw WSSImageImportError.layerLimit }
-            let seeds = model.layers.compactMap { node -> UInt32? in
-                guard case .slimePuddle(let layer) = node.content else { return nil }
-                return layer.configuration.seed
-            }
-            guard seeds.count < WSSSlimePuddleLayer.maximumLayers else {
-                throw WSSSlimePuddleError.sceneCapacity
-            }
-            let canvas = SIMD2(Float(model.canvas.width), Float(model.canvas.height))
-            let range = WSSSlimePuddleLayer.sizeRange
-            let width = min(480, max(range.lowerBound * 2, canvas.x * 0.4))
-            var configuration = WSSSlimePuddleConfiguration()
-            configuration.seed =
-                (1...UInt32(WSSSlimePuddleLayer.maximumLayers + 1))
-                .first { !seeds.contains($0) } ?? 1
-            // Scene coordinates have Y up.
-            let transform = WSSSceneDocumentV1.Transform(
-                center: [canvas.x / 2, canvas.y / 4], size: [width, width / 2])
-            model.layers.append(
-                .init(
-                    content: .slimePuddle(
-                        .init(transform: transform, configuration: configuration))))
+            let model = try modelAddingSlimePuddle()
             var ids = identity
             let id = WSSLayerID()
             ids.layers.append(.init(id: id, effects: []))

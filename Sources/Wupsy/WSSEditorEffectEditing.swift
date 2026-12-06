@@ -43,6 +43,28 @@ enum WSSAddableEffect: String, CaseIterable {
     }
 }
 
+/// Why Ripple, Clouds and Flow cannot be added right now, where a rule rather than a
+/// passing state forbids it. This only explains; whether an effect can be added is
+/// still decided by `canAddEffect`.
+enum WSSEffectAddBlock: Equatable {
+    /// The selection is not an image layer.
+    case needsImageLayer
+    /// The selected image layer holds the most effects it can have.
+    case layerLimit(Int)
+    /// All image layers together use the most effect passes a wallpaper can have.
+    case sceneLimit(Int)
+
+    func localized(language: String? = nil) -> String {
+        switch self {
+        case .needsImageLayer: return EditorText.effectAddNeedsImageLayer.localized(language: language)
+        case .layerLimit(let limit):
+            return EditorText.effectAddLayerLimit.format(Int64(limit), language: language)
+        case .sceneLimit(let limit):
+            return EditorText.effectAddSceneLimit.format(Int64(limit), language: language)
+        }
+    }
+}
+
 enum WSSNewVectorField {
     // Local image dimensions only; floor scaled axes, never upscale, clamp thin axes to one.
     static func dimensions(_ size: SIMD2<Float>) throws -> (width: Int, height: Int) {
@@ -94,6 +116,27 @@ extension WSSEditorDocument {
             return nil
         }
         return index
+    }
+    var effectAddBlock: WSSEffectAddBlock? {
+        guard permitsStructureEditing else { return nil }
+        guard let selection,
+            let index = identity.layers.firstIndex(where: { $0.id == selection.layer }),
+            state.workingModel.layers.indices.contains(index),
+            case .image(let image) = state.workingModel.layers[index].content
+        else { return .needsImageLayer }
+        // An inconsistent selection is a passing state, not a rule.
+        guard effectInsertionLayer != nil else { return nil }
+        if image.effects.count >= WSSImageEffectPlan.maximumStages {
+            return .layerLimit(WSSImageEffectPlan.maximumStages)
+        }
+        let passes = state.workingModel.layers.reduce(0) { total, layer in
+            guard case .image(let image) = layer.content else { return total }
+            return total + image.effects.reduce(0) { $0 + WSSImageEffectPlan.passCost($1.native) }
+        }
+        if passes >= WSSImageEffectPlan.maximumPassesPerScene {
+            return .sceneLimit(WSSImageEffectPlan.maximumPassesPerScene)
+        }
+        return nil
     }
     func canAddEffect(_ kind: WSSAddableEffect) -> Bool {
         guard let index = effectInsertionLayer,

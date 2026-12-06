@@ -10,19 +10,23 @@ extension WSSEditorDocument {
     func addStarfield() throws {
         guard permitsStructureEditing, finishEditing(), permitsStructureEditing else { return }
         try maintenance.withMutation {
-            var model = state.workingModel
-            guard model.layers.count < 128 else { throw WSSImageImportError.layerLimit }
-            var c = WSSStarfieldConfiguration()
-            c.width = Double(model.canvas.width)
-            c.height = Double(model.canvas.height)
-            model.layers.append(.init(content: .starfield(.init(starfield: c))))
-            _ = try model.explainingLimits { try model.encoded() }
+            let model = try modelAddingStarfield()
             var ids = identity
             let id = WSSLayerID()
             ids.layers.append(.init(id: id, effects: []))
             try mutate(model, name: WSSStarfieldText.title, ids: ids, selected: .layer(id))
             _ = activateTransformMode(id)
         }
+    }
+    func modelAddingStarfield() throws -> WSSSceneDocumentV1 {
+        var model = state.workingModel
+        guard model.layers.count < 128 else { throw WSSImageImportError.layerLimit }
+        var c = WSSStarfieldConfiguration()
+        c.width = Double(model.canvas.width)
+        c.height = Double(model.canvas.height)
+        model.layers.append(.init(content: .starfield(.init(starfield: c))))
+        _ = try model.explainingLimits { try model.encoded() }
+        return model
     }
     func changeStarfield(
         _ id: WSSLayerID, name: String, undo: Bool = true,

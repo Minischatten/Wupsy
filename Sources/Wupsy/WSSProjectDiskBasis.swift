@@ -7,6 +7,9 @@ enum WSSSaveError: LocalizedError, Equatable {
     case targetDisappeared
     case writeFailed(String)
     case commitFailed(String)
+    /// A temporary editor work file a save needed was unusable. Raised before any
+    /// project file is replaced, so the last saved version is unchanged.
+    case editorResource(WSSEditorResourceFault)
     var errorDescription: String? {
         switch self {
         case .validationFailed(let detail): return "WSS save validation failed: " + detail
@@ -16,6 +19,8 @@ enum WSSSaveError: LocalizedError, Equatable {
             return "The managed WSS save target no longer exists or its ownership changed."
         case .writeFailed(let detail): return "Could not write the WSS save candidate: " + detail
         case .commitFailed(let detail): return "Could not commit the WSS manifest: " + detail
+        case .editorResource(let fault):
+            return "Could not save, " + fault.technicalDescription + "."
         }
     }
 }

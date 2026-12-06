@@ -5,6 +5,8 @@ struct WSSEditorView: View {
     @ObservedObject var document: WSSEditorDocument
     @State private var zoom: CGFloat? = nil
     @State private var effectCreationError: String?
+    /// The refused addition behind `effectCreationError`; see `refreshAddRejection`.
+    @State private var addRejection: WSSAddRejection?
     @State private var renameError: String?
     @FocusState private var structureFocused: Bool
     @FocusState private var canvasFocused: Bool
@@ -75,62 +77,67 @@ struct WSSEditorView: View {
             }
         }
     }
+    /// The message of a refused addition describes that attempt, not the document. Once
+    /// the same attempt would be accepted (a layer was removed, a parameter lowered, an
+    /// undo), the message is no longer true and goes away. The check builds the same
+    /// candidate as the add command; other messages stay untouched.
+    private func refreshAddRejection() {
+        let next = WSSAddRejection.refreshed(
+            message: effectCreationError, rejection: addRejection,
+            wouldSucceed: { document.additionWouldSucceed($0) })
+        effectCreationError = next.message
+        addRejection = next.rejection
+    }
+    private func addLayer(_ kind: WSSLayerAddition, _ add: () throws -> Void) {
+        do {
+            try add()
+            effectCreationError = nil
+            addRejection = nil
+        } catch {
+            effectCreationError = EditorErrorPresentation.message(error)
+            addRejection = effectCreationError.map { WSSAddRejection(message: $0, kind: kind) }
+        }
+    }
     private var structure: some View {
         let rows = document.displayedStructureRows
         let renamingLayer = document.renamingLayer
         let session = document.state.sessionID
+        let effectAddBlock = document.effectAddBlock
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(EditorText.layersEffects.text).wupsyFont(.headline)
                 Spacer()
                 Menu {
                     Button(EditorText.effectTrail.text) {
-                        do {
-                            try document.addTrail()
-                            effectCreationError = nil
-                        } catch { effectCreationError = EditorErrorPresentation.message(error) }
+                        addLayer(.trail) { try document.addTrail() }
                     }.disabled(!document.permitsStructureEditing)
                     Button(WSSStarfieldText.title) {
-                        do {
-                            try document.addStarfield()
-                            effectCreationError = nil
-                        } catch { effectCreationError = EditorErrorPresentation.message(error) }
+                        addLayer(.starfield) { try document.addStarfield() }
                     }.disabled(!document.permitsStructureEditing)
                     Button(WSSMusicNotesText.title) {
-                        do {
-                            try document.addMusicNotes()
-                            effectCreationError = nil
-                        } catch { effectCreationError = EditorErrorPresentation.message(error) }
+                        addLayer(.musicNotes) { try document.addMusicNotes() }
                     }.disabled(!document.permitsStructureEditing)
                     Button(WSSSlimeText.text("title")) {
-                        do {
-                            try document.addSlime()
-                            effectCreationError = nil
-                        } catch { effectCreationError = EditorErrorPresentation.message(error) }
+                        addLayer(.slime) { try document.addSlime() }
                     }.disabled(!document.permitsStructureEditing)
                     Button(WSSSlimePuddleText.text("title")) {
-                        do {
-                            try document.addSlimePuddle()
-                            effectCreationError = nil
-                        } catch { effectCreationError = EditorErrorPresentation.message(error) }
+                        addLayer(.slimePuddle) { try document.addSlimePuddle() }
                     }.disabled(!document.permitsStructureEditing)
                     Button(WSSFogText.text("title")) {
                         do {
                             try document.addFog()
                             effectCreationError = nil
-                        } catch { effectCreationError = EditorErrorPresentation.message(error) }
+                            addRejection = nil
+                        } catch {
+                            effectCreationError = EditorErrorPresentation.message(error)
+                            addRejection = nil
+                        }
                     }.disabled(!document.permitsStructureEditing)
                     Button(WSSStormText.title) {
-                        do {
-                            try document.addStorm()
-                            effectCreationError = nil
-                        } catch { effectCreationError = EditorErrorPresentation.message(error) }
+                        addLayer(.storm) { try document.addStorm() }
                     }.disabled(!document.permitsStructureEditing)
                     Button(EditorText.effectRain.text) {
-                        do {
-                            try document.addRain()
-                            effectCreationError = nil
-                        } catch { effectCreationError = EditorErrorPresentation.message(error) }
+                        addLayer(.rain) { try document.addRain() }
                     }.disabled(!document.permitsStructureEditing)
                     Divider()
                     ForEach(WSSAddableEffect.allCases, id: \.self) { kind in
@@ -138,7 +145,9 @@ struct WSSEditorView: View {
                             do {
                                 try document.addEffect(kind)
                                 effectCreationError = nil
+                                addRejection = nil
                             } catch {
+                                addRejection = nil
                                 effectCreationError =
                                     EditorText.effectAddError.format(
                                         EditorErrorPresentation.message(error))
@@ -146,14 +155,27 @@ struct WSSEditorView: View {
                         }
                         .disabled(!document.canAddEffect(kind))
                     }
+                    // A disabled item gives no reason of its own. A passing note in the
+                    // menu is read by VoiceOver like any dimmed item.
+                    if let effectAddBlock, effectAddBlock == .needsImageLayer {
+                        Text(effectAddBlock.localized())
+                    }
                 } label: {
                     Image(systemName: "plus")
                 }
                 .help(EditorText.addSceneContent.text).accessibilityLabel(
                     EditorText.addSceneContent.text
                 )
+                .accessibilityHint(effectAddBlock?.localized() ?? "")
                 .disabled(!document.permitsStructureEditing)
             }.wupsyPadding(.all, 10)
+            .onChange(of: document.state.workingRevision) { _, _ in refreshAddRejection() }
+            // A reached limit stays visible as text, not only as dimmed menu items.
+            if let effectAddBlock, effectAddBlock != .needsImageLayer {
+                Text(effectAddBlock.localized()).wupsyFont(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .wupsyPadding(.horizontal, 10)
+            }
             if let effectCreationError {
                 Text(effectCreationError).wupsyFont(.caption).foregroundStyle(.secondary)
                     .wupsyPadding(.horizontal, 10)

@@ -68,24 +68,28 @@ extension WSSEditorDocument {
     func addTrail() throws {
         guard permitsStructureEditing, finishEditing(), permitsStructureEditing else { return }
         try maintenance.withMutation {
-            var model = state.workingModel
-            let dimension = Float(min(model.canvas.width, model.canvas.height))
-            var configuration = WSSTrailConfiguration(colors: [
-                .init(r: 0, g: 0.7, b: 1), .init(r: 1, g: 0.25, b: 0),
-            ])
-            configuration.colorMode = .ageGradient
-            configuration.maxLength = min(4096, max(1, dimension * 0.25))
-            configuration.width = min(24, max(2, dimension / 180))
-            model.layers.append(.init(content: .trail(configuration, visible: true)))
-            do {
-                _ = try model.scene()
-                _ = try model.encoded()
-            } catch { throw model.exceededEditorLimit ?? WSSTrailAuthoringError.invalid }
+            let model = try modelAddingTrail()
             var ids = identity
             let id = WSSLayerID()
             ids.layers.append(.init(id: id, effects: []))
             try mutate(model, name: EditorText.trailAdd.text, ids: ids, selected: .layer(id))
         }
+    }
+    func modelAddingTrail() throws -> WSSSceneDocumentV1 {
+        var model = state.workingModel
+        let dimension = Float(min(model.canvas.width, model.canvas.height))
+        var configuration = WSSTrailConfiguration(colors: [
+            .init(r: 0, g: 0.7, b: 1), .init(r: 1, g: 0.25, b: 0),
+        ])
+        configuration.colorMode = .ageGradient
+        configuration.maxLength = min(4096, max(1, dimension * 0.25))
+        configuration.width = min(24, max(2, dimension / 180))
+        model.layers.append(.init(content: .trail(configuration, visible: true)))
+        do {
+            _ = try model.scene()
+            _ = try model.encoded()
+        } catch { throw model.exceededEditorLimit ?? WSSTrailAuthoringError.invalid }
+        return model
     }
     func changeTrail(
         _ layer: WSSLayerID, name: String, undo: Bool = true,

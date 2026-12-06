@@ -117,7 +117,7 @@ there is no automatic migration or silent save-time history reset.
 Direction finalization keeps internal typed evidence: paint versus adoption stage,
 underlying error, failure category and retained vector bytes. UI messages do not
 expose underlying project paths or image data. Budget and temporary-storage failures
-have localized explanations; stale/validation/cancellation remain distinguishable
+have localized explanations (since order 30 they name what counts toward the shared 128 MiB budget, say that Undo/Redo steps still hold data and that deleting an effect does not free it at once; see [messages](EDITOR-TEMPORARY-FILES.md#messages-for-lost-and-unusable-files)); stale/validation/cancellation remain distinguishable
 internally. Failed writes clean their own private partial staging; failed adoption
 publishes neither a model change nor a partial batch.
 

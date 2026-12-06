@@ -4,6 +4,8 @@ struct WSSRainParameterControls: View {
     @ObservedObject var document: WSSEditorDocument
     let layer: WSSLayerID
     @State private var error: String?
+    /// The refused slider change behind `error`; it goes away when that change would succeed.
+    @State private var rejection: (message: String, parameter: WSSRainParameter, value: Float)?
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(EditorText.effectRain.text).wupsyFont(.headline)
@@ -27,8 +29,11 @@ struct WSSRainParameterControls: View {
                                                 parameter, value: Float($0), layer: layer,
                                                 undo: document.rainDrag == nil)
                                             error = nil
+                                            rejection = nil
                                         } catch {
-                                            self.error = EditorErrorPresentation.message(error)
+                                            let message = EditorErrorPresentation.message(error)
+                                            self.error = message
+                                            rejection = (message, parameter, Float($0))
                                         }
                                     }),
                                 in: Double(
@@ -56,6 +61,17 @@ struct WSSRainParameterControls: View {
             Text(EditorText.rainLayerHelp.text).wupsyFont(.caption).foregroundStyle(.secondary)
             if let error { Text(error).wupsyFont(.caption).foregroundStyle(.red) }
         }.disabled(document.interactionLocked)
+            .onChange(of: document.state.workingRevision) { _, _ in
+                guard let rejected = rejection else { return }
+                if error != rejected.message {
+                    rejection = nil
+                } else if document.rainParameterWouldSucceed(
+                    rejected.parameter, value: rejected.value, layer: layer)
+                {
+                    error = nil
+                    rejection = nil
+                }
+            }
     }
 }
 

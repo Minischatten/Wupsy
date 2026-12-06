@@ -72,6 +72,72 @@ technical detail. Save As and the first save of a draft name no cause or a
 misleading one, and none of the messages names a way out. Improving them belongs
 to work order 30.
 
+## Messages for lost and unusable files
+
+Work order 30 changed only the presentation. Detection, limits, save order and
+the lifetime of the files are as before; nothing is replaced or restored.
+
+The staging errors `missing` and `changed` and the resource exhaustion error map to
+one typed fault. It reaches Save, Save As and the first save as its own error
+case, so a lost work file is no longer reported as a failed validation, an invalid
+copy or an external change. Real destination errors keep their former messages.
+
+| Operation | Statement about the saved state | Way out |
+| --- | --- | --- |
+| Save | the last saved version is unchanged; newer changes were not saved | Undo or Redo to a state whose files exist, or remove the affected layer, effect or mask (loses steps or content, not guaranteed); reopening returns to the last saved version |
+| Save As | no copy was created, the original is unchanged, the changes stay in the editor | same; no advice to choose another folder |
+| First save | not saved yet, no saved version exists | same; no reference to a last saved version or to reopening |
+| Draft files lost | nothing saved, files cannot be restored | create the wallpaper again |
+| Other editor operations | nothing was changed | same as Save |
+
+The text names a missing file separately from a changed, replaced or unreadable
+one and claims no cause for the loss. Mask strokes, Flow direction commits and
+Undo-dependent operations use the same wording. The wording says "image, mask or
+vector data" because the fault carries no resource name.
+
+Budget texts: the 512 MiB staging budget names what it counts (images, masks and
+direction fields of the current state and of Undo/Redo steps) and says that
+removing a layer or mask does not free it; the way out is saving, closing and
+reopening. The 128 MiB budget names Flow direction fields and regions and the data
+held by editing steps. Both are session budgets; they are not Rain mask limits,
+which keep their own message (32 MiB).
+
+Disabled add-effect entries: a visible caption below the effect header and an
+accessibility hint name the real cause (layer limit of 32, scene limit of 256
+passes, selection is no image layer). The tooltip of a disabled control is not
+relied on. The caption disappears with the cause.
+
+Refused additions (order 30c/30d): the message under the layer list belongs to the one
+refused attempt of the "+" menu (Cursor Trail, Starfield, Music Notes, Slime, Slime Puddle,
+Storm, Rain). It is removed once the same attempt would be accepted: after each change of
+the document the same candidate and validation as the add command run, without installing
+anything, creating a resource or touching Undo. A change that does not relieve the cause
+leaves it, another message is never removed, and Undo or Redo never revives a removed one.
+The Rain sliders do the same for a refused change. Not covered on purpose: Fog and the
+image effects Clouds and Flow create staged resources and are refused by the session budgets
+(128/512 MiB), which Undo history keeps occupied, so their message stays. Ripple cannot be
+refused after the add menu is enabled; its limits show as the disabled-entry caption.
+
+Order 30e: a layer named "Lightning" in a test scene was a stored layer name in
+synthetic test data. A stored name is shown as given; only unnamed layers show the
+catalog name. All eleven effect names match in menu and list in both languages. No
+product change, no migration. Order 30b (mask session) was a wrong attribution and was
+reverted in full.
+
+Known limits of the wording: the Save As and first-save validation texts of
+destination problems still speak of the original wallpaper for a first save.
+The messages of Fog, Clouds and Flow stay until the next successful addition; the
+budgets of 128 and 512 MiB still count what Undo and Redo hold; nothing is restored
+automatically. No VoiceOver check and no automated GUI check was run; the tests cover
+model and logic only. Evidence: `EditorResourceMessagesTests`. The draft-files case and the session budgets
+are verified only by automated tests; the manual guide of order 30 covers the rest.
+
+## Note for order 31
+
+The user guides do not describe this yet. Candidates: the disabled-effect caption,
+the four save outcomes of the table above, the two session budgets and the rule
+that Undo does not free them, and the advice to save, close and reopen.
+
 ## Cleanup by macOS
 
 The statements below differ in their basis. **Documented** ones come from the

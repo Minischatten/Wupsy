@@ -5889,13 +5889,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The stroke exceeds an editor resource limit. Your direction field and Undo/Redo history are unchanged. In a long session, saving and reopening may help; reopening starts a new Undo/Redo history."
+            "value": "The stroke exceeds an editor resource budget for direction fields, regions and temporary files; this includes data that undo and redo steps still hold. Your direction field and history are unchanged. Save the wallpaper, close the editor and open it again to start with a new history."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Strich überschreitet ein Ressourcenlimit des Editors. Richtungsfeld und Rückgängig-/Wiederholen-Verlauf sind unverändert. Nach langer Bearbeitung kann Speichern und erneutes Öffnen helfen; dabei beginnt ein neuer Verlauf."
+            "value": "Der Strich überschreitet ein Ressourcenbudget des Editors für Richtungsfelder, Regionen und temporäre Dateien; dazu zählen auch Daten, die Rückgängig- und Wiederholen-Schritte noch halten. Richtungsfeld und Verlauf sind unverändert. Sichere das Hintergrundbild, schließe den Editor und öffne es erneut, um mit einem neuen Verlauf zu beginnen."
           }
         }
       }
@@ -13755,24 +13755,6 @@
         }
       }
     },
-    "editor.maskStrokeStagingError": {
-      "comment": "Editor mask and staging failures. Presentation only.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The mask stroke could not be applied because a temporary editor file is missing or was changed. The previous mask is unchanged."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Maskenstrich konnte nicht angewendet werden, weil eine temporäre Arbeitsdatei des Editors fehlt oder verändert wurde. Die bisherige Maske bleibt unverändert."
-          }
-        }
-      }
-    },
     "editor.errorResources": {
       "comment": "Editor mask and staging failures. Presentation only.",
       "extractionState": "manual",
@@ -13787,24 +13769,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Systemressourcen sind erschöpft (offene Dateien, Speicherplatz oder Arbeitsspeicher). Es wurde nichts geändert. Gib Ressourcen frei und versuche es erneut."
-          }
-        }
-      }
-    },
-    "editor.errorStagedFile": {
-      "comment": "Editor mask and staging failures. Presentation only.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A temporary editor file is missing or was changed. Nothing was changed."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eine temporäre Arbeitsdatei des Editors fehlt oder wurde verändert. Es wurde nichts geändert."
           }
         }
       }
@@ -15376,13 +15340,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This editor session has reached its %lld MiB image staging budget. Close and reopen after saving to start a new session."
+            "value": "This editor session has reached its %lld MiB budget for temporary files. It counts the images, masks and direction fields of the current state and of earlier undo and redo steps; removing a layer or mask does not free this budget. Save the wallpaper, close the editor and open it again to start a new session."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Editorsitzung hat ihr Budget von %lld MiB für bereitgestellte Bilder erreicht. Schließe den Editor nach dem Sichern und öffne ihn erneut, um eine neue Sitzung zu starten."
+            "value": "Diese Editorsitzung hat ihr Budget von %lld MiB für temporäre Dateien erreicht. Es zählen die Bilder, Masken und Richtungsfelder des aktuellen Stands und früherer Rückgängig- und Wiederholen-Schritte; das Entfernen einer Ebene oder Maske gibt dieses Budget nicht frei. Sichere das Hintergrundbild, schließe den Editor und öffne es erneut, um eine neue Sitzung zu starten."
           }
         }
       }
@@ -15736,13 +15700,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The mask change exceeds the available resource budget."
+            "value": "The mask change was not applied because the available mask resource budget is not sufficient. The previous mask is unchanged."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Maskenänderung überschreitet das verfügbare Ressourcenbudget."
+            "value": "Die Maskenänderung wurde nicht ausgeführt, weil das verfügbare Ressourcenbudget für Masken nicht ausreicht. Die bisherige Maske ist unverändert."
           }
         }
       }
@@ -15934,13 +15898,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The vector field edit exceeds the %lld MiB editor resource budget."
+            "value": "The shared resource budget of %lld MiB for direction fields and regions of Flow effects is reached. It counts all Flow effects of the wallpaper and the data that undo and redo steps still hold. The change was not applied. Deleting a Flow effect shrinks the wallpaper but does not free the data of editing steps right away. Save the wallpaper, close the editor and open it again to start with a new history."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Vektorfeldänderung überschreitet das Editor-Ressourcenbudget von %lld MiB."
+            "value": "Das gemeinsame Ressourcenbudget von %lld MiB für Richtungsfelder und Regionen der Strömungseffekte ist erreicht. Es zählen alle Strömungseffekte des Hintergrundbilds und die Daten, die Rückgängig- und Wiederholen-Schritte noch halten. Die Änderung wurde nicht ausgeführt. Das Löschen eines Strömungseffekts verkleinert das Hintergrundbild, gibt aber die Daten der Bearbeitungsschritte nicht sofort frei. Sichere das Hintergrundbild, schließe den Editor und öffne es erneut, um mit einem neuen Verlauf zu beginnen."
           }
         }
       }
@@ -19755,6 +19719,276 @@
           "stringUnit": {
             "state": "translated",
             "value": "Position und Bandbreite legen fest, wo die Milchstraße im Sternenfeld liegt und wie breit sie ist. Beim Bandwinkel 0° liegt sie waagerecht, bei 90° senkrecht. Ist eine Drift eingestellt, bewegt sie sich zusammen mit den Sternen."
+          }
+        }
+      }
+    },
+    "editor.workFile.missing": {
+      "comment": "Editor work-file and resource failures (order 30). Presentation only.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A temporary editor file holding image, mask or vector data is missing."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine temporäre Arbeitsdatei des Editors mit Bild-, Masken- oder Vektordaten fehlt."
+          }
+        }
+      }
+    },
+    "editor.workFile.changed": {
+      "comment": "Editor work-file and resource failures (order 30). Presentation only.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A temporary editor file holding image, mask or vector data was changed, replaced or cannot be read."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine temporäre Arbeitsdatei des Editors mit Bild-, Masken- oder Vektordaten wurde verändert, ersetzt oder lässt sich nicht lesen."
+          }
+        }
+      }
+    },
+    "editor.workFile.systemResources": {
+      "comment": "Editor work-file and resource failures (order 30). Presentation only.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system lacks resources for this file operation (open files, storage or memory)."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dem System fehlen Ressourcen für diese Dateioperation (offene Dateien, Speicherplatz oder Arbeitsspeicher)."
+          }
+        }
+      }
+    },
+    "editor.workFile.nothingChanged": {
+      "comment": "Editor work-file and resource failures (order 30). Presentation only.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was changed."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wurde nichts geändert."
+          }
+        }
+      }
+    },
+    "editor.workFile.options": {
+      "comment": "Editor work-file and resource failures (order 30). Presentation only.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can undo or redo changes to move to a state whose files still exist, or remove the affected layer, effect or mask. This loses editing steps or content and does not work in every case."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst Änderungen rückgängig machen oder wiederholen, um zu einem Stand zu wechseln, dessen Dateien noch vorhanden sind, oder die betroffene Ebene, den Effekt oder die Maske entfernen. Dabei gehen Bearbeitungsschritte oder Inhalte verloren, und es gelingt nicht in jedem Fall."
+          }
+        }
+      }
+    },
+    "editor.workFile.reopen": {
+      "comment": "Editor work-file and resource failures (order 30). Presentation only.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you close the editor without saving and open the wallpaper again, you return to the last saved version; unsaved changes are lost."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn du den Editor ohne Sichern schließt und das Hintergrundbild erneut öffnest, kehrst du zum zuletzt gesicherten Stand zurück; nicht gesicherte Änderungen gehen dabei verloren."
+          }
+        }
+      }
+    },
+    "editor.workFile.tryAgain": {
+      "comment": "Editor work-file and resource failures (order 30). Presentation only.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free resources and try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib Ressourcen frei und versuche es erneut."
+          }
+        }
+      }
+    },
+    "editor.workFile.stateSave": {
+      "comment": "Editor work-file and resource failures (order 30). Presentation only.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last saved version is unchanged; the newer changes were not saved."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der zuletzt gesicherte Stand ist unverändert; die neueren Änderungen wurden nicht gesichert."
+          }
+        }
+      }
+    },
+    "editor.workFile.stateSaveAs": {
+      "comment": "Editor work-file and resource failures (order 30). Presentation only.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No copy was created. The original wallpaper is unchanged and your changes remain in the editor."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wurde keine Kopie angelegt. Das ursprüngliche Hintergrundbild ist unverändert, und deine Änderungen bleiben im Editor erhalten."
+          }
+        }
+      }
+    },
+    "editor.workFile.stateFirstSave": {
+      "comment": "Editor work-file and resource failures (order 30). Presentation only.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wallpaper has not been saved yet; there is no saved version."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Hintergrundbild wurde noch nicht gesichert; es gibt noch keine gesicherte Fassung."
+          }
+        }
+      }
+    },
+    "editor.draftFilesUnavailable": {
+      "comment": "Editor work-file and resource failures (order 30). Presentation only.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The temporary files of this wallpaper, which has not been saved yet, are missing or were changed. Nothing was saved, and there is no saved version to return to. The files cannot be restored. Create the wallpaper again if you want to keep it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die temporären Dateien dieses noch nicht gesicherten Hintergrundbilds fehlen oder wurden verändert. Es wurde nichts gesichert, und es gibt keine gesicherte Fassung, zu der du zurückkehren könntest. Die Dateien lassen sich nicht wiederherstellen. Erstelle das Hintergrundbild neu, wenn du es behalten möchtest."
+          }
+        }
+      }
+    },
+    "editor.effectAdd.needsImageLayer": {
+      "comment": "Why Ripple, Clouds and Flow are disabled (order 30).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select an image layer to add image effects."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle eine Bildebene aus, um Bildeffekte hinzuzufügen."
+          }
+        }
+      }
+    },
+    "editor.effectAdd.layerLimit": {
+      "comment": "Why Ripple, Clouds and Flow are disabled (order 30). Argument: maximum effects per image layer.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This image layer already has the maximum of %lld effects. You can add Ripple, Clouds and Flow again once you delete an effect from this layer."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Bildebene hat bereits die höchste Anzahl von %lld Effekten. Wellen, Wolken und Strömung lassen sich wieder hinzufügen, sobald du einen Effekt dieser Ebene löschst."
+          }
+        }
+      }
+    },
+    "editor.effectAdd.sceneLimit": {
+      "comment": "Why Ripple, Clouds and Flow are disabled (order 30). Argument: maximum effect passes per wallpaper.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The image layers of this wallpaper already use the maximum of %lld effect passes together (one for each Ripple, Clouds or Flow effect, hidden layers included). Delete an image effect or an image layer that has effects to add effects again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Bildebenen dieses Hintergrundbilds belegen zusammen bereits die höchstmöglichen %lld Effektdurchläufe (je einen für jeden Wellen-, Wolken- oder Strömungseffekt, ausgeblendete Ebenen mitgezählt). Lösche einen Bildeffekt oder eine Bildebene mit Effekten, um wieder Effekte hinzuzufügen."
+          }
+        }
+      }
+    },
+    "editor.maskStrokeStagingBudget": {
+      "comment": "Editor work-file and resource failures (order 30). Presentation only. Argument: staging budget in MiB.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The mask stroke could not be applied because this editor session has reached its %lld MiB budget for temporary files. It counts the images, masks and direction fields of the current state and of earlier undo and redo steps; removing a layer or mask does not free this budget. The previous mask is unchanged. Save the wallpaper, close the editor and open it again to start a new session."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Maskenstrich konnte nicht angewendet werden, weil diese Editorsitzung ihr Budget von %lld MiB für temporäre Dateien erreicht hat. Es zählen die Bilder, Masken und Richtungsfelder des aktuellen Stands und früherer Rückgängig- und Wiederholen-Schritte; das Entfernen einer Ebene oder Maske gibt dieses Budget nicht frei. Die bisherige Maske bleibt unverändert. Sichere das Hintergrundbild, schließe den Editor und öffne es erneut, um mit einer neuen Sitzung zu beginnen."
           }
         }
       }
