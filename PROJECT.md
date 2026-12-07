@@ -236,27 +236,27 @@ Binding for all agents and contributors:
 ## Current state
 
 Latest release:
-[Wupsy 0.9.0 (Build 5)](https://github.com/Minischatten/Wupsy/releases/tag/v0.9.0),
-published 2026-12-02, ARM64, ad-hoc signed
-([release record](docs/releases/0.9.0-RECORD.md),
-[release text](docs/releases/0.9.0-DRAFT.md)). The tag `v0.9.0` points to the
-release commit `5c8fa7f`; the 0.9.0 release is closed. Version 0.9.1 (Build 6)
-is in release preparation: development, the feature freeze and all work orders
-are closed (last: 32b); the steps are in the
-[checklist](docs/releases/0.9.1-CHECKLIST.md) and the
-[record](docs/releases/0.9.1-RECORD.md); the release text is drafted in
-[0.9.1-DRAFT.md](docs/releases/0.9.1-DRAFT.md). Nothing of 0.9.1 is published.
+[Wupsy 0.9.1 (Build 6)](https://github.com/Minischatten/Wupsy/releases/tag/v0.9.1),
+published 2026-12-07, ARM64, ad-hoc signed
+([release record](docs/releases/0.9.1-RECORD.md),
+[release text](docs/releases/0.9.1-DRAFT.md)). The annotated tag `v0.9.1` points to
+`93abd3239b55bcb30aaded3cd20bd17cb32a6c18`, the commit that the successful GitHub CI run built (later commits only
+document); the 0.9.0 release (tag `v0.9.0` on `5c8fa7f`, [record](docs/releases/0.9.0-RECORD.md))
+is closed. The 0.9.1 cycle is closed: R1 to R9 are completed, including the update of the
+WirdSchonSoftware website (2026-12-07). Steps and results:
+[checklist](docs/releases/0.9.1-CHECKLIST.md) and
+[record](docs/releases/0.9.1-RECORD.md).
 
 Verification state:
 
-- Last complete GitHub CI run: passed on `5c8fa7f` (2026-12-02,
-  [result](docs/releases/0.9.0-RECORD.md#github-ci-on-5c8fa7f)). Everything below
-  has not run in CI.
+- Last complete GitHub CI run: passed on `93abd3239b55bcb30aaded3cd20bd17cb32a6c18` (2026-12-07, third run:
+  2355 tests, 2328 passed, 0 failed, 27 skipped; the first two runs failed on test
+  assumptions, see the [record](docs/releases/0.9.1-RECORD.md#github-ci)). The CI DMG
+  passed the artifact check in the macOS 26 VM and is the published file.
 - Last successful
-  [compatibility check](CONTRIBUTING.md#compiler-compatibility-check):
-  `5c8fa7f` (2026-12-02, Swift 6.3.3,
-  [result](docs/releases/0.9.0-RECORD.md#a1-on-5c8fa7f)). Swift code changed
-  since, so the check must be repeated before the release CI run.
+  [compatibility check](CONTRIBUTING.md#compiler-compatibility-check) of the
+  product: the VM check of 2026-12-07 on `5cb09bb`; later commits changed only tests
+  and documents ([R5c](docs/releases/0.9.1-RECORD.md#vm-check-of-the-current-candidate-r5c)).
 - The CI runner and the test VM use virtualized GPUs without reliable on-screen
   Metal presentation ([presentation tests](docs/METAL-PRESENTATION.md)). macOS 14
   and 15 are not practically verified, and wired setups with several physical
@@ -264,7 +264,7 @@ Verification state:
 - The [source synchronization](CONTRIBUTING.md#source-synchronization) was
   verified against the VM copy on 2026-12-02.
 
-### Accepted since 0.9.0 (unreleased)
+### Accepted since 0.9.0 (released in 0.9.1)
 
 All items are completed, manually or technically accepted and pushed. Results,
 measurements, binding rules and acceptance details are in the
@@ -340,7 +340,7 @@ before, are decided by management after each result. Orders 28, 29 and 30 are cl
 | 30 | Editor limit messages | Completed and accepted on 2026-12-06 (with 30c to 30e; 30b was reverted in full). Understandable resource messages in German and English, separate texts for Save, Save As and first save, explanation of disabled add entries, refused-addition messages for seven layer kinds and the Rain sliders clear when the attempt would succeed. Limits, resource lifetime, Undo/Redo, save order and file format unchanged. No further orders derived. Details: [messages](docs/EDITOR-TEMPORARY-FILES.md#messages-for-lost-and-unusable-files), [record](docs/history/0.9.1-ACCEPTANCE.md). |
 | 31, 31b | User guides | Completed and accepted on 2026-12-06. German and English guides, all in `docs/anleitungen/`: general guide, editor guide (moved, old paths forward) and one guide for each of the eleven effects, with an overview in both general guides. README wording prepared in the [draft](docs/releases/0.9.1-README-DRAFT.md); the READMEs change only at release. Not verified: macOS 14 and 15, VoiceOver, update test 0.9.0 to 0.9.1. A built-in manual stays a non-binding [idea](docs/FUTURE-IDEAS.md#built-in-user-manual), not part of 0.9.1. Order 32 and the release preparation follow. |
 | 32, 32b | VM compatibility and artifact check | Completed and accepted on 2026-12-06. HEIC test picture verified under macOS 26.6.2 without any change ([record](docs/history/IMAGE-DECODE-TEST.md#check-under-macos-26)). `scripts/verify-release-vm.sh --artifact` checks an existing release DMG without a build or test run, with a Python 3.13 environment in the VM for the layout check ([usage](DISTRIBUTION.md#checking-a-ci-release-artifact)); proven on the 0.9.0 CI DMG (exit 0, eleven steps). |
-| Release (R1 to R9) | Publishing 0.9.1 | Plan accepted on 2026-12-06. R2 and R2b (preparation commit with version 0.9.1, build 6, READMEs, release text and the format correction) completed and accepted on 2026-12-06. R3 to R3d (VM check, investigation of three VM failures, corrected speed slider accessibility under macOS 26, frame rate test following the display refresh rate, speed slider layout, eleven test warnings) accepted on 2026-12-06; the commit `9bcddad` (`Fix accessibility slider compatibility and frame rate tests`) is the corrected release candidate; its VM check (R3e: format, build, 987 targeted tests, 0 failures) passed, the manual VoiceOver acceptance of both speed sliders is complete under macOS 26 and 27 and the add menu with its explanation was checked with actual VoiceOver (accepted behavior in the record). R1 to R4 are completed and accepted; the complete strict Metal run on the physical Mac passed on `9bcddad` (R4: 2350 tests, 0 failed, 13 skipped by their own conditions). No manual accessibility check is open. Open: The first GitHub CI run on `5a029a9` failed on display and timing assumptions in tests (R5a analysis); R5a and R5b (tests made deterministic, GIF clock replaceable) are completed and accepted after a manual check on 2026-12-07; their commit is the new release candidate, and the strict Metal run, the VM classes and CI are repeated on it. Open: R5 CI run by the project lead, R6 check of the CI artifact, R7 manual acceptance and update test, R8 publication, R9 website and closing. Binding steps: [release checklist](docs/releases/0.9.1-CHECKLIST.md). |
+| Release (R1 to R9) | Publishing 0.9.1 | Plan accepted on 2026-12-06. R1 to R9 are completed and accepted: preparation, VM and strict hardware checks, the corrections of the first two failed GitHub CI runs (R5a to R5f: tests made deterministic), the successful third CI run on `93abd3239b55bcb30aaded3cd20bd17cb32a6c18` (R5), the artifact check (R6), the update from 0.9.0 in the VM and the installation on the physical Mac (R7), and publication on 2026-12-07 with the public check and the update path of 0.9.0 (R8). R9, the update of the WirdSchonSoftware website (version number only, byte-identical to the prepared file), is completed on 2026-12-07; the release is closed. Binding steps: [release checklist](docs/releases/0.9.1-CHECKLIST.md). |
 
 ### Open observations and limits of verification
 
