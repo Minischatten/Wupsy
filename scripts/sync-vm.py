@@ -8,7 +8,9 @@ Usage, from anywhere inside this repository:
     python3 scripts/sync-vm.py --quarantine-extras  also move unknown source files aside
 
 The source state is the working tree content of every file in the Git index,
-including uncommitted changes. The destination is fixed. Only files that an
+including uncommitted changes. A tracked symbolic link is allowed when its target
+is relative and stays inside the source tree; it is recreated as a link, never
+followed. The destination is fixed. Only files that an
 earlier synchronization recorded in its manifest are ever deleted. This file is
 also sent to the VM and runs there as the receiving side (Python 3.9 or later).
 """
@@ -34,11 +36,35 @@ class SyncError(Exception):
     pass
 
 
-def affects_build(path):
+def affects_build(path, extra=()):
+    """Whether a path takes part in a build. `extra` are folders reached through links."""
+    if any(path == root or path.startswith(root + "/") for root in extra):
+        return True
     first = path.split("/", 1)[0]
     if "/" in path:
         return first in BUILD_DIRS
     return first in BUILD_DIRS or (first.startswith("Package") and first.endswith(".swift"))
+
+
+def link_roots(links):
+    """Folders or files that tracked links lead to; they enter builds through the link."""
+    return sorted({os.path.normpath(os.path.join(os.path.dirname(p), t)) for p, t in links.items()})
+
+
+def validate_links(paths, links):
+    """Links must lead to tracked content, never to links, themselves or their own parents."""
+    paths = set(paths)
+    for path, target in sorted(links.items()):
+        checked_link(path, target)
+        resolved = os.path.normpath(os.path.join(os.path.dirname(path), target))
+        if resolved == path or path.startswith(resolved + "/") or resolved.startswith(path + "/"):
+            raise SyncError("symbolic link refers to itself or its own folder: %s" % path)
+        parts = resolved.split("/")
+        for count in range(1, len(parts) + 1):
+            if "/".join(parts[:count]) in links:
+                raise SyncError("symbolic link leads through another link: %s -> %r" % (path, target))
+        if resolved not in paths and not any(p.startswith(resolved + "/") for p in paths):
+            raise SyncError("symbolic link target is not tracked content: %s -> %r" % (path, target))
 
 
 def checked_path(path):
@@ -49,8 +75,24 @@ def checked_path(path):
     return path
 
 
-def fingerprint(full):
+def checked_link(path, target):
+    """A tracked symbolic link must point relatively to a place inside the copy."""
+    if not target or os.path.isabs(target) or "\0" in target or "\\" in target:
+        raise SyncError("unsafe symbolic link %s -> %r" % (path, target))
+    resolved = os.path.normpath(os.path.join(os.path.dirname(path), target))
+    if resolved in (".", "..") or resolved.startswith("../"):
+        raise SyncError("symbolic link leaves the source tree: %s -> %r" % (path, target))
+    if resolved.split("/")[0] in (STATE_DIR, ".git"):
+        raise SyncError("symbolic link into a reserved folder: %s -> %r" % (path, target))
+
+
+def fingerprint(full, path):
+    """Digest of a regular file or of a tracked relative symbolic link (its target text)."""
     info = os.lstat(full)
+    if stat.S_ISLNK(info.st_mode):
+        target = os.readlink(full)
+        checked_link(path, target)
+        return hashlib.sha256(b"symlink:" + os.fsencode(target)).hexdigest() + " l"
     if not stat.S_ISREG(info.st_mode):
         raise SyncError("not a regular file: %s" % full)
     digest = hashlib.sha256()
@@ -106,14 +148,14 @@ def check_parents(root, path):
             raise SyncError("symbolic link inside the copy: %s" % current)
 
 
-def unknown_files(root, known):
+def unknown_files(root, known, extra=()):
     """Files in the copy that would affect a build and that no list names."""
     found = []
     if not os.path.isdir(root):
         return found
-    for name in sorted(os.listdir(root)):
-        if not affects_build(name):
-            continue
+    tops = [n for n in sorted(os.listdir(root)) if affects_build(n)]
+    tops += [e for e in extra if e.split("/", 1)[0] not in BUILD_DIRS and os.path.lexists(os.path.join(root, e))]
+    for name in tops:
         top = os.path.join(root, name)
         if os.path.islink(top) or not os.path.isdir(top):
             if name not in known:
@@ -159,13 +201,14 @@ def prepare(request):
     manifest = os.path.join(records, "manifest.json")
     state = os.path.join(records, "state.json")
     new = {checked_path(p) for p in request["files"]}
+    validate_links(new, request["links"])
     previous = {checked_path(p) for p in read_json(manifest, [])}
     # From here on the copy counts as incomplete until finish() succeeds.
     write_json(state, {"status": "incomplete"})
     stale = sorted(previous - new)
     for path in sorted(new | previous):
         check_parents(root, path)
-    extras = unknown_files(root, new | previous)
+    extras = unknown_files(root, new | previous, link_roots(request["links"]))
     if extras and not request["quarantine"]:
         raise SyncError(
             "unknown files in build directories of the copy:\n%s\n"
@@ -208,23 +251,24 @@ def prepare(request):
         print("Removed %d files that left the source:\n%s" % (len(removed), listed(removed)))
 
 
-def differences(root, files):
+def differences(root, files, links):
     wrong = []
     for path in sorted(files):
         check_parents(root, checked_path(path))
         try:
-            if fingerprint(os.path.join(root, path)) != files[path]:
+            if fingerprint(os.path.join(root, path), path) != files[path]:
                 wrong.append(path + " (different)")
         except FileNotFoundError:
             wrong.append(path + " (missing)")
-    wrong += [p + " (unknown)" for p in unknown_files(root, set(files))]
+    wrong += [p + " (unknown)" for p in unknown_files(root, set(files), link_roots(links))]
     return wrong
 
 
 def finish(request):
     _, root = destination()
     guard_destination(root)
-    wrong = differences(root, request["files"])
+    validate_links(request["files"], request["links"])
+    wrong = differences(root, request["files"], request["links"])
     if wrong:
         raise SyncError("the copy does not match the source:\n%s" % listed(wrong))
     write_json(os.path.join(root, STATE_DIR, "state.json"), dict(request["source"], status="complete"))
@@ -239,7 +283,8 @@ def check(request):
         problems.append("no completed synchronization is recorded")
     elif state.get("digest") != request["source"]["digest"]:
         problems.append("the last synchronization copied another source state")
-    problems += differences(root, request["files"])
+    validate_links(request["files"], request["links"])
+    problems += differences(root, request["files"], request["links"])
     if problems:
         raise SyncError("verification failed:\n%s" % listed(problems))
 
@@ -273,7 +318,11 @@ def source_state(root):
     deleted = set(names(git(root, "ls-files", "-z", "--deleted")))
     tracked = sorted(set(names(git(root, "ls-files", "-z", "--cached"))) - deleted)
     untracked = names(git(root, "ls-files", "-z", "--others", "--exclude-standard"))
-    blocking = [p for p in untracked if affects_build(p)]
+    links = {
+        p: os.readlink(os.path.join(root, p)) for p in tracked if os.path.islink(os.path.join(root, p))
+    }
+    validate_links(tracked, links)
+    blocking = [p for p in untracked if affects_build(p, link_roots(links))]
     if blocking:
         raise SyncError(
             "files unknown to Git in build directories would be missing in the VM:\n%s\n"
@@ -281,13 +330,13 @@ def source_state(root):
         )
     if untracked:
         print("Not copied, unknown to Git:\n%s" % listed(untracked))
-    files = {checked_path(p): fingerprint(os.path.join(root, p)) for p in tracked}
+    files = {checked_path(p): fingerprint(os.path.join(root, p), p) for p in tracked}
     if "Package.swift" not in files:
         raise SyncError("Package.swift is missing from the source list")
     lines = "".join("%s %s\n" % (files[p], p) for p in sorted(files))
     head = git(root, "rev-parse", "HEAD").decode().strip()
     changes = git(root, "status", "--porcelain", "--untracked-files=no").decode().splitlines()
-    return files, {
+    return files, links, {
         "head": head,
         "uncommitted": changes,
         "files": len(files),
@@ -313,7 +362,7 @@ def main(arguments):
         root = os.fsdecode(git(here, "rev-parse", "--show-toplevel").rstrip(b"\n"))
         with open(os.path.abspath(__file__), encoding="utf-8") as handle:
             program = handle.read()
-        files, source = source_state(root)
+        files, links, source = source_state(root)
         print("Source: HEAD %s, %d files, digest %s" % (source["head"], len(files), source["digest"]))
         if source["uncommitted"]:
             print("Includes uncommitted changes:\n%s" % listed(source["uncommitted"]))
@@ -321,10 +370,10 @@ def main(arguments):
             print("No uncommitted changes.")
         sys.stdout.flush()
         if "--check" in arguments:
-            remote(program, "check", files=files, source=source)
+            remote(program, "check", files=files, links=links, source=source)
             print("OK: the VM copy matches this source state.")
             return 0
-        remote(program, "prepare", files=sorted(files), quarantine=bool(arguments))
+        remote(program, "prepare", files=sorted(files), links=links, quarantine=bool(arguments))
         copied = subprocess.run(
             ["rsync", "-a", "--checksum", "--from0", "--files-from=-", "./",
              "%s:%s/" % (HOST, DESTINATION)],
@@ -333,7 +382,7 @@ def main(arguments):
         )
         if copied.returncode != 0:
             raise SyncError("rsync failed (exit %d)" % copied.returncode)
-        remote(program, "finish", files=files, source=source)
+        remote(program, "finish", files=files, links=links, source=source)
         print("OK: synchronized and verified. The VM copy is complete.")
         return 0
     except (SyncError, OSError, subprocess.CalledProcessError) as error:

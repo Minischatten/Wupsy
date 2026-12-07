@@ -279,6 +279,113 @@ class SyncTests(unittest.TestCase):
             self.assertIn("unsafe path", self.sync(succeeds=False))
             self.assertEqual(self.read("home/WupsyVM/victim.txt"), "keep\n")
 
+    def test_a_tracked_relative_link_is_recreated_and_verified(self):
+        self.write("host/docs/guides/One.md", "one\n")
+        os.symlink("../../docs/guides", self.at("host/Sources/Wupsy/Manual"))
+        self.commit()
+        self.sync()
+        link = self.at("home/WupsyVM/Wupsy/Sources/Wupsy/Manual")
+        self.assertTrue(os.path.islink(link))
+        self.assertEqual(os.readlink(link), "../../docs/guides")
+        self.assertEqual(self.read("home/WupsyVM/Wupsy/Sources/Wupsy/Manual/One.md"), "one\n")
+        self.sync("--check")
+        # A different target, or a real folder in place of the link, is a difference.
+        os.unlink(link)
+        os.symlink("../../docs", link)
+        self.assertIn("Manual (different)", self.sync("--check", succeeds=False))
+        os.unlink(link)
+        shutil.copytree(self.at("host/docs/guides"), link)
+        self.assertIn("Manual", self.sync("--check", succeeds=False))
+
+    def test_unsafe_tracked_links_are_refused(self):
+        for target in ("/etc", "../../../outside", "../../..", "a\\b"):
+            link = self.at("host/Sources/Wupsy/Manual")
+            if os.path.lexists(link):
+                os.unlink(link)
+            os.symlink(target, link)
+            self.commit()
+            self.assertIn("symbolic link", self.sync(succeeds=False))
+            self.assertFalse(self.exists("home/WupsyVM/Wupsy/Sources/Wupsy/Manual"))
+
+    def link_in_host(self, target="../../docs/guides"):
+        self.write("host/docs/guides/One.md", "one\n")
+        os.symlink(target, self.at("host/Sources/Wupsy/Manual"))
+        self.commit()
+
+    def test_links_through_links_cycles_and_dangling_targets_are_refused(self):
+        self.write("host/docs/guides/One.md", "one\n")
+        os.symlink("guides", self.at("host/docs/alias"))
+        cases = {
+            "../../docs/alias": "through another link",
+            "../Wupsy": "itself or its own folder",
+            "Manual": "itself or its own folder",
+            "../../docs/missing": "not tracked content",
+        }
+        for target, reason in cases.items():
+            link = self.at("host/Sources/Wupsy/Manual")
+            if os.path.lexists(link):
+                os.unlink(link)
+            os.symlink(target, link)
+            self.commit()
+            self.assertIn(reason, self.sync(succeeds=False), target)
+            self.assertFalse(self.exists("home/WupsyVM/Wupsy/Sources/Wupsy/Manual"))
+
+    def test_untracked_files_in_a_link_target_stop_the_run(self):
+        self.link_in_host()
+        self.write("host/docs/guides/Draft.md", "draft\n")
+        self.assertIn("docs/guides/Draft.md", self.sync(succeeds=False))
+        self.assertFalse(self.exists("home/WupsyVM/Wupsy"))
+
+    def test_unknown_files_in_a_link_target_of_the_copy_are_protected(self):
+        self.link_in_host()
+        self.sync()
+        self.write("home/WupsyVM/Wupsy/docs/guides/Extra.md", "vm only\n")
+        self.assertIn("docs/guides/Extra.md", self.sync("--check", succeeds=False))
+        self.assertIn("docs/guides/Extra.md", self.sync(succeeds=False))
+        self.assertEqual(self.read("home/WupsyVM/Wupsy/docs/guides/Extra.md"), "vm only\n")
+        self.sync("--quarantine-extras")
+        self.assertFalse(self.exists("home/WupsyVM/Wupsy/docs/guides/Extra.md"))
+        self.assertEqual(len(os.listdir(self.at("home/WupsyVM/quarantine"))), 1)
+
+    def test_what_stands_at_the_place_of_a_link_is_handled_safely(self):
+        self.link_in_host()
+        self.sync()
+        link = self.at("home/WupsyVM/Wupsy/Sources/Wupsy/Manual")
+        # A real folder with an unknown file is not overwritten without the flag.
+        os.unlink(link)
+        self.write("home/WupsyVM/Wupsy/Sources/Wupsy/Manual/Mine.md", "mine\n")
+        self.assertIn("Manual/Mine.md", self.sync(succeeds=False))
+        self.assertEqual(self.read("home/WupsyVM/Wupsy/Sources/Wupsy/Manual/Mine.md"), "mine\n")
+        self.sync("--quarantine-extras")
+        self.assertTrue(os.path.islink(link))
+        self.assertEqual(self.read("home/WupsyVM/Wupsy/Sources/Wupsy/Manual/One.md"), "one\n")
+        # A wrong link and a regular file in its place are replaced.
+        os.unlink(link)
+        os.symlink("../../docs", link)
+        self.sync()
+        self.assertEqual(os.readlink(link), "../../docs/guides")
+        os.unlink(link)
+        self.write("home/WupsyVM/Wupsy/Sources/Wupsy/Manual", "file\n")
+        self.sync("--quarantine-extras")
+        self.assertEqual(os.readlink(link), "../../docs/guides")
+
+    def test_a_changed_link_target_in_the_source_is_transferred(self):
+        self.link_in_host()
+        self.write("host/docs/other/Two.md", "two\n")
+        self.commit()
+        self.sync()
+        digest = self.state()["digest"]
+        link = self.at("host/Sources/Wupsy/Manual")
+        os.unlink(link)
+        os.symlink("../../docs/other", link)
+        self.commit()
+        self.assertIn("Manual (different)", self.sync("--check", succeeds=False))
+        self.sync()
+        self.assertNotEqual(self.state()["digest"], digest)
+        target = self.at("home/WupsyVM/Wupsy/Sources/Wupsy/Manual")
+        self.assertEqual(os.readlink(target), "../../docs/other")
+        self.assertEqual(self.read("home/WupsyVM/Wupsy/Sources/Wupsy/Manual/Two.md"), "two\n")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

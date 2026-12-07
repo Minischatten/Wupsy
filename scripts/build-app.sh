@@ -95,7 +95,7 @@ cat > "$BUNDLE_PATH/Contents/Info.plist" <<PLIST
 </dict></array>
 </dict></plist>
 PLIST
-python3 scripts/verify-app.py "$BUNDLE_PATH" "$VERSION" "$BUILD_NUMBER"
+python3 scripts/verify-app.py "$BUNDLE_PATH" "$VERSION" "$BUILD_NUMBER" --require-manual
 # Argument-domain language overrides are process-local; no user preferences or
 # application data are written. The verifier exits before normal startup.
 "$BINARY" --verify-localization en -AppleLanguages '(en)'

@@ -114,6 +114,9 @@ python3 scripts/sync-vm.py --check
   in build directories (`Sources`, `Tests`, `scripts`, `Test-Wallpaper`,
   `Package*.swift`) stop the run. The script prints commit, uncommitted changes
   and a digest of the file contents.
+- A tracked symbolic link is synchronized as a link when its target is relative and
+  stays inside the source tree (`Sources/Wupsy/Manual`, see
+  [manual](docs/MANUAL.md#build-integration)); other links are refused.
 - The destination is fixed to `~/WupsyVM/Wupsy`. Deleted and renamed files are
   removed there only if an earlier run recorded them in `.wupsy-sync/`. Build
   folders, logs and other directories stay.

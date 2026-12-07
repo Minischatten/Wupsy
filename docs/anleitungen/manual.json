@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "groups": [
+    {
+      "id": "start",
+      "title": { "de": "Erste Schritte", "en": "Getting started" },
+      "chapters": [
+        { "id": "general", "files": { "de": "ANLEITUNG.md", "en": "GUIDE.md" } }
+      ]
+    },
+    {
+      "id": "editor",
+      "title": { "de": "Editor", "en": "Editor" },
+      "chapters": [
+        { "id": "editor", "files": { "de": "EDITOR.de.md", "en": "EDITOR.md" } }
+      ]
+    },
+    {
+      "id": "effects",
+      "title": { "de": "Effekte", "en": "Effects" },
+      "chapters": [
+        { "id": "flow", "files": { "de": "STROEMUNG.md", "en": "FLOW.md" } },
+        { "id": "ripple", "files": { "de": "WELLEN.md", "en": "RIPPLE.md" } },
+        { "id": "clouds", "files": { "de": "WOLKEN.md", "en": "CLOUDS.md" } },
+        { "id": "fog", "files": { "de": "NEBEL.md", "en": "FOG.md" } },
+        { "id": "rain", "files": { "de": "REGEN.md", "en": "RAIN.md" } },
+        { "id": "storm", "files": { "de": "GEWITTER.md", "en": "STORM.md" } },
+        { "id": "starfield", "files": { "de": "STERNENFELD.md", "en": "STARFIELD.md" } },
+        { "id": "music-notes", "files": { "de": "MUSIKNOTEN.md", "en": "MUSIC-NOTES.md" } },
+        { "id": "cursor-trail", "files": { "de": "MAUSTRAIL.md", "en": "CURSOR-TRAIL.md" } },
+        { "id": "slime", "files": { "de": "SCHLEIM.md", "en": "SLIME.md" } }
+      ]
+    }
+  ],
+  "contexts": []
+}

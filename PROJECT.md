@@ -75,8 +75,8 @@ The repository map is in [contributing](CONTRIBUTING.md#code-and-documentation-m
   [Deutsch](docs/anleitungen/ANLEITUNG.md#anleitungen-zu-jedem-thema)); it covers the
   editor and one guide for each of the eleven effects. `docs/EDITOR.md` and
   `docs/EDITOR.de.md` only forward to the moved editor guides. Technical effect
-  contracts stay in `docs/effects/`. Keep one source per guide, so a later built-in
-  manual can reuse it ([idea](docs/FUTURE-IDEAS.md#built-in-user-manual)).
+  contracts stay in `docs/effects/`. One source per guide: the built-in manual reads these
+  files ([manual data layer](docs/MANUAL.md)).
 - Editor details: [inspector units](docs/INSPECTOR-UNITS.md).
 - Ownership, lifecycle, pause, import and diagnostics:
   [architecture](docs/ARCHITECTURE.md),
@@ -321,6 +321,30 @@ consolidation report, and A to D of the independent
 same letters with different meanings) stay as written in those historical
 documents. The current plan uses only the work order numbers below and the named
 checks.
+
+### Version 0.10.0 (in development)
+
+Built-in manual, decided on the basis of the
+[feasibility report](docs/analysis/Handbuch-Machbarkeit-0.10.md); contract in
+[docs/MANUAL.md](docs/MANUAL.md). Native SwiftUI display on the Foundation Markdown
+parser, no new dependency, `docs/anleitungen/` stays the only source. Orders:
+
+| Order | Content | State |
+| --- | --- | --- |
+| H1 | Feasibility study | Accepted. |
+| H2 | Data layer, manifest, build integration, checks | Completed and accepted on 2026-12-07 (targeted tests, ARM64 build, macOS 26 VM). |
+| H3 | Renderer for all elements, scaling 100/125/150 % via `WupsyAppearanceScope` | Open. |
+| H4 | AppKit window, sidebar, history, language switch (stored permanently), entry points, German and English texts, release on close, scaling with an open manual | Open. |
+| H5 | Search | Open. |
+| H6 | Acceptance: VoiceOver, memory open and closed, all three scales in German and English including small windows | Open. |
+| Later | Context links from the editor ([contexts](docs/MANUAL.md#manifest)) | Not ordered. |
+
+Binding requirement for H3, H4 and H6: the manual follows the global interface size 100,
+125 and 150 % through `WupsyAppearanceScope` only, with no own scaling and no extra
+setting, at 150 % without cut-off text, overlapping controls or unreachable wide
+tables; a change with an open manual keeps chapter and manual language
+([details](docs/MANUAL.md#requirement-for-the-manual-window-h3-h4-h6)). The Format guide stays
+unchanged for now.
 
 ### Version 0.9.1
 

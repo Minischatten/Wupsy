@@ -9,6 +9,6 @@ let package = Package(
         .target(name: "WupsyObjC"),
         .executableTarget(
             name: "Wupsy", dependencies: ["CArchive", "WupsyObjC"],
-            resources: [.process("Resources")]),
+            resources: [.process("Resources"), .copy("Manual")]),
         .testTarget(name: "WupsyTests", dependencies: ["Wupsy", "WupsyObjC"]),
     ])
