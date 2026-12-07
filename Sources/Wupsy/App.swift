@@ -123,6 +123,12 @@ struct WupsyApp: App {
             CommandGroup(replacing: .appInfo) {
                 Button(AboutText.title.text()) { AboutPresentation.shared.show() }
             }
+            CommandGroup(replacing: .help) {
+                Button(ManualText.windowTitle.appText) { ManualWindow.shared.show() }
+                    .keyboardShortcut(
+                        ManualShortcut.key, modifiers: ManualShortcut.modifiers,
+                        localization: ManualShortcut.localization)
+            }
             CommandGroup(replacing: .newItem) {
                 Button(ProductText.newWallpaper.text) { Task { await editors.newWallpaper() } }
                     .keyboardShortcut("n").disabled(!editors.canCreateWallpaper)
@@ -235,6 +241,9 @@ struct WupsyMenu: View {
             }
         }
         SettingsLink { Text(ProductText.openSettings.text) }
+        Button(ProductText.manualMenu.text) {
+            ManualWindow.shared.show()
+        }
         Button(UpdateText.checkNow.text()) { updates.checkNow() }
             .disabled(maintenance.state != .normal)
         Divider()

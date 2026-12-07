@@ -11,6 +11,7 @@ enum ManualRenderStyle {
     static let lineSpacing: CGFloat = 3.5
     static let readingWidth: CGFloat = 700
     static let pageInset: CGFloat = 28
+    static let pageTop: CGFloat = 26
     static let minimumContentWidth: CGFloat = 160
     static let tableCellInsetX: CGFloat = 10
     static let tableCellInsetY: CGFloat = 7

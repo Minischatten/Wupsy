@@ -20026,6 +20026,258 @@
           }
         }
       }
+    },
+    "core.manualMenu": {
+      "extractionState": "manual",
+      "comment": "Product core: open the manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual …"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handbuch …"
+          }
+        }
+      }
+    },
+    "manual.window.windowTitle": {
+      "extractionState": "manual",
+      "comment": "Manual window: windowTitle",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy Manual"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy-Handbuch"
+          }
+        }
+      }
+    },
+    "manual.window.openFailed": {
+      "extractionState": "manual",
+      "comment": "Manual window: openFailed",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The manual could not be opened."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Handbuch konnte nicht geöffnet werden."
+          }
+        }
+      }
+    },
+    "manual.window.back": {
+      "extractionState": "manual",
+      "comment": "Manual window: back",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück"
+          }
+        }
+      }
+    },
+    "manual.window.forward": {
+      "extractionState": "manual",
+      "comment": "Manual window: forward",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forward"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorwärts"
+          }
+        }
+      }
+    },
+    "manual.window.showChapters": {
+      "extractionState": "manual",
+      "comment": "Manual window: showChapters",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show chapters"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapitel einblenden"
+          }
+        }
+      }
+    },
+    "manual.window.hideChapters": {
+      "extractionState": "manual",
+      "comment": "Manual window: hideChapters",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide chapters"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapitel ausblenden"
+          }
+        }
+      }
+    },
+    "manual.window.showOutline": {
+      "extractionState": "manual",
+      "comment": "Manual window: showOutline",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show sections of this chapter"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abschnitte dieses Kapitels einblenden"
+          }
+        }
+      }
+    },
+    "manual.window.hideOutline": {
+      "extractionState": "manual",
+      "comment": "Manual window: hideOutline",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide sections of this chapter"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abschnitte dieses Kapitels ausblenden"
+          }
+        }
+      }
+    },
+    "manual.window.noRoom": {
+      "extractionState": "manual",
+      "comment": "Manual window: noRoom",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The window is too narrow for this."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Fenster ist dafür zu schmal."
+          }
+        }
+      }
+    },
+    "manual.window.language": {
+      "extractionState": "manual",
+      "comment": "Manual window: language",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual language"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handbuchsprache"
+          }
+        }
+      }
+    },
+    "manual.window.chapters": {
+      "extractionState": "manual",
+      "comment": "Manual window: chapters",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapters"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapitel"
+          }
+        }
+      }
+    },
+    "manual.window.onThisPage": {
+      "extractionState": "manual",
+      "comment": "Manual window: onThisPage",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this page"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dieser Seite"
+          }
+        }
+      }
+    },
+    "manual.window.loadFailed": {
+      "extractionState": "manual",
+      "comment": "Manual window: loadFailed",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This chapter could not be loaded."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Kapitel konnte nicht geladen werden."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

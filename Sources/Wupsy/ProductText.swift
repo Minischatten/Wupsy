@@ -19,6 +19,7 @@ enum ProductText: String, CaseIterable {
     case launchLogin = "core.launchLogin"
     case approveLogin = "core.approveLogin"
     case quit = "core.quit"
+    case manualMenu = "core.manualMenu"
     case quitHint = "core.quitHint"
     case loginError = "core.loginError"
     case newWallpaper = "core.newWallpaper"

@@ -42,7 +42,15 @@ private struct PreviewEntry: Identifiable, Hashable {
     @Published var language: ManualLanguage = .en
     @Published private(set) var document: ManualDocument?
     @Published var failure: String?
-    @Published var section: String?
+    @Published var section: String? {
+        didSet {
+            requestSerial += 1
+            let block = section.flatMap { document?.section(anchor: $0)?.blocks.lowerBound } ?? 0
+            request = ManualScrollRequest(serial: requestSerial, block: block)
+        }
+    }
+    @Published private(set) var request: ManualScrollRequest?
+    private var requestSerial = 0
     @Published var lastLink = "(no link activated yet)"
 
     var entries: [PreviewEntry] {
@@ -138,7 +146,7 @@ private struct PreviewView: View {
                 Divider()
                 if let document = model.document {
                     ManualDocumentView(
-                        document: document, scrollToSection: model.section,
+                        document: document, scrollRequest: model.request,
                         onLink: { model.lastLink = model.describe($0) })
                 } else {
                     Text(model.failure ?? "No document").foregroundStyle(.red).padding()
@@ -192,6 +200,97 @@ private struct PreviewView: View {
         to: URL(fileURLWithPath: path))
 }
 
+/// `--manual-window`: shows the real manual window (`ManualWindow`) with its own preferences and
+/// runs the steps of `--then`, a comma separated list, before the screenshot:
+/// `chapter:ID`, `anchor:ANCHOR`, `lang:de|en`, `back`, `fwd`, `scale:100|125|150`,
+/// `hide:chapters|outline`, `show:chapters|outline`, `size:WxH`, `scroll:POINTS`, `dump`.
+@MainActor private func runWindowMode(appearance: WupsyAppearance) async {
+    try? "start".write(
+        toFile: "/private/tmp/claude-501/s/497302418099/scratchpad/mp-debug.txt", atomically: true,
+        encoding: .utf8)
+    let defaults = UserDefaults(suiteName: previewDomain)!
+    for key in [
+        ManualPreferences.languageKey, ManualPreferences.chaptersKey, ManualPreferences.outlineKey,
+    ] { defaults.removeObject(forKey: key) }
+    let manual = ManualWindow(
+        preferences: ManualPreferences(defaults: defaults), appearance: appearance,
+        frameName: "WupsyManualPreviewWindow", activates: true)
+    NSApp.windows.first(where: { $0.title.contains("Preview") })?.orderOut(nil)
+    UserDefaults.standard.removeObject(forKey: "NSWindow Frame WupsyManualPreviewWindow")
+    print("showing")
+    manual.show()
+    print("shown \(manual.isOpen)")
+    func pause(_ seconds: Double = 0.9) async {
+        try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+    }
+    await pause(1.0)
+    func set(_ session: ManualSession, language: ManualLanguage) { session.setLanguage(language) }
+    var steps: [String] = []
+    if let value = Arguments.value("--language") { steps.append("lang:\(value)") }
+    if let value = Arguments.value("--scale") { steps.append("scale:\(value)") }
+    if let value = Arguments.value("--size") { steps.append("size:\(value)") }
+    if let value = Arguments.value("--chapter") { steps.append("chapter:\(value)") }
+    if let value = Arguments.value("--section") { steps.append("anchor:\(value)") }
+    steps += (Arguments.value("--then") ?? "").split(separator: ",").map(String.init)
+    for step in steps {
+        guard let session = manual.session, let window = manual.window else { break }
+        let parts = step.split(separator: ":", maxSplits: 1).map(String.init)
+        let argument = parts.count > 1 ? parts[1] : ""
+        switch parts[0] {
+        case "chapter": session.navigate(chapter: argument)
+        case "anchor": session.navigate(section: argument)
+        case "lang": session.setLanguage(ManualLanguage(rawValue: argument) ?? .en)
+        case "back": session.goBack()
+        case "fwd": session.goForward()
+        case "scale":
+            appearance.scale = WupsyInterfaceScale(rawValue: Int(argument) ?? 100) ?? .standard
+        case "hide":
+            if argument == "chapters" {
+                session.showsChapters = false
+            } else {
+                session.showsOutline = false
+            }
+        case "show":
+            if argument == "chapters" {
+                session.showsChapters = true
+            } else {
+                session.showsOutline = true
+            }
+        case "size":
+            let size = argument.split(separator: "x").compactMap { Double($0) }
+            if size.count == 2 { window.setContentSize(NSSize(width: size[0], height: size[1])) }
+        case "scroll":
+            // Scrolls the reading area like the person would, by a number of points.
+            func scrollViews(_ view: NSView) -> [NSScrollView] {
+                (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(scrollViews)
+            }
+            let reading = scrollViews(window.contentView!).max {
+                ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0)
+            }
+            if let reading, let y = Double(argument) {
+                reading.contentView.scroll(to: NSPoint(x: 0, y: y))
+                reading.reflectScrolledClipView(reading.contentView)
+                print(
+                    "scrolled to \(reading.contentView.bounds.origin.y) of \(reading.documentView?.frame.height ?? 0)"
+                )
+            }
+        case "dump":
+            print(
+                "chapter=\(session.chapterID) lang=\(session.language.rawValue) active=\(session.activeSection ?? "-") history=\(session.history.map { "\($0.chapter)#\($0.anchor ?? "-")@\($0.block.map(String.init) ?? "-")" }) index=\(session.historyIndex) back=\(session.canGoBack) fwd=\(session.canGoForward)"
+            )
+        default: break
+        }
+        await pause()
+    }
+    if let path = Arguments.value("--shot"), let view = manual.window?.contentView {
+        let representation = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
+        view.cacheDisplay(in: view.bounds, to: representation)
+        try? representation.representation(using: .png, properties: [:])?.write(
+            to: URL(fileURLWithPath: path))
+        NSApp.terminate(nil)
+    }
+}
+
 @main private struct ManualPreviewApp: App {
     @StateObject private var model = PreviewModel()
     @NSApplicationDelegateAdaptor(Delegate.self) private var delegate
@@ -201,6 +300,10 @@ private struct PreviewView: View {
             PreviewView(model: model)
                 .frame(minWidth: 480, minHeight: 360)
                 .task {
+                    if CommandLine.arguments.contains("--manual-window") {
+                        await runWindowMode(appearance: model.appearance)
+                        return
+                    }
                     if let size = Arguments.value("--size")?.split(separator: "x").compactMap({
                         Double($0)
                     }), size.count == 2 {

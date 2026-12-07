@@ -1,0 +1,326 @@
+import Combine
+import Foundation
+
+/// One place in the manual, as remembered by the navigation history.
+struct ManualHistoryEntry: Equatable {
+    var chapter: String
+    /// The language `anchor` and `block` belong to.
+    var language: ManualLanguage
+    /// The section at the top of the reading area, of any heading level.
+    var anchor: String?
+    /// The block at the top of the reading area, exact within one language.
+    var block: Int?
+}
+
+/// The state of an open manual window: chapter, language, position, history and sidebars.
+///
+/// A session exists only while the window is open; closing the window drops it together with
+/// the parsed chapter. It never touches AppKit, so navigation is testable without a window.
+/// Chapters are parsed off the main thread, one at a time, and only the chapter on screen is
+/// kept; the chapter titles of the sidebar are the only data kept for the others.
+@MainActor final class ManualSession: ObservableObject {
+    typealias Loader =
+        @Sendable (_ chapter: String, _ language: ManualLanguage) throws ->
+        ManualDocument
+
+    /// Position updates caused by a jump are ignored for this long, so the scroll position
+    /// that the jump itself produces can never steer the navigation back.
+    static let jumpSettleTime: TimeInterval = 0.6
+    static let historyLimit = 100
+
+    let manifest: ManualManifest
+    private let loader: Loader
+    private let preferences: ManualPreferences
+    private let now: () -> Date
+
+    @Published private(set) var language: ManualLanguage
+    @Published private(set) var chapterID: String
+    /// The chapter on screen. It follows `chapterID` as soon as the chapter is parsed.
+    @Published private(set) var document: ManualDocument?
+    @Published private(set) var loadFailed = false
+    /// Outline entry that covers the top of the reading area.
+    @Published private(set) var activeSection: String?
+    @Published private(set) var scrollRequest: ManualScrollRequest?
+    @Published private(set) var titles: [ManualLanguage: [String: String]] = [:]
+    @Published private(set) var canGoBack = false
+    @Published private(set) var canGoForward = false
+    @Published var showsChapters: Bool { didSet { preferences.showsChapters = showsChapters } }
+    @Published var showsOutline: Bool { didSet { preferences.showsOutline = showsOutline } }
+
+    private(set) var history: [ManualHistoryEntry]
+    private(set) var historyIndex = 0
+
+    private enum Target: Sendable {
+        case top
+        case anchor(String)
+        case position(block: Int?, anchor: String?, language: ManualLanguage)
+    }
+    private var pending: Target?
+    private var generation = 0
+    private var serial = 0
+    private var jumpLockedUntil = Date.distantPast
+    private var loadTask: Task<Void, Never>?
+    private var titleTasks: [ManualLanguage: Task<Void, Never>] = [:]
+
+    init(
+        manifest: ManualManifest, loader: @escaping Loader, preferences: ManualPreferences,
+        appLanguage: ManualLanguage = .app, now: @escaping () -> Date = Date.init
+    ) {
+        self.manifest = manifest
+        self.loader = loader
+        self.preferences = preferences
+        self.now = now
+        let language = preferences.resolvedLanguage(appLanguage: appLanguage)
+        let first = manifest.chapters.first?.id ?? ""
+        self.language = language
+        chapterID = first
+        showsChapters = preferences.showsChapters
+        showsOutline = preferences.showsOutline
+        history = [ManualHistoryEntry(chapter: first, language: language)]
+        begin(chapter: first, target: .top)
+        loadTitles(language)
+    }
+
+    convenience init(library: ManualLibrary, preferences: ManualPreferences) {
+        self.init(
+            manifest: library.manifest,
+            loader: { try library.document(chapter: $0, language: $1) },
+            preferences: preferences)
+    }
+
+    /// Stops all work. The session is not used again afterwards.
+    func cancel() {
+        generation += 1
+        loadTask?.cancel()
+        for task in titleTasks.values { task.cancel() }
+        loadTask = nil
+        titleTasks = [:]
+        document = nil
+    }
+
+    /// Waits until loading has finished; for tests.
+    func settle() async {
+        await loadTask?.value
+        for task in titleTasks.values { await task.value }
+    }
+
+    // MARK: Navigation
+
+    /// Goes to a chapter, at its start or at a section, and adds a history entry.
+    func navigate(chapter: String, anchor: String? = nil) {
+        guard manifest.chapter(id: chapter) != nil else { return }
+        if chapter == chapterID, anchor == nil {
+            // The same chapter again: back to its start, no new entry.
+            begin(chapter: chapter, target: .top)
+            return
+        }
+        if chapter == chapterID, let anchor, history[historyIndex].anchor == anchor {
+            // Already at that section: scroll back to its start, no new entry.
+            begin(chapter: chapter, target: .anchor(anchor))
+            return
+        }
+        push(ManualHistoryEntry(chapter: chapter, language: language, anchor: anchor))
+        begin(chapter: chapter, target: anchor.map(Target.anchor) ?? .top)
+    }
+
+    /// Goes to a section of the chapter on screen.
+    func navigate(section anchor: String) { navigate(chapter: chapterID, anchor: anchor) }
+
+    /// Handles a link that the reading area reports.
+    func open(_ target: ManualLinkTarget) {
+        switch target {
+        case .sameDocument(let anchor):
+            navigate(section: anchor)
+        case .chapter(let id, let linked, let anchor):
+            // A link names a file, so it also names its language.
+            if linked != language { setLanguage(linked, keepingPosition: false) }
+            navigate(chapter: id, anchor: anchor)
+        case .otherLanguage(let linked, _):
+            setLanguage(linked)
+        case .technical, .external, .invalid:
+            break
+        }
+    }
+
+    /// Opens the place that a language-neutral help context names; false if it is unknown.
+    @discardableResult func open(context id: String) -> Bool {
+        guard let context = manifest.contexts.first(where: { $0.id == id }) else { return false }
+        navigate(chapter: context.chapterID, anchor: context.sections[language])
+        return true
+    }
+
+    func goBack() { move(to: historyIndex - 1) }
+    func goForward() { move(to: historyIndex + 1) }
+
+    private func move(to index: Int) {
+        guard history.indices.contains(index) else { return }
+        historyIndex = index
+        updateHistoryState()
+        let entry = history[index]
+        begin(
+            chapter: entry.chapter,
+            target: .position(block: entry.block, anchor: entry.anchor, language: entry.language))
+    }
+
+    // MARK: Language
+
+    /// Switches the manual language and stays at the same chapter and section. This is not a
+    /// navigation step and adds no history entry.
+    func setLanguage(_ new: ManualLanguage, keepingPosition: Bool = true) {
+        guard new != language else { return }
+        let anchor = keepingPosition ? history[historyIndex].anchor : nil
+        let old = language
+        language = new
+        preferences.language = new
+        loadTitles(new)
+        begin(
+            chapter: chapterID,
+            target: keepingPosition ? .position(block: nil, anchor: anchor, language: old) : .top)
+    }
+
+    // MARK: Position
+
+    /// The reading area reports the block at its top. Scrolling updates the highlighted
+    /// section and the current history entry, but never adds an entry.
+    func topBlockChanged(_ block: Int) {
+        guard let document, now() >= jumpLockedUntil, block >= 0, block < document.blocks.count
+        else { return }
+        let active = ManualOutline.activeItem(in: document, block: block)
+        if active != activeSection { activeSection = active }
+        record(block: block, in: document)
+    }
+
+    private func record(block: Int, in document: ManualDocument) {
+        history[historyIndex].chapter = document.chapterID
+        history[historyIndex].language = document.language
+        history[historyIndex].block = block
+        history[historyIndex].anchor = ManualOutline.section(containing: block, in: document)?.id
+    }
+
+    // MARK: Loading
+
+    private func begin(chapter: String, target: Target) {
+        chapterID = chapter
+        pending = target
+        generation += 1
+        let wanted = language
+        if let document, document.chapterID == chapter, document.language == wanted,
+            !Self.needsTranslation(target, into: wanted)
+        {
+            resolve(translatedAnchor: nil)
+            return
+        }
+        let loader = self.loader
+        let generation = self.generation
+        loadTask?.cancel()
+        loadTask = Task { [weak self] in
+            let result = await Task.detached(priority: .userInitiated) {
+                () -> (ManualDocument, String?)? in
+                guard let document = try? loader(chapter, wanted) else { return nil }
+                return (document, Self.translate(target, chapter: chapter, into: document, loader))
+            }.value
+            guard let self, self.generation == generation, !Task.isCancelled else { return }
+            if let (document, translated) = result {
+                self.document = document
+                self.loadFailed = false
+                self.resolve(translatedAnchor: translated)
+            } else {
+                self.document = nil
+                self.loadFailed = true
+                self.pending = nil
+            }
+        }
+    }
+
+    private nonisolated static func needsTranslation(
+        _ target: Target, into language: ManualLanguage
+    )
+        -> Bool
+    {
+        if case .position(_, let anchor?, let from) = target { return from != language }
+        return false
+    }
+
+    /// Finds the section that matches a position remembered in the other language, with the
+    /// section pairing that the data layer verified.
+    private nonisolated static func translate(
+        _ target: Target, chapter: String, into document: ManualDocument, _ loader: Loader
+    ) -> String? {
+        guard case .position(_, let anchor?, let from) = target, from != document.language,
+            let other = try? loader(chapter, from)
+        else { return nil }
+        let pairing =
+            from == .de
+            ? ManualSectionPairing(german: other, english: document)
+            : ManualSectionPairing(german: document, english: other)
+        return pairing.counterpart(of: anchor, from: from)
+    }
+
+    private func resolve(translatedAnchor: String?) {
+        guard let document, let target = pending else { return }
+        pending = nil
+        var block = 0
+        switch target {
+        case .top:
+            break
+        case .anchor(let anchor):
+            block = document.section(anchor: anchor)?.blocks.lowerBound ?? 0
+        case .position(let exact, let anchor, let from):
+            if from == document.language {
+                if let exact, exact < document.blocks.count {
+                    block = exact
+                } else if let anchor {
+                    block = document.section(anchor: anchor)?.blocks.lowerBound ?? 0
+                }
+            } else if let translatedAnchor {
+                block = document.section(anchor: translatedAnchor)?.blocks.lowerBound ?? 0
+            }
+        }
+        serial += 1
+        scrollRequest = ManualScrollRequest(serial: serial, block: block)
+        jumpLockedUntil = now().addingTimeInterval(Self.jumpSettleTime)
+        let active = ManualOutline.activeItem(in: document, block: block)
+        if active != activeSection { activeSection = active }
+        record(block: block, in: document)
+    }
+
+    private func push(_ entry: ManualHistoryEntry) {
+        history.removeSubrange((historyIndex + 1)...)
+        history.append(entry)
+        if history.count > Self.historyLimit {
+            history.removeFirst(history.count - Self.historyLimit)
+        }
+        historyIndex = history.count - 1
+        updateHistoryState()
+    }
+
+    private func updateHistoryState() {
+        canGoBack = historyIndex > 0
+        canGoForward = historyIndex < history.count - 1
+    }
+
+    // MARK: Chapter titles
+
+    private func loadTitles(_ language: ManualLanguage) {
+        guard titles[language] == nil, titleTasks[language] == nil else { return }
+        let chapters = manifest.chapters.map(\.id)
+        let loader = self.loader
+        titleTasks[language] = Task { [weak self] in
+            let found = await Task.detached(priority: .utility) { () -> [String: String] in
+                var result: [String: String] = [:]
+                for chapter in chapters {
+                    if let document = try? loader(chapter, language) {
+                        result[chapter] = document.title
+                    }
+                }
+                return result
+            }.value
+            guard let self, !Task.isCancelled else { return }
+            self.titles[language] = found
+            self.titleTasks[language] = nil
+        }
+    }
+
+    /// Title of a chapter in the manual language, empty until it is known.
+    func title(of chapter: String) -> String { titles[language]?[chapter] ?? "" }
+}

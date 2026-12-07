@@ -27,12 +27,21 @@ extension EnvironmentValues {
     }
 }
 
+/// Asks the reading area to scroll a block to the top. A new `serial` makes the request count
+/// again even if the block is the same as before.
+struct ManualScrollRequest: Equatable, Sendable {
+    let serial: Int
+    let block: Int
+}
+
 /// Shows one parsed guide. It holds no document data of its own beyond the value it is given;
 /// dropping the view releases everything. The scale comes from `WupsyAppearanceScope`.
 struct ManualDocumentView: View {
     let document: ManualDocument
-    /// Scrolls to the section with this anchor when it changes (for later navigation).
-    var scrollToSection: String?
+    /// Scrolls to a block when a new request arrives; also applied when the view appears.
+    var scrollRequest: ManualScrollRequest?
+    /// Reports the block at the top of the reading area while the person scrolls.
+    var onTopBlock: (Int) -> Void = { _ in }
     var onLink: (ManualLinkTarget) -> Void = { _ in }
 
     @Environment(\.wupsyMetrics) private var metrics
@@ -46,22 +55,22 @@ struct ManualDocumentView: View {
                 ManualBlockList(blocks: document.blocks, topLevel: true)
                     .frame(width: width, alignment: .leading)
                     .padding(.horizontal, metrics.points(ManualRenderStyle.pageInset))
-                    .padding(.vertical, metrics.points(26))
+                    .padding(.bottom, metrics.points(36))
                     .frame(maxWidth: .infinity)
             }
+            .id(document.file)
             .scrollPosition(id: $topBlock, anchor: .top)
             .environment(\.manualContentWidth, width)
         }
         .background(WupsyTheme.background)
         .environment(\.manualLinkAction, onLink)
         .environment(\.manualLanguage, document.language)
-        .onChange(of: scrollToSection) { _, anchor in scroll(to: anchor) }
-        .onChange(of: document.file) { _, _ in topBlock = 0 }
-    }
-
-    private func scroll(to anchor: String?) {
-        guard let anchor, let section = document.section(anchor: anchor) else { return }
-        topBlock = section.blocks.lowerBound
+        .onChange(of: topBlock) { _, block in
+            if let block { onTopBlock(block) }
+        }
+        .task(id: scrollRequest) {
+            if let request = scrollRequest { topBlock = request.block }
+        }
     }
 }
 
@@ -83,11 +92,14 @@ struct ManualBlockList: View {
     private var rows: some View {
         ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
             ManualBlockView(block: block, listDepth: listDepth)
+                // The first block carries the page's top margin, so a jump to the chapter
+                // start keeps it.
                 .padding(
                     .top,
                     metrics.points(
                         ManualRenderStyle.gap(
-                            before: block, after: index > 0 ? blocks[index - 1] : nil))
+                            before: block, after: index > 0 ? blocks[index - 1] : nil)
+                            + (topLevel && index == 0 ? ManualRenderStyle.pageTop : 0))
                 )
                 .id(index)
         }

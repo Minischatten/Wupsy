@@ -98,7 +98,9 @@ switch then falls back to the chapter start. The consistency test fails on any m
 
 ## Tests
 
-`ManualRenderingTests` covers the layout values, table widths, accessibility texts and the
+`ManualSessionTests` and `ManualWindowLifecycleTests` cover navigation, history, language,
+links, contexts, layout rules, one window instance, shortcuts and the release of window, view,
+session and chapter on close. `ManualRenderingTests` covers the layout values, table widths, accessibility texts and the
 fixtures. `ManualDataTests` (targeted, no full suite): bundle equals sources, manifest completeness and
 defects, all 24 guides parse without issues, every element kind, unsupported elements,
 partial results, link classification and traversal attempts, anchors, language pairs for
@@ -106,7 +108,7 @@ all chapters, contexts, restricted file access.
 
 ## Renderer (H3)
 
-`ManualDocumentView(document:scrollToSection:onLink:)` draws a `ManualDocument` and never
+`ManualDocumentView(document:scrollRequest:onTopBlock:onLink:)` draws a `ManualDocument` and never
 interprets Markdown itself. It is independent of the later window. Files:
 
 - `ManualRenderStyle`: all design values in points at 100 %, no SwiftUI (testable).
@@ -122,7 +124,7 @@ interprets Markdown itself. It is independent of the later window. Files:
 Scaling: every size is `metrics.points(x)` from the `wupsyMetrics` environment, never a
 native font role, so nothing is scaled twice. Colours and fonts come from `WupsyTheme`.
 A scale change redraws the same document; it is not parsed again. Position is kept by
-`scrollPosition(id:)` on the block ids, and `scrollToSection` scrolls to a heading for H4.
+`scrollPosition(id:)` on the block ids; a `ManualScrollRequest` (block and serial) scrolls to a heading.
 
 Links: only links to sections, chapters and the other language are activated. They are
 given to `onLink` as `ManualLinkTarget`; navigation is up to H4. Technical, external and
@@ -132,7 +134,8 @@ provided.
 Visual acceptance: isolated test app, built by `bash scripts/build-manual-preview.sh` to
 `dist/ManualPreview.app` from the real renderer sources. It has its own preferences, never
 opens the library and plays no wallpaper. Options for screenshots: `--chapter`,
-`--language`, `--scale`, `--size`, `--section`, `--shot`. Fixtures for elements that the
+`--language`, `--scale`, `--size`, `--section`, `--shot`. With `--manual-window` (last on the
+command line) it shows the real `ManualWindow` and runs the steps of `--then`. Fixtures for elements that the
 guides do not use are in `Tests/WupsyTests/Fixtures/ManualRendering`.
 
 Acceptance of H3 (2026-12-07): text selection and copying, link activation with visible
@@ -141,17 +144,57 @@ Slime guide at all three scales were confirmed. Links inside table cells use the
 `onLink` path as running text (covered by a test over all guides). Chapter navigation is not
 part of H3. Known limits: selection works per block only; VoiceOver acceptance is H6.
 
-## Layout of the manual window (H4)
+## Manual window and navigation (H4)
 
-Binding for H4, not yet implemented:
+Manually accepted by management on 2026-12-07, including the Help shortcut (H4b/H4c below). Entry points: "Manual …" in the menu bar menu and the
+Help menu entry with ⌘?; both call `ManualWindow.shared.show()`. For later help buttons in the
+editor, `show(chapter:anchor:)` and `show(context:)` (a context from `manual.json`) are the
+single interface; no button exists yet.
 
-- Left: chapter and effect navigation. Middle: the reading area. Right: overview of the
-  sections of the current chapter.
-- The right sidebar jumps directly to sections (`scrollToSection`), highlights the section
-  that is visible while scrolling, and updates itself on chapter and language change.
-- Both sidebars can be shown and hidden independently of each other.
-- Full support of the interface scaling; the reading area keeps enough room in small
-  windows at 150 %.
+- `ManualWindow`: one AppKit window with SwiftUI content (`NSHostingView`, no
+  `NavigationSplitView`), not modal, resizable, `isReleasedWhenClosed = false`. A second `show`
+  brings the open window to the front. Size and position use AppKit's frame autosave
+  (`WupsyManualWindow`); the first time the window is 1180 x 760, reduced to fit the screen.
+  Closing drops the view, the `ManualSession` and the parsed chapter; nothing of the manual
+  exists at app start or while the window is closed. Shortcuts: ⌘[ or ⌘← back, ⌘] or ⌘→
+  forward, ⌘W close.
+- `ManualSession`: chapter, language, parsed chapter, history, sidebar choices. It has no
+  AppKit parts. The chapter is parsed off the main thread; only the chapter on screen and the
+  chapter titles are kept.
+- Layout: toolbar (left sidebar switch, back, forward, language DE | EN, right sidebar
+  switch), left chapters grouped as in the manifest, centre `ManualDocumentView`, right "On
+  this page" with H1 to H3 of the chapter. Both sidebars wrap long names and scroll alone.
+  Sizes use `WupsyMetrics`, so the global interface size applies; the window's minimum size
+  grows with it.
+- Narrow windows: the reading area keeps at least 400 points (times the scale). The right
+  sidebar leaves first, then the left one (`ManualWindowLayout`). This changes only what is
+  shown; the stored choice stays, and a switch that has no room is dimmed with an explanation.
+- History: chapter and section changes from the sidebars and links add an entry; scrolling,
+  back and forward, language switch and a repeated click on the section at the top do not.
+  Entries keep chapter, section and top block; an entry of the other language is translated
+  with the verified section pairing when it is visited. The history holds 100 entries.
+- Highlighting: the reading area reports its top block (`onTopBlock`); the session maps it to
+  the outline entry. A jump ignores position reports for 0.6 s, so the position the jump itself
+  produces cannot steer the navigation back. There are no timers or polling.
+- Language: first opening uses the app language and stores it; afterwards the stored manual
+  language counts (`manualLanguage`). All window texts follow the manual language
+  (`ManualText`); only the menu entries use the app language. A chapter link to a file of the
+  other language switches the language, a language link keeps chapter and section.
+- Preferences: manual language and both sidebar choices are stored (`manualLanguage`,
+  `manualShowsChapters`, `manualShowsOutline`).
+- Help shortcut (H4b/H4c): "⌘?" did not open the manual on a German keyboard (only the system
+  sound). Real key events there (⌘⇧ß): `characters` "/", `charactersIgnoringModifiers` "?",
+  flags ⌘⇧. Declaring "?" or "/" with SwiftUI's automatic key localization did not fire. The
+  declaration "/" with ⌘ and ⇧ and `localization: .custom` (`ManualShortcut`) fired on the real
+  key press. Real keyboard checks used a throwaway probe app (not part of the repository);
+  automated tests cannot send real key presses and only pin the declaration. Manually accepted
+  on a German keyboard in the main window and in the editor. Not verified on a US keyboard or
+  any other layout; no cross-layout check is claimed.
+- Not part of H4: search (the history entries and `navigate(chapter:anchor:)` are the targets for
+  results), context help buttons, a VoiceOver acceptance.
+
+Limits: a sidebar cannot be shown when the window is too narrow for it; a scroll position is
+only kept within one language, otherwise the section start is used.
 
 ## Requirement for the manual window (H3, H4, H6)
 
