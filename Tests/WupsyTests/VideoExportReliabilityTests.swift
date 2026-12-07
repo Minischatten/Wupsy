@@ -43,15 +43,41 @@ import os
         var values: [VideoWorkCleanup] = []
     }
 
+    /// Holds an export in its running phase, so that a test acts on an export that is
+    /// certainly running instead of deriving that from the work folder (which exists
+    /// before the export starts and until after its publication). `entered` is set when
+    /// the optimizer hands the session over, the hook then waits until the job is
+    /// cancelled and never finishes an export by itself. `release()` ends the wait
+    /// without a cancellation, and a hard limit keeps a failed test from hanging.
+    @MainActor private final class ExportGate {
+        private(set) var entered = false
+        private(set) var cancelledWhileHeld = false
+        private(set) var running = 0
+        private var released = false
+        func release() { released = true }
+        func hold(_ session: AVAssetExportSession) async {
+            entered = true
+            running += 1
+            defer { running -= 1 }
+            for _ in 0..<12_000 where !Task.isCancelled && !released {
+                try? await Task.sleep(for: .milliseconds(5))
+            }
+            if Task.isCancelled { cancelledWhileHeld = true }
+        }
+    }
+
     private func optimizer(
         _ directory: URL, _ remover: Remover = Remover(failures: 0), reports: Reports? = nil,
-        move: ((URL, URL) throws -> Void)? = nil
+        move: ((URL, URL) throws -> Void)? = nil, gate: ExportGate? = nil
     ) -> VideoOptimizer {
         VideoOptimizer(
             directory: directory,
             moveFile: move ?? { try FileManager.default.moveItem(at: $0, to: $1) },
             removeWork: { try remover.remove($0) },
-            onCleanup: { reports?.values.append($0) })
+            onCleanup: { reports?.values.append($0) },
+            runExport: { session in
+                if let gate { await gate.hold(session) } else { await session.export() }
+            })
     }
 
     private func cache(_ fixture: Fixture) -> URL {
@@ -336,7 +362,7 @@ import os
 
     private func app(
         _ fixture: Fixture, remover: Remover = Remover(failures: 0), limit: Duration = .seconds(3),
-        exports: Reports? = nil
+        exports: Reports? = nil, gate: ExportGate? = nil
     ) -> Quit {
         let directory = cache(fixture)
         let maintenance = MaintenanceCoordinator()
@@ -345,7 +371,9 @@ import os
             maintenance: maintenance, storage: fixture.store.storage,
             defaults: fixture.store.defaults, restoreOnLaunch: false,
             targetScreens: { [screen] },
-            makeVideoOptimizer: { self.optimizer(directory, remover, reports: exports) })
+            makeVideoOptimizer: {
+                self.optimizer(directory, remover, reports: exports, gate: gate)
+            })
         // Wired as in the app.
         let editors = WSSEditorCoordinator(
             maintenance: maintenance, lookup: { try library.wallpaperForEditor(id: $0) },
@@ -383,15 +411,19 @@ import os
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
         let reports = Reports()
-        let quit = app(fixture, exports: reports)
+        let gate = ExportGate()
+        defer { gate.release() }
+        let quit = app(fixture, exports: reports, gate: gate)
         let item = try await play(fixture, quit.library)
         let renderer = try XCTUnwrap(quit.library.renderers.first)
         quit.library.profile = .eco
-        try await wait("export") { exporting(fixture) }
+        try await wait("export running") { gate.entered }
         let result = await quit.run()
         print("Wupsy quit during export: \(result.duration)")
         XCTAssertTrue(result.approved)
         XCTAssertLessThan(result.duration, .seconds(3))
+        XCTAssertTrue(gate.cancelledWhileHeld, "the running export is cancelled")
+        XCTAssertEqual(gate.running, 0)
         XCTAssertEqual(fixture.partials(), [], "removed when the quit is answered")
         XCTAssertEqual(fixture.copies(), [])
         XCTAssertEqual(reports.values.count, 1)
@@ -415,17 +447,54 @@ import os
     func testQuitDuringTheFirstPreparationRemovesItsExport() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }
-        let quit = app(fixture)
+        let gate = ExportGate()
+        defer { gate.release() }
+        let quit = app(fixture, gate: gate)
         quit.library.profile = .eco
         let item = try await fixture.video()
         quit.library.items = [item]
         let request = quit.library.apply(item)
-        try await wait("export") { exporting(fixture) }
+        try await wait("export running") { gate.entered }
         let result = await quit.run()
         XCTAssertTrue(result.approved)
+        XCTAssertTrue(gate.cancelledWhileHeld, "the running export is cancelled")
+        XCTAssertEqual(gate.running, 0)
         XCTAssertEqual(fixture.partials(), [])
         XCTAssertEqual(fixture.copies(), [])
         guard case .superseded = await request.outcome else { return XCTFail("Pending apply") }
+    }
+
+    /// The other permitted order: the export has finished and its copy is published
+    /// before the quit. The valid cache entry stays, and no work folder remains. The export
+    /// is a real one.
+    func testQuitAfterACompletedExportKeepsItsPublishedCopy() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let reports = Reports()
+        let quit = app(fixture, exports: reports)
+        quit.library.profile = .eco
+        let item = try await fixture.video()
+        quit.library.items = [item]
+        let request = quit.library.apply(item)
+        guard case .accepted = await request.outcome else { return XCTFail("Apply") }
+        let published = fixture.copies()
+        XCTAssertEqual(published.count, 1, "the export published its copy")
+        XCTAssertEqual(fixture.partials(), [], "its work folder is gone")
+        XCTAssertEqual(reports.values.map(\.removed), [true])
+        let url = cache(fixture).appendingPathComponent(try XCTUnwrap(published.first))
+        let size = QualityProfile.eco.targetSize(CGSize(width: 64, height: 64))
+        let before = await VideoOptimizer.isCompleteCopy(
+            url, size: size, duration: CMTime(seconds: 10, preferredTimescale: 600))
+        XCTAssertTrue(before, "a complete copy")
+        let result = await quit.run()
+        XCTAssertTrue(result.approved)
+        XCTAssertEqual(fixture.copies(), published, "the valid cache entry is kept")
+        XCTAssertEqual(fixture.partials(), [])
+        XCTAssertEqual(reports.values.count, 1)
+        let after = await VideoOptimizer.isCompleteCopy(
+            url, size: size, duration: CMTime(seconds: 10, preferredTimescale: 600))
+        XCTAssertTrue(after, "still a complete copy after the quit")
+        XCTAssertTrue(quit.library.renderers.isEmpty)
     }
 
     func testQuitDuringACancellationAndDuringRetriesWaitsForTheRemoval() async throws {
@@ -434,10 +503,12 @@ import os
             defer { fixture.cleanUp() }
             let remover = Remover(failures: 4)
             let reports = Reports()
-            let quit = app(fixture, remover: remover, exports: reports)
+            let gate = ExportGate()
+            defer { gate.release() }
+            let quit = app(fixture, remover: remover, exports: reports, gate: gate)
             _ = try await play(fixture, quit.library)
             quit.library.profile = .eco
-            try await wait("export") { exporting(fixture) }
+            try await wait("export running") { gate.entered }
             if stopFirst {
                 // The export is cancelled and its removal is being retried.
                 quit.library.stop()
@@ -457,10 +528,13 @@ import os
         defer { fixture.cleanUp() }
         let remover = Remover(failures: 1, slowRetry: 2)
         let reports = Reports()
-        let quit = app(fixture, remover: remover, limit: .milliseconds(300), exports: reports)
+        let gate = ExportGate()
+        defer { gate.release() }
+        let quit = app(
+            fixture, remover: remover, limit: .milliseconds(300), exports: reports, gate: gate)
         _ = try await play(fixture, quit.library)
         quit.library.profile = .eco
-        try await wait("export") { exporting(fixture) }
+        try await wait("export running") { gate.entered }
         let result = await quit.run()
         print("Wupsy quit with a stuck removal: \(result.duration)")
         XCTAssertTrue(result.approved)
