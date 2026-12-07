@@ -128,7 +128,8 @@ import os
     }
 
     func testImageAppliesTheLastProfileOnResumeAndKeepsItsPictureUntilDecoded() async throws {
-        let fixture = try Fixture()
+        let geometry = DisplayGeometry.fullHD
+        let fixture = try Fixture(display: geometry)
         defer { fixture.cleanUp() }
         let library = fixture.library()
         defer { library.stop() }
@@ -139,7 +140,8 @@ import os
         try await wait("first decode") { view.image != nil }
         let original = try XCTUnwrap(view.image)
         let width = pixelWidth(original)
-        XCTAssertGreaterThan(width, 1280)
+        XCTAssertEqual(width, geometry.expected(.original))
+        XCTAssertGreaterThan(width, geometry.expected(.eco))
 
         library.manuallyPaused = true
         library.systemSleep()
@@ -157,7 +159,7 @@ import os
         try await wait("decode") { view.image !== original }
         XCTAssertTrue(library.renderers.first === renderer)
         XCTAssertTrue(renderer.window.contentView === view)
-        XCTAssertEqual(pixelWidth(view.image), 1280)
+        XCTAssertEqual(pixelWidth(view.image), geometry.expected(.eco))
         XCTAssertEqual(renderer.profile, .eco)
 
         let eco = view.image
@@ -175,8 +177,63 @@ import os
         XCTAssertFalse(renderer.stopped)
     }
 
+    /// Profiles that give the same size on a display decode nothing again after
+    /// the pause, for a picture and for a GIF.
+    func testSameEffectiveSizeDecodesNothingAgainAfterAPause() async throws {
+        for geometry in DisplayGeometry.all where geometry.eco == geometry.original {
+            let fixture = try Fixture(display: geometry)
+            defer { fixture.cleanUp() }
+            let library = fixture.library()
+            defer { library.stop() }
+            library.profile = .original
+            try await accepted(library.apply(fixture.image))
+            let renderer = try XCTUnwrap(library.renderers.first)
+            let view = try XCTUnwrap(renderer.window.contentView as? NSImageView)
+            try await wait("first decode \(geometry.name)") { view.image != nil }
+            let original = try XCTUnwrap(view.image)
+            XCTAssertEqual(pixelWidth(original), geometry.expected(.original), geometry.name)
+
+            library.manuallyPaused = true
+            library.profile = .balanced
+            library.profile = .eco
+            library.manuallyPaused = false
+            try await settle()
+            XCTAssertTrue(view.image === original, "\(geometry.name): nothing is decoded again")
+            XCTAssertEqual(pixelWidth(view.image), geometry.expected(.eco), geometry.name)
+            XCTAssertTrue(library.renderers.first === renderer, geometry.name)
+            XCTAssertEqual(renderer.profile, .eco, geometry.name)
+            XCTAssertNil(library.message, geometry.name)
+        }
+    }
+
+    func testSameEffectiveSizeKeepsTheGIFPictureAfterAPause() async throws {
+        for geometry in DisplayGeometry.all where geometry.eco == geometry.original {
+            let fixture = try Fixture(display: geometry)
+            defer { fixture.cleanUp() }
+            let library = fixture.library()
+            defer { library.stop() }
+            library.profile = .original
+            try await accepted(library.apply(fixture.gif()))
+            let renderer = try XCTUnwrap(library.renderers.first)
+            let gif = try XCTUnwrap(renderer.gif)
+            try await wait("first picture \(geometry.name)") { gif.view.image != nil }
+            library.manuallyPaused = true
+            let image = try XCTUnwrap(gif.view.image)
+            XCTAssertEqual(
+                pixelWidth(image), geometry.expected(.original, source: 3000), geometry.name)
+            library.profile = .eco
+            library.manuallyPaused = false
+            try await settle()
+            XCTAssertEqual(gif.maxPixel, geometry.expected(.eco), geometry.name)
+            XCTAssertEqual(
+                pixelWidth(gif.view.image), geometry.expected(.eco, source: 3000), geometry.name)
+            XCTAssertTrue(renderer.gif === gif, geometry.name)
+        }
+    }
+
     func testGIFKeepsFrameAndRemainingTimeAcrossAProfileChange() async throws {
-        let fixture = try Fixture()
+        let geometry = DisplayGeometry.fullHD
+        let fixture = try Fixture(display: geometry)
         defer { fixture.cleanUp() }
         let library = fixture.library()
         defer { library.stop() }
@@ -207,12 +264,13 @@ import os
         XCTAssertEqual(gif.lastFrame, frame)
         XCTAssertEqual(gif.position, position)
         XCTAssertEqual(gif.frameEnd, end)
-        XCTAssertEqual(gif.maxPixel, 1280)
+        XCTAssertEqual(gif.maxPixel, geometry.expected(.eco))
         XCTAssertEqual(gif.minimumInterval, 1 / 24.0)
         XCTAssertTrue(gif.view.image === image, "the old picture stays while decoding")
         let remaining = end - position
         let began = ContinuousClock.now
-        try await wait("new size") { pixelWidth(gif.view.image) == 1280 }
+        let ecoWidth = geometry.expected(.eco, source: 3000)
+        try await wait("new size") { pixelWidth(gif.view.image) == ecoWidth }
         XCTAssertEqual(gif.lastFrame, frame)
         try await wait("next frame") { gif.lastFrame != frame }
         let taken = (ContinuousClock.now - began) / .seconds(1)
@@ -482,6 +540,47 @@ import os
         }
     }
 
+    /// A display geometry and the widths that a picture wider than every limit
+    /// must get on it. The widths are written out by hand from the rule "the
+    /// profile limit (Eco 1280, Balanced 2560, Original 8192) or the longest side
+    /// of the display in pixels, whichever is smaller", never computed by the
+    /// product code or from `QualityProfile`.
+    struct DisplayGeometry {
+        let name: String
+        let width: CGFloat
+        let height: CGFloat
+        let scale: CGFloat
+        let eco: Int
+        let balanced: Int
+        let original: Int
+
+        static let small = DisplayGeometry(
+            name: "640x360", width: 640, height: 360, scale: 1, eco: 640, balanced: 640,
+            original: 640)
+        static let xga = DisplayGeometry(
+            name: "1024x768", width: 1024, height: 768, scale: 1, eco: 1024, balanced: 1024,
+            original: 1024)
+        static let wxga = DisplayGeometry(
+            name: "1280x800", width: 1280, height: 800, scale: 1, eco: 1280, balanced: 1280,
+            original: 1280)
+        static let fullHD = DisplayGeometry(
+            name: "1920x1080", width: 1920, height: 1080, scale: 1, eco: 1280, balanced: 1920,
+            original: 1920)
+        static let retina = DisplayGeometry(
+            name: "1440x900@2x", width: 1440, height: 900, scale: 2, eco: 1280, balanced: 2560,
+            original: 2880)
+        static let all = [small, xga, wxga, fullHD, retina]
+
+        /// The expected decode width of a picture that is `source` pixels wide.
+        func expected(_ profile: QualityProfile, source: Int = 6000) -> Int {
+            switch profile {
+            case .eco: return min(source, eco)
+            case .balanced: return min(source, balanced)
+            case .original: return min(source, original)
+            }
+        }
+    }
+
     @MainActor struct Fixture {
         let store = LibraryBackupTests()
         let scenes = WSSNativeSceneTests()
@@ -490,9 +589,17 @@ import os
         let animatedScene: Wallpaper
         let staticScene: Wallpaper
 
-        init() throws {
+        /// Without a geometry the real main display is used. A geometry replaces it by a
+        /// simulated display, so that decode sizes do not depend on the machine.
+        init(display geometry: DisplayGeometry? = nil) throws {
             guard let display = NSScreen.main else { throw XCTSkip("Desktop display required") }
-            screen = display
+            if let geometry {
+                let simulated = SimulatedScreen()
+                simulated.resize(geometry.width, geometry.height, scale: geometry.scale)
+                screen = simulated
+            } else {
+                screen = display
+            }
             try store.setUpWithError()
             try scenes.setUpWithError()
             store.defaults.set(false, forKey: "conserve")

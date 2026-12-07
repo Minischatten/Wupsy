@@ -9,9 +9,18 @@ import XCTest
 /// ready, and only the latest choice is applied.
 @MainActor final class RunningMediaSettingsTests: XCTestCase {
     private typealias Fixture = PausedSettingsChangeTests.Fixture
+    private typealias DisplayGeometry = PausedSettingsChangeTests.DisplayGeometry
 
     func testImageKeepsWindowViewAndPictureAcrossEveryProfilePair() async throws {
-        let fixture = try Fixture()
+        for geometry in DisplayGeometry.all {
+            try await profilePairs(on: geometry)
+        }
+    }
+
+    /// Every pair of profiles on one display. A profile that gives the size that is
+    /// already shown keeps the very same picture; any other one replaces it.
+    private func profilePairs(on geometry: DisplayGeometry) async throws {
+        let fixture = try Fixture(display: geometry)
         defer { fixture.cleanUp() }
         let library = fixture.library()
         defer { library.stop() }
@@ -19,24 +28,32 @@ import XCTest
         try await accepted(library.apply(fixture.image))
         let renderer = try XCTUnwrap(library.renderers.first)
         let view = try XCTUnwrap(renderer.window.contentView as? NSImageView)
-        try await wait("first decode") { view.image != nil }
+        try await wait("first decode \(geometry.name)") { view.image != nil }
         let window = renderer.window.windowNumber
+        XCTAssertEqual(pixelWidth(view.image), geometry.expected(.original), geometry.name)
         var widths: [QualityProfile: Int] = [.original: pixelWidth(view.image)]
         for from in QualityProfile.allCases {
             for to in QualityProfile.allCases {
                 for profile in [from, to] {
-                    let label = "\(from.rawValue) to \(to.rawValue), \(profile.rawValue)"
+                    let label =
+                        "\(geometry.name): \(from.rawValue) to \(to.rawValue), \(profile.rawValue)"
                     let before = view.image
+                    let shown = pixelWidth(before)
                     library.profile = profile
                     assertKept(library, renderer, view, window, label)
                     XCTAssertTrue(view.image === before, "\(label): old picture stays")
-                    let limit = expectedWidth(fixture, profile)
+                    let limit = geometry.expected(profile)
                     try await wait(label) { pixelWidth(view.image) == limit }
+                    if shown == limit {
+                        // A decode of this picture takes a few milliseconds.
+                        try await Task.sleep(for: .milliseconds(150))
+                        XCTAssertTrue(view.image === before, "\(label): same size, no new decode")
+                    }
                     widths[profile] = limit
                 }
             }
         }
-        XCTAssertEqual(widths[.eco], 1280)
+        XCTAssertEqual(widths[.eco], geometry.expected(.eco), geometry.name)
         XCTAssertEqual(library.playbackStatus, .playing(displayCount: 1))
         XCTAssertNil(library.message)
     }
@@ -61,7 +78,8 @@ import XCTest
     }
 
     func testRapidImageChangesApplyOnlyTheLastChoice() async throws {
-        let fixture = try Fixture()
+        let geometry = DisplayGeometry.fullHD
+        let fixture = try Fixture(display: geometry)
         defer { fixture.cleanUp() }
         let library = fixture.library()
         defer { library.stop() }
@@ -87,13 +105,16 @@ import XCTest
             seen.insert(pixelWidth(view.image))
             try await Task.sleep(for: .milliseconds(10))
         }
-        XCTAssertEqual(pixelWidth(view.image), 1280)
-        XCTAssertTrue(seen.isSubset(of: [pixelWidth(original), 1280]), "\(seen)")
+        XCTAssertEqual(pixelWidth(original), geometry.expected(.original))
+        XCTAssertEqual(pixelWidth(view.image), geometry.expected(.eco))
+        XCTAssertTrue(
+            seen.isSubset(of: [geometry.expected(.original), geometry.expected(.eco)]), "\(seen)")
         XCTAssertTrue(library.renderers.first === renderer)
     }
 
     func testFailedImageDecodeKeepsThePictureAndPlayback() async throws {
-        let fixture = try Fixture()
+        let geometry = DisplayGeometry.fullHD
+        let fixture = try Fixture(display: geometry)
         defer { fixture.cleanUp() }
         let library = fixture.library()
         defer { library.stop() }
@@ -118,11 +139,12 @@ import XCTest
         try data.write(to: fixture.image.url)
         library.profile = .original
         library.profile = .eco
-        try await wait("recovered") { pixelWidth(view.image) == 1280 }
+        try await wait("recovered") { pixelWidth(view.image) == geometry.expected(.eco) }
     }
 
     func testPauseDuringAnImageDecodeKeepsThePictureUntilResume() async throws {
-        let fixture = try Fixture()
+        let geometry = DisplayGeometry.fullHD
+        let fixture = try Fixture(display: geometry)
         defer { fixture.cleanUp() }
         let library = fixture.library()
         defer { library.stop() }
@@ -143,7 +165,7 @@ import XCTest
         try await settle()
         XCTAssertTrue(view.image === image)
         library.manuallyPaused = false
-        try await wait("resumed") { pixelWidth(view.image) == 1280 }
+        try await wait("resumed") { pixelWidth(view.image) == geometry.expected(.eco) }
         XCTAssertTrue(library.renderers.first === renderer)
 
         library.profile = .original
@@ -172,7 +194,13 @@ import XCTest
     }
 
     func testGIFKeepsPlayerWindowPositionAndRemainingTime() async throws {
-        let fixture = try Fixture()
+        for geometry in DisplayGeometry.all {
+            try await gifProfilePairs(on: geometry)
+        }
+    }
+
+    private func gifProfilePairs(on geometry: DisplayGeometry) async throws {
+        let fixture = try Fixture(display: geometry)
         defer { fixture.cleanUp() }
         let library = fixture.library()
         defer { library.stop() }
@@ -193,8 +221,10 @@ import XCTest
                     XCTAssertTrue(renderer.gif === gif)
                     XCTAssertEqual(gif.lastFrame, frame)
                     XCTAssertEqual(gif.frameEnd, end)
-                    let width = expectedWidth(fixture, profile, 3000)
-                    try await wait("new size") { pixelWidth(gif.view.image) == width }
+                    let width = geometry.expected(profile, source: 3000)
+                    try await wait("new size \(geometry.name)") {
+                        pixelWidth(gif.view.image) == width
+                    }
                 }
                 try await Task.sleep(for: .milliseconds(30))
             }
@@ -417,14 +447,6 @@ import XCTest
         XCTAssertTrue(renderer.window.isVisible, label, file: file, line: line)
         XCTAssertEqual(renderer.window.windowNumber, window, label, file: file, line: line)
         XCTAssertTrue(renderer.window.contentView === view, label, file: file, line: line)
-    }
-
-    private func expectedWidth(_ fixture: Fixture, _ profile: QualityProfile, _ source: Int = 6000)
-        -> Int
-    {
-        let screen = fixture.screen
-        let points = max(screen.frame.width, screen.frame.height)
-        return min(source, min(profile.maxDimension, Int(points * screen.backingScaleFactor)))
     }
 
     private func pixelWidth(_ image: NSImage?) -> Int {

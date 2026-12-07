@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 
 struct GIFTimeline {
     let ends: [TimeInterval]
@@ -33,6 +34,32 @@ struct GIFTimeline {
     }
 }
 
+/// The clock and the one-shot timer of a `GIFPlayer`. Tests replace it to run
+/// the player's real timing logic on a clock they control.
+@MainActor protocol GIFScheduling {
+    /// Seconds on a monotonic clock.
+    var now: TimeInterval { get }
+    /// Runs `action` on the main actor after `seconds`. Cancelling the result, or
+    /// releasing it, cancels the timer.
+    func schedule(after seconds: TimeInterval, _ action: @escaping @MainActor () -> Void)
+        -> AnyCancellable
+}
+
+/// The system clock and a run loop timer with a small tolerance.
+@MainActor struct GIFSystemScheduler: GIFScheduling {
+    nonisolated init() {}
+    var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
+    func schedule(after seconds: TimeInterval, _ action: @escaping @MainActor () -> Void)
+        -> AnyCancellable
+    {
+        let timer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { _ in
+            MainActor.assumeIsolated { action() }
+        }
+        timer.tolerance = 0.003
+        return AnyCancellable { timer.invalidate() }
+    }
+}
+
 /// Plays one GIF. Opening, decoding, scaling and colour conversion run on the
 /// decoder's queue; the main thread only keeps the clock and hands finished
 /// pictures to the view. At most one job is running and at most one frame is
@@ -58,7 +85,8 @@ struct GIFTimeline {
     private let colorSpace: (@MainActor () -> CGColorSpace?)?
     private(set) var maxPixel: Int
     private(set) var minimumInterval: Double
-    private var timer: Timer?
+    private let scheduler: any GIFScheduling
+    private var timer: AnyCancellable?
     private var playing = false
     /// Clock value of timeline position zero while playing with a shown frame.
     private var origin: TimeInterval?
@@ -83,8 +111,10 @@ struct GIFTimeline {
     init(
         url: URL, size: CGSize, maxPixel: Int, fps: Int32,
         colorSpace: (@MainActor () -> CGColorSpace?)? = nil,
-        decodeProbe: GIFDecoder.DecodeProbe? = nil
+        decodeProbe: GIFDecoder.DecodeProbe? = nil,
+        scheduler: any GIFScheduling = GIFSystemScheduler()
     ) {
+        self.scheduler = scheduler
         self.maxPixel = maxPixel
         self.colorSpace = colorSpace
         minimumInterval = 1 / Double(fps)
@@ -127,7 +157,7 @@ struct GIFTimeline {
     func play() {
         guard !playing, state != .stopped else { return }
         playing = true
-        if lastFrame >= 0 { origin = Self.now - position }
+        if lastFrame >= 0 { origin = scheduler.now - position }
         pump()
     }
 
@@ -135,7 +165,7 @@ struct GIFTimeline {
         guard state != .stopped else { return }
         if let origin {
             // A frame may be overdue. Keep the displayed frame until it can advance.
-            position = min(Self.now - origin, frameEnd)
+            position = min(scheduler.now - origin, frameEnd)
         }
         playing = false
         origin = nil
@@ -165,11 +195,9 @@ struct GIFTimeline {
     }
 
     deinit {
-        timer?.invalidate()
+        timer?.cancel()
         decoder?.close()
     }
-
-    private static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
     private var wantedFormat: GIFFrameFormat {
         GIFFrameFormat(
@@ -260,7 +288,7 @@ struct GIFTimeline {
         frameEnd = timeline.ends[0]
         shownInterval = minimumInterval
         shownFormat = format
-        if playing { origin = Self.now }
+        if playing { origin = scheduler.now }
         if let image { show(image) }
         onFrame?(0)
     }
@@ -269,21 +297,16 @@ struct GIFTimeline {
     private func deliver() {
         guard playing, let origin, let planned, let next = prepared, next.index == planned.index
         else { return }
-        let wait = origin + planned.time - Self.now
+        let wait = origin + planned.time - scheduler.now
         if wait > 0.0005 {
-            let timer = Timer.scheduledTimer(withTimeInterval: wait, repeats: false) {
-                [weak self] _ in
-                MainActor.assumeIsolated {
-                    self?.timer = nil
-                    self?.pump()
-                }
+            timer = scheduler.schedule(after: wait) { [weak self] in
+                self?.timer = nil
+                self?.pump()
             }
-            timer.tolerance = 0.003
-            self.timer = timer
             return
         }
         // Lost time is not made up: later frames keep their full duration.
-        if -wait > Self.lateTolerance { self.origin = Self.now - planned.time }
+        if -wait > Self.lateTolerance { self.origin = scheduler.now - planned.time }
         prepared = nil
         position = planned.time
         shownAt = planned.time
@@ -302,7 +325,7 @@ struct GIFTimeline {
     }
 
     private func discardPrepared() {
-        timer?.invalidate()
+        timer?.cancel()
         timer = nil
         prepared = nil
     }

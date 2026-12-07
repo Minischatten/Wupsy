@@ -247,3 +247,14 @@ und Disposal, Farbraum und dessen Wechsel, Pause, Stop während einer
 Decodierung, schnelle Einstellungswechsel, Fehler und schnellen Rendererwechsel
 ab. Bestehende Tests wurden nur an den späteren Zeitpunkt der Ergebnisse
 angepasst.
+
+**Uhr und Timer austauschbar (R5b, 2026-12-07).** `GIFPlayer` bekommt Uhr und
+Einmal-Timer über `GIFScheduling`; der Normalbetrieb nutzt `GIFSystemScheduler`
+(`systemUptime`, `Timer` mit 3 ms Toleranz, wie zuvor). Die Tests der Zeitsteuerung
+(Reihenfolge und Dauern, FPS-Obergrenze, verspätete Decodierung, Pause und
+Fortsetzung, vorbereitetes Bild) lassen den echten Player mit echter
+Decodierung auf einer manuellen Uhr laufen und prüfen die geplanten Zeiten
+genau, ohne Wanduhr-Obergrenzen. Zwei Echtzeit-Tests mit der Systemuhr prüfen
+Reihenfolge und Untergrenzen („nie zu früh“). Anlass: Der GitHub-Lauf auf
+`5a029a9` scheiterte an Obergrenzen von 45 bis 80 ms, weil Timer dort 50 bis
+150 ms zu spät kamen ([Record](releases/0.9.1-RECORD.md#r5b-correction-of-the-environment-dependent-tests)).

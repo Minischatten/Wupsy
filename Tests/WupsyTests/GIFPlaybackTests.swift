@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import ImageIO
 import XCTest
 
@@ -16,43 +17,122 @@ import XCTest
     override func tearDown() async throws { try? FileManager.default.removeItem(at: root) }
 
     // MARK: Order and timing
+    //
+    // The tests of the schedule run the real `GIFPlayer` on a manual clock
+    // (`ManualGIFScheduler`): the player keeps its own planning, lateness rule and
+    // timer, only the passing of time and the end of a decode are driven by the
+    // test. Decoding itself is real and asynchronous; the tests wait for its
+    // results by condition, never for a time. The last two tests of this section
+    // run the system clock and check order and lower bounds only.
 
     func testPlaysEveryFrameInOrderWithItsOwnDelayAndRepeats() async throws {
+        let delays = [20, 5, 30, 10]
+        let run = DeterministicRun(try write(SyntheticGIF(delays: delays)), fps: 60)
+        defer { run.player.stop() }
+        run.player.play()
+        try await run.start()
+        for _ in 1..<10 { try await run.showNextFrame() }
+        XCTAssertEqual(run.recorder.frames, [0, 1, 2, 3, 0, 1, 2, 3, 0, 1])
+        // Every picture stays for its own delay, exactly; nothing is stretched.
+        for (offset, gap) in run.recorder.gaps.enumerated() {
+            XCTAssertEqual(gap, Double(delays[offset % 4]) / 100, accuracy: 1e-6, "gap \(offset)")
+        }
+        let planned = (0..<9).reduce(0.0) { $0 + Double(delays[$1 % 4]) / 100 }
+        XCTAssertEqual(run.recorder.gaps.reduce(0, +), planned, accuracy: 1e-6)
+    }
+
+    func testFrameRateCapLeavesFramesOutAndKeepsTheTempo() async throws {
+        // Twelve frames of 20 ms under a cap of 10 per second.
+        let decodes = Probe()
+        let run = DeterministicRun(
+            try write(SyntheticGIF(delays: Array(repeating: 2, count: 12))), fps: 10,
+            probe: decodes.record)
+        defer { run.player.stop() }
+        run.player.play()
+        try await run.start()
+        for _ in 1..<8 { try await run.showNextFrame() }
+        XCTAssertEqual(run.recorder.frames, [0, 5, 10, 3, 8, 1, 6, 11])
+        for (offset, gap) in run.recorder.gaps.enumerated() {
+            XCTAssertEqual(gap, 0.1, accuracy: 1e-6, "gap \(offset)")
+        }
+        // Frames that the cap leaves out are never decoded by request.
+        XCTAssertEqual(Array(decodes.frames.prefix(8)), [0, 5, 10, 3, 8, 1, 6, 11])
+    }
+
+    func testSlowDecodingRunsEvenlySlowerWithoutLeavingFramesOut() async throws {
+        // Every decode of a frame after the first takes 0.12 s of player time, longer
+        // than the 0.05 s delay of the frames.
+        let stepper = Stepper()
+        let run = DeterministicRun(
+            try write(SyntheticGIF(delays: Array(repeating: 5, count: 6))), fps: 60,
+            probe: stepper.record)
+        defer {
+            stepper.open()
+            run.player.stop()
+        }
+        run.player.play()
+        try await run.startStepping(stepper)
+        for _ in 1..<14 { try await run.showNextFrame(decodeTime: 0.12, stepper) }
+        XCTAssertEqual(run.recorder.frames, (0..<14).map { $0 % 6 })
+        // Each picture stays for the decode time of its successor, evenly.
+        for (offset, gap) in run.recorder.gaps.enumerated() {
+            XCTAssertEqual(gap, 0.12, accuracy: 1e-6, "gap \(offset)")
+        }
+        // The clock follows the shown frames, so no delay accumulates.
+        XCTAssertEqual(run.player.frameEnd - run.player.position, 0.05, accuracy: 1e-6)
+        XCTAssertEqual(stepper.mostAtOnce, 1)
+        XCTAssertLessThanOrEqual(stepper.frames.count, run.recorder.frames.count + 1)
+        // Once decoding is quick again, a frame keeps its full duration: the animation
+        // does not jump ahead to catch up with the time it lost.
+        try await run.showNextFrame(decodeTime: 0, stepper)
+        XCTAssertEqual(run.recorder.frames.last, 14 % 6)
+        XCTAssertEqual(try XCTUnwrap(run.recorder.gaps.last), 0.05, accuracy: 1e-6)
+    }
+
+    func testSlowDecodingKeepsLongFramesAtTheirDelay() async throws {
+        let stepper = Stepper()
+        let run = DeterministicRun(
+            try write(SyntheticGIF(delays: [40, 3, 3])), fps: 60, probe: stepper.record)
+        defer {
+            stepper.open()
+            run.player.stop()
+        }
+        run.player.play()
+        try await run.startStepping(stepper)
+        for _ in 1..<7 { try await run.showNextFrame(decodeTime: 0.09, stepper) }
+        XCTAssertEqual(run.recorder.frames, [0, 1, 2, 0, 1, 2, 0])
+        // A decode that ends before the frame's time waits for it; a later one is shown
+        // when it is ready, and the lost time is not made up.
+        XCTAssertEqual(run.recorder.gaps[0], 0.4, accuracy: 1e-6)
+        XCTAssertEqual(run.recorder.gaps[3], 0.4, accuracy: 1e-6)
+        for index in [1, 2, 4, 5] {
+            XCTAssertEqual(run.recorder.gaps[index], 0.09, accuracy: 1e-6, "gap \(index)")
+        }
+    }
+
+    func testRealTimePlaybackShowsEveryFrameInOrderAndNeverEarly() async throws {
         let delays = [20, 5, 30, 10]
         let recorder = Recorder()
         let player = makePlayer(try write(SyntheticGIF(delays: delays)), fps: 60)
         defer { player.stop() }
         recorder.attach(player)
         player.play()
+        // A stuck player fails here; the wait is a technical limit, not a timing check.
         try await wait("two loops") { recorder.frames.count >= 10 }
+        XCTAssertGreaterThanOrEqual(recorder.frames.count, 10)
         XCTAssertEqual(Array(recorder.frames.prefix(10)), [0, 1, 2, 3, 0, 1, 2, 3, 0, 1])
-        for (offset, gap) in recorder.gaps.prefix(9).enumerated() {
-            let planned = Double(delays[offset % 4]) / 100
-            XCTAssertEqual(gap, planned, accuracy: 0.045, "gap \(offset)")
+        // No frame appears before its planned time. Late frames are allowed.
+        var planned = 0.0
+        for index in 1..<10 {
+            planned += Double(delays[(index - 1) % 4]) / 100
+            XCTAssertGreaterThanOrEqual(
+                recorder.times[index] - recorder.times[0], planned - 0.001, "frame \(index)")
         }
-        // Nine display periods take their planned time; nothing is stretched.
-        let planned = (0..<9).reduce(0.0) { $0 + Double(delays[$1 % 4]) / 100 }
-        XCTAssertEqual(recorder.gaps.prefix(9).reduce(0, +), planned, accuracy: 0.08)
+        let image = try XCTUnwrap(Self.cgImage(player.view.image))
+        XCTAssertEqual(image.width, 64)
     }
 
-    func testFrameRateCapLeavesFramesOutAndKeepsTheTempo() async throws {
-        // Twelve frames of 20 ms under a cap of 10 per second.
-        let recorder = Recorder()
-        let decodes = Probe()
-        let player = makePlayer(
-            try write(SyntheticGIF(delays: Array(repeating: 2, count: 12))), fps: 10,
-            probe: decodes.record)
-        defer { player.stop() }
-        recorder.attach(player)
-        player.play()
-        try await wait("frames") { recorder.frames.count >= 8 }
-        XCTAssertEqual(Array(recorder.frames.prefix(8)), [0, 5, 10, 3, 8, 1, 6, 11])
-        XCTAssertEqual(recorder.gaps.prefix(7).reduce(0, +), 0.7, accuracy: 0.08)
-        // Frames that the cap leaves out are never decoded by request.
-        XCTAssertEqual(Array(decodes.frames.prefix(8)), [0, 5, 10, 3, 8, 1, 6, 11])
-    }
-
-    func testSlowDecodingRunsEvenlySlowerWithoutLeavingFramesOut() async throws {
+    func testRealTimeSlowDecodingKeepsOrderAndNeverShowsBeforeTheDecodeEnded() async throws {
         let recorder = Recorder()
         let probe = Probe(delay: 0.12)
         let player = makePlayer(
@@ -61,33 +141,12 @@ import XCTest
         defer { player.stop() }
         recorder.attach(player)
         player.play()
-        try await wait("frames") { recorder.frames.count >= 14 }
-        XCTAssertEqual(Array(recorder.frames.prefix(14)), (0..<14).map { $0 % 6 })
-        // Each picture stays for the decode time of its successor, evenly.
-        for gap in recorder.gaps.dropFirst().prefix(12) {
-            XCTAssertGreaterThan(gap, 0.1)
-            XCTAssertLessThan(gap, 0.2)
-        }
-        // The clock follows the shown frames, so no delay accumulates.
-        XCTAssertLessThan(player.frameEnd - player.position, 0.051)
+        try await wait("frames") { recorder.frames.count >= 8 }
+        XCTAssertEqual(Array(recorder.frames.prefix(8)), (0..<8).map { $0 % 6 })
+        // A picture is shown only after its decode, which takes 0.12 s.
+        for gap in recorder.gaps.prefix(7) { XCTAssertGreaterThanOrEqual(gap, 0.115) }
         XCTAssertEqual(probe.mostAtOnce, 1)
         XCTAssertLessThanOrEqual(probe.frames.count, recorder.frames.count + 1)
-    }
-
-    func testSlowDecodingKeepsLongFramesAtTheirDelay() async throws {
-        let recorder = Recorder()
-        let player = makePlayer(
-            try write(SyntheticGIF(delays: [40, 3, 3])), fps: 60, probe: Probe(delay: 0.09).record)
-        defer { player.stop() }
-        recorder.attach(player)
-        player.play()
-        try await wait("frames") { recorder.frames.count >= 7 }
-        XCTAssertEqual(Array(recorder.frames.prefix(7)), [0, 1, 2, 0, 1, 2, 0])
-        XCTAssertEqual(recorder.gaps[0], 0.4, accuracy: 0.06)
-        XCTAssertEqual(recorder.gaps[3], 0.4, accuracy: 0.06)
-        for index in [1, 2, 4, 5] {
-            XCTAssertEqual(recorder.gaps[index], 0.09, accuracy: 0.05)
-        }
     }
 
     func testSingleFrameGIFIsDecodedOnce() async throws {
@@ -109,14 +168,19 @@ import XCTest
 
     func testAtMostOneFrameIsPreparedAhead() async throws {
         let probe = Probe()
-        let player = makePlayer(
-            try write(SyntheticGIF(delays: Array(repeating: 100, count: 20))), probe: probe.record)
-        defer { player.stop() }
-        player.play()
-        try await wait("prepared") { player.hasPreparedFrame }
-        try await Task.sleep(for: .milliseconds(300))
+        let run = DeterministicRun(
+            try write(SyntheticGIF(delays: Array(repeating: 100, count: 20))), fps: 30,
+            probe: probe.record)
+        defer { run.player.stop() }
+        run.player.play()
+        try await run.start()
+        try await wait("prepared") { run.player.hasPreparedFrame }
+        // Time passes, but less than the delay of the shown frame.
+        run.clock.advance(by: 0.3)
+        try await Task.sleep(for: .milliseconds(100))
         XCTAssertEqual(probe.frames, [0, 1])
-        XCTAssertFalse(player.isDecoding)
+        XCTAssertFalse(run.player.isDecoding)
+        XCTAssertEqual(run.recorder.frames, [0])
     }
 
     // MARK: Pixels
@@ -197,28 +261,38 @@ import XCTest
 
     func testPauseKeepsPictureAndPositionAndDecodesNothing() async throws {
         let probe = Probe()
-        let player = makePlayer(try write(SyntheticGIF(delays: [60, 60, 60])), probe: probe.record)
-        defer { player.stop() }
+        let run = DeterministicRun(
+            try write(SyntheticGIF(delays: [60, 60, 60])), fps: 30, probe: probe.record)
+        defer { run.player.stop() }
+        let player = run.player
+        let clock = run.clock
         player.play()
+        try await run.start()
         try await wait("prepared") { player.hasPreparedFrame }
-        try await Task.sleep(for: .milliseconds(200))
+        clock.advance(by: 0.2)
+        XCTAssertEqual(run.recorder.frames, [0], "the next frame is due at 0.6")
         player.pause()
         let image = player.view.image
         let position = player.position
         XCTAssertFalse(player.hasPreparedFrame)
-        XCTAssertGreaterThan(position, 0.15)
-        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertEqual(clock.pending, 0, "pausing cancels the timer")
+        XCTAssertEqual(position, 0.2, accuracy: 1e-9)
+        // A long pause: nothing moves and nothing is decoded.
+        clock.advance(by: 0.7)
+        try await Task.sleep(for: .milliseconds(150))
         XCTAssertTrue(player.view.image === image)
         XCTAssertEqual(player.position, position)
         XCTAssertEqual(player.lastFrame, 0)
         XCTAssertEqual(probe.frames, [0, 1])
-        let recorder = Recorder()
-        recorder.attach(player)
-        let resumed = ProcessInfo.processInfo.systemUptime
+        let resumed = clock.now
         player.play()
         XCTAssertTrue(player.view.image === image)
-        try await wait("next") { recorder.frames == [1] }
-        XCTAssertEqual(recorder.times[0] - resumed, 0.6 - position, accuracy: 0.08)
+        try await wait("armed") { clock.pending == 1 }
+        // The frame that was shown keeps the time it had left.
+        XCTAssertEqual(try XCTUnwrap(clock.nextDue) - resumed, 0.6 - position, accuracy: 1e-9)
+        try await run.showNextFrame()
+        XCTAssertEqual(run.recorder.frames, [0, 1])
+        XCTAssertEqual(run.recorder.times[1] - resumed, 0.6 - position, accuracy: 1e-9)
     }
 
     func testPauseDuringADecodeDropsItsResult() async throws {
@@ -469,6 +543,136 @@ private class Probe: @unchecked Sendable {
         lock.withLock { running -= 1 }
     }
     func hold(_ index: Int) {}
+}
+
+/// A clock and a timer that only move when a test says so. The player under test
+/// plans, delays and cancels as in production; the test decides when time passes.
+@MainActor private final class ManualGIFScheduler: GIFScheduling {
+    private(set) var now: TimeInterval = 1_000
+    private var alarms: [(id: UUID, due: TimeInterval, action: @MainActor () -> Void)] = []
+    var pending: Int { alarms.count }
+    var nextDue: TimeInterval? { alarms.map(\.due).min() }
+
+    func schedule(after seconds: TimeInterval, _ action: @escaping @MainActor () -> Void)
+        -> AnyCancellable
+    {
+        let id = UUID()
+        alarms.append((id, now + seconds, action))
+        return AnyCancellable { [weak self] in self?.alarms.removeAll { $0.id == id } }
+    }
+
+    func advance(by seconds: TimeInterval) { advance(to: now + seconds) }
+
+    /// Moves the clock. Alarms that fall due run in order, each at its own time.
+    func advance(to time: TimeInterval) {
+        while let next = alarms.filter({ $0.due <= time }).min(by: { $0.due < $1.due }) {
+            alarms.removeAll { $0.id == next.id }
+            now = max(now, next.due)
+            next.action()
+        }
+        now = max(now, time)
+    }
+}
+
+/// Frames and the manual clock time at which they were shown.
+@MainActor private final class ClockRecorder {
+    private(set) var frames: [Int] = []
+    private(set) var times: [TimeInterval] = []
+    var gaps: [TimeInterval] { zip(times.dropFirst(), times).map { $0 - $1 } }
+    func attach(_ player: GIFPlayer, _ clock: ManualGIFScheduler) {
+        player.onFrame = { [unowned self, unowned clock] in
+            frames.append($0)
+            times.append(clock.now)
+        }
+    }
+}
+
+/// A decode that stays blocked until the test lets it end, standing for a decode
+/// that takes a known time on the manual clock.
+private final class Stepper: Probe, @unchecked Sendable {
+    private let semaphore = DispatchSemaphore(value: 0)
+    private let state = NSLock()
+    private var arrived = 0
+    private var released = 0
+    private var passing = false
+    var waiting: Bool { state.withLock { arrived > released } }
+    override func hold(_ index: Int) {
+        let blocks = state.withLock {
+            arrived += 1
+            return !passing
+        }
+        // The limit only keeps a failed test from hanging.
+        if blocks { _ = semaphore.wait(timeout: .now() + 30) }
+    }
+    func release() {
+        state.withLock { released += 1 }
+        semaphore.signal()
+    }
+    /// Lets every later decode pass at once, for cleanup.
+    func open() {
+        state.withLock { passing = true }
+        for _ in 0..<64 { semaphore.signal() }
+    }
+}
+
+/// The real `GIFPlayer` with its real decoding on a manual clock.
+@MainActor private final class DeterministicRun {
+    let clock = ManualGIFScheduler()
+    let recorder = ClockRecorder()
+    let player: GIFPlayer
+
+    init(_ url: URL, fps: Int32, probe: GIFDecoder.DecodeProbe? = nil) {
+        player = GIFPlayer(
+            url: url, size: CGSize(width: 64, height: 48), maxPixel: 4096, fps: fps,
+            colorSpace: { nil }, decodeProbe: probe, scheduler: clock)
+        recorder.attach(player, clock)
+    }
+
+    /// The first picture. A player that never shows it fails here.
+    func start() async throws {
+        try await wait("first frame") { recorder.frames.count == 1 }
+    }
+
+    func startStepping(_ stepper: Stepper) async throws {
+        try await wait("first decode blocked") { stepper.waiting }
+        stepper.release()
+        try await start()
+    }
+
+    /// Lets time pass until the next frame is shown: the prepared frame's timer is run
+    /// at its time.
+    func showNextFrame(file: StaticString = #filePath, line: UInt = #line) async throws {
+        let before = recorder.frames.count
+        try await wait("next frame or timer", file: file, line: line) {
+            recorder.frames.count > before || clock.pending > 0
+        }
+        if recorder.frames.count == before, let due = clock.nextDue { clock.advance(to: due) }
+        XCTAssertEqual(recorder.frames.count, before + 1, file: file, line: line)
+    }
+
+    /// As above, with a decode of the next frame that takes `decodeTime` on the clock.
+    func showNextFrame(
+        decodeTime: TimeInterval, _ stepper: Stepper, file: StaticString = #filePath,
+        line: UInt = #line
+    ) async throws {
+        let before = recorder.frames.count
+        try await wait("decode started", file: file, line: line) { stepper.waiting }
+        clock.advance(by: decodeTime)
+        stepper.release()
+        try await showNextFrame(file: file, line: line)
+        XCTAssertEqual(recorder.frames.count, before + 1, file: file, line: line)
+    }
+
+    /// Waits for a condition; the iteration limit only ends a stuck test.
+    private func wait(
+        _ label: String, file: StaticString = #filePath, line: UInt = #line,
+        until condition: () -> Bool
+    ) async throws {
+        for _ in 0..<1000 where !condition() {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertTrue(condition(), label, file: file, line: line)
+    }
 }
 
 /// Blocks the first decode of one frame until it is opened.

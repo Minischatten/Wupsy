@@ -9,6 +9,18 @@ Deferred does not mean fixed, discarded or forgotten.
 
 Optional, without a scheduled version.
 
+### Timer throttling and GIF playback (App Nap, background scheduling)
+
+Recorded on 2026-12-07 after the CI analysis R5a. Investigation point only, not
+a defect: with background scheduling (`taskpolicy -b`) timers of the test process
+arrived about 60 ms late on the development Mac, and the GIF player, by design,
+does not make up lost time. Wupsy runs as an agent app (`LSUIElement`) and does not
+opt out of App Nap. Not shown: that a real Mac slows GIF wallpapers this way in
+normal use (the accepted manual check showed correct tempo), and what the
+timers of the GitHub runner do. Possible later work: measure GIF tempo on a
+real Mac with the app in the background for a long time, and then decide
+whether an activity token while a GIF plays is justified. No change in 0.9.1.
+
 ### Original image files inside WSS scenes
 
 Recorded on 2026-12-03. Removed from the 0.9.1 scope on 2026-12-05 (feature

@@ -28,6 +28,11 @@ a paused frame is confirmed; other presentation checks are skipped or relaxed
 there. Run affected classes with `WUPSY_REQUIRE_METAL_PRESENTATION=1` on a
 physical Mac. Tests that require presentation use the shared window setup, see
 [Metal presentation](docs/METAL-PRESENTATION.md#tests-that-require-presentation).
+Tests that depend on the decode size of pictures use a simulated display
+(`PausedSettingsChangeTests.Fixture(display:)`) and expected widths written out
+by hand per geometry, never the display of the machine. Tests of GIF timing run
+the real player on `ManualGIFScheduler` instead of comparing wall clock gaps with
+narrow upper bounds. Real-time tests may check order and lower bounds only.
 Tests must not assume a confirmation, a fixed delay for bounded
 retries (wait for `isEditorFrameSettled`), or that two directly consecutive
 accessibility actions add up.
