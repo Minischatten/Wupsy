@@ -197,21 +197,34 @@ final class ManualDataTests: XCTestCase {
 
     func testListsKeepSeveralParagraphsPerItem() throws {
         let document = try parse("# T\n\n1. First\n\n   More of first\n2. Second\n\n- a\n- b\n")
-        guard case .list(let ordered, let items) = document.blocks[1] else {
+        guard case .list(let ordered, _, let items) = document.blocks[1] else {
             return XCTFail("expected an ordered list")
         }
         XCTAssertTrue(ordered)
         XCTAssertEqual(items.count, 2)
         XCTAssertEqual(items[0].blocks.map(\.plainText), ["First", "More of first"])
-        guard case .list(false, let bullets) = document.blocks[2] else {
+        guard case .list(false, _, let bullets) = document.blocks[2] else {
             return XCTFail("expected a bullet list")
         }
         XCTAssertEqual(bullets.map { $0.blocks.map(\.plainText) }, [["a"], ["b"]])
     }
 
+    func testNumberedListsKeepTheirStartValue() throws {
+        let document = try parse("# T\n\n5. a\n6. b\n\ntext\n\n1. x\n1. y\n\ntext\n\n3. only\n")
+        let starts = document.blocks.compactMap { block -> Int? in
+            if case .list(true, let start, _) = block { return start }
+            return nil
+        }
+        XCTAssertEqual(starts, [5, 1, 3])
+        guard case .list(false, let bullets, _) = try parse("# T\n\n- a\n").blocks[1] else {
+            return XCTFail("bullet list")
+        }
+        XCTAssertEqual(bullets, 1)
+    }
+
     func testNestedListsAndQuoteParagraphsStayTogether() throws {
         let document = try parse("# T\n\n- a\n  - inner\n\n> One\n>\n> Two\n")
-        guard case .list(_, let items) = document.blocks[1], items[0].blocks.count == 2,
+        guard case .list(_, _, let items) = document.blocks[1], items[0].blocks.count == 2,
             case .list = items[0].blocks[1]
         else { return XCTFail("nested list lost") }
         guard case .quote(let paragraphs) = document.blocks[2] else {

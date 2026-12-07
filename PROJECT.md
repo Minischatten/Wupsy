@@ -333,8 +333,8 @@ parser, no new dependency, `docs/anleitungen/` stays the only source. Orders:
 | --- | --- | --- |
 | H1 | Feasibility study | Accepted. |
 | H2 | Data layer, manifest, build integration, checks | Completed and accepted on 2026-12-07 (targeted tests, ARM64 build, macOS 26 VM). |
-| H3 | Renderer for all elements, scaling 100/125/150 % via `WupsyAppearanceScope` | Open. |
-| H4 | AppKit window, sidebar, history, language switch (stored permanently), entry points, German and English texts, release on close, scaling with an open manual | Open. |
+| H3 | Renderer for all elements, scaling 100/125/150 % via `WupsyAppearanceScope` | Completed and accepted on 2026-12-07 (visual acceptance with `dist/ManualPreview.app`: selection, links, scale change, wide tables at 150 %, Slime guide at all scales). |
+| H4 | AppKit window, left sidebar, right table of contents ([layout](docs/MANUAL.md#layout-of-the-manual-window-h4)), history, language switch (stored permanently), entry points, German and English texts, release on close, scaling with an open manual | Open. |
 | H5 | Search | Open. |
 | H6 | Acceptance: VoiceOver, memory open and closed, all three scales in German and English including small windows | Open. |
 | Later | Context links from the editor ([contexts](docs/MANUAL.md#manifest)) | Not ordered. |

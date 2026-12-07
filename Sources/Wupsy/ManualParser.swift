@@ -143,13 +143,15 @@ struct ManualParser: Sendable {
         case .orderedList, .unorderedList:
             var ordered = false
             if case .orderedList = node.kind { ordered = true }
+            var start = 1
+            if ordered, case .listItem(let ordinal)? = node.children.first?.kind { start = ordinal }
             let items = try node.children.map { item -> ManualListItem in
                 guard case .listItem = item.kind else { throw refuse("list structure") }
                 var blocks = try item.children.map { try block($0, top: false, file: file) }
                 if !item.spans.isEmpty { blocks.insert(.paragraph(Self.merged(item.spans)), at: 0) }
                 return ManualListItem(blocks: blocks)
             }
-            return .list(ordered: ordered, items: items)
+            return .list(ordered: ordered, start: start, items: items)
         case .blockQuote:
             return .quote(try node.children.map { try block($0, top: false, file: file) })
         case .table(let columns):

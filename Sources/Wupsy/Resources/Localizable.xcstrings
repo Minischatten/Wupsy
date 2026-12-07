@@ -19992,6 +19992,40 @@
           }
         }
       }
+    },
+    "manual.table.summary": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Table, %1$d rows, %2$d columns"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabelle, %1$d Zeilen, %2$d Spalten"
+          }
+        }
+      }
+    },
+    "manual.quote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quote"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zitat"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

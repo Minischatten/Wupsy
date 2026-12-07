@@ -68,7 +68,8 @@ struct ManualListItem: Equatable, Sendable {
 indirect enum ManualBlock: Equatable, Sendable {
     case heading(level: Int, id: String, spans: [ManualSpan])
     case paragraph([ManualSpan])
-    case list(ordered: Bool, items: [ManualListItem])
+    /// `start` is the number of the first item of a numbered list (1 for bullet lists).
+    case list(ordered: Bool, start: Int, items: [ManualListItem])
     case quote([ManualBlock])
     case table(ManualTable)
 
@@ -76,7 +77,7 @@ indirect enum ManualBlock: Equatable, Sendable {
     var plainText: String {
         switch self {
         case .heading(_, _, let spans), .paragraph(let spans): return spans.plainText
-        case .list(_, let items):
+        case .list(_, _, let items):
             return items.map { $0.blocks.map(\.plainText).joined(separator: "\n") }
                 .joined(separator: "\n")
         case .quote(let blocks): return blocks.map(\.plainText).joined(separator: "\n")
@@ -125,7 +126,7 @@ extension ManualBlock {
     var links: [ManualLink] {
         switch self {
         case .heading(_, _, let spans), .paragraph(let spans): return spans.compactMap(\.link)
-        case .list(_, let items): return items.flatMap { $0.blocks.flatMap(\.links) }
+        case .list(_, _, let items): return items.flatMap { $0.blocks.flatMap(\.links) }
         case .quote(let blocks): return blocks.flatMap(\.links)
         case .table(let table):
             return ([table.header] + table.rows).flatMap { $0.flatMap { $0.compactMap(\.link) } }
@@ -136,7 +137,8 @@ extension ManualBlock {
     var tableRowCount: Int {
         switch self {
         case .heading, .paragraph: return 0
-        case .list(_, let items): return items.flatMap(\.blocks).map(\.tableRowCount).reduce(0, +)
+        case .list(_, _, let items):
+            return items.flatMap(\.blocks).map(\.tableRowCount).reduce(0, +)
         case .quote(let blocks): return blocks.map(\.tableRowCount).reduce(0, +)
         case .table(let table): return 1 + table.rows.count
         }
@@ -147,7 +149,7 @@ extension ManualBlock {
         switch self {
         case .heading: return [1]
         case .paragraph: return [2]
-        case .list(let ordered, let items):
+        case .list(let ordered, _, let items):
             return [3, ordered ? 1 : 0, items.count]
                 + items.flatMap { $0.blocks.flatMap(\.structure) }
         case .quote(let blocks): return [4, blocks.count] + blocks.flatMap(\.structure)

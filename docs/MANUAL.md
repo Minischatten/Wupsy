@@ -56,7 +56,7 @@ file and line: code blocks, thematic breaks, images, raw HTML, strikethrough, fo
 link reference definitions, task lists, headings inside lists or quotes, heading level 5 or
 more. Inline code is excluded from the scan, so such text in code spans is fine. The parser
 also fails when table rows or link destinations of the source are missing after parsing.
-Ordered lists are numbered from 1 whatever the source number says.
+Ordered lists keep the start number of the source (the Foundation parser provides it).
 
 ## Links and anchors
 
@@ -98,10 +98,60 @@ switch then falls back to the chapter start. The consistency test fails on any m
 
 ## Tests
 
-`ManualDataTests` (targeted, no full suite): bundle equals sources, manifest completeness and
+`ManualRenderingTests` covers the layout values, table widths, accessibility texts and the
+fixtures. `ManualDataTests` (targeted, no full suite): bundle equals sources, manifest completeness and
 defects, all 24 guides parse without issues, every element kind, unsupported elements,
 partial results, link classification and traversal attempts, anchors, language pairs for
 all chapters, contexts, restricted file access.
+
+## Renderer (H3)
+
+`ManualDocumentView(document:scrollToSection:onLink:)` draws a `ManualDocument` and never
+interprets Markdown itself. It is independent of the later window. Files:
+
+- `ManualRenderStyle`: all design values in points at 100 %, no SwiftUI (testable).
+  Headings H1-H4, spacing by predecessor, centred reading column of at most 700 points.
+- `ManualInlineText.make`: spans to `AttributedString` (bold, italic, code, links). This is
+  also the extension point for highlighting search hits (H5).
+- `ManualTableView` with `ManualTableSizing`: column widths from the measured text. Natural
+  widths if the table fits, otherwise a share between the longest word and the full line;
+  when even the minimums do not fit, only that table scrolls horizontally. Text is never
+  scaled down.
+- `ManualText`: accessibility labels per manual language (DE and EN in the string catalog).
+
+Scaling: every size is `metrics.points(x)` from the `wupsyMetrics` environment, never a
+native font role, so nothing is scaled twice. Colours and fonts come from `WupsyTheme`.
+A scale change redraws the same document; it is not parsed again. Position is kept by
+`scrollPosition(id:)` on the block ids, and `scrollToSection` scrolls to a heading for H4.
+
+Links: only links to sections, chapters and the other language are activated. They are
+given to `onLink` as `ManualLinkTarget`; navigation is up to H4. Technical, external and
+invalid links are plain text. Text selection is per block; cross-block selection is not
+provided.
+
+Visual acceptance: isolated test app, built by `bash scripts/build-manual-preview.sh` to
+`dist/ManualPreview.app` from the real renderer sources. It has its own preferences, never
+opens the library and plays no wallpaper. Options for screenshots: `--chapter`,
+`--language`, `--scale`, `--size`, `--section`, `--shot`. Fixtures for elements that the
+guides do not use are in `Tests/WupsyTests/Fixtures/ManualRendering`.
+
+Acceptance of H3 (2026-12-07): text selection and copying, link activation with visible
+output, scale change with an open document, wide tables at 150 % in a small window and the
+Slime guide at all three scales were confirmed. Links inside table cells use the same
+`onLink` path as running text (covered by a test over all guides). Chapter navigation is not
+part of H3. Known limits: selection works per block only; VoiceOver acceptance is H6.
+
+## Layout of the manual window (H4)
+
+Binding for H4, not yet implemented:
+
+- Left: chapter and effect navigation. Middle: the reading area. Right: overview of the
+  sections of the current chapter.
+- The right sidebar jumps directly to sections (`scrollToSection`), highlights the section
+  that is visible while scrolling, and updates itself on chapter and language change.
+- Both sidebars can be shown and hidden independently of each other.
+- Full support of the interface scaling; the reading area keeps enough room in small
+  windows at 150 %.
 
 ## Requirement for the manual window (H3, H4, H6)
 
