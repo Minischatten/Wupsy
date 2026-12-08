@@ -10,7 +10,7 @@
 Phase 1 is complete and visually accepted, including the Phase 1.1 material
 refinement and the Phase 1.2 filament retraction. The accepted material uses
 analytic normals derived from the filament and drop shapes for softer, localized
-reflections. Quality control also visually accepted the post-release geometry,
+reflections. The project maintainer also visually accepted the post-release geometry,
 including transient thickening, a rounded tip and smooth deceleration into the
 anchor. This prototype is the basis for future phases.
 
@@ -46,7 +46,7 @@ diff checks passed.
 The signed ARM64 development Release app is at
 `dist/slime-phase-2/Wupsy.app`. Bundle metadata, ad-hoc signature, English and
 German localization, and the 14 Slime labels in each built language were
-verified. Quality control accepted the integrated editor and desktop workflow.
+verified. The project maintainer accepted the integrated editor and desktop workflow.
 
 ### Phase 2.1
 
@@ -61,7 +61,7 @@ tests passed, including on-screen Metal presentation, material color and alpha
 checks, the AppKit inspector color well, independent layer settings, undo/redo,
 and save/reopen. Formatting and Git diff checks passed. The verified ARM64
 development Release app is at `dist/slime-phase-2.1/Wupsy.app`, with valid
-ad-hoc signature and all 15 Slime labels in both languages. Quality control
+ad-hoc signature and all 15 Slime labels in both languages. The project maintainer
 accepted both Phase 2 and Phase 2.1.
 
 ### Phase 2.2
@@ -87,7 +87,7 @@ the playhead. A manually paused transfer retains the paused player.
 
 The acceptance trace covered about eight minutes, with 53 window-transfer
 renewals, two resume renewals and four editor performance overlay on/off cycles.
-Quality control could not reproduce a sustained stall during intensive editing,
+The project maintainer could not reproduce a sustained stall during intensive editing,
 window transfers, performance overlay toggles or pause and resume. The trace
 recorded zero GPU failures and zero missing drawables. An independent causal
 relationship with the performance overlay was not established.
@@ -111,10 +111,10 @@ test scenes. All 25 targeted tests passed, including Metal pixel checks,
 confirmed presentation on Apple M4 Max and the transfer regression tests.
 Formatting, Git diff, ARM64 bundle metadata, German and English labels,
 and the ad-hoc signature were verified. The development Release app is at
-`dist/slime-phase-2.2B/Wupsy.app`. Quality control visually accepted the new
+`dist/slime-phase-2.2B/Wupsy.app`. The project maintainer visually accepted the new
 filament geometry and independent fall direction. Phase 2.2 B is complete.
 
-At quality control's request, Phase 2.2 D precedes Phase 2.2 C. Duplicate
+At the project maintainer's request, Phase 2.2 D precedes Phase 2.2 C. Duplicate
 Layer is available in the editor layer-row context menu and through Command-D
 outside text editing. A copy is inserted immediately below its source in the
 visible list and selected. The list retains manifest order. The transaction
@@ -138,7 +138,7 @@ pointer input, separate sample histories, additive output and frozen history.
 CursorTrail duplication remains available under the existing scene budget.
 Formatting, Git diff, ARM64 bundle metadata and the ad-hoc signature passed.
 The development Release app is at `dist/slime-phase-2.2D.1/Wupsy.app`.
-Quality control accepted Phases 2.2 D and D.1. Duplicates are independent and
+The project maintainer accepted Phases 2.2 D and D.1. Duplicates are independent and
 appear below the source. CursorTrail remains duplicable for its confirmed
 creative use. Extended practical wallpaper editing produced no further render
 stall.
@@ -153,7 +153,7 @@ save semantics, Metal pixel checks and confirmed presentation on Apple M4 Max.
 Formatting, Git diff, ARM64 bundle metadata, the ad-hoc signature and both
 inspector labels were verified. The development Release app is at
 `dist/slime-phase-2.2C/Wupsy.app`. See the [Slime contract](../effects/SLIME.md).
-Quality control manually accepted Phase 2.2 C. The independent cycles meet
+The project maintainer manually accepted Phase 2.2 C. The independent cycles meet
 the visual requirements.
 
 Phase 2.2 E expands Slime fall distance using the scene span along the fall
@@ -164,7 +164,7 @@ the gap between the attachment and the drop out of fragment work. See the
 long-fall Metal pixel checks and confirmed presentation of the synthetic tall
 scene on Apple M4 Max. Formatting, Git diff, ARM64 bundle metadata and the
 ad-hoc signature were verified. The development Release app is at
-`dist/slime-phase-2.2E/Wupsy.app`. Quality control accepted the extended fall
+`dist/slime-phase-2.2E/Wupsy.app`. The project maintainer accepted the extended fall
 distance, including long falls.
 The review found that local Slime units made it difficult to predict where
 drops would reach in the image.
@@ -179,7 +179,7 @@ output resolutions and confirmed screen presentation on Apple M4 Max.
 Formatting, Git diff, ARM64 bundle metadata, the ad-hoc signature and both
 localized labels were verified. The development Release app is at
 `dist/slime-phase-2.2E.1/Wupsy.app`.
-Quality control manually accepted the scene-pixel distance in E.1.
+The project maintainer manually accepted the scene-pixel distance in E.1.
 
 Phase 2.2 E.2 measures the projected drop endpoint from the anchor center
 and stores filament length, reference width and reference drop diameter in
@@ -189,7 +189,7 @@ See the [Slime contract](../effects/SLIME.md) and the
 The 32 targeted tests passed, including Metal pixel checks and confirmed
 presentation on Apple M4 Max. The localized inspector labels, ARM64 bundle
 and ad-hoc signature were verified. The development Release app is at
-`dist/slime-phase-2.2E.2/Wupsy.app`. Quality control manually accepted Phase
+`dist/slime-phase-2.2E.2/Wupsy.app`. The project maintainer manually accepted Phase
 2.2 E.2, completing acceptance of Phase 2 through Phase 2.2 E.2.
 
 Earlier internal Slime test wallpapers are intentionally incompatible with
@@ -212,13 +212,13 @@ view to recover drawable presentation in the destination window. See the
 All 84 focused regression tests passed on Apple M4 Max, including confirmed
 Metal presentation in the normal and expanded preview, a pending backward
 step across a window transfer, pixel comparisons for all nine analytic
-effects, and desktop pause and Library preview coverage. Quality control
+effects, and desktop pause and Library preview coverage. The project maintainer
 manually accepted forward and backward stepping, Slime and Music Notes
 timing, transfers between preview windows, and resuming playback.
 
 Phase 2.2 F.1 keeps the playback button icon-only in both preview sizes.
 Both focused regression tests passed on Apple M4 Max, covering playback
-toggles, window transfers, localization and frame stepping. Quality control
+toggles, window transfers, localization and frame stepping. The project maintainer
 confirmed the corrected playback control in the final manual review.
 Phases 2.2 F and F.1 are complete. The development Release app used for
 acceptance is at `dist/slime-phase-2.2F.1/Wupsy.app`.
@@ -239,7 +239,7 @@ acceptance is at `dist/slime-phase-2.2F.1/Wupsy.app`.
   [Phase 3.4](#phase-34-performance-measurement-complete).
 - **3.4.1 (complete, accepted)** Report review, reusable short benchmarks and
   performance rules.
-- The Phase 3.4 results were accepted on Nov 28. The next regular intermediate CI run is due and is triggered by the project lead.
+- The Phase 3.4 results were accepted on Nov 28. The next regular intermediate CI run is due and is triggered by the project maintainer.
 
 Phase 3.1 adds the Direct Drop mode to the existing Slime layer. The default
 Hanging Thread keeps its accepted cycle. Both modes share the anchor, material,
@@ -256,7 +256,7 @@ steps in both editor preview sizes, window transfer and exact resume timing.
 The verified ARM64 development Release app is at
 `dist/slime-phase-3.1/Wupsy.app`.
 
-Quality control manually accepted the Direct Drop behavior in Phase 3.1.
+The project maintainer manually accepted the Direct Drop behavior in Phase 3.1.
 Phase 3.1.1 labels the anchor center and effective pad sizes in scene pixels.
 Opacity remains on the existing 0–1 scale. Gloss and cycle speed are factors.
 At enlarged interface scales the editor's custom Save, Save As and Revert
@@ -276,7 +276,7 @@ The mixed import's scene reopened in the editor and was accepted for desktop
 playback. The test cases left no orphaned import directories. Ten focused
 tests passed. The original drop's exact URLs could not be established.
 
-Quality control manually accepted the Inspector units and the editor toolbar
+The project maintainer manually accepted the Inspector units and the editor toolbar
 labels in Phase 3.1.1. Phase 3.1.2 groups explicitly selected WSS projects
 with selected paths they reference and with selected directories containing
 those paths. The Library publishes each project through the existing managed
@@ -289,7 +289,7 @@ file URL drop providers, reopening and applying the managed WSS scene,
 localized diagnostics and injected rollback. The development Release app
 is at `dist/slime-phase-3.1.2/Wupsy.app`.
 
-Quality control manually accepted the Direct Drop mode, the Inspector units,
+The project maintainer manually accepted the Direct Drop mode, the Inspector units,
 the editor button labels, and dragging related WSS project components into
 Wupsy together without a misleading failure report. Phases 3.1 through 3.1.2
 are complete.
@@ -316,7 +316,7 @@ stored interval. Four focused Inspector, localization and animation tests
 passed. The development Release app used for manual acceptance is at
 `dist/slime-phase-3.2.1/Wupsy.app`.
 
-Quality control manually accepted the fixed interval and the livelier
+The project maintainer manually accepted the fixed interval and the livelier
 appearance from overlapping falls, the context-sensitive Inspector and
 the unchanged Automatic Cycle. Phases 3.2 and 3.2.1 are complete.
 Phase 3.3 follows. 3.3 A to 3.3 D.1 are complete.
@@ -324,7 +324,7 @@ Phase 3.3 follows. 3.3 A to 3.3 D.1 are complete.
 ### Phase 3.3 planning
 
 Phase 3.3 is split into four tasks, with 3.3 D as a possible addition. Each is
-implemented only after the project lead approves it explicitly.
+implemented only after the project maintainer approves it explicitly.
 
 - **3.3 A, deterministic time variation.** Optional variation of the gaps
   between drop events for point sources in both Slime modes. Fixed Drop
@@ -335,7 +335,7 @@ implemented only after the project lead approves it explicitly.
   The schedule is evaluated from scene time alone, without playback history
   or a history that grows with the scene runtime. Existing minimum intervals
   and the budgets of eight falls per source and 64 per scene hold at maximum
-  variation and are not raised. The project lead approved the jittered grid
+  variation and are not raised. The project maintainer approved the jittered grid
   model of the analysis report; see the decisions below.
 - **3.3 B, drop size variation.** Deterministic variation of the drop size
   per event. Not implemented before 3.3 A is accepted.
@@ -352,7 +352,7 @@ so later parts reuse the event addressing introduced by 3.3 A.
 
 ### Phase 3.3 A, deterministic time variation (complete)
 
-Final product decisions of the project lead:
+Final product decisions of the project maintainer:
 
 - Events use a seeded, jittered regular grid. Fixed Drop Interval offers
   0…50% variation; Automatic Cycle offers a separate maximum extra wait in
@@ -385,7 +385,7 @@ the arm64 Release build of version 0.8.0 (4), bundle verification and the
 ad-hoc signature check passed. The complete test suite and GitHub CI were not
 run.
 
-Quality control manually accepted the deterministic time variation, both
+The project maintainer manually accepted the deterministic time variation, both
 timings and the numeric seed on Nov 28, without further corrections. Phase
 3.3 A is complete.
 
@@ -396,10 +396,10 @@ Implemented on `41d0d37`. Contract:
 semantics and the budgets of 8 and 64 falls are unchanged. With 0% variation the
 previous behavior is retained completely.
 
-Quality control manually accepted the deterministic size variation and the
+The project maintainer manually accepted the deterministic size variation and the
 actual size range in the Inspector on Nov 28.
 
-Confirmed product decisions of the project lead (Nov 28):
+Confirmed product decisions of the project maintainer (Nov 28):
 
 1. Actual diameters may leave the nominal 9.5…38 px range, provided the whole
    resulting range is technically safe. Nothing is clamped or altered. The range
@@ -437,7 +437,7 @@ Implemented on `40ba335`. Contract:
 
 The pre-implementation check found that the attachment pad is always drawn, so
 changing start positions would have made it jump. Canvas editing needed no
-larger rework. Confirmed product decisions of the project lead (Nov 28):
+larger rework. Confirmed product decisions of the project maintainer (Nov 28):
 
 1. In rectangle mode each event has its own pad at its seeded start position.
    It fades in gently and out after the release: no position jumps, abrupt
@@ -448,7 +448,7 @@ larger rework. Confirmed product decisions of the project lead (Nov 28):
    together; the scene fall direction is independent. Resizing the region
    changes neither pad size nor drop size.
 
-Quality control accepted the rectangular start region functionally on Nov 28;
+The project maintainer accepted the rectangular start region functionally on Nov 28;
 it behaves and looks as intended in the manual test so far. Broader practical
 use follows when real wallpapers are built.
 
@@ -475,7 +475,7 @@ through the gesture and document code, not by hand. Performance remains Phase
 
 ### Phase 3.3 D, rectangular start region for hanging filaments (complete)
 
-Implemented on `b2500f4`. Quality control accepted it manually on
+Implemented on `b2500f4`. The project maintainer accepted it manually on
 Nov 28: the regions work and look as expected, including the fade of the pad over
 0.5 animation seconds after the filament has fully retracted. The known 3.3 C
 limitations stay accepted for now. The acceptance found the preview issue handled
@@ -487,7 +487,7 @@ The pre-implementation check found that time model, minimum intervals, renderer
 architecture and the budgets of 8 and 64 falls can stay unchanged. Positions
 use the existing `SLPX`/`SLPY` streams and seed; there are no new fields.
 
-Product decision of the project lead (Nov 28): a rectangle that a hanging layer
+Product decision of the project maintainer (Nov 28): a rectangle that a hanging layer
 had stored without effect now takes effect. Slime has only been in internal
 development builds, so the visible change of such test wallpapers is accepted,
 with no compatibility field, migration or special case. Point sources and
@@ -535,7 +535,7 @@ Player renewal, playhead handling and pause behavior are unchanged. Temporarily
 one extra view with its drawables exists. Replacements during a window transfer
 are unchanged.
 
-Quality control accepted the correction manually on Nov 28: the black image no
+The project maintainer accepted the correction manually on Nov 28: the black image no
 longer appears on resume. The protection against preview stalls is kept.
 
 Checks on Nov 28: `WSSPreviewResumeImageTests` samples both preview sizes,
@@ -575,7 +575,7 @@ later performance comparisons (Phases 4 to 7). No product code changed.
   measurable in frame times. Paused playback submitted nothing. A 20-minute run
   showed constant Metal memory and a footprint drift no larger than in a control
   run without Slime pixels.
-- The project lead accepted the results on Nov 28: no Slime optimization.
+- The project maintainer accepted the results on Nov 28: no Slime optimization.
 
 Scenes come from
 `scripts/generate-wss-slime-performance-fixtures.py`. Preview, offscreen and
@@ -590,7 +590,7 @@ recalculated from the raw data, no new measurement) and added
 (about 13 min) and full (about 26 min), see
 [short benchmarks](../BENCHMARKS.md). No product code changed.
 
-The project lead accepted Phases 3.4 and 3.4.1 on Nov 28, including these
+The project maintainer accepted Phases 3.4 and 3.4.1 on Nov 28, including these
 limits:
 
 - The data shows no Slime-related need for optimization on the tested hardware.
@@ -652,7 +652,7 @@ Checks (same Mac, debug build):
 
 ### Acceptance
 
-Quality control visually accepted phases 4.1 and 4.1.1 on Nov 29, including the
+The project maintainer visually accepted phases 4.1 and 4.1.1 on Nov 29, including the
 round material and the corrected reflection in tight turns. The limits listed
 for 4.1 remain, except the highlight line fixed in 4.1.1. The tests were not
 repeated for the commit because no product code changed after the 102 tests.
@@ -678,7 +678,7 @@ Checks (Mac Studio M4 Max, debug build):
   corrected tests check that.
 - No full test suite, no performance measurement, no GitHub CI.
 
-Quality control manually accepted phase 4.2 on Nov 29 with the existing Music
+The project maintainer manually accepted phase 4.2 on Nov 29 with the existing Music
 Notes functions: editing existing paths, adding anchors, smoothing and moving,
 saving, running and paused Live Preview, and single frame steps in both
 directions. No visible regression was found. The tests were not repeated for
@@ -714,7 +714,7 @@ Checks (Mac Studio M4 Max, debug build, macOS 27.2):
 - Playback, thumbnail and inspector images were inspected. No manual operation
   of the app, no full test suite, no performance measurement, no GitHub CI.
 
-Quality control manually accepted phase 4.3 on Nov 29, including the handling of
+The project maintainer manually accepted phase 4.3 on Nov 29, including the handling of
 invalid input and the resulting save restrictions. The deviations and product
 decisions of the report were accepted.
 
@@ -759,7 +759,7 @@ Checks (Mac Studio M4 Max, debug build, macOS 27.2):
 
 ## Phase 4.4.1, merged overlap
 
-Quality control accepted the function of 4.4 on Nov 29 but not yet the look of
+The project maintainer accepted the function of 4.4 on Nov 29 but not yet the look of
 overlaps, which could read as several bodies on top of each other. A merged
 rendering was added beside the existing one for comparison, with a temporary
 keyboard switch.
@@ -790,7 +790,7 @@ Checks (same Mac, debug build):
 
 ### Decision and acceptance
 
-Quality control compared both renderings on Nov 29, chose the merged one (B)
+The project maintainer compared both renderings on Nov 29, chose the merged one (B)
 and accepted phases 4.4 and 4.4.1, including the occasional small contour kinks.
 The previous overlap rendering, the keyboard switch, its notice and its strings
 were removed; the path for single segments was kept. No further visual change
@@ -846,7 +846,7 @@ Checks (same Mac, debug build):
 
 ## Phase 4.5.1, timing label
 
-Quality control accepted the function and look of 4.5 on Nov 29 and asked for one
+The project maintainer accepted the function and look of 4.5 on Nov 29 and asked for one
 wording change before closing it: the timing "Fixed Interval" / "Fixed Drop
 Interval" is now "Emission Interval" in all three Slime modes, as the old name no
 longer fitted with interval variation. The drop interval field of the falling
@@ -864,7 +864,7 @@ suite, no performance measurement, no GitHub CI.
 
 ### Acceptance
 
-Quality control manually accepted 4.5 and 4.5.1 on Nov 29: the transition from
+The project maintainer manually accepted 4.5 and 4.5.1 on Nov 29: the transition from
 the surface flow to the falling drop, all wording changes including "Emission
 Interval (s)" in all three modes, and the reverse direction fix with its render
 regression test. A step 4.5.2, perspective control for Slime, was added before
@@ -874,7 +874,7 @@ regression test. A step 4.5.2, perspective control for Slime, was added before
 
 An analysis on Nov 29, without any change to the repository, recommended sharing
 values, format and controls with Music Notes, scaling width, length and speed of
-surface flow locally, and leaving the falling modes alone. Quality control
+surface flow locally, and leaving the falling modes alone. The project maintainer
 accepted these recommendations provisionally and approved a prototype.
 
 ### 4.5.2 A, visual prototype
@@ -899,7 +899,7 @@ Checks (same Mac, debug build):
   and presented its first frames. No manual operation, no full test suite, no
   performance measurement, no GitHub CI.
 
-Quality control accepted the prototype on Nov 29: width, length and speed (C),
+The project maintainer accepted the prototype on Nov 29: width, length and speed (C),
 no width-only option, no artificial minimum size, and both materials as a user
 switch, attenuation being the default.
 
@@ -928,7 +928,7 @@ Checks (same Mac, debug build):
   manual operation of the app, no full test suite, no performance measurement
   (4.6), no GitHub CI.
 
-Quality control accepted 4.5.2 B on Nov 29, functionally and visually, with no
+The project maintainer accepted 4.5.2 B on Nov 29, functionally and visually, with no
 visible flicker even at 100% → 10%.
 
 ### 4.5.2 B.1, keyboard hints
@@ -943,7 +943,7 @@ repetitions stay documented above, with no known cause.
 
 ### 4.5.2 B.2, open arc template
 
-Quality control accepted the analysis largely: no closed Slime paths for now, an
+The project maintainer accepted the analysis largely: no closed Slime paths for now, an
 open three quarter circle for Slime only, and depth control next as a separate
 visual prototype. The arc is built from the ellipse anchors as a circle in the
 movement rectangle, so no format change was needed.
@@ -956,7 +956,7 @@ suite, no performance measurement, no GitHub CI.
 
 ### Acceptance of 4.5.2
 
-Quality control manually checked and accepted on Nov 29 the perspective control,
+The project maintainer manually checked and accepted on Nov 29 the perspective control,
 both materials, the open arc template and the corrected keyboard hints, that is
 all of 4.5.2 A, B, B.1 and B.2. The window transfer tests that reported no
 confirmed Metal presentation, and their later passing repetitions on both the
@@ -987,7 +987,7 @@ Checks (same Mac, debug build):
   its first frames. No manual operation, no full test suite, no performance
   measurement, no GitHub CI.
 
-Quality control accepted the prototype on Nov 29 with the separate merging (B),
+The project maintainer accepted the prototype on Nov 29 with the separate merging (B),
 including the added opacity where different sides overlap.
 
 ## Phase 4.5.3 B, depth control
@@ -1017,7 +1017,7 @@ Checks (same Mac, debug build):
 
 ### Acceptance of 4.5.3
 
-Quality control manually checked and visually accepted on Nov 29 the regular
+The project maintainer manually checked and visually accepted on Nov 29 the regular
 depth control, that is all of 4.5.3 A and B, including the numbered ticks and the
 widened resting segments on the Canvas.
 
@@ -1048,7 +1048,7 @@ required Metal presentation; 17 Slime and Music Notes reference renderings
 
 ### Acceptance of 5.1 A
 
-Quality control visually accepted the material prototype in principle, with the
+The project maintainer visually accepted the material prototype in principle, with the
 common mask based surface for generated and painted shapes.
 
 ## Phase 5.1 B, reactive puddle prototype
@@ -1064,7 +1064,7 @@ state 6e58da2.
 
 ### Acceptance of 5.1 B
 
-Quality control visually accepted the reactive prototype in principle and liked
+The project maintainer visually accepted the reactive prototype in principle and liked
 all three reactions. Round waves on flat puddles and drops falling through the
 puddle over budget were to be improved before the integration.
 
@@ -1079,7 +1079,7 @@ fixture were byte identical to the committed state 6e58da2.
 
 ### Acceptance of 5.1 B.1
 
-Quality control visually accepted the prototypes 5.1 A, B and B.1, including the
+The project maintainer visually accepted the prototypes 5.1 A, B and B.1, including the
 documented limits.
 
 ## Phase 5.2, regular Slime Puddle layer
@@ -1097,7 +1097,7 @@ Test wallpaper: `Test-Wallpaper/WSS-Slime-Puddle-v1`.
 
 ### Acceptance of 5.2 and name correction 5.2.1
 
-Quality control manually checked and accepted the regular puddle layer,
+The project maintainer manually checked and accepted the regular puddle layer,
 functionally and visually, including the briefly approximated display during
 shape preparation. 5.2.1 changed only the German name from „Slime-Pfütze“ to
 „Schleimpfütze“. Phases 5.1 A to 5.2.1 were committed together.
@@ -1117,7 +1117,7 @@ identical to af46f0f.
 
 ## Phase 5.3 B, hits and taking up drops
 
-Quality control accepted 5.3 A and decided: only sources above a puddle reach it,
+The project maintainer accepted 5.3 A and decided: only sources above a puddle reach it,
 and a puddle's depth side follows from its place relative to the target image.
 
 For a front depth drop the puddle lies above the image and therefore above the
@@ -1139,7 +1139,7 @@ handles. A regression test drives the Canvas with mouse events.
 
 ### Acceptance of 5.3 A, B and B.1
 
-Quality control accepted 5.3 A technically, 5.3 B functionally and visually
+The project maintainer accepted 5.3 A technically, 5.3 B functionally and visually
 including its hit, layer and depth rules, and after 5.3 B.1 the corrected
 handles: the rotation handle looks and behaves like that of image layers. A
 rotation handle outside the visible canvas is an accepted limit. The three
@@ -1157,7 +1157,7 @@ fixtures were byte identical to 29fa6fa.
 
 ### Acceptance of 5.3 C and label correction 5.3 C.1
 
-Quality control manually accepted the reactions, visually and functionally, with
+The project maintainer manually accepted the reactions, visually and functionally, with
 all settings, variants, defaults and budgets. 5.3 C.1 changed only the switch
 label to „Auf Tropfen reagieren“ / “React to Drops” and added its tooltip.
 Next is 5.4.
@@ -1186,7 +1186,7 @@ texture limit. PNG encoding of the mask added 4 to 14 ms. This is not the
 planned performance measurement.
 
 Observation for the later Metal presentation investigation, reported with the
-5.4 order: in earlier local runs quality control routinely clicked Safari back
+5.4 order: in earlier local runs the project maintainer routinely clicked Safari back
 to the front after Wupsy test windows appeared. In the latest runs the test
 windows were deliberately left alone, and no missing presentation confirmation
 has been reported since. This supports the assumption of a dependency on window
@@ -1201,7 +1201,7 @@ increases.
 
 ### Acceptance of 5.4 and the empty initial shape 5.4 A
 
-Quality control manually accepted 5.4. 5.4 A changes only the first switch to
+The project maintainer manually accepted 5.4. 5.4 A changes only the first switch to
 the custom shape: instead of taking over the generated mask it creates an empty
 one and turns the brush on, so the starting shape no longer has to be removed.
 Existing masks, also empty ones, are restored unchanged. Checks: 128 puddle and
@@ -1209,7 +1209,7 @@ mask tests passed with required Metal presentation.
 
 ### Acceptance of 5.4 A and handles on empty areas 5.4 B
 
-Quality control manually accepted 5.4 A. Because the automatic brush hid the
+The project maintainer manually accepted 5.4 A. Because the automatic brush hid the
 transform frame, a new empty area could only be sized after leaving the brush or
 with the paint area extension. 5.4 B keeps the shared frame while the mask has no
 material. Moving would collide with painting inside, so the frame lines move the
@@ -1220,7 +1220,7 @@ presentation.
 
 ### Acceptance of 5.4, 5.4 A and 5.4 B
 
-Quality control manually accepted painted shapes with both operating
+The project maintainer manually accepted painted shapes with both operating
 improvements, including the documented technical limits. The 2048 pixel limit of
 stored masks is accepted provisionally; resolution and resource budgets are
 judged at the final performance measurement. The checks of the three steps
@@ -1246,7 +1246,7 @@ were byte identical to 681ea54.
 
 ### Acceptance of 5.4.1
 
-Quality control manually accepted the switch, also with a private wallpaper,
+The project maintainer manually accepted the switch, also with a private wallpaper,
 including its documented visual limits. The checks suffice together with the
 acceptance: 661 targeted tests passed with required Metal presentation, 23
 identical references. The one skipped test was
@@ -1255,7 +1255,7 @@ that runs only when all native reference fixture environment variables are set.
 5.4.2 is next, starting with its separate analysis.
 
 Further observation for the Metal presentation investigation: during the local
-5.4.1 test runs quality control brought the Mail application to the front to read
+5.4.1 test runs the project maintainer brought the Mail application to the front to read
 a message. No failed presentation test was reported nevertheless. When this
 happened within the run is not known, so it neither confirms nor refutes the
 assumption about window visibility.
@@ -1265,7 +1265,7 @@ assumption about window visibility.
 5.4.2 A analyzed three variants; independent formations inside one layer were
 chosen over a shared overlapping schedule, which would have changed the event
 and interval logic and meant nothing for the automatic cycle, and over creating
-several layers in the editor. Project lead decisions for 5.4.2 B: timing per
+several layers in the editor. Project maintainer decisions for 5.4.2 B: timing per
 formation, 1 to 4, the label “Independent Formations”, no hidden variation of
 the periods.
 
@@ -1277,7 +1277,7 @@ native reference fixture variables were not set.
 
 ### Acceptance of 5.4.2
 
-Quality control accepted independent formations functionally, with the synthetic
+The project maintainer accepted independent formations functionally, with the synthetic
 wallpaper and a private one, including the documented limits. The only change
 before the commit is the wording: the setting is called “Number of Drip Sources”
 („Anzahl der Tropfquellen“) instead of “Independent Formations”, with the tooltip
@@ -1297,7 +1297,7 @@ a manual judgement; nothing of the splashes is part of wallpapers.
 
 ## Phase 5.5 B, optional splashes
 
-Quality control accepted all three prototype variants, subtle preferred. The
+The project maintainer accepted all three prototype variants, subtle preferred. The
 regular splashes are drawn by the puddle renderer in the puddle's own step of
 the render pass; the prototype's separate pass, preview window and variant keys
 were removed. The inspector range of 25 to 200 % strength was kept. At 100 % the
@@ -1310,7 +1310,7 @@ were byte identical to 7463f40.
 
 ### Acceptance of 5.5
 
-Quality control accepted 5.5 A and B visually and functionally, explicitly
+The project maintainer accepted 5.5 A and B visually and functionally, explicitly
 including the covering of splashes by image layers above, the documented visual
 limits and the resource bounds as calculated, not measured. The checks of 5.5 B
 suffice with the manual acceptance. Both steps were committed together.
@@ -1318,7 +1318,7 @@ suffice with the manual acceptance. Both steps were committed together.
 With 5.5 the planned functional development of Slime is complete. Remaining:
 the final performance measurement of the whole effect, the separate
 investigation of the sporadic Metal presentation problems, and final
-documentation and quality assurance. Documented later ideas stay deferred.
+documentation and acceptance checks. Documented later ideas stay deferred.
 
 ## Phase 4.6, final performance measurement
 
@@ -1348,7 +1348,7 @@ archived 3.4 app. Results:
 
 ### Acceptance of 4.6
 
-Quality control and the project lead accepted 4.6 A and B on 2026-11-30,
+The project maintainer accepted 4.6 A and B on 2026-11-30,
 including the known limits of the measurement. No further measurement or
 optimization is required. The planned Slime development is provisionally
 complete; deferred ideas stay deferred.
@@ -1413,3 +1413,30 @@ follows. Accepted for now; a cross-effect memory investigation is deferred (see
 Phases 6.1 to 6.4 were accepted on 2026-12-01 and committed together as "Add
 optional scene refraction to slime materials". Light refraction is noted for the
 next release. The planned Slime development is again provisionally complete.
+
+## Path drain (0.10.0, orders S1 to S4)
+
+Completed and accepted on 2026-12-08. The path end behavior `drain` is an addition to
+the existing Slime surface flow, not a separate effect and not a new layer type.
+
+- **S1 (analysis):** accepted with twelve binding decisions, among them: extend
+  `WSSSlimeFlow` instead of a new effect, the path end as the drain target, a continuous
+  taper of the radius to zero without bulge, contraction, fade-out or swirl, no
+  functional coupling to the puddle, no drain for hanging threads and direct drops, and
+  the drain before the air and soap bubbles ([analysis](../analysis/Schleimabfluss-Analyse-S1.md)).
+- **S2 and S3 (prototype and product integration):** the intake length is adjustable
+  (`drainIntake`, 1 to 8 slime widths, default 2, decided in S3); WSS format version 1
+  stays unchanged, the field is written only when it differs from the default
+  ([contract](../effects/SLIME.md)).
+- **S4 (final check):** targeted comparison with the state before the drain showed
+  no regression within the measurement spread; the drain needs no shader and no
+  additional GPU resources ([measurement](../SLIME-PERFORMANCE.md#abschlussmessung-pfadabfluss-auftrag-s4)).
+- **Not part of this work:** a drain for painted slime areas. It is not analysed;
+  see [future ideas](../FUTURE-IDEAS.md#mask-based-slime-drain).
+- **Targeted VM check (S3a, before the S3 commit):** macOS 26.6.2, test targets built,
+  268 targeted tests with 4 skipped and 0 failures, format check passed, byte-exact backup
+  and restore of a drain project including `drainIntake`, no confirmed Metal presentation in
+  the VM. This is a targeted check, not the complete
+  [compatibility check](../../CONTRIBUTING.md#compiler-compatibility-check); its prerequisites
+  (including the release app build) are not documented for the drain. No test log and no
+  commit assignment remain in the repository. S4 changed only documentation.

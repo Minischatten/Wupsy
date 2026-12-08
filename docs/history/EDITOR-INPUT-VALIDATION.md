@@ -1,11 +1,11 @@
 # Editor input validation: development history
 
 > Historical record, moved from PROJECT.md. The current behavior is described in
-> the [editor guide](../EDITOR.md#rejected-input), the implementation rules in
+> the [editor guide](../anleitungen/EDITOR.md#rejected-input), the implementation rules in
 > [architecture](../ARCHITECTURE.md#numeric-editing).
 
 General editor fix after Phase 3.4.1, based on ecb07d8. It is not part of the
-Slime phase, and Phase 4 is unchanged. Complete: on 2026-11-29 the project lead
+Slime phase, and Phase 4 is unchanged. Complete: on 2026-11-29 the project maintainer
 had manually tested every version, including mouse delete and duplicate,
 accepted the whole fix and released it for the development branch.
 
@@ -90,7 +90,7 @@ The seven alerts found in 200 tests of 20 candidate suites were expected:
 `LibraryCollectionResponderTests` (four, keys without a receiver). Other test
 suites were not examined for sounds. That examination is closed.
 
-Decisions of the project lead: implement all four recommendations. Keep the
+Decisions of the project maintainer: implement all four recommendations. Keep the
 standard alert for Tab and for clicking another input field. Keep playback,
 frame stepping, preview size, scrolling and window and interface size working.
 Report unclear cases instead of defining new behaviour.
@@ -115,7 +115,7 @@ image and mask actions and ordinary text editing. A run of the new tests under
 lldb recorded a single `NSBeep` call, the one a test provokes on purpose. Mouse
 clicks on the disclosure triangle and audible behaviour are manual checks.
 
-Complete lock, decision of the project lead: the controls that still changed the
+Complete lock, decision of the project maintainer: the controls that still changed the
 document (sliders, color wells and pickers, switches, further menus and brush
 activation) are refused as well.
 

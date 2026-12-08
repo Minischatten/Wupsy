@@ -99,8 +99,8 @@ Mac and CI and replaces neither.
   --jobs 4`, then `swift test --skip-build --build-system swiftbuild --filter …`.
 - Graphical AppKit, SwiftUI and Metal tests run directly over SSH while the user
   is logged in and the screen unlocked; an Aqua session run gave the same results.
-- Only the project lead starts and shuts down the VM. Both software departments
-  may use it, never the same working copy at the same time.
+- Only the project maintainer starts and shuts down the VM. Several agents or
+  contributors may use it, never the same working copy at the same time.
 
 ### Source synchronization
 
@@ -150,7 +150,7 @@ since the last successful check, run both in the VM:
 A newer Swift on the host and a debug build do not prove that the code compiles
 with the VM's Swift version ([analysis](docs/analysis/CI-Analyse-c75e159.md)).
 The check is not needed after every development phase or small change, and not
-for documentation-only changes. Quality assurance decides when to run it and
+for documentation-only changes. The project maintainer decides when to run it and
 starts the VM when needed.
 
 ## Code and documentation map

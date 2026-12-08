@@ -393,7 +393,7 @@ der direkte Loader-Pfad nicht bitgleich ist.
    statt direkt über den Loader. Ergebnis bitgleich zum heutigen Import.
    Prüfen, ob die Spitze bei 8K (Abschnitt 7) mit früherer Freigabe der Puffer
    gesenkt werden muss.
-3. Metadaten: Entscheidung der Geschäftsleitung zwischen A (Bytes
+3. Metadaten: Entscheidung des Projektverantwortlichen zwischen A (Bytes
    unverändert) und B (`CopyImageSource`, bildgleich, ohne EXIF/XMP/GPS).
    Empfehlung: B, mit Ausrichtung-1-Beschränkung, ohne eigenen Code.
 4. Formatversion 1 beibehalten; Dokumentation anpassen.

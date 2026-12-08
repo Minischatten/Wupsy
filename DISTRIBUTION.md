@@ -51,7 +51,7 @@ Do not commit certificates, private keys, provisioning files, Keychain databases
 
 ## GitHub releases
 
-The `macOS` workflow in `.github/workflows/ci.yml` runs only through `workflow_dispatch`; pushes and pull requests do not start it. The project lead triggers runs; development agents never start, query, monitor or wait for them ([binding rules](PROJECT.md#testing-and-github-ci)). A complete run is mandatory before every release.
+The `macOS` workflow in `.github/workflows/ci.yml` runs only through `workflow_dispatch`; pushes and pull requests do not start it. The project maintainer triggers runs; development agents never start, query, monitor or wait for them ([binding rules](PROJECT.md#testing-and-github-ci)). A complete run is mandatory before every release.
 
 The single `verify` job runs on `macos-26` with a 90-minute time limit; a newer run on the same ref cancels the one in progress. Its steps, in this order:
 

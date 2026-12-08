@@ -138,8 +138,8 @@ about 2.5 minutes.
   (Mac) pass B. Retries that never end fail B.
 
 The full suite was not run. Whether the corrections pass on GitHub CI is unknown
-until the project lead triggers a run.
+until the project maintainer triggers a run.
 
-**Acceptance.** The project lead accepted the corrections for both failures on
+**Acceptance.** The project maintainer accepted the corrections for both failures on
 Nov 29, based on the report and the verification on the Mac Studio and in the VM,
 without manual product testing. The next GitHub CI run is pending.

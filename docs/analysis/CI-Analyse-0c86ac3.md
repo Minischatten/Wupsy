@@ -753,7 +753,7 @@ gelaufen).
 
 `WUPSY_REQUIRE_METAL_PRESENTATION=1`, Testprogramme aus Phase 3.3 A (SHA-256
 unverändert), `caffeinate`, entsperrter Bildschirm. Wupsy und Steam liefen nicht
-mehr, weil Marcus sie beendet hatte. Sichtbar waren weiter Safari, Mail, Notes,
+mehr, weil der Projektverantwortliche sie beendet hatte. Sichtbar waren weiter Safari, Mail, Notes,
 Chrome, Telegram, Terminal, Aktivitätsanzeige, UTM, Vorschau und Claude.
 
 | Test | A (s) | B (s) |
@@ -833,8 +833,8 @@ erscheint zweimal mit „passed“ (innen 0,018 s, außen 0,108 s). Die Gesamtme
 
 ## Phase 3.3 C: Dauerhafte Integration
 
-Stand: 1. Dezember 2026, Mac Studio (Swift 6.4.2) und VM (Swift 6.3.3). Von
-der Projektleitung abgenommen und committet. Der abschließende GitHub-CI-Vergleich
+Stand: 1. Dezember 2026, Mac Studio (Swift 6.4.2) und VM (Swift 6.3.3). Vom
+Projektverantwortlichen abgenommen und committet. Der abschließende GitHub-CI-Vergleich
 steht aus.
 
 ### Geänderte Dateien
@@ -921,7 +921,7 @@ beide Module getrennt abgesichert werden müssen.
 
 ### Empfehlung
 
-Abgenommen. Als Nächstes der vollständige CI-Lauf, den die Projektleitung
+Abgenommen. Als Nächstes der vollständige CI-Lauf, den der Projektverantwortliche
 auslöst. Dessen Laufzeit, Kompilierzeit und das Zeitlimit von 90 Minuten werden
 anschließend bewertet.
 

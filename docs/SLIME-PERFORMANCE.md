@@ -438,7 +438,7 @@ gemessene Belastung liegt bei etwa 1 % des Framebudgets für CPU-Kodierung und
 GPU-Ausführung. Denkbare Maßnahmen wie das Bündeln von Draws, engere Quads oder
 das Auslassen unsichtbarer Quellen ließen nach diesen Messungen höchstens
 Zehntelmillisekunden erwarten (**Vermutung**, nicht erprobt) und werden nicht
-vorgeschlagen. Die Projektleitung hat die Ergebnisse am 28.11.2026
+vorgeschlagen. Der Projektverantwortliche hat die Ergebnisse am 28.11.2026
 akzeptiert.
 
 Nicht auf Slime zurückzuführende Beobachtung für eine mögliche spätere
@@ -814,8 +814,8 @@ Zur Änderung an der Lichtbrechung:
   Pause, Ressourcen, Wallpaper-Wechsel) im optimierten Testbuild mit
   verpflichtender Metal-Präsentation: keine Fehler, zwei bedingte Auslassungen.
   Keine vollständige Testsuite und keine CI.
-- Die manuelle Abnahme der nativen ARM64-Release-App durch die
-  Geschäftsleitung war am 03.12.2026 erfolgreich; bei der praktischen Nutzung
+- Die manuelle Abnahme der nativen ARM64-Release-App durch den
+  Projektverantwortlichen war am 03.12.2026 erfolgreich; bei der praktischen Nutzung
   wurden keine sichtbaren Verschlechterungen festgestellt.
 - Energieverbrauch nicht gemessen. Speicher nur im Desktopbenchmark gemessen,
   nicht in Editorvorschau oder vergrößerter Vorschau.
@@ -928,8 +928,8 @@ Verschlechterung des Energieverbrauchs nachgewiesen.
 - 463 gezielte Tests im optimierten Testbuild mit verpflichtender
   Metal-Präsentation: 461 bestanden, zwei bedingt übersprungen, keine Fehler.
   Keine vollständige Testsuite und keine CI.
-- Die manuelle Abnahme der nativen ARM64-Release-App durch die
-  Geschäftsleitung war am 03.12.2026 erfolgreich. Bei der praktischen Prüfung,
+- Die manuelle Abnahme der nativen ARM64-Release-App durch den
+  Projektverantwortlichen war am 03.12.2026 erfolgreich. Bei der praktischen Prüfung,
   insbesondere mit vorhandenen Wallpapern mit Wassereffekten, wurden keine
   sichtbaren Unterschiede zur bisherigen Darstellung festgestellt. Die
   zusätzliche GPU-Zeit und die Rundungsabweichungen sind in diesem Umfang

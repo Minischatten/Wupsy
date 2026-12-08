@@ -8,7 +8,7 @@ Schlussfolgerung, **[A]** unbestätigte Annahme (wäre im Prototyp zu prüfen).
 
 ## 1. Zusammenfassung
 
-1. **Die Annahme der Geschäftsleitung trifft zu, und zwar stärker als erwartet.** Der Oberflächenfluss des Schleims
+1. **Die Annahme des Projektverantwortlichen trifft zu, und zwar stärker als erwartet.** Der Oberflächenfluss des Schleims
    (`mode: "surfaceFlow"`) ist bereits ein Schleimkörper, der entlang eines offenen Bézier-Pfades auf ein definiertes
    Ende zuläuft, dort endet (`flowEnd`: `shrink` oder `drip`) und dabei Perspektive, Tiefensteuerung, Verschmelzung
    mehrerer Segmente, Lichtbrechung, Emissionsintervall und Budgets mitbringt. Ein Abfluss ist damit im Kern **ein
@@ -45,7 +45,7 @@ Nachgewiesen vorhanden [N]:
 
 - `PROJECT.md`, Tabelle „Version 0.10.0“, Zeile „Next“: Reihenfolge danach „Luft- und Seifenblasen, Schleimabfluss
   (Gully), parametrischer Spiralgenerator für räumliche Bézier-Pfade“. Die Reihenfolge von Abfluss und Blasen ist offen,
-  Marcus entscheidet. Mehr ist zum Abfluss **nicht** festgelegt.
+  der Projektverantwortliche entscheidet. Mehr ist zum Abfluss **nicht** festgelegt.
 - `docs/FUTURE-IDEAS.md`, „Easier Bézier path editing“: parametrische Pfadgeneratoren (offene Spirale um einen Arm),
   gemeinsam für Schleim und Music Notes. Kein Konzept für Abfluss oder Blasen.
 - `docs/effects/SLIME.md`, „Plan and status“: „scalar masks for surface flow“ ist als optionale spätere Erweiterung
@@ -419,19 +419,19 @@ beruht daher auf einer groben Einordnung **[A]**, ohne Machbarkeitsanalyse.
 
 **Empfehlung:** Abfluss zuerst. Er ist klein, validiert die Regressionsstrategie und schafft keine Abhängigkeit für die
 Blasen. Die Blasen brauchen vor dem Start eine eigene Konzeptanalyse. Zeitangaben ohne Grundlage werden nicht gemacht.
-Eine mögliche Mischung (Abfluss + Spiralgenerator, weil die Spirale den Abfluss zum Wirbel macht) ist eine Option der
-Geschäftsleitung, keine technische Notwendigkeit.
+Eine mögliche Mischung (Abfluss + Spiralgenerator, weil die Spirale den Abfluss zum Wirbel macht) ist eine Option des
+Projektverantwortlichen, keine technische Notwendigkeit.
 
 ## 15. Empfohlener Entwicklungsplan
 
-Alle Abschnitte einzeln überprüfbar; jeweils mit Freigabe durch die Geschäftsleitung.
+Alle Abschnitte einzeln überprüfbar; jeweils mit Freigabe durch den Projektverantwortlichen.
 
 **S2 – Technischer Machbarkeitsnachweis (Debug-Vorschau, nichts im Format)**
 - *Ziel:* Beweisen, dass die Verjüngung visuell überzeugt (Abschnitt 7.3, [A]-Punkte a–d).
 - *Umfang:* Prototyp `drain` in `WSSSlimeFlow` hinter einem Debug-Schalter; 3–4 Profilvarianten (Länge, Kurve); Prüfpfade
   (`TestPath`) mit Perspektive, Tiefe, mehreren Segmenten, Brechung; Bildvergleichsreihe.
 - *Abhängigkeiten:* keine.
-- *Abnahme:* Bitgleichheit von `shrink`/`drip` gegenüber dem Ausgangsstand; Sichtprüfung durch Marcus; Entscheidung über
+- *Abnahme:* Bitgleichheit von `shrink`/`drip` gegenüber dem Ausgangsstand; Sichtprüfung durch den Projektverantwortlichen; Entscheidung über
   Profil, Einzugslänge fest oder einstellbar, Markierung ja/nein.
 
 **S3 – Integration (Abflusslogik, Editor, Format, Texte)**
@@ -454,7 +454,7 @@ Alle Abschnitte einzeln überprüfbar; jeweils mit Freigabe durch die Geschäfts
 
 Keine weitere Aufteilung: Die Änderung ist zu klein dafür.
 
-## 16. Offene Entscheidungen der Geschäftsleitung
+## 16. Offene Entscheidungen des Projektverantwortlichen
 
 | # | Entscheidung | Empfehlung |
 |---|---|---|
@@ -481,7 +481,7 @@ nicht erneut zur Diskussion gestellt.
 
 ## 18. Akzeptierte Architekturentscheidungen (nach Abnahme von S1, 2026-12-08)
 
-Marcus hat den Bericht angenommen. Verbindlich für S2 bis S4:
+Der Projektverantwortliche hat den Bericht angenommen. Verbindlich für S2 bis S4:
 
 | # | Entscheidung |
 |---|---|

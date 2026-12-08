@@ -64,7 +64,7 @@ python3 scripts/benchmark-slime.py --scenes A0b-offscreen-source,E1-complex --ru
 ```
 
 **Länger als 30 Minuten** verweigert das Skript. `--allow-long` nur nach
-ausdrücklicher vorheriger Zustimmung der Projektleitung verwenden. Das gilt auch
+ausdrücklicher vorheriger Zustimmung des Projektverantwortlichen verwenden. Das gilt auch
 für eine Wiederholung der Desktop-Reihe aus Phase 3.4 (alle 25 damaligen Szenen,
 3 × 30 s, etwa 54 min).
 

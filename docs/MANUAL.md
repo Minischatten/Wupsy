@@ -146,7 +146,7 @@ part of H3. Known limits: selection works per block only; VoiceOver acceptance i
 
 ## Manual window and navigation (H4)
 
-Manually accepted by management on 2026-12-07, including the Help shortcut (H4b/H4c below). Entry points: "Manual …" in the menu bar menu and the
+Manually accepted by the project maintainer on 2026-12-07, including the Help shortcut (H4b/H4c below). Entry points: "Manual …" in the menu bar menu and the
 Help menu entry with ⌘?; both call `ManualWindow.shared.show()`. For later help buttons in the
 editor, `show(chapter:anchor:)` and `show(context:)` (a context from `manual.json`) are the
 single interface; no button exists yet.
@@ -198,7 +198,7 @@ only kept within one language, otherwise the section start is used.
 
 ## Search (H5)
 
-Done and manually accepted by management on 2026-12-08 (12 checks on the host with the full
+Done and manually accepted by the project maintainer on 2026-12-08 (12 checks on the host with the full
 app: search terms, jump to chapter and section, marks in the reading area, ⌘F with text
 selection, arrow keys, Return, Escape back to the chapter list, language change with active
 search, hidden left sidebar, scale change with active search, "no results" message,
@@ -328,7 +328,7 @@ and `git diff --check` clean, ARM64 release build. SwiftUI's own link and row el
 pressed from a test (a direct press raises an exception in the test process); activation is
 covered by the session tests. Automated tests are no replacement for a VoiceOver check.
 
-**Manual check (accepted by Marcus, 2026-12-08, within this scope).** Confirmed with VoiceOver:
+**Manual check (accepted by the project maintainer, 2026-12-08, within this scope).** Confirmed with VoiceOver:
 navigation in the toolbar, moving between the window areas, entering and leaving the reading
 area, reading the manual text, keyboard use of the search. It was found cumbersome, partly
 because the VoiceOver key combinations were unfamiliar. Not confirmed and therefore not

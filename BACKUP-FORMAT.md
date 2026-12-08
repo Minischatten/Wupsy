@@ -116,10 +116,11 @@ tests suggest working copies of earlier import types, which is an inference.
   `testHistoricalASlotsAbsentInEveryTransactionAndRecoveryPhase` (restore matrix
   with the three slots absent on the current side).
 - Limit: a restore leaves the empty folders until the next regular start.
+- Completed and accepted on 2026-12-08 (order L1).
 - Verification states: automated tests on the host and in the macOS 26 VM (cleanup,
   startup, restore and recovery suites; the restore matrix ran before the pre-check
   was added, the pre-check changed no restore code); optimized ARM64 test app;
-  manual full GUI backup and restore run by the project lead on the physical Mac
+  manual full GUI backup and restore run by the project maintainer on the physical Mac
   with an own library (only `Media`, `Web` and `WSS` remained, library intact),
   performed before the pre-check was added. The pre-check was accepted on the basis
   of the automated tests.

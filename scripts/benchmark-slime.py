@@ -378,7 +378,7 @@ def new_series(arguments):
           f"{', '.join(blocks) or 'none'}, estimated {minutes(duration)} "
           "(without building the app and the harness).")
     if duration > LIMIT and not arguments.allow_long:
-        fail("more than 30 minutes. Only with the project lead's explicit approval: "
+        fail("more than 30 minutes. Only with the project maintainer's explicit approval: "
              "--allow-long")
     if arguments.estimate:
         sys.exit(0)

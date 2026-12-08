@@ -317,6 +317,24 @@ Measured on the development Mac (M4 Max, 36 GB, one 3840 × 2160 display,
 Balanced, synthetic 3840 × 2160 videos of 2 minutes, test process, one run each):
 [values](history/SEAMLESS-MEDIA-SWITCHES.md#umsetzung-von-b-25g).
 
+### Delays when changing media
+
+No general guarantee of delay-free media changes exists. The old wallpaper always
+stays until the new one is ready; what differs is how long that takes:
+
+- **First activation with a video not yet prepared:** waits for the whole
+  preparation; no look-ahead can exist yet.
+- **Automatic rotation, look-ahead finished in time:** no extra wait for the file;
+  renderer preparation remains (readiness rules in
+  [media transitions](#media-transitions)).
+- **Automatic rotation, look-ahead still running:** the due change takes the
+  running job over and waits for it.
+- **Manual jump or double click:** a job for the chosen video is taken over if one
+  exists; otherwise preparation starts then, with the same wait as the first
+  activation. Only the immediately following entry is prepared ahead.
+- **Existing cache copy, original usable, Original profile:** no preparation.
+  Images, scenes, GIFs and web pages need no export, only their readiness.
+
 ### Settings changes during a transition
 
 A change of quality profile, scene frame rate or scene resolution neither cancels

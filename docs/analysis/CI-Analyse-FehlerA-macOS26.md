@@ -96,8 +96,8 @@ A UTM virtual machine on the Mac Studio runs targeted tests under macOS 26.
 - Check the environment before a run: `sw_vers`, `xcodebuild -version`,
   `swift --version`. On Nov 29: macOS 26.6.2, Xcode 26.6, Swift 6.3.3.
 - The virtual GPU confirms no on-screen Metal presentation, as on GitHub CI.
-- Only the project lead starts and shuts down the VM.
-- Both software departments may use it, but never edit the same working copy at
+- Only the project maintainer starts and shuts down the VM.
+- Several agents or contributors may use it, but never edit the same working copy at
   the same time.
 - It complements GitHub CI and does not replace the final complete CI run.
 ```

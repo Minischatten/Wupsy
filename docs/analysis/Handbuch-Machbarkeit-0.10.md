@@ -239,7 +239,7 @@ Auflösung. Damit können Inspector-Hilfeknöpfe später direkt ins Kapitel spri
 **Empfehlung A.** Gründe: keine Prozesse und kein Netzwerkpfad, Speicherbedarf rund 40 MB statt rund 90 MB,
 Darstellung im Stil der übrigen Wupsy-Fenster, keine neue Abhängigkeit, die Menge der Elemente ist klein und
 stabil und wird per Test festgehalten. B bleibt der Rückfall, falls die blockübergreifende Textauswahl
-oder die Seitensuche mit Markierung für die Geschäftsleitung Pflicht sind; die Datenschicht (Manifest, Parser,
+oder die Seitensuche mit Markierung für den Projektverantwortlichen Pflicht sind; die Datenschicht (Manifest, Parser,
 Links, Suche, Fenster) ist für beide gleich, nur der Renderer unterscheidet sich.
 
 Zu entscheiden:

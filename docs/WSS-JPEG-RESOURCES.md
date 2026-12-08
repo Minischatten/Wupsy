@@ -1,9 +1,11 @@
-# JPEG-Bildressourcen in WSS-Projekten (0.10.0, Auftrag J3)
+# JPEG-Bildressourcen in WSS-Projekten (0.10.0, Aufträge J3 bis J5)
 
-Stand: J3 (Dekodierung und Renderer-Kompatibilität). Der Editor-Import erzeugt weiterhin
-nur PNG-Ressourcen; dieser Auftrag betrifft das **Lesen und Darstellen** von JPEG-Ressourcen,
-die bereits in einem Projekt liegen. Grundlagen: [J1](analysis/JPEG-Originale-in-WSS-Analyse.md),
-[J2](analysis/JPEG-Originale-in-WSS-Analyse-J2.md).
+Dieses Dokument beschreibt das Lesen und Darstellen von JPEG-Ressourcen in WSS-Projekten (J3),
+den nativen JPEG-Import im Editor (J4, Abschnitt weiter unten) und die Gesamtprüfung (J5). Der
+erste Abschnitt „Verhalten“ gilt für das **Lesen und Darstellen** von JPEG-Ressourcen, die
+bereits in einem Projekt liegen. Grundlagen: [J1](analysis/JPEG-Originale-in-WSS-Analyse.md),
+[J2](analysis/JPEG-Originale-in-WSS-Analyse-J2.md). Der Editor-Import speichert geeignete JPEG-Dateien
+seit J4 nativ, alle anderen Quellen weiterhin als PNG.
 
 ## Verhalten
 
@@ -140,7 +142,7 @@ Metal-Präsentation und Wiedergabe-FPS sind in der VM nicht nachweisbar und nich
 
 ## Manuelle Sichtprüfung
 
-Die Geschäftsleitung hat die Testprojekte am 2026-12-08 auf dem Mac geprüft: keine
+Der Projektverantwortliche hat die Testprojekte am 2026-12-08 auf dem Mac geprüft: keine
 auffälligen Farbabweichungen.
 
 **Abschlussprüfungen J5a (2026-12-08, macOS-26-VM, manuell).** Handbuch (inkl. Suche) geprüft.

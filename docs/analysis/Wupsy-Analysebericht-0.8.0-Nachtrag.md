@@ -27,7 +27,7 @@
 
 ## A2 and A2.1: web wallpaper import
 
-Status: completed. Quality control accepted A2 and A2.1 manually on
+Status: completed. The project maintainer accepted A2 and A2.1 manually on
 2026-11-28: single HTML file import, complete web folder import, the size of the
 native import panel, content-specific import messages and the distinction
 between files and project folders.
@@ -102,7 +102,7 @@ estimates and need checking against real projects.
 
 ## A1: desktop occlusion observer
 
-Status: completed. Quality control accepted the correction manually, see
+Status: completed. The project maintainer accepted the correction manually, see
 [manual acceptance](#a1-manual-acceptance).
 
 Cause: the desktop window and the transition still each observed
@@ -140,7 +140,7 @@ bundle, localization and ad-hoc signature checks; version and build remain
 
 ### A1 manual acceptance
 
-Quality control accepted A1 on 2026-11-28. The checks covered normal wallpaper
+The project maintainer accepted A1 on 2026-11-28. The checks covered normal wallpaper
 playback, behavior after sleep, rapid switching between WSS wallpapers, and
 paused GIF playback with a numbered test GIF, including the retained animation
 position and correct resume. Transitions between WSS wallpapers felt

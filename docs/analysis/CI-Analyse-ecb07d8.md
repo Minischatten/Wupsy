@@ -99,7 +99,7 @@ Eine Änderung am Verhalten der App ist nicht nötig.
 
 > Nach der Analyse ergänzt, aus PROJECT.md übernommen (englisch). „Pending“ beschreibt den damaligen Stand.
 
-**Decisions of the project lead** (Nov 29): product behavior stays unchanged,
+**Decisions of the project maintainer** (Nov 29): product behavior stays unchanged,
 including the bounded retries, the unchanged scene time, the retained still,
 3.3 D.1 and A1. Only the tests are corrected, plus one read-only property.
 
@@ -134,9 +134,9 @@ passed. The full suite was not run.
 presented frame, or that a paused frame is confirmed. Other presentation checks
 are skipped or relaxed there too. Run the affected classes with
 `WUPSY_REQUIRE_METAL_PRESENTATION=1` on a physical Mac to cover them. Whether
-the corrections pass in CI is unknown until the project lead triggers a run.
+the corrections pass in CI is unknown until the project maintainer triggers a run.
 
-**Acceptance.** The project lead accepted the corrections on Nov 29, based on the
+**Acceptance.** The project maintainer accepted the corrections on Nov 29, based on the
 test results and the three negative controls (still never removed, unexpected
 extra view, endless redraws), without further manual testing or a Release build.
 A final review of `isEditorFrameSettled` found no blocking wait, every acquired

@@ -56,7 +56,7 @@ bleibt bis zum Fortsetzen offen (unverändertes Verhalten).
 
 ## Manuelle Abnahme
 
-Die Qualitätssicherung prüfte den ARM64-Release-Build am 30. November 2026 mit der
+Der Projektverantwortliche prüfte den ARM64-Release-Build am 30. November 2026 mit der
 Testszene `WSS-Desktop-Pause-v1`. Alle drei Prüfungen bestanden:
 
 - sichtbare Desktop-Pause und Fortsetzung,
