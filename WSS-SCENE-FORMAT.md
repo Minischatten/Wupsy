@@ -130,7 +130,7 @@ coverage semantics belong to the corresponding effect/layer contract.
 String image references support files ending in `.png` with a PNG signature, a single image and supported 8-bit decoded pixels. Assets are at most 8192 per axis and 32 Mi pixels.
 Native image reads are bounded to 128 MiB per asset. The base decoded-image accounting limit is 128 MiB and includes allocated field/region/Rain texture contributions. Scalar masks have a separate 32-MiB resource-owner limit. All referenced assets, including hidden layers, must be readable during preparation/import.
 
-Explicit image descriptors contain exactly asset, encoding, width, height, uvScale, filter, edge and mipmapped. encoding image accepts a single PNG/JPEG payload whose decoded dimensions equal the declared dimensions; encoding rgba8 requires exactly width×height×4 straight RGBA bytes. Dimensions are 1…8192 with at most 32 Mi pixels; uvScale contains two finite components in (0,1]. filter is linear or nearest; edge is clamp or repeat; mipmapped is boolean. The same asset cannot have conflicting descriptors. These are native data contracts, not external texture containers. Mask descriptors additionally require linear/clamp/non-mipmapped sampling and valid scalar data.
+Explicit image descriptors contain exactly asset, encoding, width, height, uvScale, filter, edge and mipmapped. encoding image accepts a single PNG/JPEG payload whose decoded dimensions equal the declared dimensions (JPEG payloads are decoded into 8-bit sRGB through ImageIO as of the development version for 0.10.0); encoding rgba8 requires exactly width×height×4 straight RGBA bytes. Dimensions are 1…8192 with at most 32 Mi pixels; uvScale contains two finite components in (0,1]. filter is linear or nearest; edge is clamp or repeat; mipmapped is boolean. The same asset cannot have conflicting descriptors. These are native data contracts, not external texture containers. Mask descriptors additionally require linear/clamp/non-mipmapped sampling and valid scalar data.
 
 Example explicit image value:
 
@@ -197,7 +197,7 @@ applies to encoded candidates too. No editor state is added to the format.
 The editor supports native Ripple, Clouds and Flow controls, Rain/profile and Trail authoring, as described in [the editor guide](docs/anleitungen/EDITOR.md).
 Save never activates a different wallpaper. If its UUID is already active, the
 running desktop refreshes to the committed snapshot; playlist state is preserved.
-Image Add/Replace is limited to PNG/JPEG normalization and immutable generations.
+Image Add/Replace is limited to PNG/JPEG normalization and immutable generations (development version for 0.10.0: suitable JPEG input is stored natively, see below).
 Save validates the exact encoded bytes and all referenced assets through native
 preparation, checks the loaded manifest/asset fingerprints, and publishes the
 `scene.wss.json` manifest last with an atomic replacement. Existing assets remain untouched.
@@ -221,7 +221,14 @@ separate meaning, with positive scales and no new persisted fields.
 
 Image Add/Replace does not change WSS version 1. Normalized eight-bit RGBA sRGB PNGs
 use existing explicit `encoding: "image"` contracts, full UV and app-controlled
-`assets/editor-<UUID>.png` paths. Generations are staged outside the project until
+`assets/editor-<UUID>.png` paths. In the development version for 0.10.0, a JPEG that is
+complete, eight-bit, three-component, sRGB or untagged, without EXIF rotation and without
+multi-picture, gain-map or unclassifiable extra data is stored instead as `assets/editor-<UUID>.jpg`
+with the same explicit `encoding: "image"` contract (declared dimensions equal the decoded ones), after
+lossless removal of metadata segments and trailing data; the coded picture data are unchanged. All other JPEG
+sources, and PNG, HEIC and TIFF, still become PNG. Masks stay PNG. Version 0.9.1 reads such files through
+the same explicit descriptor, but without the 0.10.0 color normalization the decoded pixels can
+differ slightly (see [JPEG resources](docs/WSS-JPEG-RESOURCES.md)). Generations are staged outside the project until
 Save, installed exclusively before the manifest commit, and never overwrite existing
 assets. Replace preserves all layer/effect semantics except the image resource and
 its image contract; aspect ratio changes map into the unchanged quad. Session ownership,

@@ -143,6 +143,14 @@ Metal-Präsentation und Wiedergabe-FPS sind in der VM nicht nachweisbar und nich
 Die Geschäftsleitung hat die Testprojekte am 2026-12-08 auf dem Mac geprüft: keine
 auffälligen Farbabweichungen.
 
+**Abschlussprüfungen J5a (2026-12-08, macOS-26-VM, manuell).** Handbuch (inkl. Suche) geprüft.
+Mediathek über das Menü gesichert, zwei Einträge entfernt, Sicherung zurückgespielt, App neu
+gestartet: Zustand wie vorher. Hash-Vergleich vorher/nachher: 85 Zeilen identisch, darunter
+8 native JPEG-Ressourcen. Die echte App 0.9.1 zeigt die J4-Projekte ohne sichtbare
+Unterschiede; das ist ausdrücklich kein Beweis für Pixelgleichheit (0.9.1 dekodiert JPEG
+anders). Automatisierte Nachweise (Tests, Hashes, Byte-Identität) und manuelle Sichtprüfungen
+sind getrennt zu lesen.
+
 ## Nativer JPEG-Import im Editor (Auftrag J4)
 
 Der Editor speichert geeignete JPEG-Dateien ohne Neukodierung als `assets/editor-<UUID>.jpg`
@@ -220,7 +228,96 @@ macOS-26-VM ohne Fehler.
 Kein Pixelgleichheitsversprechen gegenüber 0.9.1: Native JPEG-Projekte sind
 ressourcenmäßig neu; die Kompatibilität mit 0.9.1 und Backups prüft Auftrag J5.
 
+## Gesamtintegration und Abschlussprüfungen (Auftrag J5, Stand 2dda588)
+
+Keine Produktänderung. Geprüft wurde mit einer Test-Mediathek aus sieben Projekten, die mit
+den echten Importwegen des Editors erzeugt wurde (neues Projekt aus Bild und `chooseImage`
+für weitere Ebenen): reines PNG, ein JPEG (CC0-Kamerafoto, 3785×2839), gemischt PNG/JPEG,
+mehrere JPEG-Ebenen, progressiv, JPEG mit Ripple und Clouds samt PNG-Maske, PNG-Rückfall
+(EXIF-Drehung, Display P3); dazu zwei Wiedergabelisten. Alle Werte stammen aus diesen Läufen.
+
+**Abwärtskompatibilität mit 0.9.1.** (a) Die tatsächlich veröffentlichte, unveränderte
+0.9.1-App (`--benchmark`, Balanced, Mediathek unberührt) lädt und rendert alle sieben
+Projekte ohne Fehler; die JPEG-Ebenen haben Texturen (Metal-Speicher 20 bis 125 MB je
+Projekt). (b) Der Quellstand `v0.9.1` (nachgebauter Testprozess, nicht die App) führte auf allen
+sieben Projekten aus: öffnen mit Vorschau, Deckkraft ändern und sichern, Speichern unter,
+Ebene ersetzen (JPEG→PNG in 0.9.1), Rückgängig, Wiederholen, sichern, schließen und
+erneut öffnen; alles ohne Fehler. (c) Der aktuelle Stand führte dieselben Schritte auf den
+Ergebnissen von 0.9.1 aus: ebenfalls ohne Fehler. Alle ursprünglichen JPEG-Ressourcen
+(8 Dateien) sind nach jedem Lauf byteidentisch (SHA-256, 0 Abweichungen, in den Ergebnissen
+des aktuellen Stands, von 0.9.1 und des aktuellen Stands auf 0.9.1-Ergebnissen). Nicht
+nachgewiesen: die Bedienung der 0.9.1-Oberfläche selbst (Klicks im Editor, Import per Ziehen,
+Mediathekvorschau, Desktopwiedergabe); dafür ist eine manuelle Prüfung vorbereitet. Eine
+Fernsteuerung der Oberfläche war nicht möglich (die VM erlaubt dem Fernzugriff keine
+Bedienungshilfen; auf dem Mac läuft bereits eine Test-App mit derselben Kennung). Es gilt weiter: Strukturelle Kompatibilität und Ressourcenerhalt sind
+belegt, pixelgleiche Farben gegenüber 0.9.1 nicht (anderer Dekodierweg in 0.9.1).
+
+**Backup und Restore.** Mit dem Produktionscode (Sicherungsplan, Schreiber, Leser,
+Wiederherstellungsvorbereitung und -transaktion, Test-Support-Ordner statt der echten
+Mediathek): 22 Quelldateien, 25 Einträge im Manifest, 8 JPEG-Dateien unverändert im Archiv,
+Archivprüfung erfolgreich, 20 von 20 Wallpaper-Dateien nach der Wiederherstellung
+byteidentisch (alle 8 JPEG, PNG und Masken), Bibliothek und beide Wiedergabelisten
+gleich, alle sieben Projekte öffnen mit aktueller Vorschau. Backup-Format Version 1 und
+Wiederherstellung unverändert. Der Rundlauf über die Menüs der App ist nicht geprüft: Mit einem
+umgebogenen Benutzerordner (isolierte Test-Mediathek) hängen die macOS-Dateidialoge der App; ein
+solcher Test braucht eine echte, leere Test-Umgebung (zweites Benutzerkonto oder VM).
+
+**Reale Fotos** (alle CC0, öffentliche Quellen; nicht im Repository):
+
+| Foto | Merkmale | Entscheidung | Dateigröße vorher → nachher |
+| --- | --- | --- | --- |
+| Kamerafoto A (3785×2839) | EXIF, XMP, ohne Profil | nativ | 3,57 → 3,57 MB (−1,7 KB), Bilddaten identisch |
+| Foto B (1949×4000) | XMP | nativ | 2,54 → 2,53 MB (−3,4 KB), Bilddaten identisch |
+| iPhone 16, Foto 1 (4032×3024) | Display P3, MPF, Adobe/Apple-Zusatzdaten | PNG | 3,88 → 20,2 MB |
+| iPhone, Gain-Map-Foto, Drehung 6 | ISO-21496-Gain-Map, MPF, P3 | PNG, 3024×4032 gedreht | 1,60 → 11,2 MB |
+| Kamerafoto C (3000×2000) | Adobe-Kennung, Profil, XMP | PNG | 3,76 → 10,3 MB |
+| Kamerafoto D (4000×3000) | Anhang hinter dem Ende, EXIF-Vorschau | PNG | 4,86 → 21,4 MB |
+| Kamerafoto E (2700×3600) | anderes Profil | PNG | 1,80 → 10,4 MB |
+
+Nachgewiesen: Die Entscheidung entspricht der Regel; die gespeicherten Dateien der
+nativen Fotos enthalten nur JFIF, Quantisierungs-, Rahmen- und Huffmantabellen und das
+Dateiende (kein EXIF, XMP); die kodierten Daten sind byteidentisch (`sameCodedPicture`); die
+Quelldateien sind nach dem Import unverändert (SHA-256). Die Darstellung der nativen Dateien
+stimmt pixelgleich mit dem PNG-Rückfall derselben Quelle überein (erzwungen durch einen
+nicht klassifizierbaren Anhang; 8-Bit-sRGB-Bitmap, beide Fotos). Die PNG-Rückfälle sind sRGB, das
+Drehfoto ist ins Bild eingerechnet. Die Dateigröße ändert sich bei JPEG nur um die entfernten
+Metadaten; die **Platzersparnis** gegenüber PNG gilt für Fotos (bei den beiden nativen Fotos Faktor 5,3 und 5,7 gegenüber dem PNG-Rückfall derselben Quelle), nicht pauschal. **Wichtige Einschränkung:** Gewöhnliche Fotos von Adobe-Programmen (APP14-
+Kennung) und aktuelle iPhone-Fotos (Display P3, MPF, Gain Map) fallen nach der konservativen
+Regel auf PNG zurück; neun der elf geprüften echten Fotos waren davon betroffen (die Tabelle zeigt eine Auswahl). Das ist
+beabsichtigt, kostet aber Speicherplatz. Ein kleiner möglicher Folgeschritt (nicht umgesetzt,
+nicht freigegeben): APP14 mit Transformationswert 1 und drei Komponenten (Standard-YCbCr)
+zusätzlich nativ zulassen. Nicht verfügbar waren eine Kamerafoto-Datei mit Mehrbild-MPF ohne
+Gain-Map von einer Spiegelreflexkamera und ein reales JPEG mit CMYK; dafür gelten die
+synthetischen Tests.
+
+**Speicher und Leistung.** Nachtrag zu den Debug-Werten: Der optimierte Testprozess
+(`-O` mit `-assert-config Debug`, wie in `CONTRIBUTING.md`) liefert dieselben Werte wie der
+Debug-Prozess, bei 3 Zyklen je Fall (Differenz zum Stand vor dem Laden, MiB): 4K PNG Spitze
++188…220, stabil +188, Metal +44, danach +0; 4K JPEG nativ (echter Import) Spitze +289…295,
+stabil +44, Metal +44, danach +0; 8K PNG +444 / +318 / +173 / +0; 8K JPEG nativ +744 /
++174 / +173 / +0; Ladezeit 4K 62–67 ms (PNG) gegen 52–60 ms (JPEG), 8K 135–168 ms gegen
+135–151 ms. Die höhere kurzzeitige Ladespitze des JPEG bleibt wie in J3 akzeptiert; der
+stabile Wert liegt dafür um 144 MiB (4K) beziehungsweise 144 MiB (8K) niedriger, und die
+Freigabe ist vollständig (Rest 0 MiB). **Release-App** (ARM64, `--benchmark`, Balanced, 12 s,
+je 3 Läufe, Projekte aus dem echten Import): 4K PNG mittlerer Footprint 120,0–120,4 MiB
+gegen 116,3–116,4 MiB (JPEG), Spitze 122,0 gegen 118,1; 8K 262,1–262,6 gegen
+247,9–248,2 MiB, Spitze 264,1 gegen 249,9; Metal-Speicher 61,6 gegen 61,3 MB (4K) und
+197,4 gegen 197,1 MB (8K); Texturen gleich (43,7 und 173,2 MiB). Der Vorteil in der App ist
+klein (4 bis 14 MiB); der Hauptnutzen ist die Dateigröße. Die J3-Messwerte zu FPS, CPU und
+GPU-Zeit bleiben gültig, weil sich der Laufzeitpfad seit J3 nicht geändert hat. Testprozess
+(Debug, optimiert) und Release-App sind getrennte Messungen und nicht vergleichbar.
+
+**Handbuch.** Neuer Abschnitt „Bilder hinzufügen und ersetzen“ / „Adding and replacing
+images“ im Editor-Kapitel (de/en), kurze Verweise im Benutzerhandbuch; keine neue Seite, keine
+neuen Kapitel-IDs. Beschrieben sind Speicherung, PNG-Rückfall, Metadaten (ohne absolute
+Garantie), unveränderte Originale und vorhandene Projekte, abgelehnte beschädigte Dateien
+(ohne Anspruch, jeden Fehler zu finden) und der Inspektor. Die Fachdetails stehen nur hier.
+
 ## Offen
 
-- Echte Fotos und optimierter Testbuild mit JPEG-Ressourcen nicht geprüft.
-- Praktische Kompatibilität mit 0.9.1 und Backup-Rundlauf mit der App: J5.
+- Die manuellen Prüfungen von 0.9.1 und des Menü-Backup-Rundlaufs sind abgeschlossen (siehe oben).
+- Nativer Adobe-APP14-(YCbCr-)Import ist nicht geplant; diese Dateien bleiben im PNG-Rückfall.
+- Bekannte Grenzen bleiben bestehen: viele reale Fotos fallen auf PNG zurück (größere Dateien),
+  Kennungserkennung ist ein Filter und kein Beweis, die Integritätsprüfung ist nur strukturell,
+  keine absolute Datenschutzgarantie, keine Pixelgleichheit mit 0.9.1 behauptet, kein echtes
+  CMYK-/MPF-Muster getestet, Metal-Darstellung in der VM nicht prüfbar.

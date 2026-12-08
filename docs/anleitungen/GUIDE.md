@@ -132,7 +132,7 @@ If an import fails, the message offers **Details** with technical information yo
 - The heart marks a **Favorite**; **Favorites** shows only those.
 - Press Return on a selected wallpaper, or choose **Rename…**, to rename it.
 - Drag cards to change the order. With the grid focused, the arrow keys move the selection and the preview follows.
-- The context menu of a card also offers **Edit Wallpaper…** (for scenes and for PNG, JPEG, HEIC and TIFF images), **Apply wallpaper**, **Add to Playlist**, **Show in Finder** and **Remove Wallpaper from Library**. Removing deletes Wupsy's copy; your original files stay.
+- The context menu of a card also offers **Edit Wallpaper…** (for scenes and for PNG, JPEG, HEIC and TIFF images; how the editor stores an image is explained in [Adding and replacing images](EDITOR.md#adding-and-replacing-images)), **Apply wallpaper**, **Add to Playlist**, **Show in Finder** and **Remove Wallpaper from Library**. Removing deletes Wupsy's copy; your original files stay.
 - **Clear optimized copies** in the three-dot menu deletes unused optimized video copies. Files that are playing are kept.
 
 ## Playback and switching

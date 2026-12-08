@@ -132,7 +132,7 @@ Schlägt ein Import fehl, bietet die Meldung **Details** mit technischen Angaben
 - Das Herz markiert einen **Favoriten**; **Favoriten** zeigt nur diese.
 - Drücke die Eingabetaste bei einem ausgewählten Hintergrundbild oder wähle **Umbenennen …**, um es umzubenennen.
 - Ziehe Karten, um die Reihenfolge zu ändern. Bei fokussiertem Raster bewegen die Pfeiltasten die Auswahl, und die Vorschau folgt.
-- Das Kontextmenü einer Karte bietet außerdem **Hintergrundbild bearbeiten …** (für Szenen sowie für PNG-, JPEG-, HEIC- und TIFF-Bilder), **Hintergrundbild anwenden**, **Zu Playlist hinzufügen**, **Im Finder anzeigen** und **Wallpaper aus der Mediathek entfernen**. Das Entfernen löscht die Kopie von Wupsy; deine Originaldateien bleiben erhalten.
+- Das Kontextmenü einer Karte bietet außerdem **Hintergrundbild bearbeiten …** (für Szenen sowie für PNG-, JPEG-, HEIC- und TIFF-Bilder; wie der Editor ein Bild speichert, steht unter [Bilder hinzufügen und ersetzen](EDITOR.de.md#bilder-hinzufügen-und-ersetzen)), **Hintergrundbild anwenden**, **Zu Playlist hinzufügen**, **Im Finder anzeigen** und **Wallpaper aus der Mediathek entfernen**. Das Entfernen löscht die Kopie von Wupsy; deine Originaldateien bleiben erhalten.
 - **Video-Cache leeren** im Drei-Punkte-Menü löscht nicht verwendete optimierte Videokopien. Dateien, die gerade laufen, bleiben erhalten.
 
 ## Wiedergabe und Wechsel

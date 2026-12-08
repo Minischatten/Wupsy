@@ -40,7 +40,7 @@ steht weiterhin das zuvor benutzte Programm.
 
 ## Ebenen
 
-Die Ebenenliste bestimmt die Zeichenreihenfolge und zeigt die vorderste Ebene oben: Obere Zeilen liegen vor den unteren. Die Effektzeilen einer Bildebene stehen eingerückt in ihrer Verarbeitungsreihenfolge darunter. Neben der Sichtbarkeitstaste zeigen nur Bildebenen ein Bildsymbol; jede Effektebene (Musiknoten, Sternenfeld, Gewitter, Regen, Maustrail, Nebel, Schleim und Schleimpfütze) zeigt das FX-Zeichen ohne Einzug, Bildeffekte zeigen es eingerückt. Eine ausgeblendete Ebene zeigt kein Symbol. Neue Ebenen erscheinen ganz oben; Pfeiltasten unter der Liste, **⌥↑/⌥↓** und Ziehen verschieben Ebenen in der sichtbaren Richtung. Beim Öffnen ist die oberste Ebene ausgewählt; nach dem Löschen die darunter, sonst die darüber. Das Zurücksetzen auf den gesicherten Stand behält die ausgewählte Ebene, wenn es sie noch gibt, und wählt sonst die oberste; der Transformmodus gehört zur ausgewählten Ebene. Die Szenendatei behält die Zeichenreihenfolge mit der hintersten Ebene zuerst. Füge Bild-, Regen- oder Maustrail-Ebenen hinzu, ordne sie um, schalte die Sichtbarkeit um oder lösche Ebenen, solange eine gültige Szene erhalten bleibt. Bildtransformationen verwenden logische Canvas-Koordinaten; das Hinzufügen oder Ersetzen eines Bildes normalisiert PNG/JPEG/HEIC/TIFF-Eingaben zu unabhängig verwalteten PNG-Daten. Beim Ersetzen bleiben die vorhandenen Transformations- und Effektregeln der Ebene erhalten; ihre Felder werden nicht automatisch neu abgetastet.
+Die Ebenenliste bestimmt die Zeichenreihenfolge und zeigt die vorderste Ebene oben: Obere Zeilen liegen vor den unteren. Die Effektzeilen einer Bildebene stehen eingerückt in ihrer Verarbeitungsreihenfolge darunter. Neben der Sichtbarkeitstaste zeigen nur Bildebenen ein Bildsymbol; jede Effektebene (Musiknoten, Sternenfeld, Gewitter, Regen, Maustrail, Nebel, Schleim und Schleimpfütze) zeigt das FX-Zeichen ohne Einzug, Bildeffekte zeigen es eingerückt. Eine ausgeblendete Ebene zeigt kein Symbol. Neue Ebenen erscheinen ganz oben; Pfeiltasten unter der Liste, **⌥↑/⌥↓** und Ziehen verschieben Ebenen in der sichtbaren Richtung. Beim Öffnen ist die oberste Ebene ausgewählt; nach dem Löschen die darunter, sonst die darüber. Das Zurücksetzen auf den gesicherten Stand behält die ausgewählte Ebene, wenn es sie noch gibt, und wählt sonst die oberste; der Transformmodus gehört zur ausgewählten Ebene. Die Szenendatei behält die Zeichenreihenfolge mit der hintersten Ebene zuerst. Füge Bild-, Regen- oder Maustrail-Ebenen hinzu, ordne sie um, schalte die Sichtbarkeit um oder lösche Ebenen, solange eine gültige Szene erhalten bleibt. Bildtransformationen verwenden logische Canvas-Koordinaten; das Hinzufügen oder Ersetzen eines Bildes speichert geeignete JPEG-Eingaben unverändert und normalisiert alles andere zu unabhängig verwalteten PNG-Daten (siehe [Bilder hinzufügen und ersetzen](#bilder-hinzufügen-und-ersetzen)). Beim Ersetzen bleiben die vorhandenen Transformations- und Effektregeln der Ebene erhalten; ihre Felder werden nicht automatisch neu abgetastet.
 
 Wähle eine Ebene aus und drücke die Eingabetaste, oder doppelklicke ihren Namen,
 um ihn direkt zu ändern. Der aktuelle Name ist dabei ausgewählt. Die
@@ -112,6 +112,20 @@ für alle Editoren und werden nicht im Hintergrundbild gespeichert.
 Live-Vorschau. Sie erfasst Frame-Zeiten unabhängig von der Desktop-Diagnose.
 Die erweiterten Details zeigen auch CPU- und Speicherwerte von Wupsy.
 Beim Schließen endet die Messung.
+
+## Bilder hinzufügen und ersetzen
+
+Du kannst ein Bild als neue Ebene hinzufügen oder das Bild einer Ebene ersetzen. Wupsy entscheidet selbst, wie das Bild im Hintergrundbild gespeichert wird; du musst nichts auswählen.
+
+- **PNG-, HEIC- und TIFF-Bilder** werden wie bisher als PNG-Bild gespeichert. Ein PNG bleibt ein PNG.
+- **Ein geeignetes JPEG-Foto** bleibt im Hintergrundbild ein JPEG. Wupsy komprimiert es nicht erneut, es verliert also keine weitere Qualität, und die Datei ist meist deutlich kleiner als ein PNG desselben Bildes. Das gilt für vollständige JPEG-Dateien mit gewöhnlichen Farben (sRGB oder ohne Farbprofil) und ohne Drehungsangabe.
+- **Andere JPEG-Dateien** werden wie bisher als PNG gespeichert: Dateien mit Drehungsangabe (die Drehung wird ins Bild eingerechnet), mit anderem Farbprofil, mit Graustufen oder CMYK-Farben, mit zusätzlichen Bildern wie den Helligkeitsdaten neuerer Handyfotos sowie Dateien, die Wupsy nicht sicher einordnen kann. So sieht das Bild so aus, wie du es kennst.
+- **Persönliche und nicht benötigte Angaben** wie Kamera, Aufnahmezeit, Ort und kleine Vorschaubilder werden entfernt, wenn Wupsy ein JPEG so speichert, und ebenso bei Dateien, die als PNG gespeichert werden. Das ist keine Garantie, dass ein Bild keine persönlichen Informationen enthält: Das Bild selbst wird nicht verändert und kann erkennbare Inhalte zeigen.
+- **Deine Originaldatei wird nie verändert.** Bereits vorhandene Hintergrundbilder werden nicht umgeschrieben, und Wupsy wandelt keine Bilder um, die schon in einem Hintergrundbild liegen.
+- **Eine unvollständige oder beschädigte JPEG-Datei** wird mit einer Meldung abgelehnt, und es wird nichts hinzugefügt. Wupsy prüft die Struktur der Datei; es erkennt nicht jeden Fehler innerhalb der Bilddaten.
+- **Der Inspektor** zeigt für die ausgewählte Bildebene das tatsächlich gespeicherte Format (JPEG oder PNG).
+
+Grenzen für die Größe von Bildern stehen in den [Ressourcengrenzen](#ressourcengrenzen).
 
 ## Ebene duplizieren
 

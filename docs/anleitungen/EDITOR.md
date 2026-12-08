@@ -38,7 +38,7 @@ keeps showing the previously used app.
 
 ## Layers
 
-The layer list controls painter order and shows the front layer at the top: upper rows appear in front of lower rows. The effect rows of an image layer stay below it, indented, in processing order. Next to the visibility button, only image layers show a picture symbol; every effect layer (Music Notes, Starfield, Storm, Rain, Cursor Trail, Fog, Slime and Slime Puddle) shows the FX mark without indentation, and image effects show it indented. A hidden layer shows no symbol. New layers appear at the top, and the arrow buttons, **Option-Up/Down** and drag and drop move layers in the visible direction. A wallpaper opens with the top layer selected; after deleting a layer, the one below it is selected, otherwise the one above. Revert to Saved keeps the selected layer if it still exists and otherwise selects the top layer; the transform mode belongs to the selected layer. The scene file keeps painter order, back layer first. Add image, Rain or Cursor Trail layers, reorder them, toggle visibility or delete layers while retaining a valid scene. Image transforms use logical canvas coordinates; image Add/Replace normalizes PNG/JPEG/HEIC/TIFF input to independently owned PNG data. Replacing an image preserves the layer's existing transform/effect semantics rather than automatically resampling its fields.
+The layer list controls painter order and shows the front layer at the top: upper rows appear in front of lower rows. The effect rows of an image layer stay below it, indented, in processing order. Next to the visibility button, only image layers show a picture symbol; every effect layer (Music Notes, Starfield, Storm, Rain, Cursor Trail, Fog, Slime and Slime Puddle) shows the FX mark without indentation, and image effects show it indented. A hidden layer shows no symbol. New layers appear at the top, and the arrow buttons, **Option-Up/Down** and drag and drop move layers in the visible direction. A wallpaper opens with the top layer selected; after deleting a layer, the one below it is selected, otherwise the one above. Revert to Saved keeps the selected layer if it still exists and otherwise selects the top layer; the transform mode belongs to the selected layer. The scene file keeps painter order, back layer first. Add image, Rain or Cursor Trail layers, reorder them, toggle visibility or delete layers while retaining a valid scene. Image transforms use logical canvas coordinates; image Add/Replace stores suitable JPEG input unchanged and normalizes everything else to independently owned PNG data (see [Adding and replacing images](#adding-and-replacing-images)). Replacing an image preserves the layer's existing transform/effect semantics rather than automatically resampling its fields.
 
 Select a layer and press Return, or double-click its name, to edit it in place.
 The current name is selected. Return or moving focus away accepts a valid name,
@@ -104,6 +104,20 @@ in the wallpaper.
 Use the gauge in Live Preview to open optional performance diagnostics. The
 preview measures frame timings independently of desktop diagnostics. Expanded
 details show Wupsy CPU and memory figures. Closing diagnostics stops sampling.
+
+## Adding and replacing images
+
+You can add an image as a new layer or replace the image of a layer. Wupsy decides on its own how the image is stored in the wallpaper; there is nothing to choose.
+
+- **PNG, HEIC and TIFF** images are stored as PNG images, as before. A PNG stays a PNG.
+- **A suitable JPEG photo** stays a JPEG inside the wallpaper. Wupsy does not compress it again, so it loses no further quality, and the file is usually much smaller than a PNG of the same picture. This applies to complete JPEG files with ordinary colors (sRGB or no color profile) and no rotation setting.
+- **Other JPEG files** are stored as a PNG, as before: files with a rotation setting (the rotation is applied to the picture), another color profile, grayscale or CMYK colors, extra pictures such as the brightness data of newer phone photos, and files Wupsy cannot classify with confidence. This keeps the picture looking the way you see it.
+- **Personal and unneeded information** such as the camera, the time, the location and small preview pictures is removed when Wupsy stores a JPEG this way, and from files stored as PNG. This is not a guarantee that a picture holds no personal information: the picture itself is not changed, and it can show recognizable content.
+- **Your original file is never changed.** Wallpapers that already exist are not rewritten, and Wupsy does not convert images that are already in a wallpaper.
+- **A JPEG file that is incomplete or damaged** is refused with a message, and nothing is added. Wupsy checks the structure of the file; it cannot find every defect inside the picture data.
+- **The inspector** shows the format that is actually stored for the selected image layer (JPEG or PNG).
+
+Limits on the size of images are in [Resource limits](#resource-limits).
 
 ## Duplicate a layer
 
