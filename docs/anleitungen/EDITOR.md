@@ -2,7 +2,7 @@
 
 # Native editor
 
-This guide covers the wallpaper editor: layers, effects, saving and what to do when a limit or a saving problem stops you. Installing, the library, playback and playlists are in the [Wupsy user guide](GUIDE.md). Every effect has a guide of its own; see [Effects at a glance](#effects-at-a-glance).
+This guide covers the wallpaper editor: layers, effects, saving and what to do when a limit or a saving problem stops you. Installing, the library, playback and playlists are in the [Wupsy user guide](GUIDE.md). Every effect has a guide of its own; see [Effects at a glance](#effects-at-a-glance). The editor's keyboard shortcuts are in [Keyboard shortcuts](SHORTCUTS.md#wallpaper-editor).
 
 ## Create or open
 

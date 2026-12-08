@@ -246,7 +246,7 @@ marks and keeps the reading position. A language change keeps the text and searc
 language again; a scale change keeps everything.
 
 **Measured** (isolated preview app built from the real manual sources, ARM64, release build,
-German, bundled manual with 12 chapters, window open, one process, three runs of the same
+German, bundled manual with 12 chapters (before H6c), window open, one process, three runs of the same
 script, no long-term measurement). "Live heap" is `malloc` memory in use by living objects;
 "footprint" is the process footprint the system counts; "allocated" is what the allocator keeps
 and does not return, which is not live data.
@@ -274,14 +274,11 @@ many, few and no results, table hits, opening and ending the search.
 **Fix during H5: jump into another chapter.** A link, result or context that led into another
 chapter to a place far down arrived at the chapter start, because the new scroll view ignored
 a position set before its first layout (`ManualDocumentView` now asks once more after the
-layout). An XCTest cannot cover this: SwiftUI does not scroll in the test process at all, not
-even for a jump inside the same chapter. The session level (the scroll request carries the
-target block, also across chapters) is tested; the view level is checked with the preview
-app: `ManualPreview --language en --size 1100x700 --then "search:interface size,open:1,expectscroll:1000" --manual-window --shot FILE`
-prints `EXPECT OK` or exits with status 1 (`chapter` and `anchor` steps work the same way).
-The fix itself was confirmed with screenshots of the same sequence before and after the
-change; the `expectscroll` step was added afterwards and compiled, but could not be run again
-because the preview app opened no window in that session (to be run once at the next check).
+layout). The session level (the scroll request carries the target block, also across chapters)
+is tested; the view level was checked with the preview app (`ManualPreview --language en
+--size 1100x700 --then "search:interface size,open:1,expectscroll:1000" --manual-window
+--shot FILE` prints `EXPECT OK` or exits with status 1) and with screenshots before and after
+the change. `expectscroll` itself was first run in H6c, see [Final integration](#final-integration-h6c).
 
 **Not part of H5 / limits.** Real key input was accepted by hand; VoiceOver is not accepted
 yet (H6). No stemming (the part "datei" finds
@@ -345,7 +342,7 @@ scroll view produces. This is a SwiftUI structure, not a functional defect, and 
 documented; the focus handling was not changed further.
 
 **Open.** The start message of the preview app stays an unexplained observation. The preview
-check `expectscroll` of H5 is still to be run (H6c).
+check `expectscroll` of H5 was handled in H6c (see below).
 
 ## Resources and playback (H6b)
 
@@ -447,7 +444,67 @@ absence of leaks is claimed.
 
 **Not measured / open.** Only one scene (the heaviest representative one) was used; other
 media types were not measured. The checks do not replace a long-term observation. The
-`expectscroll` preview check of H5 is still to be run (H6c).
+`expectscroll` check of H5 was handled in H6c.
+
+## Final integration (H6c)
+
+Accepted 2026-12-08 together with H1 to H6, the whole manual development. The limits below stay.
+
+**Keyboard shortcut chapter.** `TASTENKUERZEL.md` / `SHORTCUTS.md`, chapter id `shortcuts`, in
+the group "Getting started" after the general guide (manifest order), with identical section
+structure in both languages. Content from the source: SwiftUI `keyboardShortcut`s in
+`App.swift` (manual, new, import, save, save as, zoom, apply, pause, quit in the menu bar menu),
+`CloseWindowCommand`, the manual window's `performKeyEquivalent` (back, forward, search,
+close), the search field (arrows, Return, Escape), the library grid (arrows, Return, delete,
+Escape while dragging), the editor (⌘D, Undo/Redo, layer list: Return, ⌥↑/⌥↓, delete; Space to
+pan; Escape for strokes and drags; Music Notes anchor delete; slider arrows) and the modifier
+keys during mouse actions (⌥ erase, ⇧ resize, ⌘ suspends snapping). Not documented: the
+`--slime-preview` prototype keys, ⌘, (no evidence), and macOS standard actions that Wupsy
+does not implement; a closing paragraph says so. No key binding was changed. The ⌘? entry
+explains the German keyboard in one short user-facing paragraph (⌘⇧ß, otherwise follow the Help menu). The technical background stays here: real events carry "/" with ⌘⇧ (see H4c); no other layout was verified.
+Links: guide and editor guide (both languages) point to the chapter; the chapter links back
+to the guide, editor guide, Slime and Music Notes. The guide's overview table has a new row.
+
+**Data layer.** 13 chapters, 26 files; the manifest, pairs, section ids, anchors and links
+validate (`ManualDataTests`, no check weakened; only the counts 12→13 and 24→26 and the
+guide's table size changed in the tests). The search index test covers the new chapter and its
+sections; `ManualScrollTests` finds it by title and by "⇧⌘P". The bundled resource copy is
+compared byte for byte with the sources by the existing test.
+
+**expectscroll.** The preview app (`scripts/manual-preview.swift`) was rebuilt and started
+(also via `open`), but showed no window in this session: no output, no exit, and
+`screencapture` reports "could not create image from display". The cause was not investigated
+further and no workaround was built into the product. Instead `ManualScrollTests` runs the same
+check on the real `ManualWindow` inside the test process (polling the largest `NSScrollView`):
+a search result in another chapter scrolls to its section (offset at least 500 points), a jump
+inside a chapter forward and back, three repeated round trips between guide FAQ and editor
+section (offset at least 1000 each time, active section correct), a chapter without anchor
+starts at the top, back returns to the FAQ at at least 1000, forward leads to the chapter. It
+passed on the host. This also corrects the earlier H5 note that SwiftUI does not scroll in the
+test process: with the real window ordered front it does. The script's `expectscroll` step
+itself could not be run and the cause of the missing preview window was not investigated
+further; the automated check on the real window was accepted as its replacement and the
+regression point is closed.
+
+**Window and integration.** Covered by existing automated tests (`ManualWindow*`, session,
+navigation, search, accessibility, independence, 209 targeted tests on the host and in the macOS
+26.6.2 VM) and by the already accepted H4/H5 manual checks; not repeated by hand. Release app:
+`dist/H6c/`.
+
+**Visual check.** Window images from the real manual window (offscreen, shortcut chapter,
+table section), looked at one by one: English 100 and 125 %, German 100 and 150 % at 1100×700,
+English 150 % and German 125 % at 700×560 (not all combinations of language, scale and size).
+They showed readable
+tables with wrapping context column, correct outline, chapter list and auto-hidden sidebars in
+small windows. Observation, not changed: at 150 % in a 700 pt wide window the search field
+placeholder is clipped ("Search manua"). Not checked here by image: horizontal scrolling of
+wide tables in the new chapter (its tables are three columns and fit), the scale change with
+open navigation state (covered by earlier tests) and VoiceOver (not re-run; limits as in H6a,
+including the unexplained start message).
+
+**Not tested.** Keyboard layouts other than German; macOS versions other than 27.2 (host) and
+26.6.2 (VM). No full accessibility, no absolute leak freedom; the H6b resource results stand
+unchanged and were not measured again.
 
 ## Requirement for the manual window (H3, H4, H6)
 

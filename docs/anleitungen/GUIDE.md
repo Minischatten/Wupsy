@@ -13,6 +13,7 @@ All user guides are in this folder, in English and in German.
 | Topic | English | Deutsch |
 | --- | --- | --- |
 | Install, library, playback, playlists, displays, backup (this guide) | [User guide](GUIDE.md) | [Benutzeranleitung](ANLEITUNG.md) |
+| Keyboard shortcuts of the app, library, editor and manual | [Keyboard shortcuts](SHORTCUTS.md) | [Tastaturkurzbefehle](TASTENKUERZEL.md) |
 | The wallpaper editor: layers, saving, limits, saving problems | [Editor](EDITOR.md) | [Editor](EDITOR.de.md) |
 | Flow | [Flow](FLOW.md) | [Strömung](STROEMUNG.md) |
 | Ripple | [Ripple](RIPPLE.md) | [Wellen](WELLEN.md) |
@@ -61,7 +62,7 @@ The Wupsy icon in the menu bar shows what Wupsy is doing at the top and offers:
 
 ### The main window
 
-The sidebar leads to **Overview**, **All wallpapers**, **Favorites**, your **Playlists** and **Widgets**. Selecting a wallpaper shows its preview. A single click on a card previews it, a double click applies it. The shortcut ⌘↵ applies the selected wallpaper, ⌘O imports, ⌘N creates a new wallpaper. Shortcuts work while a Wupsy window is active; Wupsy has no menu bar of its own.
+The sidebar leads to **Overview**, **All wallpapers**, **Favorites**, your **Playlists** and **Widgets**. Selecting a wallpaper shows its preview. A single click on a card previews it, a double click applies it. The shortcut ⌘↵ applies the selected wallpaper, ⌘O imports, ⌘N creates a new wallpaper. Shortcuts work while a Wupsy window is active; Wupsy has no menu bar of its own. All shortcuts are listed in [Keyboard shortcuts](SHORTCUTS.md).
 
 Further down, the sidebar holds the [quality settings](#quality-resolution-and-frame-rate), the current wallpaper with a **Stop** button, the **Format guide** and a three-dot menu with **Performance Diagnostics**, **Clear optimized copies** and **Settings…**.
 

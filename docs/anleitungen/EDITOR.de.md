@@ -2,7 +2,7 @@
 
 # Nativer Editor
 
-Diese Anleitung behandelt den Hintergrundbild-Editor: Ebenen, Effekte, Sichern und was du tun kannst, wenn eine Grenze oder ein Sicherungsproblem dich aufhält. Installation, Mediathek, Wiedergabe und Playlists stehen in der [Wupsy-Benutzeranleitung](ANLEITUNG.md). Jeder Effekt hat eine eigene Anleitung; siehe [Effekte im Überblick](#effekte-im-überblick).
+Diese Anleitung behandelt den Hintergrundbild-Editor: Ebenen, Effekte, Sichern und was du tun kannst, wenn eine Grenze oder ein Sicherungsproblem dich aufhält. Installation, Mediathek, Wiedergabe und Playlists stehen in der [Wupsy-Benutzeranleitung](ANLEITUNG.md). Jeder Effekt hat eine eigene Anleitung; siehe [Effekte im Überblick](#effekte-im-überblick). Die Kurzbefehle des Editors stehen in [Tastaturkurzbefehle](TASTENKUERZEL.md#hintergrundbild-editor).
 
 ## Erstellen oder öffnen
 

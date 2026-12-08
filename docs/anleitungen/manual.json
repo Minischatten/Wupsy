@@ -5,7 +5,8 @@
       "id": "start",
       "title": { "de": "Erste Schritte", "en": "Getting started" },
       "chapters": [
-        { "id": "general", "files": { "de": "ANLEITUNG.md", "en": "GUIDE.md" } }
+        { "id": "general", "files": { "de": "ANLEITUNG.md", "en": "GUIDE.md" } },
+        { "id": "shortcuts", "files": { "de": "TASTENKUERZEL.md", "en": "SHORTCUTS.md" } }
       ]
     },
     {

@@ -22,6 +22,8 @@ Du kannst Wupsy auch [aus dem Quellcode bauen](#build).
 
 ## Benutzeranleitungen
 
+Die Entwicklungsversion enthält außerdem ein **eingebautes Handbuch** mit denselben Anleitungen auf Deutsch und Englisch. Du öffnest es mit **Handbuch …** im Menü der Menüleiste oder mit ⌘? (auf einer deutschen Tastatur ⌘⇧ und die Taste mit ß) in jedem Wupsy-Fenster; ein erneuter Aufruf holt das geöffnete Handbuch nach vorn. Es hat eine Kapitelliste, eine Gliederung des geöffneten Kapitels, eine integrierte Suche über alle Kapitel und einen Sprachwechsel und folgt der Oberflächengröße von Wupsy. Es ersetzt die Online-Anleitungen nicht und arbeitet unabhängig vom Editor, von der Mediathek und von jeder Wiedergabe. Alle Tastaturkurzbefehle stehen in [Tastaturkurzbefehle](docs/anleitungen/TASTENKUERZEL.md); die englische Fassung ist [Keyboard shortcuts](docs/anleitungen/SHORTCUTS.md).
+
 Zu jedem Thema gibt es eine vollständige Anleitung: Installieren und Aktualisieren, Mediathek, Wiedergabe, Wiedergabelisten, Displays, Sicherungen und je eine Anleitung zu allen elf Effekten. Beginne mit der [Übersicht aller Anleitungen](docs/anleitungen/ANLEITUNG.md#anleitungen-zu-jedem-thema) oder gehe direkt zur [Editor-Anleitung](docs/anleitungen/EDITOR.de.md). Die englischen Anleitungen beginnen bei [Guides](docs/anleitungen/GUIDE.md#guides-for-every-topic).
 
 ## Offene Editoren: jeder Editor in der Menüleiste

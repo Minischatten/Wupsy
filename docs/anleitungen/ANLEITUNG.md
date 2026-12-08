@@ -13,6 +13,7 @@ Alle Benutzeranleitungen liegen in diesem Ordner, auf Deutsch und auf Englisch.
 | Thema | Deutsch | English |
 | --- | --- | --- |
 | Installation, Mediathek, Wiedergabe, Playlists, Bildschirme, Sicherung (diese Anleitung) | [Benutzeranleitung](ANLEITUNG.md) | [User guide](GUIDE.md) |
+| Tastaturkurzbefehle der App, Mediathek, Editor und Handbuch | [Tastaturkurzbefehle](TASTENKUERZEL.md) | [Keyboard shortcuts](SHORTCUTS.md) |
 | Der Hintergrundbild-Editor: Ebenen, Sichern, Grenzen, Sicherungsprobleme | [Editor](EDITOR.de.md) | [Editor](EDITOR.md) |
 | Strömung | [Strömung](STROEMUNG.md) | [Flow](FLOW.md) |
 | Wellen | [Wellen](WELLEN.md) | [Ripple](RIPPLE.md) |
@@ -61,7 +62,7 @@ Das Wupsy-Symbol in der Menüleiste zeigt oben, was Wupsy gerade tut, und bietet
 
 ### Das Hauptfenster
 
-Die Seitenleiste führt zu **Übersicht**, **Alle Hintergrundbilder**, **Favoriten**, deinen **Playlists** und **Widgets**. Ein ausgewähltes Hintergrundbild zeigt seine Vorschau. Ein einfacher Klick auf eine Karte zeigt die Vorschau, ein Doppelklick wendet das Hintergrundbild an. Mit ⌘↵ wendest du das ausgewählte Hintergrundbild an, mit ⌘O importierst du, mit ⌘N erstellst du ein neues. Die Tastenkürzel funktionieren, solange ein Wupsy-Fenster aktiv ist; Wupsy hat keine eigene Menüleiste.
+Die Seitenleiste führt zu **Übersicht**, **Alle Hintergrundbilder**, **Favoriten**, deinen **Playlists** und **Widgets**. Ein ausgewähltes Hintergrundbild zeigt seine Vorschau. Ein einfacher Klick auf eine Karte zeigt die Vorschau, ein Doppelklick wendet das Hintergrundbild an. Mit ⌘↵ wendest du das ausgewählte Hintergrundbild an, mit ⌘O importierst du, mit ⌘N erstellst du ein neues. Die Tastenkürzel funktionieren, solange ein Wupsy-Fenster aktiv ist; Wupsy hat keine eigene Menüleiste. Alle Kurzbefehle stehen in [Tastaturkurzbefehle](TASTENKUERZEL.md).
 
 Weiter unten enthält die Seitenleiste die [Qualitätseinstellungen](#qualität-auflösung-und-bildrate), das aktuelle Hintergrundbild mit einer Stopptaste, die **Formatübersicht** und ein Drei-Punkte-Menü mit **Performance-Diagnose**, **Video-Cache leeren** und **Einstellungen …**.
 

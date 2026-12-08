@@ -248,7 +248,7 @@ final class ManualSearchCoreTests: XCTestCase {
             let documents = try library.manifest.chapters.map {
                 try library.document(chapter: $0.id, language: language)
             }
-            XCTAssertEqual(documents.count, 12)
+            XCTAssertEqual(documents.count, 13)
             let index = ManualSearchIndex(language: language, documents: documents)
             XCTAssertEqual(Set(index.units.map(\.chapterID)).count, documents.count)
             for document in documents {

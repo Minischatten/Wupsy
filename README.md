@@ -22,6 +22,8 @@ You can also [build from source](#build).
 
 ## User guides
 
+The development version also contains a **built-in manual** with the same guides, in English and German. Open it with **Manual …** in the menu bar menu or with ⌘? (on a German keyboard ⌘⇧ and the key with ß) in any Wupsy window; a second request brings the open manual to the front. It has a chapter list, an outline of the open chapter, an integrated search across all chapters and a language switch, and it follows the interface size of Wupsy. It does not replace the online guides, and it works without the editor, the library or any playback. All keyboard shortcuts are listed in [Keyboard shortcuts](docs/anleitungen/SHORTCUTS.md); the German version is [Tastaturkurzbefehle](docs/anleitungen/TASTENKUERZEL.md).
+
 There is a complete guide for every topic: installing and updating, library, playback, playlists, displays, backups and one guide for each of the eleven effects. Start with the [overview of all guides](docs/anleitungen/GUIDE.md#guides-for-every-topic) or go straight to the [editor guide](docs/anleitungen/EDITOR.md). German guides start at [Anleitungen](docs/anleitungen/ANLEITUNG.md#anleitungen-zu-jedem-thema).
 
 ## Open Editors: every editor in the menu bar
