@@ -35,6 +35,9 @@ The only replaced paths are, in publication order:
 8. `library.json`
 
 The Wupsy root, unrelated siblings, external originals and caches are preserved.
+The slots `Packages`, `Loose` and `NativeProjects` are historical and stay for
+compatibility; empty ones are removed at the next regular start outside this
+transaction ([details](BACKUP-FORMAT.md#historical-library-folders)).
 A slots may be absent. B follows the complete fixed-slot contract: two metadata
 files and six directories, which may be empty. A missing B slot is invalid.
 `library.json` is published last. Nothing starts players or playlists.

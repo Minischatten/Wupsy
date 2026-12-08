@@ -79,6 +79,51 @@ Missing wallpaper sources fail backup; an old derived copy is not a substitute. 
 
 External single image/video/GIF files can be copied. External web project roots must first be imported into the managed library. External native WSS uses the validated referenced-resource closure, not a recursive copy of its entire directory. Current backups do not promote incomplete imported scenes.
 
+## Historical library folders
+
+`Wallpapers/NativeProjects`, `Wallpapers/Packages` and `Wallpapers/Loose` are no
+longer used for managed wallpapers: the library accepts managed locations only
+below `Media`, `Web` and `WSS`. Their original purpose could not be proven from
+the available history (it begins with the 0.5.0 source release); the code and
+tests suggest working copies of earlier import types, which is an inference.
+
+- Backup stores valid orphan UUID projects under `NativeProjects` as recovery
+  payloads; restore writes them back to `Wallpapers/NativeProjects/<UUID>`. This
+  stays unchanged, and a backup never contains empty folders.
+- The restore transaction keeps all six fixed `Wallpapers` slots. Therefore every
+  restore recreates the three historical folders as empty directories, even from a
+  backup that never contained them. Absent slots on the current side are regular.
+- At every regular app start, after startup recovery and before the runtime exists,
+  `LegacyFolderCleanup` removes these three folders if they are empty.
+  - A read-only pre-check (no links followed, nothing created) returns at once when
+    `Wallpapers` or all three directory entries are absent, or when the entries are
+    links or files. So a fresh installation or a library without candidates never
+    gets `.restore/`, `.restore/staging` or `transaction.lock` from this cleanup.
+    The pre-check only avoids needless work and is never the basis of a removal.
+  - A directory candidate, empty or not, leads to a real attempt. That attempt runs
+    only while holding the existing restore transaction lock (created with its
+    folders if missing, as for any restore context; existing infrastructure is
+    never deleted or changed) and only if no restore journal exists. It opens the
+    path descriptor-relative without following links and removes with
+    `unlinkat(…, AT_REMOVEDIR)` relative to `Wallpapers`. A non-empty candidate may
+    therefore cause the lock to be requested but stays unchanged.
+  - It never lists, reads or deletes contents, never recurses and ignores every
+    error. Non-empty folders (including one holding only `.DS_Store`), links, files
+    and other objects stay unchanged. `Media`, `Web` and `WSS` are never touched,
+    also when empty.
+- Covered by `LegacyFolderCleanupTests` (cleanup cases, pre-check, startup order,
+  journal and lock, real restores with and without recovery data) and by
+  `testHistoricalASlotsAbsentInEveryTransactionAndRecoveryPhase` (restore matrix
+  with the three slots absent on the current side).
+- Limit: a restore leaves the empty folders until the next regular start.
+- Verification states: automated tests on the host and in the macOS 26 VM (cleanup,
+  startup, restore and recovery suites; the restore matrix ran before the pre-check
+  was added, the pre-check changed no restore code); optimized ARM64 test app;
+  manual full GUI backup and restore run by the project lead on the physical Mac
+  with an own library (only `Media`, `Web` and `WSS` remained, library intact),
+  performed before the pre-check was added. The pre-check was accepted on the basis
+  of the automated tests.
+
 ## Snapshot and lifecycle
 
 A process-wide counted lease coordinates persistent import, removal, rename, native save and Save As/First Save publication. The exclusive snapshot lease is acquired without blocking the main actor after pending mutations drain. New persistent library mutations receive a retryable error during snapshot; existing playback can continue.

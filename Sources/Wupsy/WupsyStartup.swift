@@ -71,6 +71,7 @@ enum WupsyStartup {
         context: WupsyLaunchContext,
         probe: (WupsyLaunchContext) throws -> Bool = needsRecovery,
         recover: ((WupsyLaunchContext) throws -> Void)? = nil,
+        cleanup: ((WupsyLaunchContext) -> Void)? = nil,
         constructRuntime: () -> Void
     ) throws {
         guard !context.preferenceDomain.isEmpty else {
@@ -93,6 +94,8 @@ enum WupsyStartup {
         } catch {
             throw WupsyStartupError.fatalRecovery(error.localizedDescription)
         }
+        // Optional and never fatal: skipped on any doubt, see LegacyFolderCleanup.
+        if let cleanup { cleanup(context) } else { _ = LegacyFolderCleanup.run(context: context) }
         constructRuntime()
     }
 }

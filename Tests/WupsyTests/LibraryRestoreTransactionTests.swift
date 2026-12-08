@@ -277,6 +277,68 @@ final class LibraryRestoreTransactionTests: XCTestCase {
             }
         }
     }
+    /// A without NativeProjects, Packages and Loose (as after the startup cleanup): every
+    /// transaction, rollback and recovery phase must treat the absent slots as regular.
+    func testHistoricalASlotsAbsentInEveryTransactionAndRecoveryPhase() async throws {
+        let historical = ["Wallpapers/NativeProjects", "Wallpapers/Packages", "Wallpapers/Loose"]
+        var cases: [(LibraryRestoreTransaction.Point, String?, Bool)] = [
+            (.beforePrepared, nil, false), (.afterPrepared, nil, false), (.afterAllOld, nil, false),
+            (.afterAllNew, nil, false), (.beforePreferences, "B", false),
+            (.afterPreferences, "B", false),
+            (.beforeCommit, nil, false), (.afterCommit, nil, true), (.cleanupEntry, nil, true),
+            (.journalTempWritten, "prepared", false), (.journalRenamed, "prepared", false),
+            (.journalRenamed, "newStatePublished", false),
+            (.journalTempWritten, "metadataCommitted", false),
+            (.journalRenamed, "metadataCommitted", true),
+            (.journalRenamed, "cleanupComplete", true), (.cleanupOwnerRemoved, nil, true),
+            (.cleanupRootRemoved, nil, true), (.journalRemoved, nil, true),
+        ]
+        for slot in RestoreSlot.names {
+            // An absent A slot has no old-side rename, so those points cannot be reached.
+            let absent = historical.contains(slot)
+            var points: [LibraryRestoreTransaction.Point] = [.beforeNewRename, .afterNewRename]
+            if !absent { points += [.beforeOldRename, .afterOldRename] }
+            for point in points { cases.append((point, slot, false)) }
+            if !absent {
+                cases.append((.beforeRename, "moveOld:old/" + slot, false))
+                cases.append((.afterRename, "moveOld:old/" + slot, false))
+            }
+            cases.append((.beforeRename, "publishNew:" + slot, false))
+            cases.append((.afterRename, "publishNew:" + slot, false))
+        }
+        for (point, label, committed) in cases {
+            try a()
+            for slot in historical {
+                try FileManager.default.removeItem(at: root.appendingPathComponent(slot))
+            }
+            let prepared = try await b()
+            let before = try bytes()
+            let oldPreferences = try preferences.snapshot()
+            try crash(prepared, point: point, detail: label)
+            let fresh = try recovery()
+            _ = try fresh.recover(quiescence: lease)
+            if committed {
+                try assertB(prepared.plan)
+            } else {
+                XCTAssertEqual(try bytes(), before, "\(point):\(label ?? "")")
+                XCTAssertEqual(try preferences.snapshot(), oldPreferences)
+            }
+            XCTAssertEqual(try fresh.inspect(), .none)
+            _ = try fresh.recover(quiescence: lease)
+            try assertKept()
+            if point == .beforePrepared || (point == .journalTempWritten && label == "prepared") {
+                try prepared.discard()
+            }
+        }
+        // Regular restore and a second restore over the result.
+        try a()
+        for slot in historical {
+            try FileManager.default.removeItem(at: root.appendingPathComponent(slot))
+        }
+        let first = try await b()
+        _ = try transaction().publish(first, quiescence: lease)
+        try assertB(first.plan)
+    }
     func testEmptyParentRenameIntentCrashAndRecovery() async throws {
         try a(full: false)
         let prepared = try await b()
