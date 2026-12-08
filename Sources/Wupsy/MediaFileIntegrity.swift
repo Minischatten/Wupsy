@@ -10,6 +10,17 @@ enum MediaFileIntegrity {
     static func isTruncated(_ url: URL) throws -> Bool {
         var file = try ByteReader(url)
         defer { file.close() }
+        return try judge(&file)
+    }
+
+    /// The same judgement for bytes that were already read, so that the caller
+    /// does not open the file a second time.
+    static func isTruncated(_ data: Data) throws -> Bool {
+        var file = ByteReader(data)
+        return try judge(&file)
+    }
+
+    private static func judge(_ file: inout ByteReader) throws -> Bool {
         guard let magic = try file.peek(12) else { return false }
         if magic.starts(with: [137, 80, 78, 71, 13, 10, 26, 10]) { return try png(&file) }
         if magic.starts(with: [0xFF, 0xD8, 0xFF]) { return try jpeg(&file) }
@@ -190,23 +201,36 @@ enum MediaFileIntegrity {
 /// Buffered forward reading with jumps. Every request beyond the end of the file
 /// is reported instead of being shortened.
 private struct ByteReader {
-    private let file: FileHandle
+    private let file: FileHandle?
+    private let memory: Data?
     let length: Int
     private(set) var position = 0
     private var buffer: [UInt8] = []
     private var bufferStart = 0
 
     init(_ url: URL) throws {
-        file = try FileHandle(forReadingFrom: url)
-        length = Int(clamping: try file.seekToEnd())
+        let handle = try FileHandle(forReadingFrom: url)
+        file = handle
+        memory = nil
+        length = Int(clamping: try handle.seekToEnd())
     }
-    func close() { try? file.close() }
+    init(_ data: Data) {
+        file = nil
+        memory = data
+        length = data.count
+    }
+    func close() { try? file?.close() }
 
     private mutating func fill() throws -> Bool {
         if position >= bufferStart && position < bufferStart + buffer.count { return true }
         guard position < length else { return false }
-        try file.seek(toOffset: UInt64(position))
-        buffer = [UInt8](try file.read(upToCount: 1 << 16) ?? Data())
+        if let memory {
+            let start = memory.startIndex + position
+            buffer = [UInt8](memory[start..<min(start + (1 << 16), memory.endIndex)])
+        } else if let file {
+            try file.seek(toOffset: UInt64(position))
+            buffer = [UInt8](try file.read(upToCount: 1 << 16) ?? Data())
+        }
         bufferStart = position
         return !buffer.isEmpty
     }

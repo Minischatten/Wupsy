@@ -15261,6 +15261,24 @@
         }
       }
     },
+    "editor.errorImageTruncated": {
+      "extractionState": "manual",
+      "comment": "Editor error presentation only; technical identities and opaque details remain unchanged.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The JPEG file is incomplete or damaged and was not imported. Choose a complete image file."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die JPEG-Datei ist unvollständig oder beschädigt und wurde nicht importiert. Wähle eine vollständige Bilddatei."
+          }
+        }
+      }
+    },
     "editor.errorImageDimensions": {
       "extractionState": "manual",
       "comment": "Editor error presentation only; technical identities and opaque details remain unchanged.",

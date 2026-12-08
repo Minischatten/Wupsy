@@ -259,6 +259,7 @@ enum EditorText: String, CaseIterable {
 
     case errorImageUnsupported = "editor.errorImageUnsupported"
     case errorImageCorrupt = "editor.errorImageCorrupt"
+    case errorImageTruncated = "editor.errorImageTruncated"
     case errorImageDimensions = "editor.errorImageDimensions"
     case errorImagePixels = "editor.errorImagePixels"
     case errorImageFileSize = "editor.errorImageFileSize"

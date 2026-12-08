@@ -30,6 +30,7 @@ enum WSSInspectionRowKind: Equatable {
     case asset
     case contract
     case encoding
+    case format
     case dimensions
     case uvScale
     case filter
@@ -91,6 +92,7 @@ enum WSSInspectionRowKind: Equatable {
         case .asset: return "Asset"
         case .contract: return "Contract"
         case .encoding: return "Encoding"
+        case .format: return "Format"
         case .dimensions: return "Dimensions"
         case .uvScale: return "UV scale"
         case .filter: return "Filter"

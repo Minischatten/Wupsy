@@ -70,6 +70,45 @@ final class LibraryRestoreTests: XCTestCase {
         XCTAssertEqual(prepared.plan.manifest.libraryRepresentationVersion, 1)
     }
 
+    func testNativeJPEGResourceSurvivesBackupAndRestoreByteForByte() async throws {
+        // J4: a project with a cleaned, natively stored JPEG next to its PNG mask.
+        let item = try fixture.native("Wallpapers/WSS/Jpeg")
+        let directory = URL(fileURLWithPath: item.root)
+        let jpeg = try WSSNativeJPEGImportTests.jpegWithMetadata(width: 48, height: 32)
+        let cleaned = try await WSSImageImporter().normalize(jpeg, extension: "jpg")
+        XCTAssertEqual(cleaned.kind, .jpeg)
+        let bytes = try cleaned.read()
+        try FileManager.default.removeItem(at: directory.appendingPathComponent("assets/base.png"))
+        try bytes.write(to: directory.appendingPathComponent("assets/base.jpg"))
+        let sceneURL = directory.appendingPathComponent("scene.wss.json")
+        var scene = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(contentsOf: sceneURL)) as? [String: Any])
+        var layers = try XCTUnwrap(scene["layers"] as? [[String: Any]])
+        let definition = try XCTUnwrap(cleaned.definition)
+        layers[0]["image"] = [
+            "asset": "assets/base.jpg", "encoding": definition.encoding,
+            "width": definition.width, "height": definition.height,
+            "uvScale": definition.uvScale.map { Double($0) }, "filter": definition.filter,
+            "edge": definition.edge, "mipmapped": definition.mipmapped,
+        ]
+        scene["layers"] = layers
+        try JSONSerialization.data(withJSONObject: scene).write(to: sceneURL)
+        try fixture.save([item])
+        let masks = try Data(contentsOf: directory.appendingPathComponent("assets/mask.png"))
+        let prepared = try await prepare(backup())
+        defer { try? prepared.discard() }
+        try prepared.validate()
+        let restored = try ManagedWallpaperStore(
+            storage: prepared.newRoot.appendingPathComponent("library.json")
+        ).load()
+        XCTAssertEqual(restored.map(\.id), [item.id])
+        let copy = URL(fileURLWithPath: try XCTUnwrap(restored.first).root)
+        XCTAssertEqual(try Data(contentsOf: copy.appendingPathComponent("assets/base.jpg")), bytes)
+        XCTAssertEqual(try Data(contentsOf: copy.appendingPathComponent("assets/mask.png")), masks)
+        XCTAssertEqual(prepared.plan.manifest.backupFormatVersion, 1)
+        XCTAssertEqual(prepared.plan.manifest.wssSceneSchemaVersion, 1)
+    }
+
     func testEmptyWriterReaderStagingAndDiscard() async throws {
         let prepared = try await prepare(backup())
         XCTAssertTrue(prepared.plan.library.isEmpty)

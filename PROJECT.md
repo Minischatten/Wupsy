@@ -342,7 +342,8 @@ parser, no new dependency, `docs/anleitungen/` stays the only source. Orders:
 | L1 | Historical library folders `NativeProjects`, `Packages`, `Loose` ([details](BACKUP-FORMAT.md#historical-library-folders)): empty ones are removed at a regular app start after recovery, restore transaction unchanged | Completed and accepted on 2026-12-08 (automated tests on host and VM, manual full backup/restore run on the Mac). |
 | J1, J2 | JPEG in WSS projects: analyses ([J1](docs/analysis/JPEG-Originale-in-WSS-Analyse.md), [J2](docs/analysis/JPEG-Originale-in-WSS-Analyse-J2.md)) | Accepted as basis. Decisions: JPEG stays original, no automatic format choice, format v1, limits and masks unchanged. |
 | J3 | JPEG decoding and renderer compatibility ([results](docs/WSS-JPEG-RESOURCES.md)): JPEG resources are decoded once through ImageIO into 8-bit sRGB, bit-identical to the editor's PNG import; PNG, masks and renderer unchanged; import metadata of PNG/HEIC/TIFF/JPEG verified clean | Completed and accepted on 2026-12-08: host and macOS 26 VM checks passed (185 targeted tests, ARM64 app build and verification), manual visual check of the test projects passed, release-app measurements accepted. The higher short load peak is accepted; several large layers do not stack their buffers; no further memory work in this stage. |
-| Next | J4: editor import of native JPEG generations (orientation, colour profile and special formats fall back to PNG; lossless metadata removal; integrity check) after J3 acceptance. Planned order afterwards: air and soap bubbles, slime drain/gully, parametric spiral generator for spatial Bézier paths. | Planned; no existing image resources converted. |
+| J4 | Native JPEG import in the editor ([results](docs/WSS-JPEG-RESOURCES.md#nativer-jpeg-import-im-editor-auftrag-j4)): suitable sRGB/untagged 8-bit JPEGs without EXIF rotation are stored as `assets/editor-<UUID>.jpg` after lossless structural metadata removal (coded picture data verified byte-identical, data behind the end marker removed); everything else (rotation, other profiles, gray, CMYK, MPF/gain-map/ISO 21496 identifiers, attached pictures or unclassifiable trailing data, unclear cases) uses the PNG normalization as before; only padding or plain-text trailing data is removed; truncated or damaged JPEGs are rejected; inspector shows the stored format; masks stay PNG; no format version change | Completed and accepted on 2026-12-08 (incl. J4a additional-data rule): host and macOS 26 VM tests passed, manual check passed. Identifier detection is a filter, not proof; integrity check covers structure only; no privacy guarantee beyond the documented limits. |
+| Next | J5: compatibility with 0.9.1 and backup checks for JPEG projects. Planned order afterwards: air and soap bubbles, slime drain/gully, parametric spiral generator for spatial Bézier paths. | Planned; no existing image resources converted. |
 | Later | Context links from the editor ([contexts](docs/MANUAL.md#manifest)) | Not ordered. |
 
 Binding requirement for H3, H4 and H6: the manual follows the global interface size 100,
@@ -401,7 +402,7 @@ Deferred means neither fixed, discarded nor forgotten, and implies no promise fo
 [future ideas](docs/FUTURE-IDEAS.md).
 
 - Original JPEG files inside WSS scenes: removed from the 0.9.1 scope; planned for 0.10.0
-  (see version 0.10.0, orders J1–J3).
+  (see version 0.10.0, orders J1–J4).
 - Further general memory work: copy texture pool lifecycle, the 24 regions of every
   running frame loop, drawables of static wallpapers after a redraw, process memory
   after wallpaper changes, lifecycle check M7 on other chips

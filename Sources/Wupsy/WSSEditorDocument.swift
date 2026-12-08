@@ -1065,11 +1065,19 @@ import SwiftUI
             return rows + [.init(.contract, "PNG · standard native sampling")]
         }
         rows += [
-            .init(.encoding, d.encoding), .init(.dimensions, "\(d.width) × \(d.height)"),
+            .init(.encoding, d.encoding), .init(.format, imageFormatName(path)),
+            .init(.dimensions, "\(d.width) × \(d.height)"),
             .init(.uvScale, pair(d.uvScale)), .init(.filter, d.filter), .init(.edge, d.edge),
             .init(.mipmapped, String(d.mipmapped)),
         ]
         return rows
+    }
+    /// The stored format, taken from the file name the layer really refers to.
+    private static func imageFormatName(_ path: String) -> String {
+        let name = path.lowercased()
+        if name.hasSuffix(".jpg") || name.hasSuffix(".jpeg") { return "JPEG" }
+        if name.hasSuffix(".png") { return "PNG" }
+        return "-"
     }
     private static func fieldRows(_ id: WSSAssetID) -> [WSSInspectionRow] {
         [

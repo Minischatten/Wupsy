@@ -47,7 +47,7 @@ extension WSSEditorDocument {
     {
         try await maintenance.withMutationAsync {
 
-            guard generation.kind == .png, !closed, !interactionLocked, finishEditing() else {
+            guard generation.kind.isImage, !closed, !interactionLocked, finishEditing() else {
                 throw WSSImageImportError.stale
             }
             beginResourceOperation()

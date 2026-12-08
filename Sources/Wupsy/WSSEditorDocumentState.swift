@@ -124,7 +124,7 @@ struct WSSEditorDocumentState {
             if let generation = live[path] { ownedGenerations[path] = generation }
         }
         ownedGenerations = ownedGenerations.filter {
-            $0.value.kind == .png || required.contains($0.key)
+            $0.value.kind.isImage || required.contains($0.key)
         }
         // Undo/Redo and async snapshots keep their own strong generation handles.
         // Their bytes remain visible to all budget checks through the weak pool.

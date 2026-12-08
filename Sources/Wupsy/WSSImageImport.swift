@@ -98,9 +98,11 @@ enum WSSAssetIO {
 
 enum WSSImageImportError: LocalizedError {
     case unsupported, corrupt, dimensions, pixels, decodedBudget, fileSize, layerLimit,
-        stagingBudget, incompatible, stale, storage, cleanup
+        stagingBudget, incompatible, stale, storage, cleanup, truncated
     var errorDescription: String? {
         switch self {
+        case .truncated:
+            return "The JPEG file is incomplete. Choose a complete image file."
         case .unsupported:
             return "Choose one PNG, JPEG, HEIC or TIFF image with a matching file extension."
         case .corrupt:
@@ -162,10 +164,13 @@ enum WSSStagingError: LocalizedError, Equatable {
 // still the ones created here and that the bytes read match the fingerprint.
 // Snapshots and undo retain the generation independently of the live document.
 enum WSSEditorAssetKind: String, Sendable {
-    case png, vectorField, flowRegion
+    case png, jpeg, vectorField, flowRegion
+    /// PNG and JPEG are the two kinds of image resources a layer can show.
+    var isImage: Bool { self == .png || self == .jpeg }
     var fileExtension: String {
         switch self {
         case .png: return "png"
+        case .jpeg: return "jpg"
         case .vectorField: return "wssvf"
         case .flowRegion: return "wssregion"
         }
@@ -200,6 +205,10 @@ final class WSSEditorAssetGeneration: @unchecked Sendable {
     private var publications: [String: UInt64] = [:]
     convenience init(bytes: Data, width: Int, height: Int) throws {
         try self.init(bytes: bytes, width: width, height: height, kind: .png)
+    }
+    /// A cleaned JPEG file kept as it is; see `WSSJPEGNativeImport`.
+    convenience init(jpeg bytes: Data, width: Int, height: Int) throws {
+        try self.init(bytes: bytes, width: width, height: height, kind: .jpeg)
     }
     static func vectorField(
         _ field: WSSVectorFieldAsset, remainingBudget: Int,
@@ -342,7 +351,7 @@ final class WSSEditorAssetGeneration: @unchecked Sendable {
         publications["\(identity.root)|\(identity.device)|\(identity.inode)"] = inode
     }
     var definition: WSSNativeImageDefinition {
-        precondition(kind == .png)
+        precondition(kind.isImage)
         return .init(
             asset: path, encoding: "image", width: width, height: height,
             uvScale: [1, 1], filter: "linear", edge: "clamp", mipmapped: true)
@@ -394,8 +403,22 @@ actor WSSImageImporter {
             let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
             let width = props[kCGImagePropertyPixelWidth] as? Int,
             let height = props[kCGImagePropertyPixelHeight] as? Int
-        else { throw WSSImageImportError.corrupt }
+        else {
+            if type == UTType.jpeg.identifier, (try? MediaFileIntegrity.isTruncated(bytes)) == true
+            {
+                throw WSSImageImportError.truncated
+            }
+            throw WSSImageImportError.corrupt
+        }
         try Self.validateDimensions(width, height)
+        if type == UTType.jpeg.identifier,
+            let native = try WSSJPEGNativeImport.prepare(
+                bytes, source: source, properties: props, width: width, height: height)
+        {
+            guard native.count <= remainingBudget else { throw WSSImageImportError.stagingBudget }
+            try Task.checkCancellation()
+            return try WSSImageGeneration(jpeg: native, width: width, height: height)
+        }
         guard
             let decoded = CGImageSourceCreateThumbnailAtIndex(
                 source, 0,

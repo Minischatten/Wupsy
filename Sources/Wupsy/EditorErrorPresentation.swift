@@ -35,6 +35,7 @@ enum EditorErrorPresentation {
             switch error {
             case .unsupported: return text(.errorImageUnsupported)
             case .corrupt: return text(.errorImageCorrupt)
+            case .truncated: return text(.errorImageTruncated)
             case .dimensions:
                 return EditorText.errorImageDimensions.format(
                     Int64(8192), language: presentationLanguage)

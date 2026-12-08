@@ -47,7 +47,7 @@ import Foundation
                 required.formUnion(action.resources.keys)
             }
             // PNGs keep the existing image importer ownership policy.
-            return assets.filter { $0.value.kind == .png || required.contains($0.key) }
+            return assets.filter { $0.value.kind.isImage || required.contains($0.key) }
         }
         while eligible.count - index >= Self.maximumSteps
             || additionalBytes

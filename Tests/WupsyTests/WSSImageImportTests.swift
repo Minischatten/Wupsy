@@ -38,19 +38,24 @@ import XCTest
         XCTAssertTrue(CGImageDestinationFinalize(dest))
         return data as Data
     }
-    func testSupportedFormatsBecomeExplicitEightBitSRGBPNG() async throws {
+    func testSupportedFormatsBecomeExplicitEightBitSRGBImages() async throws {
         for (type, ext) in [
             (UTType.png, "png"), (.jpeg, "jpg"), (.jpeg, "jpeg"), (.heic, "heic"), (.tiff, "tiff"),
         ] {
             let generation = try await importer.normalize(image(type), extension: ext)
             let bytes = try generation.read()
             let source = try XCTUnwrap(CGImageSourceCreateWithData(bytes as CFData, nil))
-            XCTAssertEqual(CGImageSourceGetType(source) as String?, UTType.png.identifier)
+            // J4: a plain sRGB JPEG is stored natively; every other format becomes PNG.
+            let native = type == .jpeg
+            XCTAssertEqual(
+                CGImageSourceGetType(source) as String?,
+                native ? UTType.jpeg.identifier : UTType.png.identifier)
+            XCTAssertEqual(generation.kind, native ? .jpeg : .png)
             let decoded = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
             XCTAssertEqual(decoded.bitsPerComponent, 8)
             XCTAssertEqual(decoded.width, 12)
             XCTAssertEqual(decoded.height, 8)
-            XCTAssertEqual(decoded.colorSpace?.name, CGColorSpace.sRGB)
+            if !native { XCTAssertEqual(decoded.colorSpace?.name, CGColorSpace.sRGB) }
             XCTAssertEqual(generation.fingerprint, WSSContentFingerprint(bytes))
             XCTAssertEqual(generation.definition.uvScale, [1, 1])
         }

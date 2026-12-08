@@ -127,7 +127,7 @@ ist in die Pixel eingerechnet. Der bisherige Import entfernt personenbezogene Me
 bereits zuverlässig; nichts davon ist für den nächsten Abschnitt zu ändern, nur abzusichern
 (erledigt). Offen für den Editor-Import bleiben: JPEG-Weitergabe ohne erneute Kompression
 (Metadaten verlustfrei entfernen, `tiff:Orientation` behandeln) und Daten hinter dem
-JPEG-Endmarker (J2).
+JPEG-Endmarker (J2): erledigt in J4, siehe unten.
 
 ## VM (macOS 26.6.2, Swift 6.3.3)
 
@@ -143,8 +143,84 @@ Metal-Präsentation und Wiedergabe-FPS sind in der VM nicht nachweisbar und nich
 Die Geschäftsleitung hat die Testprojekte am 2026-12-08 auf dem Mac geprüft: keine
 auffälligen Farbabweichungen.
 
+## Nativer JPEG-Import im Editor (Auftrag J4)
+
+Der Editor speichert geeignete JPEG-Dateien ohne Neukodierung als `assets/editor-<UUID>.jpg`
+(Beschreibung `encoding: "image"`, WSS-Format v1 unverändert). Alles Übrige geht wie bisher
+durch die PNG-Normalisierung; PNG, HEIC und TIFF sind unverändert.
+
+**Nativ gespeichert** wird ein JPEG nur, wenn alle Bedingungen gelten: gültig und
+vollständig, 8 Bit, drei Komponenten, sRGB oder ohne Profil (ein eingebettetes Profil wird nur
+akzeptiert, wenn es das System-sRGB-Profil ist), keine EXIF-Orientierung außer 1, innerhalb der
+bestehenden Grenzen, keine Adobe-/DNL-/Sonderkennzeichnung, Struktur eindeutig lesbar, keine
+darstellungsrelevanten Zusatzdaten (siehe unten).
+Progressive Dateien sind zulässig.
+
+**PNG-Normalisierung** (wie 0.9.1): EXIF-Drehung oder -Spiegelung (wird in die Pixel
+eingerechnet), andere Farbprofile, Graustufen, CMYK, Adobe-Dateien und jeder nicht eindeutig
+klassifizierbare Fall, außerdem Dateien mit darstellungsrelevanten oder nicht eindeutig
+klassifizierbaren Zusatzdaten (J4a).
+
+**Abgelehnt** werden abgeschnittene oder beschädigte JPEG-Dateien (neue Meldung „Die JPEG-Datei
+ist unvollständig oder beschädigt …“, deutsch und englisch). Sie werden nicht als PNG „gerettet“.
+Die Prüfung nutzt dieselbe Strukturprüfung wie der Bibliotheksimport
+(`MediaFileIntegrity.isTruncated`) auf den bereits gelesenen Bytes; die Quelldatei wird dafür
+nicht erneut geöffnet.
+
+**Bereinigung ohne Neukodierung.** `WSSJPEGNativeImport.rewrite` schreibt die Datei
+strukturell neu und behält nur SOI, JFIF (ohne Vorschaubild), das System-sRGB-Profil,
+DQT/DHT/DRI/SOF/SOS samt Scandaten und EOI. Entfernt werden: EXIF (Aufnahmezeit, GPS, Gerät,
+Seriennummern, Benutzerkommentar, eingebettete Vorschau), XMP, IPTC/Photoshop, Kommentare,
+sonstige APPn-Segmente und alle Daten hinter dem Endmarker. Daten hinter dem Endmarker werden
+nicht am ersten `FF D9` abgeschnitten, sondern über die Segment- und Scanstruktur bestimmt.
+Vor dem Speichern wird das Ergebnis geprüft: erneut geparst, nur erlaubte Segmente, Datei endet
+am EOI, ImageIO dekodiert gleiche Maße, Profil unverändert, und die **kodierten Bilddaten sind
+byteidentisch** (Quantisierungs- und Huffman-Tabellen, Rahmen- und Scankopf sowie alle
+Scanbytes werden per Speichervergleich gegen das Original geprüft; getestet auch für
+progressive Dateien mit mehreren Scans). Schlägt eine Prüfung fehl, wird das PNG-Verfahren
+verwendet. Die Dekodierung der gespeicherten Datei ist der J3-Ladepfad.
+
+**Zusatzdaten (J4a).** Mehrbild- und Gain-Map-Dateien ändern, was ein Betrachter zeigt, und
+werden deshalb nicht nativ gespeichert (PNG-Normalisierung wie 0.9.1). Das gilt für: ein
+MPF-Segment (APP2 „MPF“), Kennungen für Gain Maps, HDR und ISO 21496 (`hdrgm`, `GainMap`,
+`urn:iso:std:iso`, Container-/Hilfsbild-Kennungen) in Segmenten oder hinter dem Endmarker,
+hinter dem Endmarker ein weiteres JPEG (`FF D8`) oder Signaturen anderer Bildcontainer
+(TIFF, PNG, GIF, WebP, HEIF) und jeden Anhang, der nicht eindeutig überflüssig ist. Als
+eindeutig überflüssig gelten nur: kein Anhang, ein Anhang aus einem einzigen wiederholten Byte
+(Auffüllung) oder reiner Text ohne bekannte Kennung; er wird entfernt. Im Zweifel gilt der
+PNG-Weg. Die Kennungsliste ist ein Filter nach bekannten Mustern, kein Nachweis, dass keine
+weiteren darstellungsrelevanten Zusatzinformationen vorhanden sind; eine eigene JPEG-, HDR-
+oder Gain-Map-Auswertung gibt es nicht.
+
+**Integritätsprüfung.** Geprüft werden nur die Dateistruktur (Segmente, Scans, Endmarker, wie
+beim Bibliotheksimport) und, dass ImageIO die Datei mit den erwarteten Maßen dekodiert.
+Beschädigungen innerhalb der komprimierten Bilddaten werden nicht vollständig erkannt.
+
+**Grenzen der Bereinigung.** Entfernt werden die bekannten Metadatenträger der JPEG-Struktur.
+Das Bild selbst bleibt unverändert und kann weiterhin erkennbaren Inhalt zeigen; kodierte
+Daten werden nicht auf eingebettete Besonderheiten untersucht. Eine absolute
+Datenschutzgarantie wird deshalb nicht gegeben.
+
+**Alle Importwege** laufen über `WSSImageImporter.normalize` (neues Projekt aus Bild, Ebene
+hinzufügen, Bild ersetzen). Der Eigentümerfilter und die
+Generationsprüfung (`WSSEditorAssetKind.isImage`) behandeln `.jpeg` wie `.png`; Masken bleiben PNG.
+Der Inspektor zeigt das tatsächlich gespeicherte Format („Format: JPEG“ oder „PNG“).
+Rückgängig/Wiederholen, Speichern, Speichern unter, erneutes Öffnen, Mediathekvorschau und
+Backup/Restore behandeln die JPEG-Datei bytegenau; das Backup-Format und die
+Wiederherstellungstransaktion sind unverändert (die Datei ist eine gewöhnliche referenzierte
+Ressource).
+
+**Tests:** `WSSNativeJPEGImportTests` (Klassifizierung, Bereinigung, Zusatzdaten, Sonderfälle, Grenzen,
+Dateideskriptoren), `WSSNativeJPEGEditorTests` (Hinzufügen, Ersetzen PNG↔JPEG, Rückgängig/
+Wiederholen, 120 JPEG-Generationen ohne Dateideskriptor-Wachstum, Speichern, erneutes Öffnen,
+Speichern unter, neues Projekt aus JPEG, abgeschnittene Datei, Inspektor),
+`LibraryRestoreTests.testNativeJPEGResourceSurvivesBackupAndRestoreByteForByte`. Host und
+macOS-26-VM ohne Fehler.
+
+Kein Pixelgleichheitsversprechen gegenüber 0.9.1: Native JPEG-Projekte sind
+ressourcenmäßig neu; die Kompatibilität mit 0.9.1 und Backups prüft Auftrag J5.
+
 ## Offen
 
-- Echte Fotos, optimierter Testbuild und Backup/Restore mit JPEG-Ressourcen nicht geprüft.
-- Editor-Import nativer JPEG-Generationen, Metadatenentfernung ohne Neukodierung: nächster
-  Abschnitt.
+- Echte Fotos und optimierter Testbuild mit JPEG-Ressourcen nicht geprüft.
+- Praktische Kompatibilität mit 0.9.1 und Backup-Rundlauf mit der App: J5.
