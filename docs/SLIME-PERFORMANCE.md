@@ -966,3 +966,50 @@ einer der beiden Funktionen sparen nur deren Anteil.
   58 MiB, siehe 6.4), und das Übergangsbild beim Wechsel.
 - Ein eigener Lebenszyklus für den Pool der Kopiertexturen.
 - Die Lebenszyklusprüfung M7 und andere Chips und macOS-Versionen.
+
+## Abschlussmessung Pfadabfluss (Auftrag S4)
+
+Gezielter Vergleich zur Regressionsprüfung des Pfadendes „Abfließen“ (`flowEnd: "drain"`),
+Referenz `9edabb9` (vor der Abflussentwicklung) gegen `e725b20`. Keine neue Messreihe und
+keine Optimierung.
+
+### Bedingungen
+
+- Apple M4 Max, macOS 27.2.1, zwei vollständige ARM64-Release-Builds (Referenz in einem
+  getrennten Arbeitsverzeichnis), Qualitätsprofil `balanced`, Desktop 2560 × 1440 bei Ziel 30 FPS.
+- Vorhandenes Werkzeug `scripts/benchmark-slime.py` (App-Modus `--benchmark`) mit 3 Läufen
+  zu je 10 s je Szene nach 3 s Aufwärmzeit; Mac entsperrt und unbenutzt, keine andere
+  Wupsy-Instanz. Gesamtdauer der Messung etwa 12 Minuten.
+- Szene: die Fläche „G-B2-flow-merging“ (vier überlappende Oberflächenflüsse, Emissionsintervall
+  2 s, Schleimbreite 30 px) mit Verhalten am Pfadende Schrumpfen, Abfließen mit 2 und
+  Abfließen mit 6 Schleimbreiten, jeweils ohne und mit Lichtbrechung. Die Referenz kennt nur Schrumpfen.
+- Grafikregionen: je eine Momentaufnahme `vmmap -summary` nach 9 s Wiedergabe, getrennt von
+  den zeitgemessenen Läufen.
+
+### Ergebnis (Mittelwert, Spannweite der drei Läufe)
+
+| Stand / Verhalten | Lichtbrechung | Präsentiert/s | CPU % eines Kerns | CPU-Kodierung ms | GPU ms | Footprint MiB | Metal MiB |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `9edabb9` Schrumpfen | aus | 30,01 | 2,66 | 0,410 | 0,481 | 303,6 | 49,9 |
+| `e725b20` Schrumpfen | aus | 30,02 | 2,62 | 0,405 | 0,483 | 303,7 | 49,9 |
+| `e725b20` Abfließen 2 | aus | 29,99 | 2,62 | 0,399 | 0,477 | 303,7 | 49,9 |
+| `e725b20` Abfließen 6 | aus | 29,98 | 2,60 | 0,396 | 0,476 | 303,5 | 49,9 |
+| `9edabb9` Schrumpfen | ein | 29,95 | 3,03 | 0,455 | 0,994 | 333,2 | 79,2 |
+| `e725b20` Schrumpfen | ein | 29,98 | 3,07 | 0,460 | 0,990 | 333,1 | 79,2 |
+| `e725b20` Abfließen 2 | ein | 29,98 | 3,04 | 0,452 | 0,977 | 333,1 | 79,2 |
+| `e725b20` Abfließen 6 | ein | 29,96 | 3,02 | 0,446 | 0,982 | 333,2 | 79,2 |
+
+Die Ziel-Bildrate ist durchgehend 30. Bei allen Läufen wurden bestätigte Präsentationen gezählt und
+keine Einreichung während der Pause.
+
+Grafikregionen (`IOAccelerator (graphics)` / `owned unmapped (graphics)` / `IOSurface`) im
+Vergleich der beiden Stände: ohne Lichtbrechung 31 / 38 / 6–7, mit Lichtbrechung 35 / 40 / 6–7,
+bei jedem Verhalten gleich. Die früher beseitigten zusätzlichen Regionen treten nicht wieder auf.
+
+### Bewertung
+
+- Alle Abweichungen liegen innerhalb der Streuung der drei Läufe (CPU 0,03 Prozentpunkte,
+  GPU höchstens 0,017 ms). Es wird weder eine Verbesserung noch eine Regression behauptet.
+- Footprint, Metal-Speicher und Regionen sind gleich: Das Abfließen benötigt weder Shader noch
+  zusätzliche GPU-Ressourcen.
+- Grenzen: eine Szene, eine Auflösung, 3 × 10 s je Szene; Zeiten pro Frame, nicht die Energie.

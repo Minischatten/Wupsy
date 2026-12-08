@@ -82,7 +82,7 @@ Use the gauge in Live Preview to open optional frame, CPU and memory diagnostics
 
 ### Slime and Slime Puddle
 
-- **Slime** has three modes. **Hanging Thread** grows a filament that breaks off and pulls back, with an anchor you can hide. **Direct Drop** lets single drops fall. **Surface Flow** runs along an editable path, with perspective, passes in front of and behind an image layer, and shrinking or dripping at its end.
+- **Slime** has three modes. **Hanging Thread** grows a filament that breaks off and pulls back, with an anchor you can hide. **Direct Drop** lets single drops fall. **Surface Flow** runs along an editable path, with perspective, passes in front of and behind an image layer, and shrinking, dripping or draining at its end.
 - Shape the look and rhythm with colors, opacity, gloss, sizes, timing and seeded variation. Drops can start at a point or across a rectangle with several independent drip sources. New sources start larger and flat ones are easier to grab.
 - A **Slime Puddle** takes in falling drops that hit it when it sits below their source in the layer list. Paint your own shape or use a generated one, choose a soft, heavy or ringing reaction and add splashes if you like.
 - Optional **Refraction** with adjustable strength bends what lies behind slime and puddles. It is off by default, shows best with translucent material over a textured background and needs additional graphics memory.

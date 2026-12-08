@@ -180,8 +180,20 @@ Unter **Verhalten am Pfadende** wählst du:
 
 - **Schrumpfen** (Vorgabe): Das gesammelte Material zieht sich zusammen und verschwindet.
 - **Tropfen**: Aus dem Material bildet sich ein Tropfen, der sich löst und fällt. Dafür erscheinen **Tropfengröße (px)**, **Fallrichtung im Bild (°)** und **Fallstrecke ab Pfadende (px)**.
+- **Abfließen**: Der Schleim wird auf dem letzten Stück des Pfades stetig dünner und läuft in einer feinen Spitze aus, als flösse er in einen Abfluss. Es bleibt weder ein Wulst noch ein Tropfen zurück. Dafür erscheint **Einzugslänge (Schleimbreiten)**.
 
 Die Fallrichtung gilt unabhängig davon, wie der Pfad am Ende verläuft. Das Flusstempo ändert den Fall nicht. Mit **Breitenvariation** wird der Tropfen zusammen mit seinem Abschnitt größer oder kleiner.
+
+**Abfließen einrichten.** Setze den letzten Ankerpunkt des Pfades genau in die Mitte des Abflusses, zum Beispiel eines Gullys, eines Siebs oder einer Öffnung. Dort läuft der Schleim aus. Wähle dann unter **Verhalten am Pfadende** den Eintrag **Abfließen**.
+
+- **Einzugslänge (Schleimbreiten)** bestimmt, auf welcher Strecke vor dem Pfadende der Schleim dünner wird. Sie zählt in Breiten des Schleims, nicht in Pixeln: Bei `2` beginnt die Verjüngung zwei Schleimbreiten vor dem Ende, und ein breiterer Schleim braucht entsprechend mehr Weg. Die Vorgabe ist `2`, möglich sind `1` bis `8`.
+- Eine **kurze** Einzugslänge ergibt einen kompakten Übergang, der erst kurz vor dem Abfluss spitz wird. Eine **lange** Einzugslänge ergibt einen ausgedehnten, weichen Übergang. Probiere zum Beispiel `6`, wenn der Schleim langsam und breit in den Abfluss laufen soll.
+- Mit **Perspektive** wird die Einzugslänge zusammen mit dem Schleim kleiner oder größer. Ein kleiner, ferner Abfluss bekommt dadurch automatisch einen kurzen Übergang.
+- Mit **Tiefenwechsel** kann der Schleim kurz vor dem Ende hinter einer eigenen Bildebene verschwinden, etwa hinter einem Gitterrost oder einem Rand, in dem nur die Öffnung durchsichtig ist. Die Verjüngung läuft dann unter dem Gitter weiter.
+- Die Einzugslänge wird nur bei **Abfließen** angezeigt. Dein Wert bleibt erhalten, wenn du kurz zu **Schrumpfen** oder **Tropfen** wechselst. Bei diesen beiden Verhalten ändert sich nichts.
+- Schleimpfützen nehmen beim Abfließen nichts auf, und die Durchsichtigkeit des Schleims ändert sich nicht.
+
+Ein Wallpaper, in dem **Abfließen** gewählt ist, öffnet sich nur in Wupsy-Versionen, die diese Funktion kennen. Wupsy 0.9.1 lehnt es mit einer Fehlermeldung ab.
 
 ## Perspektive: näher und ferner
 

@@ -180,8 +180,20 @@ Under **End Behavior**, choose:
 
 - **Shrink** (default): the collected material contracts and vanishes.
 - **Drip**: the material forms a drop that lets go and falls. **Drop Size (px)**, **Scene fall direction (°)** and **Fall Distance from Path End (px)** appear.
+- **Drain**: over the last stretch of the path the slime gets steadily thinner and ends in a fine point, as if it flowed into a drain. No bulge and no drop remain. **Intake Length (slime widths)** appears.
 
 The fall direction doesn’t depend on how the path ends, and flow speed doesn’t change the fall. With **Width Variation**, the drop grows or shrinks together with its segment.
+
+**Setting up Drain.** Put the last anchor of the path exactly in the middle of the drain, such as a gully, a strainer or an opening. That is where the slime runs out. Then choose **Drain** under **End Behavior**.
+
+- **Intake Length (slime widths)** decides over how long a stretch before the path end the slime gets thinner. It counts in widths of the slime, not in pixels: at `2` the taper begins two slime widths before the end, and wider slime needs correspondingly more room. The default is `2`; `1` to `8` is possible.
+- A **short** intake length gives a compact transition that only becomes pointed just before the drain. A **long** intake length gives an extended, soft transition. Try `6`, for example, if the slime should run slowly and broadly into the drain.
+- With **Perspective**, the intake length shrinks or grows together with the slime. A small, distant drain therefore gets a short transition automatically.
+- With **Depth Changes**, the slime can disappear behind a separate image layer shortly before the end, such as a grate or a rim in which only the opening is transparent. The taper then continues beneath the grate.
+- The intake length is only shown with **Drain**. Your value is kept if you switch to **Shrink** or **Drip** for a moment. Nothing changes for those two behaviors.
+- Slime puddles don’t take anything in when slime drains, and the transparency of the slime doesn’t change.
+
+A wallpaper that uses **Drain** only opens in Wupsy versions that know this feature. Wupsy 0.9.1 rejects it with an error message.
 
 ## Perspective: nearer and farther
 

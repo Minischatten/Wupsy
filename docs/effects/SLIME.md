@@ -1135,7 +1135,8 @@ Optional keys of the `slime` object, omitted at their defaults:
 The layer additionally takes the optional objects `perspective` and `depth`
 beside `region` and `path`.
 
-With `drain` the body tapers continuously to nothing over the last `drainIntake`
+`drain` is an end behavior of the existing Slime surface flow, not a separate
+effect. With `drain` the body tapers continuously to nothing over the last `drainIntake`
 slime widths of the path (soft taper, measured in the material, so perspective,
 width variation and depth changes scale it). There is no bulge and no contraction;
 the lifetime ends when the end is reached. `drainIntake` is kept hidden with the

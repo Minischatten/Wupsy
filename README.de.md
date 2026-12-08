@@ -82,7 +82,7 @@ Ordne Ebenen an, benenne oder dupliziere sie und blende sie ein oder aus. Die Eb
 
 ### Schleim und Schleimpfütze
 
-- **Schleim** hat drei Modi. **Hängender Faden** lässt einen Faden wachsen, der abreißt und sich zurückzieht, mit ausblendbarem Ansatz. **Direkter Tropfen** lässt einzelne Tropfen fallen. **Oberflächenfluss** läuft an einem bearbeitbaren Pfad entlang, mit Perspektive, Wechseln vor und hinter eine Bildebene und Schrumpfen oder Tropfen am Ende.
+- **Schleim** hat drei Modi. **Hängender Faden** lässt einen Faden wachsen, der abreißt und sich zurückzieht, mit ausblendbarem Ansatz. **Direkter Tropfen** lässt einzelne Tropfen fallen. **Oberflächenfluss** läuft an einem bearbeitbaren Pfad entlang, mit Perspektive, Wechseln vor und hinter eine Bildebene und Schrumpfen, Tropfen oder Abfließen am Ende.
 - Gestalte Aussehen und Rhythmus mit Farben, Deckkraft, Glanz, Größen, Zeitsteuerung und Zufallsvariation. Tropfen entstehen an einem Punkt oder verteilt in einem Rechteck mit mehreren unabhängigen Tropfquellen. Neue Quellen beginnen größer, und flache lassen sich leichter greifen.
 - Eine **Schleimpfütze** nimmt fallende Tropfen auf, die sie treffen, wenn sie in der Ebenenliste unter deren Quelle steht. Male eine eigene Form oder nutze eine generierte, wähle eine weiche, schwere oder klingende Reaktion und ergänze auf Wunsch Spritzer.
 - Die optionale **Lichtbrechung** mit einstellbarer Stärke verbiegt, was hinter Schleim und Pfützen liegt. Sie ist standardmäßig aus, wirkt am besten mit durchscheinendem Material vor strukturiertem Hintergrund und braucht zusätzlichen Grafikspeicher.

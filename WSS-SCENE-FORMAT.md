@@ -330,3 +330,8 @@ playback status and older-reader compatibility.
 
 See the [Slime contract](docs/effects/SLIME.md) for layer parameters,
 strict validation, coordinates, budgets, and older-reader behavior.
+The surface flow end behavior `flowEnd: "drain"` and its optional `drainIntake`
+(1…8 slime widths, default 2, written only when it differs) are additive. WSS
+remains version 1 and existing projects need no migration. Wupsy 0.9.1 and
+earlier reject a project that uses `drain` as a whole, under strict field
+validation. Drain is an end behavior of the existing Slime effect, not a new effect.
