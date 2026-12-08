@@ -347,6 +347,108 @@ documented; the focus handling was not changed further.
 **Open.** The start message of the preview app stays an unexplained observation. The preview
 check `expectscroll` of H5 is still to be run (H6c).
 
+## Resources and playback (H6b)
+
+**Method.** The complete app (ARM64 release, real desktop renderer) with a temporary,
+uncommitted measurement driver that opens, uses and closes the real manual window. It ran
+with its own bundle identifier and an isolated test library; no user wallpaper or document was
+involved. Scene: the repository fixture `WSS-Slime-Refraction-Puddles-v1` (storm, slime,
+puddles, refraction), Balanced, 30 target FPS, one display, 2560 × 1440 drawable, Apple M4 Max,
+macOS 27.2.1, AC power. The driver and the measurement are identical in all states; the
+playback numbers are the app's own frame window (confirmed presentations, GPU completions,
+submissions, scene clock), CPU from `getrusage`, footprint from the process, live heap from
+`malloc_zone_statistics`, object counts from `heap`, memory regions from `vmmap -summary`, main
+thread delay from a 10 ms probe. Warm-up 8 s, windows 10 to 30 s; two complete runs (the
+second one confirmed every number below within the stated spread), plus short runs for
+closed-only start, open/closed alternation, scale changes and a diagnostic allocator test.
+Measurement protocols stay outside the repository.
+
+**Closed manual and app start.** Nothing of the manual exists before first use: no
+`ManualWindow`, session, document, index or view (heap shows no manual object, the call graph
+of a 3 s sample of the idle app shows no manual symbol; the manual component contains no timer
+and no notification observer).
+
+**Open manual, no interaction.** CPU and interrupt wakeups equal the closed state within the
+variation of the scene itself (open/closed alternation, three pairs, 20 s each: CPU
+10.8 / 9.4 / 11.5 % open against 11.1 / 6.9 / 11.3 % closed; wakeups 233 to 241 against 237 to
+254 per second; the scene alone varies by several points between windows). No work runs while
+the window is idle.
+
+**Memory** (whole process, MiB; two runs, differences between the runs below 1 MiB):
+
+| State | Footprint | Live heap | Remark |
+| --- | ---: | ---: | --- |
+| Closed, before first use | 322 | 26.7 | baseline |
+| Open, first chapter | 341 to 343 | 38 to 40 | window, view tree, chapter |
+| Open, after chapter changes | 354 | 37 to 39 | |
+| Open, active search (many hits) | 358 to 360 | 40 to 43 | index live, about 160 blocks |
+| Open, search ended | 357 | 36 to 38 | index released |
+| Closed again | 358 | 33 to 35 | window, session, documents, index gone |
+| After 20 open/close cycles | 363 | 32 to 35 | plateau from cycle 5 |
+
+After closing, the footprint stays above the baseline although the heap shows no manual
+object: windows, hosting views, `ManualSession`, documents and index are gone (weak
+references released within 50 to 105 ms; hosting views and windows back at their start counts;
+the only remaining "manual" heap entries are about 6 KB of Swift key-path metadata, constant
+over all cycles). The remaining difference is of two kinds: about 4 to 9 MiB live memory of
+frameworks that were used for the first time (symbol/vector image data, font and text caches),
+and about 25 to 30 MiB of allocator pages that are partly used and not returned to the system
+(`Malloc Small`; `malloc_zone_pressure_relief` gave back only 4 MiB in a diagnostic run).
+These pages are reused: the 20 cycles added 1.2 to 1.6 MiB in the first four cycles and 0.3 to
+1.4 MiB in the remaining sixteen; the live heap grew by about 0.3 MiB (700 blocks, among them 57 to 64
+dictionary storages and a few run-loop objects) over 19 cycles. That residual growth is
+reproducible and tiny; its owner is not identified. It is not a leak that grows with use, but
+a limit was not proven either.
+
+**Cycles.** 20 open/close cycles, each with chapter changes, section jumps, searches, a
+language change and, in half of the cycles, closing at once while the index is being built or
+a chapter is loading. After every close the session, window and hosting view were gone, late
+results revived nothing; footprint 1 s after closing: from cycle 5 to cycle 20 it rose by 0.3 MiB (second run) and
+1.3 MiB (first run).
+
+**Desktop playback** (30 target FPS, presented frames per second from confirmed
+presentations; GPU completions and submissions were identical in every window):
+
+| State | Presented FPS | CPU % of one core | Longest main-thread delay |
+| --- | ---: | ---: | ---: |
+| Closed | 30.0 | 9 to 11 | 2 ms |
+| Open, no interaction | 30.0 | 11 | 2 ms |
+| Chapter and section changes every 250 ms | 26.6 to 26.9 | 24 | 55 to 59 ms |
+| Search term changes every 150 ms | 26.4 to 27.4 | 25 to 28 | 38 to 51 ms |
+| Language switches (six) | 29.6 | 13 to 14 | 28 to 29 ms |
+| Scale changes (six) | 28.7 | 14 to 15 | 112 to 127 ms |
+| 20 open/close cycles (43 s, extreme) | 22.3 to 22.5 | 32 to 33 | 65 to 84 ms |
+| Closed again / after cycles | 30.0 | 8 to 11 | 2 ms |
+
+Active use of the manual shares the main thread with the desktop renderer: a chapter change
+costs one SwiftUI layout of the new text (up to about 55 ms, sampled in `NSHostingView.layout`), so
+a rapid sequence lowers the presented rate by 10 to 12 %. Nothing lasts beyond the action; every
+state after the action is back at 30.0 FPS and the scene clock never ran slower than the wall
+clock (a paused wallpaper kept its clock). A scale change already takes 81 to 90 ms with the
+manual closed (main window) and 112 to 114 ms with it open. No product change is made: the
+effect is the framework's layout cost of a deliberate action and does not accumulate.
+
+**Independence.** In all windows the renderer and the scene were the same objects, the scene
+session did not change, the drawable size and target FPS stayed, and the status stayed
+"playing". A wallpaper paused by hand stayed paused (scene clock standstill 0.00 s, status
+"paused by you") while the manual was opened, searched and closed, and was resumed afterwards
+as before; a stopped wallpaper stayed stopped (no renderer created). The manual component has no
+reference to the library, the renderer, the playlist or the editor; its only effect on the
+app is the activation of the app when the window opens. With an open editor
+(`ManualIndependenceTests`: editor with an edit, window and live preview, three open, use and
+close rounds of the manual including language and scale change) the editor document, undo and
+redo state, preview revision and preview resources, the editor window and its content view
+were unchanged, and undo still worked afterwards.
+
+**Status.** Accepted 2026-12-08 after a manual check; the footprint level that remains after
+first use and the short FPS dips during intensive use are accepted, no further memory work is
+planned. The unattributed live-heap growth is documented above; no memory upper bound and no
+absence of leaks is claimed.
+
+**Not measured / open.** Only one scene (the heaviest representative one) was used; other
+media types were not measured. The checks do not replace a long-term observation. The
+`expectscroll` preview check of H5 is still to be run (H6c).
+
 ## Requirement for the manual window (H3, H4, H6)
 
 Binding: the manual supports the global interface size 100 %, 125 % and 150 % through the
