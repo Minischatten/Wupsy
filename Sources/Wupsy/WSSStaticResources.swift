@@ -672,6 +672,46 @@ final class WSSStaticResources: @unchecked Sendable {
         else { throw WSSSceneError.preparationFailed("image allocation") }
         return Data(bytesNoCopy: memory, count: count, deallocator: .unmap)
     }
+    /// JPEG resources: one ImageIO decode into an 8-bit sRGB bitmap (the editor's PNG
+    /// normalization), then the existing loader path with private storage. Runs only
+    /// when the resource is built, never per frame. The decoded image is released
+    /// before the loader allocates its own copy.
+    private static func uploadJPEG(
+        _ source: CGImageSource, asset: WSSImageAsset, device: MTLDevice, queue: MTLCommandQueue
+    ) throws -> MTLTexture {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else {
+            throw WSSSceneError.preparationFailed("image normalization")
+        }
+        var pixels = try zeroedPages(count: asset.width * asset.height * 4)
+        let normalized: CGImage? = try pixels.withUnsafeMutableBytes { buffer in
+            guard
+                let context = CGContext(
+                    data: buffer.baseAddress, width: asset.width, height: asset.height,
+                    bitsPerComponent: 8, bytesPerRow: asset.width * 4, space: space,
+                    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+                        | CGBitmapInfo.byteOrder32Big.rawValue)
+            else { return nil }
+            try autoreleasepool {
+                guard let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
+                    image.width == asset.width, image.height == asset.height,
+                    image.bitsPerComponent == 8
+                else { throw WSSDocumentError.invalidResource("encoded image") }
+                context.draw(
+                    image, in: CGRect(x: 0, y: 0, width: asset.width, height: asset.height))
+            }
+            return context.makeImage()
+        }
+        guard let normalized else { throw WSSSceneError.preparationFailed("image normalization") }
+        defer { withExtendedLifetime(pixels) {} }
+        return try MTKTextureLoader(device: device).newTexture(
+            cgImage: normalized,
+            options: [
+                .SRGB: false, .origin: MTKTextureLoader.Origin.topLeft,
+                .generateMipmaps: asset.mipmapped,
+                .textureUsage: NSNumber(value: MTLTextureUsage.shaderRead.rawValue),
+                .textureStorageMode: NSNumber(value: MTLStorageMode.private.rawValue),
+            ])
+    }
     private static func upload(_ asset: WSSImageAsset, device: MTLDevice, queue: MTLCommandQueue)
         throws -> MTLTexture
     {
@@ -698,8 +738,13 @@ final class WSSStaticResources: @unchecked Sendable {
                 let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil)
                     as? [CFString: Any],
                 properties[kCGImagePropertyPixelWidth] as? Int == asset.width,
-                properties[kCGImagePropertyPixelHeight] as? Int == asset.height,
-                let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
+                properties[kCGImagePropertyPixelHeight] as? Int == asset.height
+            else { throw WSSDocumentError.invalidResource("encoded image") }
+            // JPEG start-of-image signature; the reader already requires a PNG or JPEG file.
+            if data.starts(with: [0xFF, 0xD8, 0xFF]) {
+                return try uploadJPEG(source, asset: asset, device: device, queue: queue)
+            }
+            guard let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
                 image.width == asset.width, image.height == asset.height,
                 image.bitsPerComponent == 8
             else { throw WSSDocumentError.invalidResource("encoded image") }

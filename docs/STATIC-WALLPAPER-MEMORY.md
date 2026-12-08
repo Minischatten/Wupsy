@@ -290,3 +290,5 @@ Deshalb gibt es keine Sonderbehandlung.
 - Verbleibende Drawables und Übergangsbild nach Wechseln, zweite Textur der
   Mediathek-Vorschau bei offenem Hauptfenster.
 - Warum Einzelbilder selten als präsentiert bestätigt werden.
+- JPEG-Bildressourcen in WSS-Szenen (ab 0.10.0, J3): eigener Dekodierpfad,
+  Messwerte in [WSS-JPEG-RESOURCES](WSS-JPEG-RESOURCES.md).
