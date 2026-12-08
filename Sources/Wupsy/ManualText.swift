@@ -18,6 +18,16 @@ enum ManualText: String, CaseIterable {
     case chapters = "manual.window.chapters"
     case onThisPage = "manual.window.onThisPage"
     case loadFailed = "manual.window.loadFailed"
+    case searchPlaceholder = "manual.search.placeholder"
+    case searchClear = "manual.search.clear"
+    case searchResults = "manual.search.results"
+    case searchCountOne = "manual.search.count.one"
+    case searchCountOther = "manual.search.count.other"
+    case searchNone = "manual.search.none"
+    case searchPreparing = "manual.search.preparing"
+    case searchHide = "manual.search.hide"
+    case searchMatchesOne = "manual.search.matches.one"
+    case searchMatchesOther = "manual.search.matches.other"
 
     func text(language: ManualLanguage) -> String {
         Localization.string(key: rawValue, language: language.rawValue)
@@ -30,5 +40,21 @@ enum ManualText: String, CaseIterable {
         String(
             format: ManualText.tableSummary.text(language: language),
             locale: Locale(identifier: language.rawValue), rows, columns)
+    }
+
+    static func resultCount(_ count: Int, language: ManualLanguage) -> String {
+        String(
+            format: (count == 1 ? searchCountOne : searchCountOther).text(language: language),
+            locale: Locale(identifier: language.rawValue), count)
+    }
+
+    static func matchCount(_ count: Int, language: ManualLanguage) -> String {
+        String(
+            format: (count == 1 ? searchMatchesOne : searchMatchesOther).text(language: language),
+            locale: Locale(identifier: language.rawValue), count)
+    }
+
+    static func noResults(for query: String, language: ManualLanguage) -> String {
+        String(format: searchNone.text(language: language), query)
     }
 }

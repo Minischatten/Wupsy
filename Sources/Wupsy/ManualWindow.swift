@@ -112,6 +112,7 @@ enum ManualShortcut {
         window.onForward = { [weak session] in
             if session?.canGoForward == true { session?.goForward() }
         }
+        window.onFind = { [weak session] in session?.requestSearchFocus() }
         let hosting = NSHostingView(
             rootView: WupsyAppearanceScope(appearance) {
                 ManualWindowView(session: session).preferredColorScheme(.dark)
@@ -176,10 +177,11 @@ enum ManualShortcut {
     }
 }
 
-/// Adds the back and forward shortcuts and ⌘W, which a menu bar app has no menu for.
+/// Adds the back and forward shortcuts, ⌘F (search) and ⌘W, which a menu bar app has no menu for.
 final class ManualNSWindow: NSWindow {
     var onBack: () -> Void = {}
     var onForward: () -> Void = {}
+    var onFind: () -> Void = {}
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
@@ -190,6 +192,9 @@ final class ManualNSWindow: NSWindow {
                 return true
             case "]", String(UnicodeScalar(NSRightArrowFunctionKey)!):
                 onForward()
+                return true
+            case "f":
+                onFind()
                 return true
             case "w":
                 performClose(nil)

@@ -5,6 +5,8 @@
 // the window shows the code that ships. It uses its own preferences domain and never opens
 // the Wupsy library or touches wallpaper playback.
 import AppKit
+import Darwin
+import MachO
 import SwiftUI
 
 // The Wupsy sources look up `Bundle.module`; here it is the copied resource bundle.
@@ -203,11 +205,90 @@ private struct PreviewView: View {
 /// `--manual-window`: shows the real manual window (`ManualWindow`) with its own preferences and
 /// runs the steps of `--then`, a comma separated list, before the screenshot:
 /// `chapter:ID`, `anchor:ANCHOR`, `lang:de|en`, `back`, `fwd`, `scale:100|125|150`,
-/// `hide:chapters|outline`, `show:chapters|outline`, `size:WxH`, `scroll:POINTS`, `dump`.
+/// `hide:chapters|outline`, `show:chapters|outline`, `size:WxH`, `scroll:POINTS`, `dump`,
+/// `expectscroll:POINTS` (exits with status 1 unless the reading area is scrolled at least that far),
+/// `search:TEXT`, `open:N` (the N-th result, from 1), `down` (selection), `clear`, `closeresults`.
+/// Memory of this process: the footprint the system counts, and the malloc heap split into
+/// live objects (`inUse`) and what the allocator keeps (`allocated`).
+private func memory() -> String {
+    var info = task_vm_info_data_t()
+    var count = mach_msg_type_number_t(
+        MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+    _ = withUnsafeMutablePointer(to: &info) {
+        $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+            task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+        }
+    }
+    var stats = malloc_statistics_t()
+    malloc_zone_statistics(nil, &stats)
+    func mb(_ value: Int) -> String { String(format: "%.1f", Double(value) / 1_048_576) }
+    return
+        "footprint \(mb(Int(info.phys_footprint))) MB, malloc in use \(mb(Int(stats.size_in_use))) MB, malloc allocated \(mb(Int(stats.size_allocated))) MB"
+}
+
+/// `measure`: times and memory of the search, printed as lines starting with `M:`.
+@MainActor private func measureSearch(manual: ManualWindow) async {
+    weak var weakSession = manual.session
+    weak var weakWindowView = manual.window?.contentView
+    await measureWhileOpen(manual: manual)
+    // Closing, outside the scope that held the session.
+    let keepAlive = NSWindow(
+        contentRect: NSRect(x: 0, y: 0, width: 60, height: 60), styleMask: [.titled],
+        backing: .buffered, defer: false)
+    keepAlive.orderFront(nil)
+    manual.close()
+    try? await Task.sleep(nanoseconds: 1_500_000_000)
+    print(
+        "M: after closing the window, session released=\(weakSession == nil), window view released=\(weakWindowView == nil) \(memory())"
+    )
+    keepAlive.close()
+    NSApp.terminate(nil)
+}
+
+@MainActor private func measureWhileOpen(manual: ManualWindow) async {
+    guard let session = manual.session else { return }
+    func now() -> Double { Double(DispatchTime.now().uptimeNanoseconds) / 1e6 }
+    print("M: base \(memory())")
+    var start = now()
+    session.searchText = "farbe"
+    await session.settleSearch()
+    print(
+        "M: first search (index + query) \(String(format: "%.1f", now() - start)) ms, \(session.searchHits.count) hits"
+    )
+    print("M: active \(memory())")
+    var times: [Double] = []
+    for query in [
+        "slime", "farbe", "editor", "playlist", "größe", "bildrate", "\"live-vorschau\"", "tabelle",
+        "export", "wasserfall", "ein zwei drei",
+    ] {
+        start = now()
+        session.searchText = query
+        await session.settleSearch()
+        times.append(now() - start)
+    }
+    print(
+        "M: typical queries average \(String(format: "%.2f", times.reduce(0, +) / Double(times.count))) ms, max \(String(format: "%.2f", times.max() ?? 0)) ms"
+    )
+    start = now()
+    for prefix in ["b", "bi", "bil", "bild", "bildr", "bildra", "bildrat", "bildrate"] {
+        session.searchText = prefix
+    }
+    await session.settleSearch()
+    print(
+        "M: rapid typing (8 keystrokes without waiting) \(String(format: "%.1f", now() - start)) ms, final terms ok: \(session.searchTerms == ManualSearchTerms.parse("bildrate")), \(session.searchHits.count) hits"
+    )
+    print("M: before end \(memory())")
+    session.clearSearch()
+    await session.settleSearch()
+    try? await Task.sleep(nanoseconds: 500_000_000)
+    print("M: after clearing the search, index released=\(!session.holdsSearchData) \(memory())")
+    start = now()
+    session.searchText = "farbe"
+    await session.settleSearch()
+    print("M: search again after release \(String(format: "%.1f", now() - start)) ms")
+}
+
 @MainActor private func runWindowMode(appearance: WupsyAppearance) async {
-    try? "start".write(
-        toFile: "/private/tmp/claude-501/s/497302418099/scratchpad/mp-debug.txt", atomically: true,
-        encoding: .utf8)
     let defaults = UserDefaults(suiteName: previewDomain)!
     for key in [
         ManualPreferences.languageKey, ManualPreferences.chaptersKey, ManualPreferences.outlineKey,
@@ -233,6 +314,12 @@ private struct PreviewView: View {
     if let value = Arguments.value("--section") { steps.append("anchor:\(value)") }
     steps += (Arguments.value("--then") ?? "").split(separator: ",").map(String.init)
     for step in steps {
+        if step == "measure" {
+            // Handled before the step's own references to the session exist, so closing can be
+            // checked for real.
+            await measureSearch(manual: manual)
+            return
+        }
         guard let session = manual.session, let window = manual.window else { break }
         let parts = step.split(separator: ":", maxSplits: 1).map(String.init)
         let argument = parts.count > 1 ? parts[1] : ""
@@ -274,9 +361,33 @@ private struct PreviewView: View {
                     "scrolled to \(reading.contentView.bounds.origin.y) of \(reading.documentView?.frame.height ?? 0)"
                 )
             }
+        case "expectscroll":
+            func scrollViews(_ view: NSView) -> [NSScrollView] {
+                (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(scrollViews)
+            }
+            let reading = scrollViews(window.contentView!).max {
+                ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0)
+            }
+            let offset = reading?.contentView.bounds.origin.y ?? 0
+            let wanted = Double(argument) ?? 0
+            print(
+                offset >= wanted
+                    ? "EXPECT OK: scrolled \(offset)"
+                    : "EXPECT FAILED: scrolled \(offset), wanted at least \(wanted)")
+            if offset < wanted { exit(1) }
+        case "search":
+            session.searchText = argument
+            await session.settleSearch()
+        case "open":
+            if let number = Int(argument), session.searchHits.indices.contains(number - 1) {
+                session.open(hit: session.searchHits[number - 1])
+            }
+        case "down": session.moveSelection(by: 1)
+        case "clear": session.clearSearch()
+        case "closeresults": session.resultsHidden = true
         case "dump":
             print(
-                "chapter=\(session.chapterID) lang=\(session.language.rawValue) active=\(session.activeSection ?? "-") history=\(session.history.map { "\($0.chapter)#\($0.anchor ?? "-")@\($0.block.map(String.init) ?? "-")" }) index=\(session.historyIndex) back=\(session.canGoBack) fwd=\(session.canGoForward)"
+                "chapter=\(session.chapterID) lang=\(session.language.rawValue) active=\(session.activeSection ?? "-") search=\(session.searchTerms == nil ? "off" : "\(session.searchHits.count) hits") selected=\(session.selectedHit ?? "-") history=\(session.history.map { "\($0.chapter)#\($0.anchor ?? "-")@\($0.block.map(String.init) ?? "-")" }) index=\(session.historyIndex) back=\(session.canGoBack) fwd=\(session.canGoForward)"
             )
         default: break
         }

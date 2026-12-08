@@ -13,7 +13,8 @@ enum ManualInlineText {
 
     static func make(
         _ spans: [ManualSpan], size: CGFloat, weight: Font.Weight = .regular,
-        color: Color = .primary, linkColor: Color = WupsyTheme.lavender
+        color: Color = .primary, linkColor: Color = WupsyTheme.lavender,
+        highlight: ManualSearchTerms? = nil
     ) -> Styled {
         var result = AttributedString()
         var links: [URL: ManualLinkTarget] = [:]
@@ -41,6 +42,22 @@ enum ManualInlineText {
             }
             result += piece
         }
+        if let highlight, !highlight.isEmpty { markMatches(of: highlight, in: &result) }
         return Styled(text: result, links: links)
     }
+
+    /// Marks the matches of a search with a background. Only the background changes, never the
+    /// font, so size, line height and table widths stay as they are. Matches are found in the
+    /// joined text, so a term may run across differently formatted spans.
+    static func markMatches(of terms: ManualSearchTerms, in text: inout AttributedString) {
+        let ranges = terms.ranges(in: String(text.characters))
+        guard !ranges.isEmpty else { return }
+        let indices = Array(text.characters.indices) + [text.endIndex]
+        for range in ranges where range.upperBound < indices.count {
+            text[indices[range.lowerBound]..<indices[range.upperBound]].backgroundColor =
+                searchHighlight
+        }
+    }
+
+    static let searchHighlight = Color(red: 0.98, green: 0.74, blue: 0.2).opacity(0.5)
 }

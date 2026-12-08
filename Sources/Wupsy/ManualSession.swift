@@ -47,6 +47,22 @@ struct ManualHistoryEntry: Equatable {
     @Published var showsChapters: Bool { didSet { preferences.showsChapters = showsChapters } }
     @Published var showsOutline: Bool { didSet { preferences.showsOutline = showsOutline } }
 
+    // Search. The text is what the person typed; the terms exist while it is not empty.
+    @Published var searchText = "" {
+        didSet { if searchText != oldValue { searchTextChanged() } }
+    }
+    @Published private(set) var searchTerms: ManualSearchTerms?
+    @Published private(set) var searchHits: [ManualSearchHit] = []
+    /// True while the search index is being prepared or a search is running.
+    @Published private(set) var searchPending = false
+    @Published var selectedHit: String?
+    /// The person closed the results panel; the search and its marks stay.
+    @Published var resultsHidden = false
+    @Published private(set) var searchFocusRequest = 0
+    var isSearching: Bool { searchTerms != nil }
+    /// Whether any search data (index, running preparation) is held; for tests.
+    var holdsSearchData: Bool { searchIndex != nil || indexJob != nil || searchTask != nil }
+
     private(set) var history: [ManualHistoryEntry]
     private(set) var historyIndex = 0
 
@@ -54,6 +70,7 @@ struct ManualHistoryEntry: Equatable {
         case top
         case anchor(String)
         case position(block: Int?, anchor: String?, language: ManualLanguage)
+        case block(Int)
     }
     private var pending: Target?
     private var generation = 0
@@ -61,6 +78,10 @@ struct ManualHistoryEntry: Equatable {
     private var jumpLockedUntil = Date.distantPast
     private var loadTask: Task<Void, Never>?
     private var titleTasks: [ManualLanguage: Task<Void, Never>] = [:]
+    private var searchIndex: ManualSearchIndex?
+    private var indexJob: (language: ManualLanguage, task: Task<ManualSearchIndex?, Never>)?
+    private var searchTask: Task<Void, Never>?
+    private var searchGeneration = 0
 
     init(
         manifest: ManualManifest, loader: @escaping Loader, preferences: ManualPreferences,
@@ -96,6 +117,7 @@ struct ManualHistoryEntry: Equatable {
         loadTask = nil
         titleTasks = [:]
         document = nil
+        endSearchState()
     }
 
     /// Waits until loading has finished; for tests.
@@ -103,6 +125,9 @@ struct ManualHistoryEntry: Equatable {
         await loadTask?.value
         for task in titleTasks.values { await task.value }
     }
+
+    /// Waits until the running search has finished; for tests.
+    func settleSearch() async { await searchTask?.value }
 
     // MARK: Navigation
 
@@ -173,6 +198,11 @@ struct ManualHistoryEntry: Equatable {
         language = new
         preferences.language = new
         loadTitles(new)
+        // The results of the old language are dropped; the same text is searched again.
+        dropSearchData()
+        selectedHit = nil
+        searchHits = []
+        if searchTerms != nil { runSearch() }
         begin(
             chapter: chapterID,
             target: keepingPosition ? .position(block: nil, anchor: anchor, language: old) : .top)
@@ -265,6 +295,8 @@ struct ManualHistoryEntry: Equatable {
             break
         case .anchor(let anchor):
             block = document.section(anchor: anchor)?.blocks.lowerBound ?? 0
+        case .block(let wanted):
+            block = min(max(wanted, 0), max(document.blocks.count - 1, 0))
         case .position(let exact, let anchor, let from):
             if from == document.language {
                 if let exact, exact < document.blocks.count {
@@ -297,6 +329,130 @@ struct ManualHistoryEntry: Equatable {
     private func updateHistoryState() {
         canGoBack = historyIndex > 0
         canGoForward = historyIndex < history.count - 1
+    }
+
+    // MARK: Search
+
+    /// Focuses the search field (⌘F) and shows the results panel again if it was closed.
+    func requestSearchFocus() {
+        resultsHidden = false
+        searchFocusRequest += 1
+    }
+
+    /// Ends the search: text, results, marks and index. The reading position stays.
+    func clearSearch() {
+        if searchText.isEmpty { endSearchState() } else { searchText = "" }
+    }
+
+    private func searchTextChanged() {
+        resultsHidden = false
+        let terms = ManualSearchTerms.parse(searchText)
+        if terms.isEmpty {
+            endSearchState()
+            return
+        }
+        searchTerms = terms
+        runSearch()
+    }
+
+    private func dropSearchData() {
+        indexJob?.task.cancel()
+        indexJob = nil
+        searchIndex = nil
+    }
+
+    private func endSearchState() {
+        searchGeneration += 1
+        searchTask?.cancel()
+        searchTask = nil
+        dropSearchData()
+        if searchTerms != nil { searchTerms = nil }
+        if !searchHits.isEmpty { searchHits = [] }
+        selectedHit = nil
+        searchPending = false
+    }
+
+    /// Searches off the main thread. Only the answer to the newest query is used.
+    private func runSearch() {
+        guard let terms = searchTerms else { return }
+        searchGeneration += 1
+        let generation = searchGeneration
+        searchTask?.cancel()
+        let wanted = language
+        let ready = searchIndex?.language == wanted ? searchIndex : nil
+        let job = ready == nil ? makeIndexJob(for: wanted) : nil
+        if ready == nil { searchPending = true }
+        searchTask = Task { [weak self] in
+            var index = ready
+            if index == nil, let job { index = await job.value }
+            guard let index, let self, self.searchGeneration == generation, !Task.isCancelled
+            else { return }
+            self.searchIndex = index
+            self.indexJob = nil
+            let hits = await Task.detached(priority: .userInitiated) {
+                ManualSearch.search(terms, in: index)
+            }.value
+            guard self.searchGeneration == generation, !Task.isCancelled else { return }
+            self.searchHits = hits
+            self.searchPending = false
+            if let selected = self.selectedHit, !hits.contains(where: { $0.id == selected }) {
+                self.selectedHit = nil
+            }
+        }
+    }
+
+    private func makeIndexJob(for language: ManualLanguage) -> Task<ManualSearchIndex?, Never> {
+        if let indexJob, indexJob.language == language { return indexJob.task }
+        indexJob?.task.cancel()
+        let chapters = manifest.chapters.map(\.id)
+        let loader = self.loader
+        // The chapter on screen is already parsed; the others are parsed once for the index.
+        let current = document?.language == language ? document : nil
+        let task = Task.detached(priority: .userInitiated) { () -> ManualSearchIndex? in
+            var documents: [ManualDocument] = []
+            for chapter in chapters {
+                if Task.isCancelled { return nil }
+                if let current, current.chapterID == chapter {
+                    documents.append(current)
+                } else if let parsed = try? loader(chapter, language) {
+                    documents.append(parsed)
+                }
+            }
+            return ManualSearchIndex(language: language, documents: documents)
+        }
+        indexJob = (language, task)
+        return task
+    }
+
+    func moveSelection(by step: Int) {
+        guard !searchHits.isEmpty else { return }
+        let current = searchHits.firstIndex { $0.id == selectedHit }
+        let next = current.map { $0 + step } ?? (step > 0 ? 0 : searchHits.count - 1)
+        selectedHit = searchHits[min(max(next, 0), searchHits.count - 1)].id
+    }
+
+    /// Return in the search field: opens the selected result, or the first one.
+    func openSelectedHit() {
+        let hit = searchHits.first { $0.id == selectedHit } ?? searchHits.first
+        if let hit { open(hit: hit) }
+    }
+
+    /// Opens a result with the normal navigation: one history entry, unless the person is
+    /// already at that block. The results stay open.
+    func open(hit: ManualSearchHit) {
+        selectedHit = hit.id
+        guard manifest.chapter(id: hit.chapterID) != nil else { return }
+        if hit.chapterID == chapterID, history[historyIndex].block == hit.block,
+            history[historyIndex].language == language
+        {
+            begin(chapter: hit.chapterID, target: .block(hit.block))
+            return
+        }
+        push(
+            ManualHistoryEntry(
+                chapter: hit.chapterID, language: language, anchor: hit.sectionID,
+                block: hit.block))
+        begin(chapter: hit.chapterID, target: .block(hit.block))
     }
 
     // MARK: Chapter titles

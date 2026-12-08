@@ -12,13 +12,23 @@ struct ManualWindowView: View {
             let layout = ManualWindowLayout.resolve(
                 width: proxy.size.width, scale: metrics.scale.factor,
                 wantsChapters: session.showsChapters, wantsOutline: session.showsOutline)
+            let placement = ManualWindowLayout.resultsPlacement(
+                searching: session.isSearching, showsChapters: layout.showsChapters,
+                hidden: session.resultsHidden)
             VStack(spacing: 0) {
                 ManualToolbar(session: session, layout: layout)
                 ManualDivider(vertical: false)
                 HStack(spacing: 0) {
                     if layout.showsChapters {
-                        ManualChapterSidebar(session: session)
-                            .frame(width: metrics.points(ManualWindowLayout.chaptersWidth))
+                        // While a search is active the results take the place of the chapters.
+                        Group {
+                            if placement == .sidebar {
+                                ManualSearchResultsPanel(session: session)
+                            } else {
+                                ManualChapterSidebar(session: session)
+                            }
+                        }
+                        .frame(width: metrics.points(ManualWindowLayout.chaptersWidth))
                         ManualDivider(vertical: true)
                     }
                     reading
@@ -28,10 +38,37 @@ struct ManualWindowView: View {
                             .frame(width: metrics.points(ManualWindowLayout.outlineWidth))
                     }
                 }
+                // Without the chapter sidebar the results float over the reading area; the
+                // person's sidebar choice is not touched.
+                .overlay(alignment: .topLeading) {
+                    if placement == .floating {
+                        floatingResults(in: proxy.size)
+                    }
+                }
             }
         }
         .background(WupsyTheme.background)
         .environment(\.manualLanguage, session.language)
+        .environment(\.manualHighlight, session.searchTerms)
+    }
+
+    private func floatingResults(in size: CGSize) -> some View {
+        let margin = metrics.points(8)
+        return ManualSearchResultsPanel(session: session, floating: true)
+            .frame(
+                width: min(
+                    metrics.points(ManualWindowLayout.chaptersWidth + 70), size.width - 2 * margin),
+                height: session.searchHits.isEmpty
+                    ? metrics.points(64)
+                    : min(max(size.height - metrics.points(86), 140), metrics.points(480))
+            )
+            .clipShape(RoundedRectangle(cornerRadius: metrics.points(9)))
+            .overlay(
+                RoundedRectangle(cornerRadius: metrics.points(9)).stroke(
+                    Color.white.opacity(0.18), lineWidth: metrics.points(1))
+            )
+            .shadow(color: .black.opacity(0.45), radius: metrics.points(14), y: metrics.points(5))
+            .padding(margin)
     }
 
     @ViewBuilder private var reading: some View {
@@ -95,6 +132,11 @@ private struct ManualToolbar: View {
                 disabledHelp: ManualText.forward.text(language: language)
             ) { session.goForward() }
             Spacer(minLength: metrics.points(8))
+            ManualSearchField(session: session)
+                .frame(
+                    minWidth: metrics.points(120), idealWidth: metrics.points(240),
+                    maxWidth: metrics.points(280))
+            Spacer().frame(width: metrics.points(8))
             Picker(
                 ManualText.language.text(language: language),
                 selection: Binding(get: { session.language }, set: { session.setLanguage($0) })

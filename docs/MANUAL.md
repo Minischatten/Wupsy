@@ -196,6 +196,97 @@ single interface; no button exists yet.
 Limits: a sidebar cannot be shown when the window is too narrow for it; a scroll position is
 only kept within one language, otherwise the section start is used.
 
+## Search (H5)
+
+Done and manually accepted by management on 2026-12-08 (12 checks on the host with the full
+app: search terms, jump to chapter and section, marks in the reading area, ⌘F with text
+selection, arrow keys, Return, Escape back to the chapter list, language change with active
+search, hidden left sidebar, scale change with active search, "no results" message,
+back/forward after several results). Files: `ManualSearch.swift` (core), `ManualSearchView.swift`
+(field and results), search state in `ManualSession`, marks in `ManualInlineText`.
+
+**Scope and logic.** The search runs on the parsed documents of the manual language that is
+selected, never on the Markdown source and never in the other language. Searched are chapter
+titles, headings, paragraphs, lists, quotes, table headers and cells, link texts and inline
+code. Link destinations, heading ids and Markdown characters are not text and cannot match.
+- The query is trimmed; terms are separated by spaces; text in quotation marks (`"…"`, `„…“`)
+  is a phrase and must occur in one block in that order. No other syntax, no regular
+  expressions, no fuzzy matching.
+- Matching ignores case and diacritics, "ß" matches "ss", runs of white space count as one
+  space, and a term matches inside words ("mandel" finds "Mandelbrot").
+- A **section** is a hit if **every** term or phrase occurs somewhere in it (AND): the heading
+  and its blocks up to the next heading of any level. One hit per section; the number of
+  occurrences is shown as "n matches".
+- Order: chapter titles, then headings, then content; inside one rank the order of the manual
+  (stable). An empty query has no terms and lists nothing.
+- The hit jumps to the first block with a match (to the heading if the heading matched). The
+  snippet is cut at word borders around the first match; match ranges are Character offsets.
+
+**Architecture.** `ManualSearchFolding` folds text per Character (cached) and remembers the
+Character offset of every folded scalar, so matches map back to the original text without
+string indices. `ManualSearchIndex` is built from the parsed documents of one language when
+the search is first used (the chapter on screen is reused, the others are parsed once off the
+main thread) and holds the folded text of every block. `ManualSearch.search` runs off the main
+thread; every query has a generation number and only the answer to the newest one is used.
+The index is released when the search ends, when the language changes (the new language is
+indexed) and when the window closes; nothing is built at app start and nothing is stored.
+
+**Operation.** The search field is in the toolbar. ⌘F (only in the manual window) focuses it
+and selects its text; ↑/↓ select a result, Return opens it, Escape or the clear button ends
+the search. Typing creates no history entry; opening a result does one (none if the person is
+already at that block), through the same navigation as links. The results stay open.
+
+**Window integration.** While searching, the results replace the chapter list. If the chapter
+sidebar is hidden or does not fit, the results float over the left of the reading area
+(`ManualWindowLayout.resultsPlacement`) with a button to hide them; the person's sidebar
+choice and the window size are not changed. The outline on the right stays usable. Matches in
+the reading area get a background only (no font or size change), so lines and table widths do
+not move; matches across differently formatted spans are marked. Ending the search removes the
+marks and keeps the reading position. A language change keeps the text and searches the new
+language again; a scale change keeps everything.
+
+**Measured** (isolated preview app built from the real manual sources, ARM64, release build,
+German, bundled manual with 12 chapters, window open, one process, three runs of the same
+script, no long-term measurement). "Live heap" is `malloc` memory in use by living objects;
+"footprint" is the process footprint the system counts; "allocated" is what the allocator keeps
+and does not return, which is not live data.
+- First search including building the index: about 105 ms.
+- A typical query after that: about 18 ms. Eight keystrokes without waiting: 16–18 ms; only
+  the answer to the newest query is used.
+- While searching: live heap about 1.8 MB and footprint about 3 MB above the start value.
+- After ending the search: index released; live heap about 0.6 MB above the start value.
+- After closing the window: session and view released (checked with weak references); live
+  heap about 8 MB below the value with the window open. Allocated memory does not shrink.
+The comprehensive resource and playback check remains part of H6.
+
+**Checks.** Host: 189 targeted tests (Manual, Localization, ProductText) without failures,
+among them the search tests on parsed fixtures and on all 12 bundled chapters in both languages,
+session tests (typing without history entries, newest query wins, language change, opening
+results, back/forward, keyboard selection, release on end and on close, results placement with
+a hidden or too narrow sidebar). macOS 26.6.2 VM: build and 193 targeted tests without failures
+(Manual, Localization, ProductText, About); 2 were skipped because they need optional
+fixtures that are not set (`AMBIENT_9C_FIXTURES`: generated manual projects,
+`AMBIENT_VIDEO_FIXTURE`: decoder recovery with a real video), unrelated to the manual. Format
+check and `git diff --check` clean; ARM64 release app built. Visual check in the preview app in
+German and English at 100, 125 and 150 %, large and small windows, visible and hidden sidebars,
+many, few and no results, table hits, opening and ending the search.
+
+**Fix during H5: jump into another chapter.** A link, result or context that led into another
+chapter to a place far down arrived at the chapter start, because the new scroll view ignored
+a position set before its first layout (`ManualDocumentView` now asks once more after the
+layout). An XCTest cannot cover this: SwiftUI does not scroll in the test process at all, not
+even for a jump inside the same chapter. The session level (the scroll request carries the
+target block, also across chapters) is tested; the view level is checked with the preview
+app: `ManualPreview --language en --size 1100x700 --then "search:interface size,open:1,expectscroll:1000" --manual-window --shot FILE`
+prints `EXPECT OK` or exits with status 1 (`chapter` and `anchor` steps work the same way).
+The fix itself was confirmed with screenshots of the same sequence before and after the
+change; the `expectscroll` step was added afterwards and compiled, but could not be run again
+because the preview app opened no window in that session (to be run once at the next check).
+
+**Not part of H5 / limits.** Real key input was accepted by hand; VoiceOver is not accepted
+yet (H6). No stemming (the part "datei" finds
+"Dateien", but "Dateien" does not find "Datei"), no cross-language search, no persistent index.
+
 ## Requirement for the manual window (H3, H4, H6)
 
 Binding: the manual supports the global interface size 100 %, 125 % and 150 % through the

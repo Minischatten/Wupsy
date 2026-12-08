@@ -20278,6 +20278,186 @@
           }
         }
       }
+    },
+    "manual.search.placeholder": {
+      "extractionState": "manual",
+      "comment": "Manual search: searchPlaceholder",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search manual …"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handbuch durchsuchen …"
+          }
+        }
+      }
+    },
+    "manual.search.clear": {
+      "extractionState": "manual",
+      "comment": "Manual search: searchClear",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear search"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche löschen"
+          }
+        }
+      }
+    },
+    "manual.search.results": {
+      "extractionState": "manual",
+      "comment": "Manual search: searchResults",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search results"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchergebnisse"
+          }
+        }
+      }
+    },
+    "manual.search.count.one": {
+      "extractionState": "manual",
+      "comment": "Manual search: searchCountOne",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d result"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d Ergebnis"
+          }
+        }
+      }
+    },
+    "manual.search.count.other": {
+      "extractionState": "manual",
+      "comment": "Manual search: searchCountOther",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d results"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d Ergebnisse"
+          }
+        }
+      }
+    },
+    "manual.search.none": {
+      "extractionState": "manual",
+      "comment": "Manual search: searchNone",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No results for “%@”."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Treffer für „%@“."
+          }
+        }
+      }
+    },
+    "manual.search.preparing": {
+      "extractionState": "manual",
+      "comment": "Manual search: searchPreparing",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing search …"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suche wird vorbereitet …"
+          }
+        }
+      }
+    },
+    "manual.search.hide": {
+      "extractionState": "manual",
+      "comment": "Manual search: searchHide",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide results"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ergebnisse ausblenden"
+          }
+        }
+      }
+    },
+    "manual.search.matches.one": {
+      "extractionState": "manual",
+      "comment": "Manual search: searchMatchesOne",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d match"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d Treffer"
+          }
+        }
+      }
+    },
+    "manual.search.matches.other": {
+      "extractionState": "manual",
+      "comment": "Manual search: searchMatchesOther",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d matches"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d Treffer"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -39,4 +39,21 @@ enum ManualWindowLayout {
             canShowChapters: width >= reading + chapters + (outlineShown ? outline : 0),
             canShowOutline: width >= reading + outline + (chaptersShown ? chapters : 0))
     }
+
+    enum ResultsPlacement: Equatable {
+        case none
+        /// In the place of the chapter list.
+        case sidebar
+        /// Over the reading area, because the chapter sidebar is hidden or does not fit.
+        case floating
+    }
+
+    /// Where the search results are shown. The person's sidebar choice is not changed.
+    static func resultsPlacement(searching: Bool, showsChapters: Bool, hidden: Bool)
+        -> ResultsPlacement
+    {
+        guard searching else { return .none }
+        if showsChapters { return .sidebar }
+        return hidden ? .none : .floating
+    }
 }

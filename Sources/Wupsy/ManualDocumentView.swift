@@ -6,6 +6,9 @@ private struct ManualContentWidthKey: EnvironmentKey {
 private struct ManualLinkActionKey: EnvironmentKey {
     static let defaultValue: (ManualLinkTarget) -> Void = { _ in }
 }
+private struct ManualHighlightKey: EnvironmentKey {
+    static let defaultValue: ManualSearchTerms? = nil
+}
 private struct ManualLanguageKey: EnvironmentKey {
     static let defaultValue = ManualLanguage.en
 }
@@ -20,6 +23,11 @@ extension EnvironmentValues {
     var manualLinkAction: (ManualLinkTarget) -> Void {
         get { self[ManualLinkActionKey.self] }
         set { self[ManualLinkActionKey.self] = newValue }
+    }
+    /// The terms of the active search, marked in every text of the reading area.
+    var manualHighlight: ManualSearchTerms? {
+        get { self[ManualHighlightKey.self] }
+        set { self[ManualHighlightKey.self] = newValue }
     }
     var manualLanguage: ManualLanguage {
         get { self[ManualLanguageKey.self] }
@@ -69,7 +77,18 @@ struct ManualDocumentView: View {
             if let block { onTopBlock(block) }
         }
         .task(id: scrollRequest) {
-            if let request = scrollRequest { topBlock = request.block }
+            guard let request = scrollRequest else { return }
+            topBlock = request.block
+            // The scroll view of a chapter that was just opened does not honor a position that
+            // is set before its first layout; asking once more after it has been laid out
+            // makes a jump into another chapter arrive.
+            if request.block > 0 {
+                try? await Task.sleep(nanoseconds: 150_000_000)
+                guard !Task.isCancelled else { return }
+                topBlock = nil
+                await Task.yield()
+                topBlock = request.block
+            }
         }
     }
 }
@@ -137,10 +156,12 @@ struct ManualRichText: View {
     var alignment: TextAlignment = .leading
     @Environment(\.wupsyMetrics) private var metrics
     @Environment(\.manualLinkAction) private var action
+    @Environment(\.manualHighlight) private var highlight
 
     var body: some View {
         let styled = ManualInlineText.make(
-            spans, size: metrics.points(size), weight: weight, color: color)
+            spans, size: metrics.points(size), weight: weight, color: color,
+            highlight: highlight)
         Text(styled.text)
             .lineSpacing(metrics.points(ManualRenderStyle.lineSpacing))
             .multilineTextAlignment(alignment)

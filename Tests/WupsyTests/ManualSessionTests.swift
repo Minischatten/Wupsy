@@ -481,8 +481,30 @@ import XCTest
         XCTAssertTrue(
             window.performKeyEquivalent(with: try keyEvent("]")), "nothing to go forward to")
         XCTAssertEqual(session.chapterID, "editor")
+        let focusRequests = session.searchFocusRequest
+        XCTAssertTrue(window.performKeyEquivalent(with: try keyEvent("f")), "⌘F focuses the search")
+        XCTAssertEqual(session.searchFocusRequest, focusRequests + 1)
         XCTAssertTrue(window.performKeyEquivalent(with: try keyEvent("w")))
         XCTAssertFalse(manual.isOpen)
+    }
+
+    func testClosingWithAnActiveSearchReleasesTheSearchData() async throws {
+        let manual = makeWindow(frame: "ManualTestSearchRelease")
+        weak var weakSession: ManualSession?
+        do {
+            manual.show()
+            let session = try XCTUnwrap(manual.session)
+            await session.settle()
+            session.searchText = "e"
+            await session.settleSearch()
+            XCTAssertTrue(session.holdsSearchData)
+            weakSession = session
+        }
+        manual.close()
+        for _ in 0..<40 where weakSession != nil {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        XCTAssertNil(weakSession, "session, search index and results are released")
     }
 
     /// The real events of a German keyboard: ⌘ß is characters "ß"; ⌘⇧ß (⌘?) is characters
