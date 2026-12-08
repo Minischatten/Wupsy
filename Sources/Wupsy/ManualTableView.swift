@@ -65,6 +65,9 @@ struct ManualTableView: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .background(rowIndex == 0 ? WupsyTheme.surface : Color.clear)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(
+                    ManualText.tableRow(rowIndex, of: allRows.count, language: language))
             }
         }
         .overlay(
@@ -80,12 +83,21 @@ struct ManualTableView: View {
             table.alignments.indices.contains(column) ? table.alignments[column] : .leading
         return ManualRichText(
             spans: spans, size: ManualRenderStyle.bodySize, weight: header ? .semibold : .regular,
-            alignment: alignment.textAlignment
+            alignment: alignment.textAlignment,
+            accessibilityColumn: header
+                ? nil
+                : columnHeading(column).map {
+                    ManualText.tableColumn($0, language: language)
+                }
         )
         .padding(.horizontal, metrics.points(ManualRenderStyle.tableCellInsetX))
         .padding(.vertical, metrics.points(ManualRenderStyle.tableCellInsetY))
         .frame(width: width, alignment: alignment.frameAlignment)
-        .accessibilityAddTraits(header ? .isHeader : [])
+    }
+
+    /// The text of the column heading, for the cells below it.
+    private func columnHeading(_ column: Int) -> String? {
+        table.header.indices.contains(column) ? table.header[column].plainText : nil
     }
 }
 

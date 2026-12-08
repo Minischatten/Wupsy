@@ -67,6 +67,7 @@ struct ManualDocumentView: View {
                     .frame(maxWidth: .infinity)
             }
             .id(document.file)
+            .accessibilityLabel(ManualText.reading.text(language: document.language))
             .scrollPosition(id: $topBlock, anchor: .top)
             .environment(\.manualContentWidth, width)
         }
@@ -154,6 +155,10 @@ struct ManualRichText: View {
     var weight: Font.Weight = .regular
     var color: Color = .primary
     var alignment: TextAlignment = .leading
+    /// Set for headings: VoiceOver then finds a real heading of that level.
+    var heading: AccessibilityHeadingLevel?
+    /// Set for table cells: VoiceOver reads the column heading before the content.
+    var accessibilityColumn: String?
     @Environment(\.wupsyMetrics) private var metrics
     @Environment(\.manualLinkAction) private var action
     @Environment(\.manualHighlight) private var highlight
@@ -162,18 +167,40 @@ struct ManualRichText: View {
         let styled = ManualInlineText.make(
             spans, size: metrics.points(size), weight: weight, color: color,
             highlight: highlight)
+        let open = OpenURLAction { url in
+            guard let target = styled.links[url] else { return .discarded }
+            action(target)
+            return .handled
+        }
         Text(styled.text)
             .lineSpacing(metrics.points(ManualRenderStyle.lineSpacing))
             .multilineTextAlignment(alignment)
             .fixedSize(horizontal: false, vertical: true)
             .textSelection(.enabled)
-            .environment(
-                \.openURL,
-                OpenURLAction { url in
-                    guard let target = styled.links[url] else { return .discarded }
-                    action(target)
-                    return .handled
-                })
+            // Selectable text would otherwise be a text area for VoiceOver (it has to be
+            // entered and left again). VoiceOver gets plain text, links and headings instead;
+            // the selection of the visible text is not affected.
+            .accessibilityRepresentation {
+                accessibleText(styled.text).environment(\.openURL, open)
+            }
+            .environment(\.openURL, open)
+    }
+
+    private func accessibleText(_ text: AttributedString) -> some View {
+        // Always the same modifiers: a representation whose view type changes with the
+        // content is not stable.
+        Text(plainAccessibilityText(text))
+            .accessibilityAddTraits(heading == nil ? [] : .isHeader)
+            .accessibilityHeading(heading ?? .unspecified)
+            .accessibilityHint(accessibilityColumn ?? "")
+    }
+
+    private func plainAccessibilityText(_ text: AttributedString) -> AttributedString {
+        var plain = text
+        plain.font = nil
+        plain.backgroundColor = nil
+        plain.foregroundColor = nil
+        return plain
     }
 }
 
@@ -187,15 +214,13 @@ struct ManualHeadingView: View {
             ManualRichText(
                 spans: spans, size: ManualRenderStyle.headingSize(level: level),
                 weight: level >= 4 ? .semibold : .bold,
-                color: level == 4 ? WupsyTheme.lavender : .primary)
+                color: level == 4 ? WupsyTheme.lavender : .primary,
+                heading: Self.headingLevel(level))
             if level == 2 {
                 Rectangle().fill(Color.white.opacity(0.12)).frame(height: metrics.points(1))
                     .accessibilityHidden(true)
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(.isHeader)
-        .accessibilityHeading(Self.headingLevel(level))
     }
 
     static func headingLevel(_ level: Int) -> AccessibilityHeadingLevel {

@@ -20458,6 +20458,96 @@
           }
         }
       }
+    },
+    "manual.window.reading": {
+      "extractionState": "manual",
+      "comment": "Manual accessibility: reading",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manual text"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handbuchtext"
+          }
+        }
+      }
+    },
+    "manual.window.toolbar": {
+      "extractionState": "manual",
+      "comment": "Manual accessibility: toolbar",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toolbar"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Werkzeugleiste"
+          }
+        }
+      }
+    },
+    "manual.table.headerRow": {
+      "extractionState": "manual",
+      "comment": "Manual accessibility: tableHeaderRow",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Header row"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopfzeile"
+          }
+        }
+      }
+    },
+    "manual.table.row": {
+      "extractionState": "manual",
+      "comment": "Manual accessibility: tableRow",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Row %1$d of %2$d"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeile %1$d von %2$d"
+          }
+        }
+      }
+    },
+    "manual.table.column": {
+      "extractionState": "manual",
+      "comment": "Manual accessibility: tableColumn",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Column %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spalte %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

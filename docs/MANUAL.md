@@ -287,6 +287,66 @@ because the preview app opened no window in that session (to be run once at the 
 yet (H6). No stemming (the part "datei" finds
 "Dateien", but "Dateien" does not find "Datei"), no cross-language search, no persistent index.
 
+## Accessibility and keyboard (H6a)
+
+**Proven with the real tree** (`accessibilityChildren` with `AXEnhancedUserInterface`, tests in
+`ManualAccessibilityTests`): before H6a the reading area was exposed as `AXTextArea` elements
+with an empty value, because `textSelection(.enabled)` turns every selectable text into a text
+area, with a second static text nested inside; headings were plain `AXGroup`s; the reading area
+and the toolbar had no name; the language switch was named twice. For VoiceOver that means:
+each paragraph has to be entered, Ctrl+Option+arrows can end at a text area, and there is no
+heading navigation. This is the probable cause of the reported VoiceOver symptoms; it is not
+confirmed without VoiceOver.
+
+**Now** (the visual renderer is unchanged):
+- `ManualRichText` keeps `textSelection` and `openURL` for the eye and the mouse, and gives
+  VoiceOver a representation (`accessibilityRepresentation`) of plain `Text` with the same
+  links: no text areas, selection and copy stay. Headings carry `accessibilityHeading` (levels
+  1 and 2), so the heading rotor (VO+Command+H) works.
+- Regions with a name, in reading order: toolbar, chapter list (or search results), reading
+  area, "On this page". No extra groups inside them.
+- Tables: each row is an element ("Header row", "Row 2 of 13"); each body cell carries the
+  heading of its column as a hint ("Column ..."); links in cells stay links.
+- Search: the field and the clear button are labelled; the number of results is announced once
+  after typing has paused (no announcement per keystroke); the results list is a named region
+  of buttons whose label is chapter, section and snippet, the selected one is marked selected.
+- Selection and automatic section marking in the outline do not move VoiceOver focus; nothing is
+  posted for scrolling.
+
+**Keyboard without VoiceOver** is unchanged: ⌘? opens the manual, ⌘F the search, arrows and
+Return move and open results, Escape ends the search. Tab reaches buttons only if "Full
+Keyboard Access" is on in System Settings, as everywhere in macOS; paragraphs are not in the
+tab order. No global event monitors, private API or permission requests.
+
+**The start message "Wupsy Manual Preview wurde gestartet".** The name exists only in the
+preview app (`scripts/build-manual-preview.sh`), not in the product app. It was not reproduced
+in the product app. The most plausible explanation, not proven: the repeated starts of the
+preview app while VoiceOver was running, because VoiceOver announces every newly started
+application. No fix is claimed. No foreign process was ended.
+
+**Tests and limits.** 14 tests read the real tree in German and English, at all three scales
+and in a narrow window, with and without search results. Host 207 and macOS 26.6.2 VM 207
+targeted tests (Manual, Localization, ProductText, About; 2 skipped as before), format check
+and `git diff --check` clean, ARM64 release build. SwiftUI's own link and row elements cannot be
+pressed from a test (a direct press raises an exception in the test process); activation is
+covered by the session tests. Automated tests are no replacement for a VoiceOver check.
+
+**Manual check (accepted by Marcus, 2026-12-08, within this scope).** Confirmed with VoiceOver:
+navigation in the toolbar, moving between the window areas, entering and leaving the reading
+area, reading the manual text, keyboard use of the search. It was found cumbersome, partly
+because the VoiceOver key combinations were unfamiliar. Not confirmed and therefore not
+claimed: rotor, link and table navigation. No professional accessibility audit and no claim of
+full accessibility.
+
+**Observation "list".** VoiceOver sometimes calls the reading area a list. In the tree the
+area is `AXScrollArea` "Handbuchtext" (label present); its only child is SwiftUI's own
+`AXOpaqueProviderGroup` with subrole `AXOpaqueProviderList`, which the lazy stack inside the
+scroll view produces. This is a SwiftUI structure, not a functional defect, and is only
+documented; the focus handling was not changed further.
+
+**Open.** The start message of the preview app stays an unexplained observation. The preview
+check `expectscroll` of H5 is still to be run (H6c).
+
 ## Requirement for the manual window (H3, H4, H6)
 
 Binding: the manual supports the global interface size 100 %, 125 % and 150 % through the

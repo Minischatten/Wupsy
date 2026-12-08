@@ -18,6 +18,11 @@ enum ManualText: String, CaseIterable {
     case chapters = "manual.window.chapters"
     case onThisPage = "manual.window.onThisPage"
     case loadFailed = "manual.window.loadFailed"
+    case reading = "manual.window.reading"
+    case toolbar = "manual.window.toolbar"
+    case tableHeaderRow = "manual.table.headerRow"
+    case tableRow = "manual.table.row"
+    case tableColumn = "manual.table.column"
     case searchPlaceholder = "manual.search.placeholder"
     case searchClear = "manual.search.clear"
     case searchResults = "manual.search.results"
@@ -56,5 +61,19 @@ enum ManualText: String, CaseIterable {
 
     static func noResults(for query: String, language: ManualLanguage) -> String {
         String(format: searchNone.text(language: language), query)
+    }
+
+    /// "Row 3 of 13" for VoiceOver; the first row of a table is its header row.
+    static func tableRow(_ index: Int, of count: Int, language: ManualLanguage) -> String {
+        if index == 0 { return tableHeaderRow.text(language: language) }
+        return String(
+            format: tableRow.text(language: language),
+            locale: Locale(identifier: language.rawValue),
+            index + 1, count)
+    }
+
+    /// Read after a cell: which column heading belongs to it.
+    static func tableColumn(_ heading: String, language: ManualLanguage) -> String {
+        String(format: tableColumn.text(language: language), heading)
     }
 }

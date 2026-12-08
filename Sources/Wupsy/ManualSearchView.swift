@@ -78,7 +78,6 @@ struct ManualSearchField: View {
                 NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil)
             }
         }
-        .accessibilityElement(children: .contain)
     }
 }
 
@@ -218,5 +217,50 @@ private struct ManualSearchRow: View {
                 ManualInlineText.searchHighlight
         }
         return result
+    }
+}
+
+/// Tells VoiceOver how many results a search has, once, after the person has stopped typing.
+/// Every keystroke starts the wait again, so typing never produces a stream of announcements;
+/// without VoiceOver nothing happens at all.
+struct ManualSearchAnnouncement: ViewModifier {
+    @ObservedObject var session: ManualSession
+    static let quietTime: UInt64 = 800_000_000
+
+    private struct Key: Equatable {
+        let terms: ManualSearchTerms?
+        let count: Int
+        let pending: Bool
+        let language: ManualLanguage
+    }
+
+    /// The sentence announced for a finished search.
+    static func text(count: Int, query: String, language: ManualLanguage) -> String {
+        count == 0
+            ? ManualText.noResults(for: query, language: language)
+            : ManualText.resultCount(count, language: language)
+    }
+
+    func body(content: Content) -> some View {
+        content.task(
+            id: Key(
+                terms: session.searchTerms, count: session.searchHits.count,
+                pending: session.searchPending, language: session.language)
+        ) {
+            guard session.isSearching, !session.searchPending,
+                NSWorkspace.shared.isVoiceOverEnabled
+            else { return }
+            try? await Task.sleep(nanoseconds: Self.quietTime)
+            guard !Task.isCancelled else { return }
+            NSAccessibility.post(
+                element: NSApp as Any, notification: .announcementRequested,
+                userInfo: [
+                    .announcement: Self.text(
+                        count: session.searchHits.count,
+                        query: session.searchText.trimmingCharacters(in: .whitespacesAndNewlines),
+                        language: session.language),
+                    .priority: NSAccessibilityPriorityLevel.low.rawValue,
+                ])
+        }
     }
 }

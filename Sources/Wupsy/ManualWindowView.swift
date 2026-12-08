@@ -50,6 +50,7 @@ struct ManualWindowView: View {
         .background(WupsyTheme.background)
         .environment(\.manualLanguage, session.language)
         .environment(\.manualHighlight, session.searchTerms)
+        .modifier(ManualSearchAnnouncement(session: session))
     }
 
     private func floatingResults(in size: CGSize) -> some View {
@@ -147,7 +148,6 @@ private struct ManualToolbar: View {
             .pickerStyle(.segmented).labelsHidden()
             .frame(width: metrics.points(104))
             .help(ManualText.language.text(language: language))
-            .accessibilityLabel(ManualText.language.text(language: language))
             Spacer().frame(width: metrics.points(8))
             ManualToolbarButton(
                 symbol: "sidebar.right", on: layout.showsOutline,
@@ -159,6 +159,8 @@ private struct ManualToolbar: View {
         }
         .wupsyPadding(.horizontal, 12).wupsyPadding(.vertical, 7)
         .background(WupsyTheme.surface)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(ManualText.toolbar.text(language: language))
     }
 }
 
