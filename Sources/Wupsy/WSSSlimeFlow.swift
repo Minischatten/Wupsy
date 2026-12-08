@@ -19,6 +19,9 @@ struct WSSSlimeFlow {
         var drip: Drip?
         /// With a perspective, small parts lose opacity and gloss like small flows.
         var attenuatesMaterial = true
+        /// The body tapers to nothing at the path end instead of collecting and
+        /// contracting.
+        var drain: Drain?
 
         init() {}
 
@@ -36,6 +39,28 @@ struct WSSSlimeFlow {
                     diameter: configuration.dropSize, down: SIMD2(down.x, -down.y),
                     distance: configuration.distance)
             }
+            if configuration.flowEnd == .drain {
+                drain = Drain(intake: configuration.drainIntake)
+            }
+        }
+    }
+
+    /// The drain end: the radius runs to zero over the last stretch of the path
+    /// (the intake), measured in widths of the slime and in material coordinates,
+    /// so that a perspective scales it with the body. A pure function of the
+    /// position on the path: no state, no collecting, no contracting and no
+    /// fading of the whole segment.
+    struct Drain: Equatable {
+        /// Length of the intake in widths of the slime.
+        var intake: Float
+
+        /// Radius factor 0…1 at material coordinate `s` of a path `length` long:
+        /// one before the intake, zero at the path end, smooth in between and
+        /// finite for any length, including paths shorter than the intake.
+        func factor(at s: Float, length: Float, width: Float) -> Float {
+            let reach = max(1e-3, min(intake * width, length))
+            let x = min(1, max(0, (s - (length - reach)) / reach))
+            return 1 - WSSSlimePrototype.ramp(x)
         }
     }
 
@@ -185,7 +210,8 @@ struct WSSSlimeFlow {
     private var drip: Drip? { parameters.drip }
     /// Animation second after which nothing of a segment is left.
     var lifetime: Double {
-        drip == nil ? collected + Self.shrinking : release + max(fallTime, Self.residue)
+        if parameters.drain != nil, drip == nil { return collected }
+        return drip == nil ? collected + Self.shrinking : release + max(fallTime, Self.residue)
     }
     /// How long a segment counts as one under way on the path.
     var active: Double { drip == nil ? lifetime : release + Self.residue }
@@ -214,9 +240,12 @@ struct WSSSlimeFlow {
             : restingHead ?? (length + min(parameters.length, length)) / 2
         let head = min(travel, length)
         let tail = min(max(travel - parameters.length, 0), length)
-        let gathered = min(max(travel - length, 0), parameters.length)
+        // A drain lets the material run out; nothing collects at the path end.
+        let drain = drip == nil ? parameters.drain : nil
+        let gathered = drain != nil ? 0 : min(max(travel - length, 0), parameters.length)
         // With a drop the collected material does not contract.
-        let shrink = moving && drip == nil ? Float((t - collected) / Self.shrinking) : 0
+        let shrink =
+            moving && drip == nil && drain == nil ? Float((t - collected) / Self.shrinking) : 0
         let visibility =
             WSSSlimePrototype.ramp(Float(t) / 0.15)
             * (1 - WSSSlimePrototype.ramp((shrink - 0.6) / 0.4))
@@ -276,6 +305,7 @@ struct WSSSlimeFlow {
                 * WSSSlimePrototype.ramp(s / (2 * width))
                 * WSSSlimePrototype.ramp((length - s) / (2 * width))
             r += (beadSize - r) * draining * (1 - WSSSlimePrototype.ramp(s / (2.5 * radius)))
+            if let drain { r *= drain.factor(at: s, length: length, width: width) }
             if gathered > 0 {
                 let near = 1 - WSSSlimePrototype.ramp((length - s) / max(1, 3 * collectionSize))
                 r += max(0, collectionSize - r) * collecting * near

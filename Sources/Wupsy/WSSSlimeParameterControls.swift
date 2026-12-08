@@ -289,6 +289,10 @@ struct WSSSlimeParameterControls: View {
             }
             caption("dripHelp")
         }
+        if slime.configuration.flowEnd == .drain {
+            flowField(.drainIntake, slime.configuration)
+            caption("drainHelp")
+        }
     }
 
     // The same settings as for the falling modes, with the limits of surface flow.

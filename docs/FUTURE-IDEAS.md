@@ -77,6 +77,15 @@ object (start and end, width at both, number and sense of turns, generated ancho
 and depth changes), then editable with the existing tools, possibly shared by
 Slime and Music Notes and within the anchor and depth change limits.
 
+### Mask-based slime drain
+
+Requested 2026-12-08, not analysed. A drain for painted slime areas instead of a
+path end: a drain brush for drain areas, several drains, slime that moves toward
+the drain areas by itself, and the surface lowering locally there. It is a separate
+use case beside the path-based drain `drain`; it needs no direction fields and no
+Bézier paths. Whether and how it can be built is still to be analysed; nothing is
+decided or implemented.
+
 ### Brightness control per wallpaper
 
 A possible optional design setting for each wallpaper.

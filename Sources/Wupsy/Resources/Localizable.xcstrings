@@ -2330,6 +2330,57 @@
         }
       }
     },
+    "editor.slime.drain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drain"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abfließen"
+          }
+        }
+      }
+    },
+    "editor.slime.drainIntake": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intake Length (slime widths)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einzugslänge (Schleimbreiten)"
+          }
+        }
+      }
+    },
+    "editor.slime.drainHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The material tapers smoothly to a point over the last stretch of the path and flows away. The intake length counts in widths of the slime, not in pixels, and scales with a perspective. The path end is the middle of the drain."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Material verjüngt sich auf dem letzten Stück des Pfades stetig zu einem Punkt und fließt so ab. Die Einzugslänge zählt in Schleimbreiten, nicht in Pixeln, und wird von einer Perspektive mitskaliert. Das Pfadende ist die Mitte des Abflusses."
+          }
+        }
+      }
+    },
     "editor.slime.perspectiveAttenuation": {
       "extractionState": "manual",
       "localizations": {

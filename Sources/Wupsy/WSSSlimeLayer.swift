@@ -374,7 +374,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
 
     /// What surface flow does at the path end.
     enum FlowEnd: String, Codable, CaseIterable {
-        case shrink, drip
+        case shrink, drip, drain
     }
 
     enum Timing: String, Codable, CaseIterable {
@@ -429,6 +429,10 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     var irregularity: Float = 0.25
     /// A drip uses `dropSize`, `direction` and `distance` from the path end.
     var flowEnd: FlowEnd = .shrink
+    /// Drain only: the stretch before the path end over which the material tapers
+    /// to nothing, in widths of the slime. Kept while another end is selected.
+    static let defaultDrainIntake: Float = 2
+    var drainIntake = Self.defaultDrainIntake
     /// Surface flow with perspective: attenuate the material by its size.
     var perspectiveAttenuation = true
 
@@ -443,7 +447,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
 
     /// The settings of surface flow. All are optional in a manifest.
     enum FlowValue: String, CodingKey, CaseIterable {
-        case flowSpeed, flowWidth, segmentLength, headBulge, tailTaper, irregularity
+        case flowSpeed, flowWidth, segmentLength, headBulge, tailTaper, irregularity, drainIntake
 
         var range: ClosedRange<Float> {
             switch self {
@@ -452,6 +456,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
             case .segmentLength: return 24...2000
             case .headBulge: return 1...2
             case .tailTaper, .irregularity: return 0...1
+            case .drainIntake: return 1...8
             }
         }
 
@@ -463,6 +468,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
             case .headBulge: return \.headBulge
             case .tailTaper: return \.tailTaper
             case .irregularity: return \.irregularity
+            case .drainIntake: return \.drainIntake
             }
         }
     }

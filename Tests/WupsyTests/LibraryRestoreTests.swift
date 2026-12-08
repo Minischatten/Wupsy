@@ -109,6 +109,43 @@ final class LibraryRestoreTests: XCTestCase {
         XCTAssertEqual(prepared.plan.manifest.wssSceneSchemaVersion, 1)
     }
 
+    func testSlimeDrainProjectSurvivesBackupAndRestoreByteForByte() async throws {
+        // S3: a project with the drain end and a non-default intake length.
+        let item = try fixture.native("Wallpapers/WSS/Drain")
+        let directory = URL(fileURLWithPath: item.root)
+        let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Test-Wallpaper/WSS-Slime-Drain-v1")
+        let fileManager = FileManager.default
+        for name in ["base.png", "mask.png"] {
+            try fileManager.removeItem(at: directory.appendingPathComponent("assets/" + name))
+        }
+        for name in ["floor.png", "grate.png"] {
+            try fileManager.copyItem(
+                at: source.appendingPathComponent("assets/" + name),
+                to: directory.appendingPathComponent("assets/" + name))
+        }
+        let scene = try Data(contentsOf: source.appendingPathComponent("scene.wss.json"))
+        try scene.write(to: directory.appendingPathComponent("scene.wss.json"))
+        XCTAssertTrue(String(decoding: scene, as: UTF8.self).contains("\"drainIntake\""))
+        try fixture.save([item])
+        let prepared = try await prepare(backup())
+        defer { try? prepared.discard() }
+        try prepared.validate()
+        let restored = try ManagedWallpaperStore(
+            storage: prepared.newRoot.appendingPathComponent("library.json")
+        ).load()
+        let copy = URL(fileURLWithPath: try XCTUnwrap(restored.first).root)
+        XCTAssertEqual(
+            try Data(contentsOf: copy.appendingPathComponent("scene.wss.json")), scene)
+        for name in ["floor.png", "grate.png"] {
+            XCTAssertEqual(
+                try Data(contentsOf: copy.appendingPathComponent("assets/" + name)),
+                try Data(contentsOf: source.appendingPathComponent("assets/" + name)))
+        }
+        XCTAssertEqual(prepared.plan.manifest.wssSceneSchemaVersion, 1)
+    }
+
     func testEmptyWriterReaderStagingAndDiscard() async throws {
         let prepared = try await prepare(backup())
         XCTAssertTrue(prepared.plan.library.isEmpty)

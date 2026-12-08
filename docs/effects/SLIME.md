@@ -1128,11 +1128,18 @@ Optional keys of the `slime` object, omitted at their defaults:
 | `headBulge` | 1.35 | 1…2, head diameter as a factor of the width. Inspector 100…200% |
 | `tailTaper` | 0.6 | 0…1. At 1 the tail ends in a point. Inspector 0…100% |
 | `irregularity` | 0.25 | 0…1. Inspector 0…100% |
-| `flowEnd` | `shrink` | `shrink` or `drip`, what happens at the path end |
+| `flowEnd` | `shrink` | `shrink`, `drip` or `drain`, what happens at the path end |
+| `drainIntake` | 2 | Optional, 1…8 slime widths. Only with `drain`; written only when it differs from 2. Older Wupsy versions reject a project with `drain` as a whole |
 | `perspectiveAttenuation` | true | Material of small [perspective](#perspective) sizes: attenuated by size, or kept |
 
 The layer additionally takes the optional objects `perspective` and `depth`
 beside `region` and `path`.
+
+With `drain` the body tapers continuously to nothing over the last `drainIntake`
+slime widths of the path (soft taper, measured in the material, so perspective,
+width variation and depth changes scale it). There is no bulge and no contraction;
+the lifetime ends when the end is reached. `drainIntake` is kept hidden with the
+other ends.
 
 With `drip`, the falling modes' `dropSize`, `direction` and `distance` apply:
 drop diameter, fall direction and fall distance from the path end. They are
