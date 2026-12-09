@@ -158,6 +158,7 @@ before them load and save unchanged; all other keys are required:
 | `reactionStrength` | 0.25…2 | 1 | Optional. Factor on the strength from drop size and speed; below a quarter nothing shows. |
 | `wavePerspective` | 0.25…1 | 1 | Optional. Below a quarter the rings read as lines. |
 | `splashes`, `splashStyle`, `splashStrength`, `splashAdapts` | | off, `subtle`, 1, true | Optional, see [Splashes](#splashes). |
+| `puddleID` | UUID | none | Optional, a layer key beside `puddle`. Permanent identity for drop sources that name this puddle, scene unique, see [Target puddle](#target-puddle). |
 | `refraction`, `refractionStrength` | | off, 0.5 | Optional, as for Slime, see [Light refraction](#light-refraction). Omitted at their defaults. |
 
 - Width and height (size times scale) 16…4096 px: below, the shape cannot be
@@ -495,6 +496,87 @@ The rules and limits above are accepted. A puddle whose depth side is in front
 lies above the drop's own drawing step; the handover resolves this, so the side
 decides there. Test wallpaper: `Test-Wallpaper/WSS-Slime-Puddle-Hits-v1`.
 
+### Target puddle
+
+A direct drop or hanging filament source can name one puddle as its target. Its
+drops then land anywhere on the material of that puddle instead of wherever the
+stored fall distance happens to reach. Surface flow is unchanged and keeps no
+target. Without a target everything above applies as before, including the
+natural interaction with whatever puddle lies below.
+
+Link, strict, permanent: the puddle layer carries an optional `puddleID` (a UUID,
+scene unique), the source an optional `targetPuddle` with that UUID in its
+`slime` object (the pattern of the image `depthID`). Name and position play no
+role. The editor gives the puddle its ID when the first source links to it,
+a duplicated puddle gets a new one, a duplicated source keeps its link. A
+`targetPuddle` that no puddle has is valid and takes no effect; it never switches
+to another puddle. Optional `targetPerspective` (boolean, default true, written
+only as `false` and only together with a target) switches the perspective off.
+The keys are omitted when unused, so existing wallpapers load and save
+unchanged. WSS stays version 1. Wupsy versions before this one reject a layer
+with these keys under strict field validation; a wallpaper that uses them needs
+this version or later.
+
+Whether the link takes effect is derived when the resources are prepared and
+never stored. It does not when the puddle is missing, hidden or transparent, when
+the source lies below the puddle in the layer list, or when the material cannot be
+reached from the spawn region. The drops then hit no puddle (not another one), the
+stored values stay and the inspector says why.
+
+Layer order: the existing rule stays (a puddle must be drawn before its source, see
+[Hits and taking drops](#hits-and-taking-drops)). A drop is handed over to the
+puddle at its first contact, and for a source below the puddle the puddle would
+already cover the source's own drawing; lifting this rule would need the puddle
+to be drawn after the source and would change the drawing order for every wallpaper.
+So a source below its target keeps the link but the link is marked and takes no
+effect; nothing is reordered automatically.
+
+Planning (`WSSSlimeTargetPlanner`, the accepted V2 selection of the prototype
+stages, kept in the technical analyses `docs/analysis/Zieltropfen-*`):
+
+- The impact point is chosen over the reachable area first and the start follows
+  from it: a cross section table over the fall lines (at most 512 cells, about
+  2 KB) gives each line a weight by its material length, a cell inside the line by
+  inverse transform; a low discrepancy sequence with seeded jitter makes the points
+  repeatable and independent of the order of evaluation. Points keep 0.6 times the
+  drop radius from the contour; drain openings are not material. A point source
+  uses the one fall line.
+- A hanging filament releases at its tip; the target is chosen on the fall lines and
+  the anchor line is derived from the actual drop size. The width of the filament
+  does not change.
+- With the perspective (default) the drop size follows the depth of the target
+  point within the puddle (the factor of the puddle's wave perspective); without it
+  every drop keeps its size.
+- The fall distance is automatic with a valid link: the shortest that reaches the
+  whole material, never limited by the stored value. The stored value stays and
+  applies again without the link.
+- Budgets stay: at most 8 falling drops per source, 64 per scene. The full area has
+  priority over the rate: where the planned sources would exceed them, the effective
+  interval of every linked fixed interval source grows by the same factor (steps of
+  3 %), so the result depends on the scene, not on the layer order. Stored
+  intervals are never overwritten; the inspector shows the effective one only when
+  it is longer. Automatic cycle sources keep their cycle.
+- The plan is a pure value derived from stored scene and prepared surface, kept in a
+  256 entry cache and never encoded. The vertical extent of a prepared surface is
+  measured once per placement. Moving, scaling or rotating a puddle, editing its
+  mask, changing a source, switching modes and Undo prepare the plan again; there
+  is no analysis of the mask per frame or per drop and no new GPU resource.
+
+Editor: in the source's inspector the section "Target Puddle" ("Zielpfütze")
+offers "None" and the puddles of the scene under their current layer names (same
+names get a position, as for depth targets), a perspective switch while linked, the
+automatic fall distance in place of the manual field, the effective interval when
+lengthened, and a hint for a missing, hidden, misplaced or unreachable target. The
+choice is one Undo step.
+
+Tests: `WSSSlimeTargetAreaTests`, `WSSSlimeTargetThreadTests`,
+`WSSSlimeTargetPuddleTests`, `WSSSlimePuddleBrightnessTests` (the brightness
+regression of the wave shader), the backup and restore check
+`LibraryRestoreTests.testTargetPuddleProjectsSurviveBackupAndRestoreByteForByte` (several sources on
+named puddles, both modes, perspective on and off, manual values, both masks, budget case; files
+byte for byte, links valid, planning intact afterwards). Test wallpaper: `Test-Wallpaper/WSS-Slime-Target-v1`.
+Measurement and lifecycle: [Slime performance](../SLIME-PERFORMANCE.md#abschlussprüfung-zielpfütze-auftrag-t4).
+
 ### Impact reactions
 
 All three source modes share one reaction, computed from the same hits that take
@@ -673,6 +755,7 @@ Defaults apply when adding Slime in the editor.
 | `regionWidth` | 120 | Optional. 4…8192 scene px along the layer rotation. |
 | `regionHeight` | 24 | Optional. 4…8192 scene px across it. |
 | `formations` | 1 | Optional. Integer 1…4, see [Independent formations](#independent-formations). Kept without effect with a point source and in surface flow; omitted at 1. |
+| `targetPuddle`, `targetPerspective` | none, true | Optional. Direct drop and hanging filament only, see [Target puddle](#target-puddle). The UUID of the `puddleID` of a puddle; the perspective flag is written only as false and only with a target. Kept in the other modes. |
 | `showAnchor` | true | Optional, boolean. Hanging filament only, see [Show Anchor](#show-anchor). Kept in other modes; omitted while true. |
 | `refraction`, `refractionStrength` | false, 0.5 | Optional, see [Light refraction](#light-refraction). The flag is written only while true, the strength only when not 0.5, 0…1. The inspector edits 0…100 % in whole percent. |
 | `sizeVariation` | 0 | Optional. 0…0.5, a fraction of `dropSize`. The inspector edits 0…50%. |

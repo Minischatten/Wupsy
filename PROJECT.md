@@ -98,7 +98,7 @@ The repository map is in [contributing](CONTRIBUTING.md#code-and-documentation-m
   ([Deutsch](BRANDING.md), [English](BRANDING.en.md)).
 - Feature ideas: [future ideas](docs/FUTURE-IDEAS.md).
 - Historical records: [analyses](docs/analysis) (CI, pause, presentation, built-in
-  manual, JPEG, Slime drain, mask-based drain and the
+  manual, JPEG, Slime drain, mask-based drain, target drops and the
   [independent analysis of `7943738`](docs/analysis/Wupsy-Analysebericht-0.8.0.md)
   with [follow-up](docs/analysis/Wupsy-Analysebericht-0.8.0-Nachtrag.md)) and
   [development history](docs/history), including
@@ -315,14 +315,23 @@ Planned order of the remaining development:
    [prototype](docs/analysis/Maskenabfluss-Prototyp-G2.md), variant D stays deferred).
    Known and accepted: a resting puddle without a drain holds about 0.3 MiB more graphics
    memory than in 0.9.1, cause unexplained.
-2. Air and soap bubbles.
-3. Parametric spiral generator for spatial Bézier paths
+2. Target-bound drops (T1 to T4): **complete** (direct drops and hanging filaments fall into
+   a chosen puddle; [contract](docs/effects/SLIME.md#target-puddle), analyses
+   `docs/analysis/Zieltropfen-*`, [measurement](docs/SLIME-PERFORMANCE.md#abschlussprüfung-zielpfütze-auftrag-t4)).
+   Accepted limits: a source below its target puddle in the layer list takes no effect
+   (marked in the inspector); older Wupsy versions reject the new scene keys; the
+   additional GPU time with many linked sources (0.43 to 0.90 ms in the ten-source load
+   case) comes with the many more puddle hits and waves.
+3. Air and soap bubbles.
+4. Parametric spiral generator for spatial Bézier paths
    ([idea](docs/FUTURE-IDEAS.md#easier-bézier-path-editing)).
+
+Next area: air and soap bubbles, then the spiral generator.
 
 Context links from the editor into the manual are not ordered
 ([idea](docs/FUTURE-IDEAS.md#context-help-from-the-editor)). A release of 0.10.0 needs a
 complete CI run, the VM compatibility check and the README and website updates of
-[Releases](#releases).
+[Releases](#releases); these final release checks remain open.
 
 ### Open observations and deferred work
 

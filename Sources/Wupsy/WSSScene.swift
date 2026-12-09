@@ -156,6 +156,13 @@ struct WSSScene {
         guard Set(depthIDs).count == depthIDs.count else {
             throw WSSSceneError.invalid("duplicate depth target ID")
         }
+        var puddleIDs: [UUID] = []
+        for case .slimePuddle(let puddle) in layers {
+            if let id = puddle.id { puddleIDs.append(id) }
+        }
+        guard Set(puddleIDs).count == puddleIDs.count else {
+            throw WSSSceneError.invalid("duplicate puddle ID")
+        }
         var effectPasses = 0
         for layer in imageLayers {
             effectPasses += try WSSImageEffectPlan.validateBudget(layer.effects)

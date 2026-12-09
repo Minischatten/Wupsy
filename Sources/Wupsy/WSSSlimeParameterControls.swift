@@ -441,7 +441,8 @@ struct WSSSlimeParameterControls: View {
             }
         }
         spawnRegionControls(slime.configuration)
-        if slime.configuration.usesSeed {
+        // A target puddle chooses its points from the seed, too.
+        if slime.configuration.usesSeed || slime.configuration.targetPuddle != nil {
             seedField(slime.configuration.variationSeed)
         }
         colorField("color", slime.configuration.color, property: \.color)
@@ -464,7 +465,13 @@ struct WSSSlimeParameterControls: View {
         if slime.configuration.mode == .hangingThread {
             anchorToggle
         }
-        ForEach(slime.configuration.inspectorParameters, id: \.self) { parameter in
+        // With a target puddle the fall distance follows from the puddle (shown below).
+        let automaticDistance = document.targetReport(for: layer) != nil
+        ForEach(
+            slime.configuration.inspectorParameters.filter {
+                !($0 == .distance && automaticDistance)
+            }, id: \.self
+        ) { parameter in
             field(
                 parameter.rawValue, slime.configuration[keyPath: parameter.keyPath],
                 parameter == .distance
@@ -488,6 +495,7 @@ struct WSSSlimeParameterControls: View {
                 }
             }
         }
+        WSSSlimeTargetControls(document: document, layer: layer)
         Text(
             WSSSlimeText.text(
                 slime.configuration.mode == .directDrop

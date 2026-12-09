@@ -146,8 +146,14 @@ struct WSSSlimePuddleInteraction {
         }
         guard !puddles.isEmpty else { return nil }
         let sources = try WSSSlimeDropSources(scene: scene)
-        let candidates = sources.sources.map { source in
-            puddles.indices.filter { index in
+        let candidates = sources.sources.map { source -> [Int] in
+            // A source with a target falls into that puddle alone. Where its link takes no
+            // effect (no plan), it falls into none, and never into another one.
+            if let plan = source.targetPlan {
+                return puddles.indices.filter { puddles[$0].layer == plan.puddleLayer }
+            }
+            if source.linked { return [] }
+            return puddles.indices.filter { index in
                 let puddle = puddles[index]
                 guard Self.meets(puddle: puddle.layer, source: source) else { return false }
                 return puddle.low.x <= source.bounds.high.x && puddle.high.x >= source.bounds.low.x
@@ -177,6 +183,7 @@ struct WSSSlimePuddleInteraction {
     /// The one puddle that takes a drop: the first material along its path within
     /// its fall distance, the upper puddle where two begin alike.
     func hit(_ drop: WSSSlimeDrop) -> Hit? {
+        if sources.sources[drop.source].targetPlan != nil { return plannedHit(drop) }
         var best: (puddle: Int, stretch: WSSSlimePuddleStretch, point: Float)?
         for index in candidates[drop.source] {
             let puddle = puddles[index]
@@ -222,19 +229,42 @@ struct WSSSlimePuddleInteraction {
             best = (index, stretch, point)
         }
         guard let best else { return nil }
+        return finish(
+            drop, puddle: best.puddle, entry: best.stretch.entry, point: best.point)
+    }
+
+    /// A drop of a source with a target plan: the point is the plan's, anywhere in
+    /// the material along the line, and always on the one target puddle.
+    private func plannedHit(_ drop: WSSSlimeDrop) -> Hit? {
+        guard let index = candidates[drop.source].first,
+            let planned = sources.plannedTarget(for: drop), planned.point > 0,
+            planned.point <= drop.distance
+        else { return nil }
+        let puddle = puddles[index]
+        guard
+            puddle.surface.signedDistance(
+                at: puddle.local(drop.origin + drop.direction * planned.point)) < 0
+        else { return nil }
+        return finish(drop, puddle: index, entry: max(0, planned.entry), point: planned.point)
+    }
+
+    /// Contact, hand over and speed of a drop that sinks in at `point`.
+    private func finish(_ drop: WSSSlimeDrop, puddle bestPuddle: Int, entry: Float, point: Float)
+        -> Hit?
+    {
         // The leading end dips slightly past the point when sinking begins.
-        var contact = best.point
+        var contact = point
         var length: Float = 0
         for _ in 0..<4 {
             guard let time = drop.time(atFallen: contact),
                 let state = sources.state(of: drop, at: time)
             else { return nil }
             length = state.radii.y
-            contact = max(0, best.point - 0.6 * length)
+            contact = max(0, point - 0.6 * length)
         }
         guard let contactTime = drop.time(atFallen: contact) else { return nil }
         // The first moment anything of the drop could touch material.
-        let puddle = puddles[best.puddle]
+        let puddle = puddles[bestPuddle]
         let reach = max(length, drop.diameter / 2) + 1.5
         var way: Float = 0
         while way < contact {
@@ -245,7 +275,7 @@ struct WSSSlimePuddleInteraction {
         }
         guard let handover = drop.time(atFallen: min(way, contact)) else { return nil }
         return Hit(
-            puddle: best.puddle, entry: best.stretch.entry, point: best.point, contact: contact,
+            puddle: bestPuddle, entry: entry, point: point, contact: contact,
             handover: handover, contactTime: contactTime,
             speed: 2 * drop.acceleration * Float(contactTime - drop.release))
     }

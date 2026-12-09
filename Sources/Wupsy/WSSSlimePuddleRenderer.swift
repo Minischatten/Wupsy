@@ -18,6 +18,35 @@ final class WSSSlimePuddlePrepared: @unchecked Sendable {
     let digest: Data
     /// A painted mask without material.
     private(set) var isEmpty = false
+
+    private let extentLock = NSLock()
+    /// Placements whose extent is kept, at most eight.
+    var cachedExtentCount: Int {
+        extentLock.lock()
+        defer { extentLock.unlock() }
+        return extents.count
+    }
+    private var extents: [[Float]: (low: Float, high: Float)] = [:]
+
+    /// Lowest and highest scene Y of the material for one placement of the surface, measured
+    /// once (the target planning asks again after every change of a source). At most
+    /// a few placements are kept, the newest.
+    func verticalExtent(_ key: [Float], measure: () -> (low: Float, high: Float)) -> (
+        low: Float, high: Float
+    ) {
+        extentLock.lock()
+        if let found = extents[key] {
+            extentLock.unlock()
+            return found
+        }
+        extentLock.unlock()
+        let value = measure()
+        extentLock.lock()
+        if extents.count >= 8 { extents.removeAll(keepingCapacity: true) }
+        extents[key] = value
+        extentLock.unlock()
+        return value
+    }
     /// What a moving drain adds: the flow texture (phase, and potential for the inflow) and
     /// its format, phase range, potential range and speed reference. Nil without movement.
     let flowTexture: MTLTexture?
@@ -826,6 +855,7 @@ struct WSSSlimePuddleRenderer {
             // Bounded, however many impacts overlap.
             float strength = length(push);
             if (strength > 0.0001f) { push *= min(strength, 0.7f) / strength; }
+            float original = distance;
             distance -= clamp(bulge, -4.0f, 6.0f);
             float2 size = params[3].zw;
             float aa = max(length(dfdx(in.uv) * size) + length(dfdy(in.uv) * size), 0.001) * 0.5;
@@ -854,8 +884,15 @@ struct WSSSlimePuddleRenderer {
                 surface.distance = merged;
                 surface.radius = 0;
                 surface.slope = under;
-                float thickness = merged < distance || bulge != 0
-                    ? max(value.w, smoothstep(-1.0f, 6.0f, -merged)) : value.w;
+                // A pulled out contour needs the thickness of its new edge. Only what the
+                // edge ramp gained there is added, so that the thickness of the interior
+                // and of untouched edges stays as stored.
+                float ramp = smoothstep(-1.0f, 6.0f, -merged);
+                float thickness = merged < distance
+                    ? max(value.w, ramp)
+                    : bulge != 0
+                        ? value.w + max(0.0f, ramp - smoothstep(-1.0f, 6.0f, -original))
+                        : value.w;
                 color = shadeMaterial(
                     surface, params[4], coverage, thickness, params[5].w, params[5].rgb)
                     * params[6].x;

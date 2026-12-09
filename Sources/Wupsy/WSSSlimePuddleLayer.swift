@@ -24,6 +24,9 @@ struct WSSSlimePuddleLayer: Equatable {
     /// of the same size. Kept while the generated shape is shown.
     var drainMask: WSSNativeImageDefinition?
     var drain = WSSSlimePuddleDrain()
+    /// Permanent identity that drop sources refer to as their target (order T3). Set
+    /// when a source is first linked to the puddle; independent of name and position.
+    var id: UUID? = nil
 
     /// Longest side of a stored puddle mask. The prepared surface stays at
     /// `WSSSlimePuddleField.maximumSide`; the reserve lets a paint area grow.

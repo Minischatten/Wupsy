@@ -20991,6 +20991,244 @@
           }
         }
       }
+    },
+    "editor.slime.targetTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target Puddle"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zielpfütze"
+          }
+        }
+      }
+    },
+    "editor.slime.targetPuddle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puddle"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfütze"
+          }
+        }
+      }
+    },
+    "editor.slime.targetNone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine"
+          }
+        }
+      }
+    },
+    "editor.slime.targetHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The drops fall onto the whole painted area of the chosen puddle. Without a puddle they fall as before."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Tropfen fallen auf die gesamte bemalte Fläche der gewählten Pfütze. Ohne Pfütze fallen sie wie bisher."
+          }
+        }
+      }
+    },
+    "editor.slime.targetPerspective": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perspective"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perspektive"
+          }
+        }
+      }
+    },
+    "editor.slime.targetPerspectiveHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On: drops landing farther back in the puddle are drawn smaller. Off: all drops keep the same size."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An: Tropfen, die weiter hinten in der Pfütze landen, werden kleiner gezeichnet. Aus: Alle Tropfen behalten dieselbe Größe."
+          }
+        }
+      }
+    },
+    "editor.slime.targetDistanceAuto": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fall distance: automatic (%.0f px). The stored value applies again without a target."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fallstrecke: automatisch (%.0f px). Der gespeicherte Wert gilt wieder ohne Zielpfütze."
+          }
+        }
+      }
+    },
+    "editor.slime.targetInterval": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The interval is lengthened to %.3f s (stored: %.3f s) so that all drops fit into the limits."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Intervall ist auf %.3f s verlängert (gespeichert: %.3f s), damit alle Tropfen in die Grenzen passen."
+          }
+        }
+      }
+    },
+    "editor.slime.targetMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The target puddle no longer exists. The drops fall without hitting a puddle."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zielpfütze existiert nicht mehr. Die Tropfen fallen, ohne eine Pfütze zu treffen."
+          }
+        }
+      }
+    },
+    "editor.slime.targetRemoveLink": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Link"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verknüpfung entfernen"
+          }
+        }
+      }
+    },
+    "editor.slime.targetHidden": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The target puddle is hidden. The drops fall without hitting a puddle."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zielpfütze ist ausgeblendet. Die Tropfen fallen, ohne eine Pfütze zu treffen."
+          }
+        }
+      }
+    },
+    "editor.slime.targetBelow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This source lies below its target puddle in the layer list. Move it above the puddle; the link is kept."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Quelle liegt in der Ebenenliste unter ihrer Zielpfütze. Verschiebe sie über die Pfütze; die Verknüpfung bleibt erhalten."
+          }
+        }
+      }
+    },
+    "editor.slime.targetUnreachable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The drops cannot reach the puddle from here. Move the source or the puddle, or enlarge the spawn region."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Tropfen erreichen die Pfütze von hier aus nicht. Verschiebe Quelle oder Pfütze oder vergrößere den Entstehungsbereich."
+          }
+        }
+      }
+    },
+    "editor.slime.targetPuddleSameName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (%2$ld of %3$ld from top)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (%2$ld von %3$ld, von oben)"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

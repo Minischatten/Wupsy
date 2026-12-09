@@ -489,7 +489,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 placement,
                 freeSymbol, anchoredSymbol, freePosition,
                 anchorPosition, alignToPath, depth, depthID, perspective, puddle, shape,
-                drainMask, drain
+                drainMask, drain, puddleID
         }
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -499,7 +499,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             if type == "slimePuddle" {
                 try decoder.fields([
                     "type", "name", "visible", "transform", "puddle", "shape", "mask", "drainMask",
-                    "drain",
+                    "drain", "puddleID",
                 ])
                 var layer = WSSSlimePuddleLayer(
                     transform: try c.decode(Transform.self, forKey: .transform),
@@ -519,6 +519,9 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 }
                 if c.contains(.drain) {
                     layer.drain = try c.decode(WSSSlimePuddleDrain.self, forKey: .drain)
+                }
+                if c.contains(.puddleID) {
+                    layer.id = try c.decode(UUID.self, forKey: .puddleID)
                 }
                 try layer.validate()
                 content = .slimePuddle(layer)

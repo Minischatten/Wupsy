@@ -312,7 +312,7 @@ To make drops and puddle belong together, give both the same material and reflec
 
 ### Catching drops
 
-Puddles take in suitable drops on their own. There is nothing to link. This works for Hanging Thread, Direct Drop and the drops at the end of a Surface Flow, provided that:
+Puddles take in suitable drops on their own; you only link a source to a puddle if you want to aim its drops, see [Choose a target puddle](#choose-a-target-puddle). This works for Hanging Thread, Direct Drop and the drops at the end of a Surface Flow, provided that:
 
 - **Order:** the puddle is **below** the Slime layer in the layer list, so it is drawn behind it. New layers are added at the top, so the easiest way is to add the puddle first, or drag it downward.
 - **Path:** the drop’s path meets puddle material, and the **fall distance** reaches far enough into it.
@@ -322,6 +322,17 @@ Puddles take in suitable drops on their own. There is nothing to link. This work
 If the Surface Flow uses **Depth changes**, depth decides for its drops instead: a drop that lets go behind the image can only be taken by a puddle below the target layer in the list. A drop that lets go in front can only be taken by one above it.
 
 Each drop lands in at most one puddle. It sinks in near the middle of the area it hits and disappears. The puddle doesn’t grow. Drops that miss behave as if there were no puddle. If another layer between puddle and source covers the landing spot, it hides the drop just before it sinks in.
+
+### Choose a target puddle
+
+By default a drop lands wherever its fall happens to meet puddle material. For **Hanging Thread** and **Direct Drop** you can instead send the drops into one puddle. In the source’s inspector, **Target Puddle** lists **None** and every puddle of the scene by its layer name.
+
+1. Paint or add the puddle (and, if you like, its drain openings), then add the source above it in the list.
+2. Select the source and choose the puddle under **Target Puddle**.
+
+Now the drops land spread over the **whole** painted area of the puddle, never in a drain opening, and the **Fall Distance** is automatic (the field is replaced by a note with the distance in use). **Perspective** (on by default) makes drops that land farther back smaller; turn it off to keep every drop the same size. If a very short **Interval (s)** or many sources would exceed the drop limits (8 per source, 64 per scene), the interval is lengthened and the inspector tells you the value in use. Your own value stays stored.
+
+The link follows the puddle itself, not its name or position, so you can rename or reorder it freely and puddles with the same name stay distinguishable (“… (1 of 2 from top)”). Duplicating the source keeps the link; a duplicated puddle is a new puddle. If the puddle is deleted or hidden, if the source lies **below** the puddle in the list, or if the puddle can’t be reached from the source, the drops fall without hitting any puddle and the inspector says why. Nothing is changed for you: move the source above the puddle, show the puddle again or choose **None**. With **None** the drops behave as before. Surface Flow has no target puddle.
 
 ### React to Drops
 
@@ -402,7 +413,7 @@ If the slime runs the wrong way, set **Path direction** to **Reverse** and, if n
 4. Keep **Automatic Cycle** and set **Extra Wait** to `1`.
 5. Select the puddle. Leave **Reaction** at **Soft** and set **Wave perspective** to `50 %`.
 6. Turn on **Generate Splashes** with **Splash Style** **Subtle**.
-7. Check in **Live Preview** that the drop sinks in around the middle of the puddle. If not, move the anchor or puddle or change the fall distance.
+7. Check in **Live Preview** that the drop sinks in around the middle of the puddle. If not, move the anchor or puddle or change the fall distance. Or select the source and choose the puddle under **Target Puddle**: the drops then land over the whole puddle, whatever the fall distance.
 
 ### 5. Transparent slime puddle with refraction
 

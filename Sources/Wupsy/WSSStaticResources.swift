@@ -28,6 +28,8 @@ final class WSSStaticResources: @unchecked Sendable {
     let slimeRefraction: WSSSlimeRefractionKit
     /// Prepared puddle surfaces by scene layer index.
     let slimePuddles: [Int: WSSSlimePuddlePrepared]
+    /// By layer index of each source with a target puddle: whether the link takes effect.
+    let targetStates: [Int: WSSSlimeTargetState]
     /// Nil where no drop of the scene can reach a puddle.
     let puddleInteraction: WSSSlimePuddleInteraction?
     let fog: WSSFogRenderer?
@@ -133,11 +135,58 @@ final class WSSStaticResources: @unchecked Sendable {
         }
     }
 
+    /// Prepares the surface of every puddle of a scene by its layer index.
+    private static func preparePuddles(
+        scene: WSSScene, assets: any WSSImageAssetSource, device: MTLDevice
+    ) throws -> [Int: WSSSlimePuddlePrepared] {
+        var puddles: [Int: WSSSlimePuddlePrepared] = [:]
+        var puddleMasks: [String: WSSMaskBitmap] = [:]
+        for (index, node) in scene.layers.enumerated() {
+            guard case .slimePuddle(let layer) = node else { continue }
+            // A superseded preparation stops between puddles.
+            try Task.checkCancellation()
+            var painted: WSSMaskBitmap?
+            // A retained mask is validated even while the generated shape shows.
+            if let definition = layer.mask {
+                let bitmap =
+                    try puddleMasks[definition.asset]
+                    ?? WSSMaskBitmap(assets.mask(for: WSSAssetID(value: definition.asset)))
+                guard bitmap.width == definition.width, bitmap.height == definition.height else {
+                    throw WSSSlimePuddleError.maskContract
+                }
+                puddleMasks[definition.asset] = bitmap
+                if layer.shape == .custom { painted = bitmap }
+            }
+            var drained: WSSMaskBitmap?
+            // A retained drain mask is read too; only a painted shape applies it.
+            if let definition = layer.drainMask {
+                let bitmap =
+                    try puddleMasks[definition.asset]
+                    ?? WSSMaskBitmap(assets.mask(for: WSSAssetID(value: definition.asset)))
+                guard bitmap.width == definition.width, bitmap.height == definition.height else {
+                    throw WSSSlimePuddleError.maskContract
+                }
+                puddleMasks[definition.asset] = bitmap
+                if layer.shape == .custom { drained = bitmap }
+            }
+            puddles[index] = try WSSSlimePuddlePrepared.make(
+                layer.surface, painted: painted, drained: drained, device: device)
+        }
+        return puddles
+    }
+
     init(
         scene: WSSScene, assets: any WSSImageAssetSource, device: MTLDevice,
         staticCanvas: Bool = false, referenceFlowShader: String? = nil
     ) throws {
         try scene.validate(allowEmpty: staticCanvas)
+        let puddles = try Self.preparePuddles(scene: scene, assets: assets, device: device)
+        // Sources with a target puddle get their plan. The static canvas draws the stored
+        // scene and only reports what the plan finds.
+        let (targetPlanned, planStates) = try WSSSlimeTargetPlanner.plan(
+            scene: scene, surfaces: puddles)
+        let scene = staticCanvas ? scene : targetPlanned
+        targetStates = planStates
         family = NSObject()
         self.scene = scene
         let depthPlan = WSSMusicNotesDepth.plan(for: scene)
@@ -244,39 +293,6 @@ final class WSSStaticResources: @unchecked Sendable {
             scene.hasSlimeSurfaceFlow ? try WSSSlimeFlowRenderer(device: device) : nil
         slimeDepth =
             scene.hasSlimeDepth ? try WSSSlimeFlowRenderer(device: device, depth: true) : nil
-        var puddles: [Int: WSSSlimePuddlePrepared] = [:]
-        var puddleMasks: [String: WSSMaskBitmap] = [:]
-        for (index, node) in scene.layers.enumerated() {
-            guard case .slimePuddle(let layer) = node else { continue }
-            // A superseded preparation stops between puddles.
-            try Task.checkCancellation()
-            var painted: WSSMaskBitmap?
-            // A retained mask is validated even while the generated shape shows.
-            if let definition = layer.mask {
-                let bitmap =
-                    try puddleMasks[definition.asset]
-                    ?? WSSMaskBitmap(assets.mask(for: WSSAssetID(value: definition.asset)))
-                guard bitmap.width == definition.width, bitmap.height == definition.height else {
-                    throw WSSSlimePuddleError.maskContract
-                }
-                puddleMasks[definition.asset] = bitmap
-                if layer.shape == .custom { painted = bitmap }
-            }
-            var drained: WSSMaskBitmap?
-            // A retained drain mask is read too; only a painted shape applies it.
-            if let definition = layer.drainMask {
-                let bitmap =
-                    try puddleMasks[definition.asset]
-                    ?? WSSMaskBitmap(assets.mask(for: WSSAssetID(value: definition.asset)))
-                guard bitmap.width == definition.width, bitmap.height == definition.height else {
-                    throw WSSSlimePuddleError.maskContract
-                }
-                puddleMasks[definition.asset] = bitmap
-                if layer.shape == .custom { drained = bitmap }
-            }
-            puddles[index] = try WSSSlimePuddlePrepared.make(
-                layer.surface, painted: painted, drained: drained, device: device)
-        }
         slimePuddles = puddles
         slimePuddle = puddles.isEmpty ? nil : try WSSSlimePuddleRenderer(device: device)
         slimeRefraction = WSSSlimeRefractionKit(device: device)
@@ -396,7 +412,8 @@ final class WSSStaticResources: @unchecked Sendable {
         slimeFlowRenderer: WSSSlimeFlowRenderer? = nil,
         slimeDepthRenderer: WSSSlimeFlowRenderer? = nil,
         puddles: [Int: WSSSlimePuddlePrepared]? = nil,
-        interaction: WSSSlimePuddleInteraction?? = nil
+        interaction: WSSSlimePuddleInteraction?? = nil,
+        states: [Int: WSSSlimeTargetState]? = nil
     ) {
         self.scene = scene
         let depthPlan = WSSMusicNotesDepth.plan(for: scene)
@@ -413,6 +430,7 @@ final class WSSStaticResources: @unchecked Sendable {
         slimePuddle = original.slimePuddle
         slimeRefraction = original.slimeRefraction
         slimePuddles = puddles ?? original.slimePuddles
+        targetStates = states ?? original.targetStates
         puddleInteraction = interaction ?? original.puddleInteraction
         slimeFlow = slimeFlowRenderer ?? original.slimeFlow
         slimeDepth = slimeDepthRenderer ?? original.slimeDepth
@@ -631,6 +649,10 @@ final class WSSStaticResources: @unchecked Sendable {
         }
         guard normalized == previous else { return nil }
         try updated.validate(allowEmpty: staticCanvas)
+        // Moving a puddle or a source, or changing a source, changes its plan.
+        let (replanned, planStates) = try WSSSlimeTargetPlanner.plan(
+            scene: updated, surfaces: puddles)
+        if !staticCanvas { updated = replanned }
         let lighting =
             updated.hasEffectiveStormIllumination && stormLighting == nil
             ? try? WSSStormLightingRenderer(device: device) : stormLighting
@@ -657,7 +679,8 @@ final class WSSStaticResources: @unchecked Sendable {
             slimeFlowRenderer: flowRenderer, slimeDepthRenderer: depthRenderer, puddles: puddles,
             interaction: .some(
                 staticCanvas
-                    ? nil : try WSSSlimePuddleInteraction(scene: updated, surfaces: puddles)))
+                    ? nil : try WSSSlimePuddleInteraction(scene: updated, surfaces: puddles)),
+            states: planStates)
     }
     private func encodeSlimeDepth(
         _ layer: WSSSlimeLayer, side: WSSMusicNotesDepth.Side, time: Double,

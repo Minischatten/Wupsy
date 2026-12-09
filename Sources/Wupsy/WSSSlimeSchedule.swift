@@ -18,6 +18,8 @@ struct WSSSlimeSchedule {
         case positionY = 0x534C_5059  // SLPY
         /// Seeds of the further independent formations of a layer.
         case formation = 0x534C_464D  // SLFM
+        /// Offset of the target depth sequence of the target planning.
+        case target = 0x534C_5447  // SLTG
     }
 
     struct Event: Equatable {

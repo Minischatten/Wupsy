@@ -407,6 +407,12 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     var sizeVariation: Float = 0
     /// Where events start, in both modes.
     var spawnRegion: SpawnRegion = .point
+    /// Order T3: the puddle that the drops of this source fall into, by the permanent
+    /// identity of the puddle layer. Without one the drops meet whatever lies below.
+    /// Direct drop and hanging filament only; kept in the other modes.
+    var targetPuddle: UUID? = nil
+    /// With a target: the drop size follows the depth of the point it falls to.
+    var targetPerspective = true
     /// Hanging filament only, drawing only: the material collected at the anchor.
     /// Geometry, timing and drops do not depend on it.
     var showsAnchor = true
@@ -488,11 +494,34 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     var variesSize: Bool { sizeFraction > 0 }
     var spawnsInRectangle: Bool { spawnRegion == .rectangle }
     /// Whether any active variation makes the seed relevant.
-    var usesSeed: Bool { variesTiming || variesSize || spawnsInRectangle }
+    var usesSeed: Bool { variesTiming || variesSize || spawnsInRectangle || puddleTarget != nil }
+
+    /// Never stored: the target plan of this source (see WSSSlimeTargetPlanner), set on the scene
+    /// that is prepared for playback only. Without one nothing here changes.
+    var puddleTarget: WSSSlimeTargetPlan? = nil
+
+    /// Never stored: the start of one event from the area based selection, set on the
+    /// configuration of that event (`sized(event:)`), whose drop size no longer is the
+    /// nominal one the plan reads. Only the planner sets it.
+    var puddleSpawn: SIMD2<Float>? = nil
 
     /// Start position of one event relative to the anchor, in scene coordinates.
     /// `axisX` and `axisY` are the unit axes of the region.
     func spawnOffset(event index: UInt64, axisX: SIMD2<Float>, axisY: SIMD2<Float>)
+        -> SIMD2<Float>
+    {
+        // The area based plan derives the start from the target point.
+        if let fixed = puddleSpawn { return fixed }
+        if let plan = puddleTarget, plan.lateral,
+            let offset = plan.spawnOffset(event: index, configuration: self)
+        {
+            return offset
+        }
+        return plainSpawnOffset(event: index, axisX: axisX, axisY: axisY)
+    }
+
+    /// The start position of one event from the spawn region alone, uniform over it.
+    func plainSpawnOffset(event index: UInt64, axisX: SIMD2<Float>, axisY: SIMD2<Float>)
         -> SIMD2<Float>
     {
         guard spawnsInRectangle else { return .zero }
@@ -511,7 +540,17 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     }
 
     /// The configuration of one event, with its drop diameter. Everything else is unchanged.
+    /// A target plan with a perspective scales the diameter by the depth of the target.
     func sized(event index: UInt64) -> Self {
+        guard let plan = puddleTarget else { return baseSized(event: index) }
+        var event = baseSized(event: index)
+        event.dropSize *= plan.target(event: index, configuration: self)?.sizeFactor ?? 1
+        if plan.lateral { event.puddleSpawn = plan.spawnOffset(event: index, configuration: self) }
+        return event
+    }
+
+    /// The diameter of one event from the size variation alone.
+    func baseSized(event index: UInt64) -> Self {
         guard variesSize else { return self }
         let sample = WSSSlimeSchedule.sample(seed: variationSeed, stream: .size, index: index)
         var event = self
@@ -600,7 +639,8 @@ struct WSSSlimeConfiguration: Codable, Equatable {
     private enum ModeKey: String, CodingKey, CaseIterable {
         case mode, timing, dropInterval, intervalVariation, extraWait, sizeVariation, variationSeed
         case spawnRegion, regionWidth, regionHeight, flowEnd, perspectiveAttenuation
-        case showAnchor, formations, refraction, refractionStrength
+        case showAnchor, formations, refraction, refractionStrength, targetPuddle
+        case targetPerspective
     }
 
     init() {}
@@ -626,6 +666,16 @@ struct WSSSlimeConfiguration: Codable, Equatable {
         }
         if modes.contains(.formations) {
             formations = try modes.decode(Int.self, forKey: .formations)
+        }
+        if modes.contains(.targetPuddle) {
+            targetPuddle = try modes.decode(UUID.self, forKey: .targetPuddle)
+        }
+        if modes.contains(.targetPerspective) {
+            // Only written together with a target, and only when switched off.
+            guard targetPuddle != nil else {
+                throw WSSDocumentError.invalid("slime.targetPerspective without a target")
+            }
+            targetPerspective = try modes.decode(Bool.self, forKey: .targetPerspective)
         }
         if modes.contains(.refraction) {
             refraction = try modes.decode(Bool.self, forKey: .refraction)
@@ -682,6 +732,7 @@ struct WSSSlimeConfiguration: Codable, Equatable {
             || dropInterval != Self.defaultInterval || storesSeed || storesRegion
             || flowEnd != .shrink || !perspectiveAttenuation || !showsAnchor
             || formations != 1 || refraction || refractionStrength != Self.defaultRefractionStrength
+            || targetPuddle != nil
         {
             var modes = encoder.container(keyedBy: ModeKey.self)
             if mode != .hangingThread { try modes.encode(mode, forKey: .mode) }
@@ -691,6 +742,12 @@ struct WSSSlimeConfiguration: Codable, Equatable {
             }
             if !showsAnchor { try modes.encode(showsAnchor, forKey: .showAnchor) }
             if formations != 1 { try modes.encode(formations, forKey: .formations) }
+            if let targetPuddle {
+                try modes.encode(targetPuddle, forKey: .targetPuddle)
+                if !targetPerspective {
+                    try modes.encode(targetPerspective, forKey: .targetPerspective)
+                }
+            }
             if refraction { try modes.encode(refraction, forKey: .refraction) }
             if refractionStrength != Self.defaultRefractionStrength {
                 try modes.encode(refractionStrength, forKey: .refractionStrength)

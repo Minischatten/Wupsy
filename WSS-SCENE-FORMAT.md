@@ -340,3 +340,13 @@ mask based [puddle drain](docs/effects/SLIME.md#puddle-drain)); without a drain
 mask nothing of it is written. WSS remains version 1, existing projects need no
 migration, and Wupsy 0.9.1 and earlier reject such a layer under strict field
 validation.
+
+Drop sources can name a puddle as their target (the [target puddle](docs/effects/SLIME.md#target-puddle)):
+a `slimePuddle` layer may carry an optional scene-unique UUID `puddleID`, and a
+direct drop or hanging filament `slime` object the optional `targetPuddle` with
+that UUID and `targetPerspective` (written only as `false`, only with a target).
+This follows the `depthID` pattern: the link is the permanent ID, never a name or a
+position, and a missing target takes no effect. Nothing of it is written when
+unused. WSS remains version 1, existing projects need no migration, and Wupsy
+versions before the 0.10.0 development version reject such layers under strict
+field validation, so a wallpaper that uses them needs this version or later.

@@ -84,6 +84,11 @@ struct WSSSlimeDropSources {
         let longestLife: Double
         /// Independent formations, each with its own events.
         var formations = 1
+        /// The target plan of a falling source, nil without one.
+        var targetPlan: WSSSlimeTargetPlan? = nil
+        /// The source has a target puddle, whether or not its link takes effect.
+        var linked: Bool { targetPlan != nil || linkStored }
+        fileprivate(set) var linkStored = false
         fileprivate let motion: Motion
     }
 
@@ -176,6 +181,8 @@ struct WSSSlimeDropSources {
                 simd_min(transform.center, end) - margin, simd_max(transform.center, end) + margin
             ),
             shortestGap: gap, longestLife: life, formations: configuration.activeFormations,
+            targetPlan: configuration.puddleTarget,
+            linkStored: configuration.targetPuddle != nil,
             motion: .falling(
                 Falling(
                     layer: layer, drawing: drawing, center: transform.center,
@@ -392,6 +399,25 @@ struct WSSSlimeDropSources {
         var drip = flow.parameters.drip!
         drip.diameter *= factor
         return (drip, course.sample(at: course.length).position, factor)
+    }
+
+    // MARK: Target
+
+    /// The impact point of a drop whose source has a target plan, as ways along the
+    /// fall from the drop's own origin.
+    func plannedTarget(for drop: WSSSlimeDrop) -> (entry: Float, point: Float)? {
+        guard sources.indices.contains(drop.source),
+            case .falling(let falling) = sources[drop.source].motion,
+            let plan = falling.layer.configuration.puddleTarget
+        else { return nil }
+        let (formation, number) = WSSSlimeFormation.split(drop.event)
+        let configuration = falling.layer.configuration.formation(formation)
+        guard let target = plan.target(event: number, configuration: configuration) else {
+            return nil
+        }
+        // The drop starts a little way down the line, by the pad and its own size.
+        let start = simd_dot(drop.origin - target.anchor, plan.fall)
+        return (target.entry - start, target.way - start)
     }
 
     // MARK: Motion

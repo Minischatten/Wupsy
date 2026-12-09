@@ -229,6 +229,176 @@ final class LibraryRestoreTests: XCTestCase {
         }
     }
 
+    /// T4: drop sources with target puddles survive the production backup and restore: files
+    /// byte for byte, permanent IDs and references valid and unambiguous, stored settings
+    /// unchanged, and both falling modes still planned (automatic fall distance, shared budget).
+    func testTargetPuddleProjectsSurviveBackupAndRestoreByteForByte() async throws {
+        let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Test-Wallpaper/WSS-Slime-Target-v1")
+        let base = try WSSSceneDocumentV1.load(
+            entry: source.appendingPathComponent("scene.wss.json"), root: source)
+        var puddle = try XCTUnwrap(
+            base.layers.compactMap { node -> WSSSlimePuddleLayer? in
+                if case .slimePuddle(let layer) = node.content { return layer }
+                return nil
+            }.first)
+        let firstID = try XCTUnwrap(puddle.id)
+        let sources = base.layers.compactMap { node -> WSSSlimeLayer? in
+            if case .slime(let layer) = node.content { return layer }
+            return nil
+        }
+        let direct = try XCTUnwrap(sources.first { $0.configuration.mode == .directDrop })
+        let hanging = try XCTUnwrap(sources.first { $0.configuration.mode == .hangingThread })
+        func variant(
+            _ layer: WSSSlimeLayer, distance: Float, interval: Float, perspective: Bool,
+            seed: UInt32, target: UUID, x: Float
+        ) -> WSSSlimeLayer {
+            var copy = layer
+            copy.configuration.distance = distance
+            copy.configuration.dropInterval = interval
+            copy.configuration.targetPerspective = perspective
+            copy.configuration.variationSeed = seed
+            copy.configuration.targetPuddle = target
+            copy.transform.center[0] = x
+            return copy
+        }
+
+        // Wallpaper 1: both modes, perspective on and off, two named puddles (one shared by
+        // four sources), manual fall distances and intervals that differ from the plan.
+        var named = base
+        var second = puddle
+        second.id = UUID()
+        puddle.configuration.seed = 3
+        second.configuration.seed = 4
+        let secondID = try XCTUnwrap(second.id)
+        let floor = base.layers[0]
+        func node(_ content: WSSSceneDocumentV1.Layer.Content, _ name: String)
+            -> WSSSceneDocumentV1.Layer
+        {
+            var result = WSSSceneDocumentV1.Layer(content: content)
+            result.name = name
+            return result
+        }
+        named.layers = [
+            floor, node(.slimePuddle(puddle), "Regenpfütze – rain puddle ☔"),
+            node(.slimePuddle(second), "Regenpfütze – rain puddle ☔"),
+            node(
+                .slime(
+                    variant(
+                        direct, distance: 700, interval: 0.6, perspective: true, seed: 5,
+                        target: firstID, x: 700)), "A"),
+            node(
+                .slime(
+                    variant(
+                        direct, distance: 480, interval: 0.7, perspective: false, seed: 7,
+                        target: firstID, x: 900)), "B"),
+            node(
+                .slime(
+                    variant(
+                        hanging, distance: 650, interval: 3.2, perspective: true, seed: 11,
+                        target: firstID, x: 760)), "C"),
+            node(
+                .slime(
+                    variant(
+                        hanging, distance: 500, interval: 3.5, perspective: false, seed: 13,
+                        target: firstID, x: 860)), "D"),
+            node(
+                .slime(
+                    variant(
+                        direct, distance: 600, interval: 0.8, perspective: true, seed: 17,
+                        target: secondID, x: 800)), "E"),
+        ]
+        // Wallpaper 2: the shared budget. Many short interval sources on one puddle.
+        var crowded = base
+        crowded.layers = [floor, node(.slimePuddle(puddle), "Pfütze")]
+        for index in 0..<10 {
+            var layer = variant(
+                direct, distance: 560, interval: 0.7, perspective: index % 2 == 0,
+                seed: UInt32(20 + index),
+                target: firstID, x: Float(500 + 50 * index))
+            layer.configuration.intervalVariation = 0
+            layer.transform.size = [32, 16]
+            crowded.layers.append(node(.slime(layer), "Q\(index)"))
+        }
+        var items: [(Wallpaper, WSSSceneDocumentV1, Data)] = []
+        let assets = try FileManager.default.contentsOfDirectory(
+            atPath: source.appendingPathComponent("assets").path)
+        for (index, model) in [named, crowded].enumerated() {
+            XCTAssertNoThrow(try model.scene())
+            let item = try fixture.native("Wallpapers/WSS/Target\(index)")
+            let directory = URL(fileURLWithPath: item.root)
+            for old in ["base.png", "mask.png"] {
+                try FileManager.default.removeItem(
+                    at: directory.appendingPathComponent("assets/" + old))
+            }
+            for asset in assets {
+                try FileManager.default.copyItem(
+                    at: source.appendingPathComponent("assets/" + asset),
+                    to: directory.appendingPathComponent("assets/" + asset))
+            }
+            let bytes = try model.encoded()
+            try bytes.write(to: directory.appendingPathComponent("scene.wss.json"))
+            items.append((item, model, bytes))
+        }
+        try fixture.save(items.map(\.0))
+        let prepared = try await prepare(backup())
+        defer { try? prepared.discard() }
+        try prepared.validate()
+        XCTAssertEqual(prepared.plan.manifest.backupFormatVersion, 1)
+        XCTAssertEqual(prepared.plan.manifest.wssSceneSchemaVersion, 1)
+        let restored = try ManagedWallpaperStore(
+            storage: prepared.newRoot.appendingPathComponent("library.json")
+        ).load()
+        XCTAssertEqual(restored.count, 2)
+        for (item, model, bytes) in items {
+            let wallpaper = try XCTUnwrap(restored.first { $0.id == item.id })
+            let copy = URL(fileURLWithPath: wallpaper.root)
+            // Byte for byte: the scene and every asset (both masks of the puddles included).
+            XCTAssertEqual(
+                try Data(contentsOf: copy.appendingPathComponent("scene.wss.json")), bytes)
+            for asset in assets {
+                XCTAssertEqual(
+                    try Data(contentsOf: copy.appendingPathComponent("assets/" + asset)),
+                    try Data(contentsOf: source.appendingPathComponent("assets/" + asset)), asset)
+            }
+            let loaded = try await WSSEditorProjectLoader().load(wallpaper)
+            // Stored settings, names, IDs and references are unchanged.
+            XCTAssertEqual(loaded.document, model)
+            let scene = try loaded.document.scene()
+            var puddleIDs: [UUID] = []
+            for case .slimePuddle(let layer) in scene.layers {
+                puddleIDs.append(try XCTUnwrap(layer.id))
+                XCTAssertNotNil(layer.mask)
+                XCTAssertNotNil(layer.drainMask)
+            }
+            XCTAssertEqual(Set(puddleIDs).count, puddleIDs.count)
+            let resources = try await WSSStaticPreparation.shared.prepare(wallpaper)
+            var lengthened = false
+            for (index, node) in loaded.document.layers.enumerated() {
+                guard case .slime(let layer) = node.content,
+                    let target = layer.configuration.targetPuddle
+                else { continue }
+                XCTAssertTrue(puddleIDs.contains(target))
+                let report = try XCTUnwrap(
+                    resources.targetStates[index]?.report, "source \(index) is planned")
+                XCTAssertEqual(report.hanging, layer.configuration.mode == .hangingThread)
+                // The stored values are the reported stored ones; the distance is automatic.
+                XCTAssertEqual(report.storedDistance, layer.configuration.distance)
+                XCTAssertEqual(report.storedInterval, layer.configuration.dropInterval)
+                XCTAssertEqual(report.unreachableShare, 0, accuracy: 0.001)
+                XCTAssertGreaterThanOrEqual(report.effectiveInterval, report.storedInterval)
+                lengthened = lengthened || report.lengthensInterval
+            }
+            XCTAssertEqual(
+                resources.targetStates.count,
+                loaded.document.layers.filter {
+                    if case .slime = $0.content { return true } else { return false }
+                }.count)
+            if model == items[1].1 { XCTAssertTrue(lengthened, "the shared budget lengthens") }
+        }
+    }
+
     func testEmptyWriterReaderStagingAndDiscard() async throws {
         let prepared = try await prepare(backup())
         XCTAssertTrue(prepared.plan.library.isEmpty)

@@ -312,7 +312,7 @@ Damit Tropfen und Pfütze zusammengehören, gib beiden dieselben Material- und R
 
 ### Tropfen auffangen
 
-Pfützen nehmen passende Tropfen von selbst auf. Du musst nichts verknüpfen. Das gilt für hängende Fäden, direkte Tropfen und die Tropfen am Ende eines Oberflächenflusses. Dafür müssen diese Bedingungen erfüllt sein:
+Pfützen nehmen passende Tropfen von selbst auf; du verknüpfst eine Quelle nur dann mit einer Pfütze, wenn du ihre Tropfen gezielt lenken willst, siehe [Zielpfütze wählen](#zielpfütze-wählen). Das gilt für hängende Fäden, direkte Tropfen und die Tropfen am Ende eines Oberflächenflusses. Dafür müssen diese Bedingungen erfüllt sein:
 
 - **Reihenfolge:** Die Pfütze steht in der Ebenenliste **unter** der Schleimebene, wird also dahinter gezeichnet. Da neue Ebenen ganz oben angelegt werden, lege am einfachsten die Pfütze zuerst an oder ziehe sie nach unten.
 - **Weg:** Die Flugbahn trifft Material der Pfütze, und die **Fallstrecke** reicht weit genug hinein.
@@ -322,6 +322,17 @@ Pfützen nehmen passende Tropfen von selbst auf. Du musst nichts verknüpfen. Da
 Verwendet der Oberflächenfluss **Tiefenwechsel**, entscheidet für seine Tropfen stattdessen die Tiefe: Löst sich der Tropfen hinter dem Bild, kann ihn nur eine Pfütze aufnehmen, die in der Liste unter der Zielebene steht. Löst er sich davor, nur eine, die darüber steht.
 
 Jeder Tropfen landet in höchstens einer Pfütze. Er sinkt nahe der Mitte der getroffenen Fläche ein und verschwindet. Die Pfütze wird dadurch nicht größer. Tropfen, die vorbeifallen, verhalten sich wie ohne Pfütze. Liegt eine andere Ebene zwischen Pfütze und Quelle genau über der Landestelle, verdeckt sie den Tropfen kurz vor dem Eintauchen.
+
+### Zielpfütze wählen
+
+Normalerweise landet ein Tropfen dort, wo seine Flugbahn Pfützenmaterial trifft. Bei **Hängender Faden** und **Direkter Tropfen** kannst du die Tropfen stattdessen gezielt in eine Pfütze schicken. Im Inspektor der Quelle listet **Zielpfütze** den Eintrag **Keine** und jede Pfütze der Szene unter ihrem Ebenennamen.
+
+1. Male oder füge die Pfütze hinzu (und, wenn du magst, ihre Abflussöffnungen), und füge die Quelle in der Liste darüber hinzu.
+2. Wähle die Quelle und unter **Zielpfütze** die Pfütze.
+
+Jetzt landen die Tropfen verteilt über die **ganze** bemalte Fläche der Pfütze, nie in einer Abflussöffnung, und die **Fallstrecke** ist automatisch (das Feld ist durch einen Hinweis mit der verwendeten Strecke ersetzt). **Perspektive** (standardmäßig an) macht Tropfen, die weiter hinten landen, kleiner; schalte sie aus, damit alle Tropfen gleich groß bleiben. Würden ein sehr kurzes **Intervall (s)** oder viele Quellen die Tropfengrenzen überschreiten (8 je Quelle, 64 je Szene), wird das Intervall verlängert, und der Inspektor nennt den verwendeten Wert. Dein eigener Wert bleibt gespeichert.
+
+Die Verknüpfung folgt der Pfütze selbst, nicht ihrem Namen oder ihrer Position: Du kannst sie frei umbenennen oder verschieben, und Pfützen mit gleichem Namen bleiben unterscheidbar („… (1 von 2, von oben)“). Duplizierst du die Quelle, bleibt die Verknüpfung; eine duplizierte Pfütze ist eine neue Pfütze. Wird die Pfütze gelöscht oder ausgeblendet, liegt die Quelle in der Liste **unter** der Pfütze oder ist die Pfütze von der Quelle aus nicht erreichbar, fallen die Tropfen ohne eine Pfütze zu treffen, und der Inspektor nennt den Grund. Es wird nichts für dich geändert: Verschiebe die Quelle über die Pfütze, blende die Pfütze wieder ein oder wähle **Keine**. Mit **Keine** verhalten sich die Tropfen wie bisher. Der Oberflächenfluss hat keine Zielpfütze.
 
 ### Auf Tropfen reagieren
 
@@ -402,7 +413,7 @@ Läuft der Schleim in die falsche Richtung, wähle bei **Pfadrichtung** **Rückw
 4. Lass den **Automatischen Zyklus** gewählt und setze **Zusätzliche Wartezeit** auf `1`.
 5. Wähle die Pfütze. Lass **Reaktion** auf **Weich** und stelle **Wellenperspektive** auf `50 %`.
 6. Schalte **Spritzer erzeugen** ein, mit **Spritzervariante** **Dezent**.
-7. Prüfe in der **Live-Vorschau**, ob der Tropfen etwa in der Mitte der Pfütze eintaucht. Wenn nicht, verschiebe Ansatz oder Pfütze oder ändere die Fallstrecke.
+7. Prüfe in der **Live-Vorschau**, ob der Tropfen etwa in der Mitte der Pfütze eintaucht. Wenn nicht, verschiebe Ansatz oder Pfütze oder ändere die Fallstrecke. Oder wähle die Quelle und unter **Zielpfütze** die Pfütze: Die Tropfen landen dann über die ganze Pfütze, egal bei welcher Fallstrecke.
 
 ### 5. Transparente Schleimpfütze mit Lichtbrechung
 

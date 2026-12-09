@@ -1,0 +1,195 @@
+{
+  "format": "wss-scene",
+  "version": 1,
+  "title": "Slime Target Puddle",
+  "canvas": {
+    "width": 1600,
+    "height": 900
+  },
+  "background": [
+    0.055,
+    0.067,
+    0.081
+  ],
+  "layers": [
+    {
+      "name": "Boden in Perspektive / Floor in perspective",
+      "image": "assets/floor.png",
+      "transform": {
+        "center": [
+          800.0,
+          450.0
+        ],
+        "size": [
+          1600,
+          900
+        ]
+      },
+      "composition": "replace"
+    },
+    {
+      "type": "slimePuddle",
+      "name": "Pfütze in Perspektive / Puddle in perspective",
+      "visible": true,
+      "transform": {
+        "center": [
+          858.5,
+          335.5
+        ],
+        "size": [
+          1261,
+          489
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.2,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.2,
+          "green": 0.58,
+          "blue": 0.26
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "wavePerspective": 0.3,
+        "splashes": true
+      },
+      "shape": "custom",
+      "mask": {
+        "asset": "assets/puddle-slime.png",
+        "encoding": "image",
+        "width": 1261,
+        "height": 489,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drainMask": {
+        "asset": "assets/puddle-drain.png",
+        "encoding": "image",
+        "width": 1261,
+        "height": 489,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drain": {
+        "motion": "none"
+      },
+      "puddleID": "7B1E4C52-3F6A-4D0B-9A58-2C1D8E70F4A3"
+    },
+    {
+      "type": "slime",
+      "name": "Tropfenquelle über dem Bild / Drop source above the image",
+      "visible": true,
+      "transform": {
+        "center": [
+          800.0,
+          1030
+        ],
+        "size": [
+          32,
+          32
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "color": {
+          "red": 0.16,
+          "green": 0.52,
+          "blue": 0.31
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 2,
+        "dropSize": 26,
+        "direction": 180,
+        "distance": 700,
+        "cycleOffset": 0,
+        "mode": "directDrop",
+        "timing": "fixedInterval",
+        "dropInterval": 0.6,
+        "intervalVariation": 0.2,
+        "sizeVariation": 0.2,
+        "variationSeed": 5,
+        "spawnRegion": "rectangle",
+        "regionWidth": 1000,
+        "regionHeight": 60,
+        "targetPuddle": "7B1E4C52-3F6A-4D0B-9A58-2C1D8E70F4A3"
+      }
+    },
+    {
+      "type": "slime",
+      "name": "Faden mit sichtbarem Ansatz / Filament with a visible anchor",
+      "visible": true,
+      "transform": {
+        "center": [
+          920.0,
+          840
+        ],
+        "size": [
+          32,
+          24
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "slime": {
+        "color": {
+          "red": 0.52,
+          "green": 0.55,
+          "blue": 0.16
+        },
+        "opacity": 1,
+        "gloss": 1,
+        "width": 19,
+        "length": 118,
+        "speed": 2,
+        "dropSize": 26,
+        "direction": 180,
+        "distance": 700,
+        "cycleOffset": 0,
+        "mode": "hangingThread",
+        "timing": "fixedInterval",
+        "dropInterval": 3.2,
+        "intervalVariation": 0.2,
+        "sizeVariation": 0.2,
+        "variationSeed": 11,
+        "spawnRegion": "rectangle",
+        "regionWidth": 600,
+        "regionHeight": 30,
+        "targetPuddle": "7B1E4C52-3F6A-4D0B-9A58-2C1D8E70F4A3"
+      }
+    }
+  ]
+}

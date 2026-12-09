@@ -505,3 +505,54 @@ struct WSSSlimePuddleStretch: Equatable {
         return nil
     }
 }
+
+extension WSSSlimePuddleStretch {
+    /// Every stretch of material along a path between `start` and `limit`, each at
+    /// least a quarter of the drop diameter long, at least two pixels. A stretch
+    /// that is cut by `start` or `limit` is cut there. `distance` is the signed
+    /// distance to the material after a way. Used by the target planning; the
+    /// hit of a drop without a target still uses `first`.
+    static func all(
+        diameter: Float, start: Float, limit: Float, distance: (Float) -> Float
+    ) -> [WSSSlimePuddleStretch] {
+        func contour(_ outside: Float, _ inside: Float) -> Float {
+            var a = outside
+            var b = inside
+            for _ in 0..<12 {
+                let m = (a + b) / 2
+                if distance(m) < 0 { b = m } else { a = m }
+            }
+            return b
+        }
+        let minimum = max(2, diameter * 0.25)
+        var result: [WSSSlimePuddleStretch] = []
+        func close(_ entry: Float, _ exit: Float) {
+            if exit - entry >= minimum {
+                result.append(WSSSlimePuddleStretch(entry: entry, exit: exit))
+            }
+        }
+        guard limit > start else { return [] }
+        var s = start
+        var previous = start
+        var value = distance(start)
+        var wasInside = value < 0
+        var entry: Float? = wasInside ? start : nil
+        while s < limit {
+            s = min(limit, s + max(0.5, abs(value) * 0.8))
+            value = distance(s)
+            let inside = value < 0
+            if inside != wasInside {
+                if inside {
+                    entry = contour(previous, s)
+                } else if let begin = entry {
+                    close(begin, contour(s, previous))
+                    entry = nil
+                }
+            }
+            wasInside = inside
+            previous = s
+        }
+        if wasInside, let begin = entry { close(begin, limit) }
+        return result
+    }
+}

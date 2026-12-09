@@ -190,6 +190,7 @@ extension WSSSceneDocumentV1.Layer {
             try c.encode(layer.transform, forKey: .transform)
             try c.encode(layer.configuration, forKey: .puddle)
             if layer.shape != .generated { try c.encode(layer.shape, forKey: .shape) }
+            try c.encodeIfPresent(layer.id, forKey: .puddleID)
             try c.encodeIfPresent(layer.mask, forKey: .mask)
             // Without a drain mask nothing of the drain is written, so that such puddles
             // stay readable by earlier versions.

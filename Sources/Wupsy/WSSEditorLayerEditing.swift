@@ -217,6 +217,12 @@ extension WSSEditorDocument {
                 image.depthID = UUID()
                 copy.content = .image(image)
             }
+            // A puddle that sources fall into gets its own identity: the sources keep
+            // their target, and a copy of a source keeps its link to the same puddle.
+            if case .slimePuddle(var puddle) = copy.content, puddle.id != nil {
+                puddle.id = UUID()
+                copy.content = .slimePuddle(puddle)
+            }
             let copyID = WSSLayerID()
             let effectIDs = ids.layers[index].effects.map { _ in WSSEffectID() }
             // After the source in painter order: in front of it, above it in the list.

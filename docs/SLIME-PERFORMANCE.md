@@ -1152,3 +1152,89 @@ nicht belegt. Auswirkung: etwa 0,3 MiB Grafikspeicher (rund 0,3 % des Footprints
 ruhenden Pfütze), kein Einfluss auf Bildrate, CPU oder GPU-Zeit. Weitere Untersuchung lohnt
 angesichts dessen nicht, solange keine Korrektur geplant ist. Grenzen: eine Szene,
 Messdauer der Zusatzläufe etwa 2,5 Minuten.
+
+## Abschlussprüfung Zielpfütze (Auftrag T4)
+
+Produktmessung der [Zielpfütze](effects/SLIME.md#target-puddle) gegen den Ausgangscommit `96f47e2`.
+Keine Produktänderung, keine Optimierung.
+
+### Bedingungen
+
+- Apple M4 Max, macOS 27.2.1, ARM64-Release-Builds: Referenz `96f47e2` (aus `git archive` in einem
+  getrennten Verzeichnis) und die Prüf-App des Standes T3. `balanced`, 2560 × 1440, Ziel 30 FPS,
+  12 s Stichprobe, `vmmap` nach etwa 9 s; Werkzeug `scripts/measure-drain-mask.py`, Szenen aus
+  `scripts/generate-wss-slime-target-performance-fixtures.py` (aus `WSS-Slime-Target-v1`, 1600 × 900,
+  Pfütze mit zwei Abflussöffnungen, Wellen und Spritzern). Je Konfiguration drei Läufe, Mittelwert;
+  insgesamt 33 Läufe, etwa 12 Minuten. Mac entsperrt, keine zweite Wupsy-Instanz, Steam lief im
+  Hintergrund (nicht beendet).
+- Paare ohne (`off`) und mit (`on`) Zielverknüpfung: ein direkter Tropfen, ein hängender Faden, und
+  der Belastungsfall `load` mit zehn Quellen (Intervall 0,7 s, gespeicherte Fallstrecke 560 px) auf
+  einer Pfütze. Die Referenz läuft nur ohne Verknüpfung, da sie die Schlüssel nicht liest.
+- Der Stand T3 enthält die Shader-Korrektur T2a.1 (Wellen hellen die Fläche nicht mehr auf); die
+  Referenz nicht. Ohne Verknüpfung ist der Stand T3 deshalb nicht bildgleich zur Referenz.
+
+### Ergebnis (Mittel von 3 Läufen)
+
+| Szene | FPS | GPU ms | CPU-Kodierung ms | CPU % | Footprint MiB | Metal MiB | Texturen MiB | Vorbereitung s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| direct-off, Referenz | 28,77 | 0,350 | 0,487 | 6,6 | 344,6 | 42,0 | 12,2 | 0,385 |
+| direct-off, T3 | 28,78 | 0,349 | 0,469 | 6,1 | 344,2 | 42,0 | 12,2 | 0,327 |
+| direct-on, T3 | 28,77 | 0,343 | 0,391 | 5,7 | 344,3 | 42,0 | 12,2 | 0,324 |
+| hang-off, Referenz | 28,82 | 0,245 | 0,354 | 6,1 | 344,3 | 42,0 | 12,2 | 0,326 |
+| hang-off, T3 | 28,79 | 0,245 | 0,363 | 6,0 | 343,3 | 42,0 | 12,2 | 0,325 |
+| hang-on, T3 | 28,79 | 0,246 | 0,359 | 5,9 | 342,0 | 42,0 | 12,2 | 0,320 |
+| load-off, Referenz | 28,79 | 0,433 | 1,308 | 8,8 | 346,6 | 42,0 | 12,2 | 0,321 |
+| load-off, T3 | 28,79 | 0,435 | 1,377 | 8,9 | 345,6 | 42,0 | 12,2 | 0,321 |
+| load-on, T3 | 28,80 | 0,902 | 1,186 | 8,4 | 344,4 | 42,0 | 12,2 | 0,334 |
+
+FPS ist die präsentierte Bildrate (Ziel 30; alle Läufe 28,7–28,8 wie die Referenz). Grafikregionen:
+33 (eine Quelle) bzw. 34 (zehn Quellen), in allen Ständen gleich. Alle Läufe meldeten
+`stoppedResourcesReleased` und keinen Wiedergabefehler.
+
+### Bewertung
+
+- Einzelquelle (direkt und Faden): kein messbarer Unterschied zwischen Referenz, T3 ohne und T3 mit
+  Verknüpfung (GPU ±0,01 ms, Footprint ±2 MiB, im Rauschen). Auch die Reaktionen sind gleich: in
+  der Simulation über 60 s 100 von 100 Tropfen (direkt) bzw. 19 von 19 (Faden) landen mit und ohne
+  Verknüpfung, mittlere Wellenzahl 3,3 bzw. 0,6; der Messvergleich ist also nicht durch eine
+  unterschiedliche Zahl der Pfützenreaktionen verzerrt.
+- Belastungsfall: ohne Verknüpfung landen 656 von 860 Tropfen in der Pfütze, mit Verknüpfung alle 830
+  (die vollständige Fläche hat Vorrang; das Intervall wird von 0,7 s auf 0,721 s verlängert, die
+  Fallstrecke automatisch auf 892 px). Die Wellen steigen von im Mittel 3,3 auf 10,3 (Spitze 5 auf
+  12), die GPU-Zeit von 0,43 auf 0,90 ms (etwa 3 % eines 33-ms-Bildes). Das ist die Folge der
+  anderen Szene (mehr Treffer und Reaktionen), nicht der Planung: mit abgeschalteten
+  Aufprallreaktionen und Spritzern bleibt ein Unterschied von 0,31 auf 0,49 ms, der von der höheren
+  Zahl aufgenommener Tropfen herrührt (nicht getrennt weiter untersucht); CPU und Footprint sind
+  gleich (7,7 gegen 7,6 % bzw. 345 gegen 346 MiB, drei Läufe je Seite).
+- Die CPU-Kodierung der Bilder sinkt mit Verknüpfung leicht (0,47 auf 0,39 ms direkt; 1,38 auf
+  1,19 ms Belastungsfall); die Ursache wurde nicht untersucht, ein Mehraufwand der CPU durch die
+  Zielverknüpfung zeigt sich nicht.
+- Vorbereitung (Release, `preparationSeconds`): kein Unterschied bei einer Quelle (0,324 s gegen
+  0,327 s), +0,013 s bei zehn Quellen (0,334 s gegen 0,321 s). Der Debug-Build braucht für eine
+  Planung 19 ms (direkt), 13 ms (Faden) und 187 ms (zehn Quellen, jeweils mit neu berechneten
+  Tabellen); sie läuft nur bei Vorbereitung und nach Änderungen an Quelle oder Pfütze, nie je Bild.
+- Zusätzlicher Speicher: die Tabelle der Querschnitte belegt 1 404 Byte (direkter Tropfen,
+  334 Zellen), 868 Byte (Faden, 200 Zellen) bzw. 14 040 Byte für zehn Quellen; höchstens 512 Zellen
+  je Plan (rund 2 KB). Dazu der Zwischenspeicher der Ziele (höchstens 256 Einträge je Plan) und
+  höchstens acht gemessene Vertikalausdehnungen je Fläche. Footprint und Metal-Speicher sind
+  gegenüber der Referenz unverändert; die Zielplanung erzeugt weder Texturen noch Renderdurchgänge
+  (Texturen und Grafikregionen gleich).
+
+### Prüfungen des Lebenszyklus (automatisiert)
+
+`WSSSlimeTargetPuddleTests.testPlansAreReplacedReleasedAndBounded` und `testEveryPathPlansTheSame`:
+der Plan lebt mit den vorbereiteten Ressourcen (nach dem Freigeben nicht mehr erreichbar), eine
+geänderte Szene bekommt einen neuen Plan, die Pläne ohne Verknüpfung entfallen, 3000 Ereignisse
+lassen den Zwischenspeicher bei höchstens 256, 40 Platzierungen halten höchstens acht Ausdehnungen,
+der Plan liest die vorhandene Pfützenfläche (kein eigener Texturspeicher). Editor-Vorschau,
+vorbereitete Bibliotheksressourcen, Standbild, ruhender Zustand der Pause und statische Canvas
+planen gleich. Das Beenden der Wiedergabe (`stoppedResourcesReleased`) und der Wallpaperwechsel
+nutzen den bestehenden Weg der Ressourcen und sind in den Läufen belegt.
+
+### Grenzen
+
+- Eine Szenengröße, ein Rechner, drei Läufe je Konfiguration; GPU-Zeiten schwanken um bis zu
+  0,1 ms, daher keine Aussage unter diesem Wert. Steam lief im Hintergrund.
+- Planungszeiten sind nur im Debug-Build einzeln gemessen; im Release zeigt nur die gesamte
+  Vorbereitung den Unterschied.
+- Rohdaten und Tabellen liegen lokal bei den Messdaten (nicht im Repository).
