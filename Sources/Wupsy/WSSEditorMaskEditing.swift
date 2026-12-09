@@ -75,13 +75,25 @@ extension WSSEditorDocument {
             let used = state.sessionAssets.values.reduce(0) { $0 + $1.fingerprint.byteCount }
             let generation = try await worker.generation(
                 candidate.result, remainingBudget: WSSImageImporter.stagingLimit - used)
+            var companion: WSSDrainCompanion?
+            if candidate.resolved.target.slot == .puddle {
+                companion = try await companionDrain(
+                    layerIndex: try snapshot.maskContext(candidate.resolved.target).layerIndex,
+                    newMask: candidate.result, worker: worker, model: before,
+                    remaining: WSSImageImporter.stagingLimit - used
+                        - generation.fingerprint.byteCount)
+            }
             let model = try snapshot.settingMask(
                 candidate.result.definition(path: generation.path),
-                target: candidate.resolved.target)
+                target: candidate.resolved.target, drain: companion?.definition)
             var catalog = state.resourceCatalog
             catalog[generation.path] = generation.fingerprint
             var generations = state.sessionAssets
             generations[generation.path] = generation
+            if let companion {
+                catalog[companion.generation.path] = companion.generation.fingerprint
+                generations[companion.generation.path] = companion.generation
+            }
             let basis = WSSProjectDiskBasis(
                 identity: state.diskBasis.identity, manifest: state.diskBasis.manifest,
                 assets: catalog)
@@ -96,7 +108,7 @@ extension WSSEditorDocument {
             guard !closed, state.workingRevision == candidate.revision,
                 try resolveMaskTarget(candidate.resolved.target) == candidate.resolved
             else { throw WSSMaskError.stale }
-            try retainImageGeneration(generation)
+            try retainImageGenerations([generation] + (companion.map { [$0.generation] } ?? []))
             registerModelUndo(before, name: EditorText.paintMask.text)
             installMutation(model, ids: nil, selected: nil)
 

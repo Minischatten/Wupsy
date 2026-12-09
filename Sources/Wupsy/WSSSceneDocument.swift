@@ -478,7 +478,9 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             }
             if case .rain(let rain) = content { return rain.mask.map { [$0] } ?? [] }
             if case .fog(let fog) = content { return fog.mask.map { [$0] } ?? [] }
-            if case .slimePuddle(let puddle) = content { return puddle.mask.map { [$0] } ?? [] }
+            if case .slimePuddle(let puddle) = content {
+                return (puddle.mask.map { [$0] } ?? []) + (puddle.drainMask.map { [$0] } ?? [])
+            }
             return []
         }
         enum CodingKeys: String, CodingKey {
@@ -486,7 +488,8 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 trail, mask, storm, starfield, fog, slime, musicNotes, preset, path, staff,
                 placement,
                 freeSymbol, anchoredSymbol, freePosition,
-                anchorPosition, alignToPath, depth, depthID, perspective, puddle, shape
+                anchorPosition, alignToPath, depth, depthID, perspective, puddle, shape,
+                drainMask, drain
         }
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -495,7 +498,8 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             if let name { _ = try WallpaperTitle.normalized(name) }
             if type == "slimePuddle" {
                 try decoder.fields([
-                    "type", "name", "visible", "transform", "puddle", "shape", "mask",
+                    "type", "name", "visible", "transform", "puddle", "shape", "mask", "drainMask",
+                    "drain",
                 ])
                 var layer = WSSSlimePuddleLayer(
                     transform: try c.decode(Transform.self, forKey: .transform),
@@ -508,6 +512,13 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 }
                 if c.contains(.mask) {
                     layer.mask = try c.decode(WSSNativeImageDefinition.self, forKey: .mask)
+                }
+                if c.contains(.drainMask) {
+                    layer.drainMask = try c.decode(
+                        WSSNativeImageDefinition.self, forKey: .drainMask)
+                }
+                if c.contains(.drain) {
+                    layer.drain = try c.decode(WSSSlimePuddleDrain.self, forKey: .drain)
                 }
                 try layer.validate()
                 content = .slimePuddle(layer)

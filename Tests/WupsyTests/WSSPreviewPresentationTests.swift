@@ -167,6 +167,77 @@ import XCTest
             previous = player
         }
     }
+    /// A puddle whose drain moves the surface is the only animated content of these scenes.
+    /// Its preview must draw again after every move between the editor and the large preview.
+    func testAnimatedDrainKeepsDrawingAcrossRepeatedPreviewWindows() async throws {
+        for name in ["WSS-Slime-Drain-Mask-Variants-v1", "WSS-Slime-Drain-Mask-Floor-v1"] {
+            let loaded = try await fixtures.project(name)
+            let doc = WSSEditorDocument(project: loaded)
+            let (host, window) = hosted(doc)
+            defer {
+                doc.close()
+                window.close()
+            }
+            let surface = host.surface
+            let initial = try XCTUnwrap(surface.player)
+            XCTAssertTrue(initial.resources.movingDrain, name)
+            func requireFrames(_ player: WSSStaticPlayer) async throws {
+                let metrics = try XCTUnwrap(player.startMeasuring())
+                let target = metrics.snapshot().frames + 3
+                for _ in 0..<300 where metrics.snapshot().frames < target {
+                    try await Task.sleep(for: .milliseconds(10))
+                }
+                XCTAssertGreaterThanOrEqual(metrics.snapshot().frames, target, name)
+            }
+            try await requireFrames(initial)
+            var previous = initial
+            for expanded in [true, false, true, false, true, false] {
+                let time = previous.elapsed
+                if expanded { host.expand() } else { host.restore() }
+                let player = try XCTUnwrap(surface.player)
+                // A running view can stop receiving draw callbacks after the move, so a new
+                // one takes over with the same prepared resources and the same time line.
+                XCTAssertFalse(player === previous, name)
+                XCTAssertNil(previous.view.superview, name)
+                XCTAssertTrue(player.resources === initial.resources, name)
+                XCTAssertGreaterThanOrEqual(player.elapsed, time, name)
+                XCTAssertFalse(player.view.isPaused, name)
+                try await requireFrames(player)
+                XCTAssertGreaterThan(player.elapsed, time, name)
+                host.update(doc)
+                previous = player
+            }
+            XCTAssertTrue(surface.window === window)
+        }
+    }
+
+    /// A deliberately paused drain animation stays paused and keeps its time across the moves.
+    func testPausedDrainStaysPausedAcrossPreviewWindows() async throws {
+        let doc = WSSEditorDocument(
+            project: try await fixtures.project("WSS-Slime-Drain-Mask-Floor-v1"))
+        doc.playing = false
+        let (host, window) = hosted(doc)
+        defer {
+            doc.close()
+            window.close()
+        }
+        try await settle()
+        let surface = host.surface
+        let player = try XCTUnwrap(surface.player)
+        let frozen = player.elapsed
+        for _ in 0..<2 {
+            host.expand()
+            try await settle()
+            XCTAssertTrue(surface.player?.view.isPaused ?? false)
+            XCTAssertEqual(surface.player?.elapsed ?? -1, frozen, accuracy: 0.0001)
+            host.restore()
+            try await settle()
+            XCTAssertTrue(surface.player?.view.isPaused ?? false)
+            XCTAssertEqual(surface.player?.elapsed ?? -1, frozen, accuracy: 0.0001)
+            XCTAssertFalse(doc.playing)
+        }
+    }
+
     func testStormVisibilityRestartsPreviewWithPreparedRenderer() async throws {
         let doc = WSSEditorDocument(project: try await fixtures.project("WSS-Storm-v1"))
         let (host, window) = hosted(doc)

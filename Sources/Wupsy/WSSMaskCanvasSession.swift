@@ -162,7 +162,9 @@ struct WSSMaskCanvasGeometry {
         return SIMD2(layer.fog.height, layer.fog.softness)
     }
     /// Whether the selected mask is a puddle shape, painted in scene pixels.
-    var paintsShape: Bool { document?.maskManagementTarget?.slot == .puddle }
+    var paintsShape: Bool { document?.maskManagementTarget?.slot.isPuddleShape == true }
+    /// Whether the drain opening is painted instead of the material area.
+    var paintsDrain: Bool { document?.maskManagementTarget?.slot == .puddleDrain }
     /// Whether the transform frame stays usable beside the brush.
     func showsShapeFrame(_ layer: WSSLayerID) -> Bool {
         brushEnabled && emptyShape && stroke == nil && !finalizing
@@ -170,14 +172,15 @@ struct WSSMaskCanvasGeometry {
     }
     /// A puddle shows its material; its mask tint only while it is painted.
     var showsMask: Bool {
-        loaded?.resolved.target.slot != .puddle || brushEnabled || stroke != nil || finalizing
+        loaded?.resolved.target.slot.isPuddleShape != true || brushEnabled || stroke != nil
+            || finalizing
     }
     private func texelSize(
         _ context: WSSScalarMaskContext, _ bitmap: WSSMaskBitmap, _ slot: WSSMaskSlot
     )
         -> SIMD2<Double>
     {
-        guard slot == .puddle else { return SIMD2(1, 1) }
+        guard slot.isPuddleShape else { return SIMD2(1, 1) }
         return SIMD2(
             Double(context.size[0]) / Double(bitmap.width),
             Double(context.size[1]) / Double(bitmap.height))
@@ -261,7 +264,10 @@ struct WSSMaskCanvasGeometry {
         }
         let managementTarget = document?.maskManagementTarget
         // A chosen puddle brush ends with its puddle.
-        if selectionTarget?.slot == .puddle, selectionTarget != managementTarget {
+        if selectionTarget?.slot.isPuddleShape == true,
+            selectionTarget?.layerID != managementTarget?.layerID
+                || managementTarget?.slot.isPuddleShape != true
+        {
             brushEnabled = false
         }
         if selectionChanged || selectionTarget != managementTarget {
@@ -449,7 +455,7 @@ struct WSSMaskCanvasGeometry {
             let geometry, let point = geometry.texel(scene)
         else { return false }
         // A shape is material or none: no brush opacity, and a crisp contour.
-        let shape = loaded.resolved.target.slot == .puddle
+        let shape = loaded.resolved.target.slot.isPuddleShape
         do {
             var bitmap = loaded.bitmap
             var geometry = geometry

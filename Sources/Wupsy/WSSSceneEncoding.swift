@@ -191,6 +191,14 @@ extension WSSSceneDocumentV1.Layer {
             try c.encode(layer.configuration, forKey: .puddle)
             if layer.shape != .generated { try c.encode(layer.shape, forKey: .shape) }
             try c.encodeIfPresent(layer.mask, forKey: .mask)
+            // Without a drain mask nothing of the drain is written, so that such puddles
+            // stay readable by earlier versions.
+            if let drainMask = layer.drainMask {
+                try c.encode(drainMask, forKey: .drainMask)
+                if layer.drain != WSSSlimePuddleDrain() {
+                    try c.encode(layer.drain, forKey: .drain)
+                }
+            }
         case .slime(let layer):
             _ = try layer.nativeTransform()
             try c.encode("slime", forKey: .type)

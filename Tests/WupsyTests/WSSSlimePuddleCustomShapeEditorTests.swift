@@ -6,7 +6,7 @@ import simd
 
 /// Painting a puddle shape in the editor, with real mouse events on the Canvas.
 @MainActor final class WSSSlimePuddleCustomShapeEditorTests: XCTestCase {
-    private func withEditor(
+    func withEditor(
         _ body: @MainActor (WSSMaskEditingTests, WSSLayerID) async throws -> Void
     ) async throws {
         let helper = WSSMaskEditingTests()
@@ -28,7 +28,7 @@ import simd
         try await helper.tearDown()
     }
 
-    private func pixels(_ doc: WSSEditorDocument, _ id: WSSLayerID) async throws -> WSSMaskBitmap {
+    func pixels(_ doc: WSSEditorDocument, _ id: WSSLayerID) async throws -> WSSMaskBitmap {
         let target = WSSMaskTarget(sessionID: doc.state.sessionID, layerID: id, slot: .puddle)
         // A hidden shape still has its mask file.
         let layer = try XCTUnwrap(doc.slimePuddleLayer(id))
@@ -543,7 +543,7 @@ import simd
 }
 
 extension WSSEditorDocument {
-    fileprivate func performMaskActionForTest(_ action: WSSMaskAction) async throws {
+    func performMaskActionForTest(_ action: WSSMaskAction) async throws {
         try await manageMask(action)
     }
 }

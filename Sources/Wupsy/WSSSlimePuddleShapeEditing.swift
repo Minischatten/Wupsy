@@ -30,6 +30,54 @@ enum WSSSlimePuddlePaintArea {
         return mask.width == fresh.width && mask.height == fresh.height ? mask : fresh
     }
 
+    /// The same coverage over the same rectangle at other pixel dimensions: the maximum
+    /// of the covered source pixels, so a thin opening survives a coarser grid.
+    static func stretched(_ mask: WSSMaskBitmap, width: Int, height: Int) throws
+        -> WSSMaskBitmap
+    {
+        guard mask.width != width || mask.height != height else { return mask }
+        var data = [UInt8](repeating: 0, count: width * height)
+        mask.pixels.withUnsafeBytes { (source: UnsafeRawBufferPointer) in
+            for y in 0..<height {
+                let y0 = y * mask.height / height
+                let y1 = max(y0 + 1, ((y + 1) * mask.height + height - 1) / height)
+                for x in 0..<width {
+                    let x0 = x * mask.width / width
+                    let x1 = max(x0 + 1, ((x + 1) * mask.width + width - 1) / width)
+                    var best: UInt8 = 0
+                    for yy in y0..<min(y1, mask.height) {
+                        for xx in x0..<min(x1, mask.width) {
+                            best = max(best, source[yy * mask.width + xx])
+                        }
+                    }
+                    data[y * width + x] = best
+                }
+            }
+        }
+        return try WSSMaskBitmap(
+            width: width, height: height, uvScale: mask.uvScale, pixels: Data(data))
+    }
+
+    /// The same room added to a mask of the same size, so that both masks stay one grid.
+    static func padded(
+        _ mask: WSSMaskBitmap, like grown: WSSMaskBitmap, original: WSSMaskBitmap,
+        side: WSSSlimePuddleSide
+    ) throws -> WSSMaskBitmap {
+        precondition(mask.width == original.width && mask.height == original.height)
+        let offsetX = side == .left ? grown.width - original.width : 0
+        let offsetY = side == .top ? grown.height - original.height : 0
+        var data = [UInt8](repeating: 0, count: grown.width * grown.height)
+        mask.pixels.withUnsafeBytes { (source: UnsafeRawBufferPointer) in
+            for y in 0..<mask.height {
+                for x in 0..<mask.width {
+                    data[(y + offsetY) * grown.width + x + offsetX] = source[y * mask.width + x]
+                }
+            }
+        }
+        return try WSSMaskBitmap(
+            width: grown.width, height: grown.height, uvScale: mask.uvScale, pixels: Data(data))
+    }
+
     static func extended(
         _ layer: WSSSlimePuddleLayer, mask: WSSMaskBitmap, side: WSSSlimePuddleSide,
         by amount: Float
@@ -92,10 +140,10 @@ extension WSSEditorDocument {
             try changeSlimePuddle(id, name: name) { $0.shape = shape }
             return
         }
-        try await replaceSlimePuddleMask(id, name: name) { layer, _ in
+        try await replaceSlimePuddleMask(id, name: name) { layer, _, _ in
             var result = layer
             result.shape = .custom
-            return (result, try WSSSlimePuddlePaintArea.empty(size: layer.size))
+            return (result, try WSSSlimePuddlePaintArea.empty(size: layer.size), nil)
         }
         guard slimePuddleLayer(id)?.shape == .custom, selection == .layer(id) else { return }
         maskCanvas.setBrush(true)
@@ -107,18 +155,28 @@ extension WSSEditorDocument {
         guard slimePuddleLayer(id)?.shape == .custom else { return }
         try await replaceSlimePuddleMask(
             id, name: WSSSlimePuddleText.text("extendPaintArea")
-        ) { layer, current in
+        ) { layer, current, drain in
             guard let current else { throw WSSMaskError.stale }
-            return try WSSSlimePuddlePaintArea.extended(
-                layer, mask: WSSSlimePuddlePaintArea.renewed(current, size: layer.size),
-                side: side, by: amount)
+            let renewed = try WSSSlimePuddlePaintArea.renewed(current, size: layer.size)
+            let grown = try WSSSlimePuddlePaintArea.extended(
+                layer, mask: renewed, side: side, by: amount)
+            // The opening grows with the material area, on the same grid and the same side.
+            let opening = try drain.map {
+                try WSSSlimePuddlePaintArea.padded(
+                    WSSSlimePuddlePaintArea.stretched(
+                        $0, width: renewed.width, height: renewed.height),
+                    like: grown.mask, original: renewed, side: side)
+            }
+            return (grown.layer, grown.mask, opening)
         }
     }
 
     // One undo step for a new mask together with the layer values it belongs to.
     private func replaceSlimePuddleMask(
         _ id: WSSLayerID, name: String,
-        make: (WSSSlimePuddleLayer, WSSMaskBitmap?) throws -> (WSSSlimePuddleLayer, WSSMaskBitmap)
+        make: (WSSSlimePuddleLayer, WSSMaskBitmap?, WSSMaskBitmap?) throws -> (
+            WSSSlimePuddleLayer, WSSMaskBitmap, WSSMaskBitmap?
+        )
     ) async throws {
         try await reportingMaskFailure(.shape) {
             guard permitsStructureEditing, !saving, finishEditing(), permitsStructureEditing,
@@ -140,18 +198,37 @@ extension WSSEditorDocument {
                     resolveMaskTarget(target), model: before, handle: project.handle,
                     generations: state.sessionAssets, basis: state.diskBasis)
             }
-            var (result, bitmap) = try make(layer, current)
+            var drain: WSSMaskBitmap?
+            if layer.shape == .custom, layer.drainMask != nil {
+                let target = WSSMaskTarget(
+                    sessionID: state.sessionID, layerID: id, slot: .puddleDrain)
+                drain = try await worker.read(
+                    resolveMaskTarget(target), model: before, handle: project.handle,
+                    generations: state.sessionAssets, basis: state.diskBasis)
+            }
+            var (result, bitmap, grownDrain) = try make(layer, current, drain)
             let used = state.sessionAssets.values.reduce(0) { $0 + $1.fingerprint.byteCount }
             let generation = try await worker.generation(
                 bitmap, remainingBudget: WSSImageImporter.stagingLimit - used)
             result.mask = bitmap.definition(path: generation.path)
-            try result.validate()
-            var model = before
-            model.layers[index].content = .slimePuddle(result)
             var catalog = state.resourceCatalog
             catalog[generation.path] = generation.fingerprint
             var generations = state.sessionAssets
             generations[generation.path] = generation
+            var drainGeneration: WSSImageGeneration?
+            if let grownDrain {
+                let second = try await worker.generation(
+                    grownDrain,
+                    remainingBudget: WSSImageImporter.stagingLimit - used
+                        - generation.fingerprint.byteCount)
+                result.drainMask = grownDrain.definition(path: second.path)
+                catalog[second.path] = second.fingerprint
+                generations[second.path] = second
+                drainGeneration = second
+            }
+            try result.validate()
+            var model = before
+            model.layers[index].content = .slimePuddle(result)
             let basis = WSSProjectDiskBasis(
                 identity: state.diskBasis.identity, manifest: state.diskBasis.manifest,
                 assets: catalog)
@@ -159,7 +236,7 @@ extension WSSEditorDocument {
             _ = try await imagePreparation.prepare(
                 model, basis: basis, handle: project.handle, sessionAssets: generations)
             guard !closed, revision == state.workingRevision else { throw WSSMaskError.stale }
-            try retainImageGeneration(generation)
+            try retainImageGenerations([generation] + (drainGeneration.map { [$0] } ?? []))
             registerModelUndo(before, name: name)
             installMutation(model, ids: nil, selected: nil)
         }

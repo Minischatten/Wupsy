@@ -335,3 +335,8 @@ The surface flow end behavior `flowEnd: "drain"` and its optional `drainIntake`
 remains version 1 and existing projects need no migration. Wupsy 0.9.1 and
 earlier reject a project that uses `drain` as a whole, under strict field
 validation. Drain is an end behavior of the existing Slime effect, not a new effect.
+A painted `slimePuddle` may carry the additive keys `drainMask` and `drain` (the
+mask based [puddle drain](docs/effects/SLIME.md#puddle-drain)); without a drain
+mask nothing of it is written. WSS remains version 1, existing projects need no
+migration, and Wupsy 0.9.1 and earlier reject such a layer under strict field
+validation.

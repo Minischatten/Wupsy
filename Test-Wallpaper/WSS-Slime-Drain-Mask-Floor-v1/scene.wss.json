@@ -1,0 +1,112 @@
+{
+  "format": "wss-scene",
+  "version": 1,
+  "title": "Slime Drain Mask Floor",
+  "canvas": {
+    "width": 1400,
+    "height": 800
+  },
+  "background": [
+    0.055,
+    0.067,
+    0.081
+  ],
+  "layers": [
+    {
+      "name": "Boden mit zwei Gitterrosten / Floor with two grates",
+      "image": "assets/floor.png",
+      "transform": {
+        "center": [
+          700.0,
+          400.0
+        ],
+        "size": [
+          1400,
+          800
+        ]
+      },
+      "composition": "replace"
+    },
+    {
+      "type": "slimePuddle",
+      "name": "Schleim an den Rosten / Slime at the grates",
+      "visible": true,
+      "transform": {
+        "center": [
+          704.5,
+          409.5
+        ],
+        "size": [
+          1009,
+          541
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.2,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.2,
+          "green": 0.58,
+          "blue": 0.26
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1
+      },
+      "shape": "custom",
+      "mask": {
+        "asset": "assets/slime-slime.png",
+        "encoding": "image",
+        "width": 1009,
+        "height": 541,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drainMask": {
+        "asset": "assets/slime-drain.png",
+        "encoding": "image",
+        "width": 1009,
+        "height": 541,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      }
+    },
+    {
+      "name": "Gitterstäbe / Grate bars",
+      "image": "assets/grate-bars.png",
+      "transform": {
+        "center": [
+          700.0,
+          400.0
+        ],
+        "size": [
+          1400,
+          800
+        ]
+      },
+      "composition": "sourceOver"
+    }
+  ]
+}

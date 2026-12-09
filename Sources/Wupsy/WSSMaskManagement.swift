@@ -31,6 +31,14 @@ extension WSSEditorDocument {
         }
         // A custom puddle shape cannot be without its mask.
         if target.slot == .puddle && action == .remove { return false }
+        // The drain opening is painted, cleared and removed; it has no import or fill.
+        if target.slot == .puddleDrain {
+            switch action {
+            case .create: return selectedMaskTarget == nil
+            case .clear, .remove: return selectedMaskTarget != nil
+            case .replace, .fill: return false
+            }
+        }
         switch action {
         case .create: return selectedMaskTarget == nil
         case .replace: return true
@@ -112,6 +120,14 @@ extension WSSEditorDocument {
             case .replace:
                 guard let file else { throw WSSMaskError.invalid }
                 bitmap = try await worker.importMask(file)
+            case .create where target.slot == .puddleDrain:
+                // The opening lies on the grid of the material area.
+                guard case .slimePuddle(let puddle) = before.layers[context.layerIndex].content,
+                    let mask = puddle.mask
+                else { throw WSSMaskError.stale }
+                bitmap = try WSSMaskBitmap(
+                    width: mask.width, height: mask.height, uvScale: SIMD2(1, 1),
+                    pixels: Data(count: mask.width * mask.height))
             case .create:
                 bitmap = try await worker.uniformMask(
                     size: context.size, value: target.slot.initialValue)
@@ -137,13 +153,28 @@ extension WSSEditorDocument {
                 generation = try await worker.generation(
                     bitmap, remainingBudget: WSSImageImporter.stagingLimit - used)
             }
+            // A new grid of the material area takes the drain opening along.
+            var companion: WSSDrainCompanion?
+            if let bitmap, let generation, target.slot == .puddle {
+                companion = try await companionDrain(
+                    layerIndex: context.layerIndex, newMask: bitmap, worker: worker,
+                    model: before,
+                    remaining: WSSImageImporter.stagingLimit
+                        - state.sessionAssets.values.reduce(0) { $0 + $1.fingerprint.byteCount }
+                        - generation.fingerprint.byteCount)
+            }
             let model = try snapshot.settingMask(
-                generation.flatMap { bitmap?.definition(path: $0.path) }, target: target)
+                generation.flatMap { bitmap?.definition(path: $0.path) }, target: target,
+                drain: companion?.definition)
             var catalog = state.resourceCatalog
             var generations = state.sessionAssets
             if let generation {
                 catalog[generation.path] = generation.fingerprint
                 generations[generation.path] = generation
+            }
+            if let companion {
+                catalog[companion.generation.path] = companion.generation.fingerprint
+                generations[companion.generation.path] = companion.generation
             }
             let basis = WSSProjectDiskBasis(
                 identity: state.diskBasis.identity,
@@ -159,7 +190,9 @@ extension WSSEditorDocument {
             guard !closed, revision == state.workingRevision, maskManagementTarget == target,
                 !capturedInput || maskCanvas.ownsSourcePreparation(target, revision: revision)
             else { throw WSSMaskError.stale }
-            if let generation { try retainImageGeneration(generation) }
+            if let generation {
+                try retainImageGenerations([generation] + (companion.map { [$0.generation] } ?? []))
+            }
             registerModelUndo(before, name: action.title)
             installMutation(model, ids: nil, selected: nil)
 
@@ -167,7 +200,37 @@ extension WSSEditorDocument {
     }
 }
 
+/// The drain opening of a puddle on the new grid of its material area.
+struct WSSDrainCompanion {
+    let definition: WSSNativeImageDefinition
+    let generation: WSSImageGeneration
+}
+
 extension WSSEditorDocument {
+    /// The drain mask stretched over the same rectangle when the material area gets other
+    /// pixel dimensions (a first import, or an empty area renewed at its size). Nil when
+    /// both already share one grid or there is no opening.
+    func companionDrain(
+        layerIndex: Int, newMask: WSSMaskBitmap, worker: WSSMaskPreparation,
+        model: WSSSceneDocumentV1, remaining: Int
+    ) async throws -> WSSDrainCompanion? {
+        guard case .slimePuddle(let puddle) = model.layers[layerIndex].content,
+            let drain = puddle.drainMask,
+            drain.width != newMask.width || drain.height != newMask.height
+        else { return nil }
+        let target = WSSMaskTarget(
+            sessionID: state.sessionID, layerID: identity.layers[layerIndex].id,
+            slot: .puddleDrain)
+        let current = try await worker.read(
+            resolveMaskTarget(target), model: model, handle: project.handle,
+            generations: state.sessionAssets, basis: state.diskBasis)
+        let stretched = try WSSSlimePuddlePaintArea.stretched(
+            current, width: newMask.width, height: newMask.height)
+        let generation = try await worker.generation(stretched, remainingBudget: remaining)
+        return WSSDrainCompanion(
+            definition: stretched.definition(path: generation.path), generation: generation)
+    }
+
     /// A maintained mask mutation whose original error is logged before it is passed on.
     func reportingMaskFailure(
         _ operation: WSSMaskDiagnostics.Operation, _ body: () async throws -> Void
@@ -243,7 +306,9 @@ extension WSSEditorDocument.Snapshot {
             case .rain:
                 return WSSMaskTarget(sessionID: state.sessionID, layerID: layer, slot: .rain)
             case .slimePuddle(let puddle) where puddle.shape == .custom:
-                return WSSMaskTarget(sessionID: state.sessionID, layerID: layer, slot: .puddle)
+                return WSSMaskTarget(
+                    sessionID: state.sessionID, layerID: layer,
+                    slot: drainEditLayer == layer ? .puddleDrain : .puddle)
             case .fog: return WSSMaskTarget(sessionID: state.sessionID, layerID: layer, slot: .fog)
             default: return nil
             }

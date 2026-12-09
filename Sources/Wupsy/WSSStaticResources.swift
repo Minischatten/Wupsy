@@ -64,7 +64,19 @@ final class WSSStaticResources: @unchecked Sendable {
             $0 + $1.buffer.length
         }
     }
-    var isAnimated: Bool { scene.requiresAnimation(fogIsEmpty: fogMasks.isEmpty) }
+    var isAnimated: Bool {
+        scene.requiresAnimation(fogIsEmpty: fogMasks.isEmpty) || movingDrain
+    }
+
+    /// A visible puddle whose drain moves the surface: only where the drain reaches material,
+    /// so that a mask without effect never starts the animation.
+    var movingDrain: Bool {
+        slimePuddles.contains { index, surface in
+            guard surface.flowTexture != nil, case .slimePuddle(let layer) = scene.layers[index]
+            else { return false }
+            return layer.drainMoves && layer.configuration.opacity > 0
+        }
+    }
 
     func hasEffectiveFog(_ layer: WSSFogLayer) -> Bool {
         layer.visible && layer.fog.density > 0 && !fogMasks.isEmpty(layer)
@@ -250,8 +262,20 @@ final class WSSStaticResources: @unchecked Sendable {
                 puddleMasks[definition.asset] = bitmap
                 if layer.shape == .custom { painted = bitmap }
             }
+            var drained: WSSMaskBitmap?
+            // A retained drain mask is read too; only a painted shape applies it.
+            if let definition = layer.drainMask {
+                let bitmap =
+                    try puddleMasks[definition.asset]
+                    ?? WSSMaskBitmap(assets.mask(for: WSSAssetID(value: definition.asset)))
+                guard bitmap.width == definition.width, bitmap.height == definition.height else {
+                    throw WSSSlimePuddleError.maskContract
+                }
+                puddleMasks[definition.asset] = bitmap
+                if layer.shape == .custom { drained = bitmap }
+            }
             puddles[index] = try WSSSlimePuddlePrepared.make(
-                layer.surface, painted: painted, device: device)
+                layer.surface, painted: painted, drained: drained, device: device)
         }
         slimePuddles = puddles
         slimePuddle = puddles.isEmpty ? nil : try WSSSlimePuddleRenderer(device: device)
@@ -1223,7 +1247,7 @@ final class WSSStaticResources: @unchecked Sendable {
                         layer, surface: surface,
                         canvas: SIMD2(Float(scene.width), Float(scene.height)), crop: crop,
                         drops: taking?.drops[index] ?? [], waves: taking?.waves[index] ?? [],
-                        encoder: encoder)
+                        time: time, encoder: encoder)
                 } catch {
                     closeEncoder()
                     throw error

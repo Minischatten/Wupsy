@@ -12,10 +12,52 @@ struct WSSMaskCanvasTools: View {
     }
     private var paintsShape: Bool { session.paintsShape }
     private var actions: [WSSMaskAction] {
+        // The drain opening is cleared or removed; it has no import and no fill.
+        if session.paintsDrain { return [.clear] }
         // A puddle shape always has its mask.
-        paintsShape ? [.replace, .clear, .fill] : WSSMaskAction.allCases
+        return paintsShape ? [.replace, .clear, .fill] : WSSMaskAction.allCases
+    }
+    /// A painted puddle chooses between its two masks.
+    @ViewBuilder private var drawTarget: some View {
+        if let target = document.maskManagementTarget, target.slot.isPuddleShape {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text(WSSSlimePuddleText.text("drawTarget")).wupsyFont(.caption)
+                    Picker(
+                        WSSSlimePuddleText.text("drawTarget"),
+                        selection: Binding(
+                            get: { target.slot == .puddleDrain },
+                            set: { document.setDrainEditing(target.layerID, $0) })
+                    ) {
+                        Text(WSSSlimePuddleText.text("drawMaterial")).tag(false)
+                        Text(WSSSlimePuddleText.text("drawDrain")).tag(true)
+                    }
+                    .labelsHidden().pickerStyle(.segmented).fixedSize()
+                    .accessibilityLabel(WSSSlimePuddleText.text("drawTarget"))
+                    .help(WSSSlimePuddleText.text("drawTargetHelp"))
+                    .accessibilityIdentifier("wss.slimePuddle.drawTarget")
+                    if target.slot == .puddleDrain {
+                        Button(WSSSlimePuddleText.text("removeDrain")) {
+                            Task { await document.performMaskAction(.remove) }
+                        }
+                        .disabled(!document.canManageMask(.remove))
+                        .help(WSSSlimePuddleText.text("removeDrainHelp"))
+                        .accessibilityIdentifier("wss.slimePuddle.removeDrain")
+                    }
+                }
+                if target.slot == .puddleDrain {
+                    Text(WSSSlimePuddleText.text("drainOverlayHelp")).wupsyFont(.caption)
+                        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .wupsyPadding(.horizontal, 10).wupsyPadding(.bottom, 4)
+            .disabled(
+                document.interactionLocked || document.importingImage || document.saving
+                    || document.saveAsBusy)
+        }
     }
     var body: some View {
+        drawTarget
         if document.maskManagementTarget != nil {
             HStack {
                 Menu(EditorText.mask.text) {
@@ -128,8 +170,10 @@ struct WSSMaskCanvasTools: View {
                 isOn: Binding(get: { session.brushEnabled }, set: { session.setBrush($0) })
             )
             .toggleStyle(.button).help(
-                paintsShape
-                    ? WSSSlimePuddleText.text("brushHelp") : EditorText.maskBrushHelp.text
+                session.paintsDrain
+                    ? WSSSlimePuddleText.text("drainBrushHelp")
+                    : paintsShape
+                        ? WSSSlimePuddleText.text("brushHelp") : EditorText.maskBrushHelp.text
             )
             .accessibilityIdentifier("wss.mask.brush")
         }

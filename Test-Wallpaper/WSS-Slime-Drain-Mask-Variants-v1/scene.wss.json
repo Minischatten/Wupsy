@@ -1,0 +1,444 @@
+{
+  "format": "wss-scene",
+  "version": 1,
+  "title": "Slime Drain Mask Variants",
+  "canvas": {
+    "width": 1280,
+    "height": 720
+  },
+  "background": [
+    0.055,
+    0.067,
+    0.081
+  ],
+  "layers": [
+    {
+      "name": "Boden / Floor",
+      "image": "assets/floor.png",
+      "transform": {
+        "center": [
+          640.0,
+          360.0
+        ],
+        "size": [
+          1280,
+          720
+        ]
+      },
+      "composition": "replace"
+    },
+    {
+      "type": "slimePuddle",
+      "name": "Keine / None, Direkte Strömung / Direct Flow",
+      "visible": true,
+      "transform": {
+        "center": [
+          182.5,
+          563.5
+        ],
+        "size": [
+          317,
+          241
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.2,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.16,
+          "green": 0.5,
+          "blue": 0.2
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1
+      },
+      "shape": "custom",
+      "mask": {
+        "asset": "assets/cell00-slime.png",
+        "encoding": "image",
+        "width": 317,
+        "height": 241,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drainMask": {
+        "asset": "assets/cell00-drain.png",
+        "encoding": "image",
+        "width": 317,
+        "height": 241,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drain": {
+        "motion": "none",
+        "field": "direct"
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "Wellen / Waves, Direkte Strömung / Direct Flow",
+      "visible": true,
+      "transform": {
+        "center": [
+          608.5,
+          563.5
+        ],
+        "size": [
+          317,
+          241
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.2,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.16,
+          "green": 0.5,
+          "blue": 0.2
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1
+      },
+      "shape": "custom",
+      "mask": {
+        "asset": "assets/cell01-slime.png",
+        "encoding": "image",
+        "width": 317,
+        "height": 241,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drainMask": {
+        "asset": "assets/cell01-drain.png",
+        "encoding": "image",
+        "width": 317,
+        "height": 241,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drain": {
+        "motion": "waves",
+        "field": "direct"
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "Wellen mit Oberflächenstruktur / Waves with Surface Detail, Direkte Strömung / Direct Flow",
+      "visible": true,
+      "transform": {
+        "center": [
+          1034.5,
+          563.5
+        ],
+        "size": [
+          317,
+          241
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.2,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.16,
+          "green": 0.5,
+          "blue": 0.2
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1
+      },
+      "shape": "custom",
+      "mask": {
+        "asset": "assets/cell02-slime.png",
+        "encoding": "image",
+        "width": 317,
+        "height": 241,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drainMask": {
+        "asset": "assets/cell02-drain.png",
+        "encoding": "image",
+        "width": 317,
+        "height": 241,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drain": {
+        "field": "direct"
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "Keine / None, Weiche Strömung / Smooth Flow",
+      "visible": true,
+      "transform": {
+        "center": [
+          182.5,
+          203.5
+        ],
+        "size": [
+          317,
+          241
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.2,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.16,
+          "green": 0.5,
+          "blue": 0.2
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1
+      },
+      "shape": "custom",
+      "mask": {
+        "asset": "assets/cell10-slime.png",
+        "encoding": "image",
+        "width": 317,
+        "height": 241,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drainMask": {
+        "asset": "assets/cell10-drain.png",
+        "encoding": "image",
+        "width": 317,
+        "height": 241,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drain": {
+        "motion": "none"
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "Wellen / Waves, Weiche Strömung / Smooth Flow",
+      "visible": true,
+      "transform": {
+        "center": [
+          608.5,
+          203.5
+        ],
+        "size": [
+          317,
+          241
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.2,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.16,
+          "green": 0.5,
+          "blue": 0.2
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1
+      },
+      "shape": "custom",
+      "mask": {
+        "asset": "assets/cell11-slime.png",
+        "encoding": "image",
+        "width": 317,
+        "height": 241,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drainMask": {
+        "asset": "assets/cell11-drain.png",
+        "encoding": "image",
+        "width": 317,
+        "height": 241,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drain": {
+        "motion": "waves"
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "Wellen mit Oberflächenstruktur / Waves with Surface Detail, Weiche Strömung / Smooth Flow",
+      "visible": true,
+      "transform": {
+        "center": [
+          1034.5,
+          203.5
+        ],
+        "size": [
+          317,
+          241
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.2,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.16,
+          "green": 0.5,
+          "blue": 0.2
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1
+      },
+      "shape": "custom",
+      "mask": {
+        "asset": "assets/cell12-slime.png",
+        "encoding": "image",
+        "width": 317,
+        "height": 241,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drainMask": {
+        "asset": "assets/cell12-drain.png",
+        "encoding": "image",
+        "width": 317,
+        "height": 241,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      }
+    }
+  ]
+}

@@ -61,13 +61,10 @@ open.
 
 ### Mask-based slime drain
 
-Requested 2026-12-08, not analysed. A drain for painted slime areas instead of a
-path end: a drain brush for drain areas, several drains, slime that moves toward
-the drain areas by itself, and the surface lowering locally there. It is a separate
-use case beside the path-based drain `drain`; it needs no direction fields and no
-Bézier paths. Whether and how it can be built is still to be analysed, as the
-planned independent feasibility analysis G1 ([release plan](../PROJECT.md#release-plan));
-nothing is decided or implemented.
+Requested 2026-12-08, analysed in G1 ([analysis](analysis/Maskenabfluss-Analyse-G1.md)) and
+integrated in G3 as a drain mask of painted slime areas ([contract](effects/SLIME.md#puddle-drain)).
+It is a separate use case beside the path-based drain `drain`. The costlier variant D of the
+analysis stays deferred.
 
 ### Brightness control per wallpaper
 

@@ -20617,6 +20617,380 @@
           }
         }
       }
+    },
+    "editor.slimePuddle.drawTarget": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeichnen"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.drawMaterial": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slime area"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schleimfläche"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.drawDrain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drain"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abfluss"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.drawTargetHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chooses which mask the brush paints: the slime area or the drain opening."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wählt, welche Maske der Pinsel malt: die Schleimfläche oder die Abflussöffnung."
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.drainOverlayHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The drain opening is shown with orange stripes over the slime. Slime flows towards it where it touches the slime area."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Abflussöffnung wird orange gestreift über dem Schleim gezeigt. Der Schleim fließt zu ihr, wo sie die Schleimfläche berührt."
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.drainBrushHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paints the drain opening"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Malt die Abflussöffnung"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.removeDrain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Drain"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abfluss entfernen"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.removeDrainHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removes the drain opening and its settings. The slime area stays as it is."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernt die Abflussöffnung und ihre Einstellungen. Die Schleimfläche bleibt unverändert."
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.drain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drain"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abfluss"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.drainMotion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Motion"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewegung"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.drainMotion.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.drainMotion.waves": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waves"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wellen"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.drainMotion.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waves with Surface Detail"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wellen mit Oberflächenstruktur"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.drainField": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flow"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strömung"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.drainField.direct": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direct Flow"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direkte Strömung"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.drainField.smooth": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smooth Flow"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiche Strömung"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.drainLowering": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lowering"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Absenkung"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.drainSpeed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flow speed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fließgeschwindigkeit"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.drainDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surface detail strength"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stärke der Oberflächenstruktur"
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.drainHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None only switches the movement off; the lowering towards the opening stays. Direct Flow takes the shortest way to the opening, Smooth Flow lets the slime flow in more evenly around obstacles."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Keine“ schaltet nur die Bewegung ab; die Absenkung zur Öffnung bleibt. Direkte Strömung nimmt den kürzesten Weg zur Öffnung, Weiche Strömung lässt den Schleim gleichmäßiger um Hindernisse fließen."
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.drainMaskSize": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The drain mask must have the same size as the slime area."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Abflussmaske muss dieselbe Größe wie die Schleimfläche haben."
+          }
+        }
+      }
+    },
+    "editor.slimePuddle.drainMaskMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drain settings need a drain mask."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abflusseinstellungen brauchen eine Abflussmaske."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

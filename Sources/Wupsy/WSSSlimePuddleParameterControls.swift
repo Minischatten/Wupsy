@@ -164,7 +164,63 @@ struct WSSSlimePuddleParameterControls: View {
                 .fixedSize(horizontal: false, vertical: true)
             maskResolution(puddle, mask)
             paintAreaControls
+            if puddle.drainMask != nil { drainControls(puddle) }
         }
+    }
+
+    /// Only what matters for the chosen motion: no speed without movement, no structure
+    /// strength without the structure.
+    @ViewBuilder private func drainControls(_ puddle: WSSSlimePuddleLayer) -> some View {
+        Text(WSSSlimePuddleText.text("drain")).wupsyFont(.subheadline)
+        Picker(
+            WSSSlimePuddleText.text("drainMotion"),
+            selection: Binding(
+                get: { document.slimePuddleLayer(layer)?.drain.motion ?? .detail },
+                set: { value in
+                    guard document.finishEditing() else { return }
+                    change(WSSSlimePuddleText.text("drainMotion")) { $0.drain.motion = value }
+                })
+        ) {
+            ForEach(WSSSlimeDrainMotion.allCases, id: \.self) { motion in
+                Text(WSSSlimePuddleText.text("drainMotion." + motion.rawValue)).tag(motion)
+            }
+        }
+        .accessibilityIdentifier("wss.slimePuddle.drainMotion")
+        Picker(
+            WSSSlimePuddleText.text("drainField"),
+            selection: Binding(
+                get: { document.slimePuddleLayer(layer)?.drain.field ?? .smooth },
+                set: { value in
+                    guard document.finishEditing() else { return }
+                    change(WSSSlimePuddleText.text("drainField")) { $0.drain.field = value }
+                })
+        ) {
+            ForEach(WSSSlimeDrainField.allCases, id: \.self) { field in
+                Text(WSSSlimePuddleText.text("drainField." + field.rawValue)).tag(field)
+            }
+        }
+        .accessibilityIdentifier("wss.slimePuddle.drainField")
+        let lowering = WSSSlimePuddleDrain.Value.lowering
+        titledField(
+            WSSSlimePuddleText.text("drainLowering"), puddle.drain.lowering * 100,
+            lowering.range.lowerBound * 100...lowering.range.upperBound * 100, unit: "%"
+        ) { $0.drain.lowering = $1 / 100 }
+        if puddle.drain.motion != .none {
+            let speed = WSSSlimePuddleDrain.Value.speed
+            titledField(
+                WSSSlimePuddleText.text("drainSpeed"), puddle.drain.speed, speed.range,
+                unit: "px/s"
+            ) { $0.drain.speed = $1 }
+        }
+        if puddle.drain.motion == .detail {
+            let detail = WSSSlimePuddleDrain.Value.detail
+            titledField(
+                WSSSlimePuddleText.text("drainDetail"), puddle.drain.detail * 100,
+                detail.range.lowerBound * 100...detail.range.upperBound * 100, unit: "%"
+            ) { $0.drain.detail = $1 / 100 }
+        }
+        Text(WSSSlimePuddleText.text("drainHelp")).wupsyFont(.caption)
+            .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 
     // An empty area is painted at the resolution of its current size.

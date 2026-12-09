@@ -1,0 +1,571 @@
+{
+  "format": "wss-scene",
+  "version": 1,
+  "title": "Slime Drain Mask Special",
+  "canvas": {
+    "width": 1280,
+    "height": 720
+  },
+  "background": [
+    0.055,
+    0.067,
+    0.081
+  ],
+  "layers": [
+    {
+      "name": "Boden / Floor",
+      "image": "assets/floor.png",
+      "transform": {
+        "center": [
+          640.0,
+          360.0
+        ],
+        "size": [
+          1280,
+          720
+        ]
+      },
+      "composition": "replace"
+    },
+    {
+      "type": "slimePuddle",
+      "name": "1 Mehrere Öffnungen / Several openings",
+      "visible": true,
+      "transform": {
+        "center": [
+          200.5,
+          589.5
+        ],
+        "size": [
+          337,
+          221
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.2,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.16,
+          "green": 0.5,
+          "blue": 0.2
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1
+      },
+      "shape": "custom",
+      "mask": {
+        "asset": "assets/c1-slime.png",
+        "encoding": "image",
+        "width": 337,
+        "height": 221,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drainMask": {
+        "asset": "assets/c1-drain.png",
+        "encoding": "image",
+        "width": 337,
+        "height": 221,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "2 Lichtbrechung / Refraction",
+      "visible": true,
+      "transform": {
+        "center": [
+          642.5,
+          589.5
+        ],
+        "size": [
+          305,
+          213
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.2,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.2,
+          "green": 0.58,
+          "blue": 0.3
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 0.55,
+        "gloss": 1,
+        "refraction": true,
+        "refractionStrength": 1.0
+      },
+      "shape": "custom",
+      "mask": {
+        "asset": "assets/c2-slime.png",
+        "encoding": "image",
+        "width": 305,
+        "height": 213,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drainMask": {
+        "asset": "assets/c2-drain.png",
+        "encoding": "image",
+        "width": 305,
+        "height": 213,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "3 Deckkraft 50 % / Opacity 50 %",
+      "visible": true,
+      "transform": {
+        "center": [
+          1078.5,
+          589.5
+        ],
+        "size": [
+          285,
+          213
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.2,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.75,
+          "green": 0.42,
+          "blue": 0.06
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 0.5,
+        "gloss": 1
+      },
+      "shape": "custom",
+      "mask": {
+        "asset": "assets/c3-slime.png",
+        "encoding": "image",
+        "width": 285,
+        "height": 213,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drainMask": {
+        "asset": "assets/c3-drain.png",
+        "encoding": "image",
+        "width": 285,
+        "height": 213,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      }
+    },
+    {
+      "name": "Glas über der Pfütze / Glass above the puddle",
+      "image": "assets/glass.png",
+      "transform": {
+        "center": [
+          640.0,
+          360.0
+        ],
+        "size": [
+          1280,
+          720
+        ]
+      },
+      "composition": "sourceOver"
+    },
+    {
+      "type": "slimePuddle",
+      "name": "4a Öffnung ohne Kontakt / Opening without contact",
+      "visible": true,
+      "transform": {
+        "center": [
+          120.5,
+          239.5
+        ],
+        "size": [
+          161,
+          217
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.2,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.06,
+          "green": 0.52,
+          "blue": 0.52
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1
+      },
+      "shape": "custom",
+      "mask": {
+        "asset": "assets/c4a-slime.png",
+        "encoding": "image",
+        "width": 161,
+        "height": 217,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drainMask": {
+        "asset": "assets/c4a-drain.png",
+        "encoding": "image",
+        "width": 161,
+        "height": 217,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "4b Ohne Abfluss / Without drain",
+      "visible": true,
+      "transform": {
+        "center": [
+          290.5,
+          209.5
+        ],
+        "size": [
+          157,
+          157
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.2,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.06,
+          "green": 0.52,
+          "blue": 0.52
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1
+      },
+      "shape": "custom",
+      "mask": {
+        "asset": "assets/c4b-slime.png",
+        "encoding": "image",
+        "width": 157,
+        "height": 157,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "5a Absenkung 0,4 / Lowering 0.4",
+      "visible": true,
+      "transform": {
+        "center": [
+          528.5,
+          239.5
+        ],
+        "size": [
+          173,
+          161
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.2,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.16,
+          "green": 0.5,
+          "blue": 0.2
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1
+      },
+      "shape": "custom",
+      "mask": {
+        "asset": "assets/c5a-slime.png",
+        "encoding": "image",
+        "width": 173,
+        "height": 161,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drainMask": {
+        "asset": "assets/c5a-drain.png",
+        "encoding": "image",
+        "width": 173,
+        "height": 161,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drain": {
+        "motion": "none",
+        "lowering": 0.4
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "5b Absenkung 1,5 / Lowering 1.5",
+      "visible": true,
+      "transform": {
+        "center": [
+          744.5,
+          239.5
+        ],
+        "size": [
+          165,
+          161
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.2,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.16,
+          "green": 0.5,
+          "blue": 0.2
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1
+      },
+      "shape": "custom",
+      "mask": {
+        "asset": "assets/c5b-slime.png",
+        "encoding": "image",
+        "width": 165,
+        "height": 161,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drainMask": {
+        "asset": "assets/c5b-drain.png",
+        "encoding": "image",
+        "width": 165,
+        "height": 161,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drain": {
+        "motion": "none",
+        "lowering": 1.5
+      }
+    },
+    {
+      "type": "slimePuddle",
+      "name": "6 Erzeugte Form / Generated shape",
+      "visible": true,
+      "transform": {
+        "center": [
+          1012.5,
+          239.5
+        ],
+        "size": [
+          201,
+          201
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "puddle": {
+        "irregularity": 0.2,
+        "seed": 3,
+        "doming": 0,
+        "rimWidth": 18,
+        "undulation": 1,
+        "color": {
+          "red": 0.7,
+          "green": 0.12,
+          "blue": 0.14
+        },
+        "reflectionColor": {
+          "red": 0.8,
+          "green": 1.0,
+          "blue": 0.85
+        },
+        "opacity": 1,
+        "gloss": 1
+      },
+      "shape": "generated",
+      "mask": {
+        "asset": "assets/c6-slime.png",
+        "encoding": "image",
+        "width": 201,
+        "height": 201,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      },
+      "drainMask": {
+        "asset": "assets/c6-drain.png",
+        "encoding": "image",
+        "width": 201,
+        "height": 201,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      }
+    }
+  ]
+}

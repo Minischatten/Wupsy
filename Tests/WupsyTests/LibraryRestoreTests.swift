@@ -146,6 +146,89 @@ final class LibraryRestoreTests: XCTestCase {
         XCTAssertEqual(prepared.plan.manifest.wssSceneSchemaVersion, 1)
     }
 
+    func testSlimeDrainMasksAndParametersSurviveBackupAndRestoreByteForByte() async throws {
+        // G3b: painted puddles with a slime mask, a drain mask and non-default drain settings.
+        let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Test-Wallpaper")
+        for (index, name) in [
+            "WSS-Slime-Drain-Mask-Variants-v1", "WSS-Slime-Drain-Mask-Special-v1",
+        ].enumerated() {
+            let wallpaper = source.appendingPathComponent(name)
+            let item = try fixture.native("Wallpapers/WSS/DrainMask\(index)")
+            let directory = URL(fileURLWithPath: item.root)
+            let fileManager = FileManager.default
+            for old in ["base.png", "mask.png"] {
+                try fileManager.removeItem(at: directory.appendingPathComponent("assets/" + old))
+            }
+            let assets = try fileManager.contentsOfDirectory(
+                atPath: wallpaper.appendingPathComponent("assets").path)
+            for asset in assets {
+                try fileManager.copyItem(
+                    at: wallpaper.appendingPathComponent("assets/" + asset),
+                    to: directory.appendingPathComponent("assets/" + asset))
+            }
+            let sceneBytes = try Data(
+                contentsOf: wallpaper.appendingPathComponent("scene.wss.json"))
+            try sceneBytes.write(to: directory.appendingPathComponent("scene.wss.json"))
+            let model = try JSONDecoder().decode(WSSSceneDocumentV1.self, from: sceneBytes)
+            let puddles = model.layers.compactMap { node -> WSSSlimePuddleLayer? in
+                if case .slimePuddle(let layer) = node.content { return layer } else { return nil }
+            }
+            XCTAssertTrue(puddles.contains { $0.drainMask != nil && $0.drain != .init() }, name)
+            try fixture.save([item])
+
+            let prepared = try await prepare(backup())
+            defer { try? prepared.discard() }
+            // The production restore validators: exact resource closure and the read-only loader.
+            try prepared.validate()
+            let restored = try ManagedWallpaperStore(
+                storage: prepared.newRoot.appendingPathComponent("library.json")
+            ).load()
+            let copy = URL(fileURLWithPath: try XCTUnwrap(restored.first).root)
+            XCTAssertEqual(
+                try Data(contentsOf: copy.appendingPathComponent("scene.wss.json")), sceneBytes)
+            let back = try JSONDecoder().decode(
+                WSSSceneDocumentV1.self,
+                from: Data(contentsOf: copy.appendingPathComponent("scene.wss.json")))
+            XCTAssertEqual(back, model, name)
+            var referenced = Set<String>()
+            for case .slimePuddle(let layer) in back.layers.map(\.content) {
+                // Every drain setting is as saved.
+                let saved = try XCTUnwrap(
+                    puddles.first { $0.mask == layer.mask && $0.drainMask == layer.drainMask })
+                XCTAssertEqual(layer.drain, saved.drain)
+                for definition in [layer.mask, layer.drainMask].compactMap({ $0 }) {
+                    referenced.insert(definition.asset)
+                    // Both masks are present and equal to the originals, byte for byte.
+                    XCTAssertEqual(
+                        try Data(contentsOf: copy.appendingPathComponent(definition.asset)),
+                        try Data(contentsOf: wallpaper.appendingPathComponent(definition.asset)),
+                        definition.asset)
+                }
+                if layer.drainMask != nil {
+                    XCTAssertNotEqual(layer.mask?.asset, layer.drainMask?.asset)
+                }
+            }
+            XCTAssertTrue(referenced.contains { $0.hasSuffix("-drain.png") }, name)
+            XCTAssertTrue(referenced.contains { $0.hasSuffix("-slime.png") }, name)
+            // Every asset of the project is present and unchanged.
+            for asset in assets {
+                XCTAssertEqual(
+                    try Data(contentsOf: copy.appendingPathComponent("assets/" + asset)),
+                    try Data(contentsOf: wallpaper.appendingPathComponent("assets/" + asset)),
+                    asset)
+            }
+            XCTAssertEqual(prepared.plan.manifest.backupFormatVersion, 1)
+            XCTAssertEqual(prepared.plan.manifest.wssSceneSchemaVersion, 1)
+            // The restored project opens through the regular loader and prepares its puddles.
+            let loaded = try await WSSEditorProjectLoader().load(try XCTUnwrap(restored.first))
+            XCTAssertEqual(loaded.document, model)
+            let resources = try await WSSStaticPreparation.shared.prepare(loaded.handle.wallpaper)
+            XCTAssertEqual(resources.slimePuddles.count, puddles.count, name)
+        }
+    }
+
     func testEmptyWriterReaderStagingAndDiscard() async throws {
         let prepared = try await prepare(backup())
         XCTAssertTrue(prepared.plan.library.isEmpty)

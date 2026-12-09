@@ -321,29 +321,31 @@ struct WSSPreviewFrameControls: Equatable {
     }
     private func renewsProceduralPlayer(for resources: WSSStaticResources) -> Bool {
         editorPlayback
-            && resources.scene.layers.contains {
-                switch $0 {
-                case .starfield(let layer): return layer.visible && layer.starfield.isAnimated
-                case .slime(let layer): return layer.isAnimated
-                case .fog(let layer):
-                    return resources.hasEffectiveFog(layer) && layer.fog.isAnimated
-                case .musicNotes(let layer): return layer.isAnimated
-                case .storm(let layer): return layer.isAnimated
-                default: return false
-                }
-            }
+            && (resources.movingDrain
+                || resources.scene.layers.contains {
+                    switch $0 {
+                    case .starfield(let layer): return layer.visible && layer.starfield.isAnimated
+                    case .slime(let layer): return layer.isAnimated
+                    case .fog(let layer):
+                        return resources.hasEffectiveFog(layer) && layer.fog.isAnimated
+                    case .musicNotes(let layer): return layer.isAnimated
+                    case .storm(let layer): return layer.isAnimated
+                    default: return false
+                    }
+                })
     }
 
     private func renewsPlayerAfterTransfer(for resources: WSSStaticResources) -> Bool {
         editorPlayback
-            && resources.scene.layers.contains {
-                switch $0 {
-                case .starfield(let layer): return layer.visible && layer.starfield.isAnimated
-                case .slime(let layer): return layer.isAnimated
-                case .musicNotes(let layer): return layer.isAnimated
-                default: return false
-                }
-            }
+            && (resources.movingDrain
+                || resources.scene.layers.contains {
+                    switch $0 {
+                    case .starfield(let layer): return layer.visible && layer.starfield.isAnimated
+                    case .slime(let layer): return layer.isAnimated
+                    case .musicNotes(let layer): return layer.isAnimated
+                    default: return false
+                    }
+                })
     }
     /// `keepingImage` is for replacements within one window.
     private func replacePlayer(with resources: WSSStaticResources, keepingImage: Bool = true) {

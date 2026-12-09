@@ -98,7 +98,7 @@ The repository map is in [contributing](CONTRIBUTING.md#code-and-documentation-m
   ([Deutsch](BRANDING.md), [English](BRANDING.en.md)).
 - Feature ideas: [future ideas](docs/FUTURE-IDEAS.md).
 - Historical records: [analyses](docs/analysis) (CI, pause, presentation, built-in
-  manual, JPEG, Slime drain and the
+  manual, JPEG, Slime drain, mask-based drain and the
   [independent analysis of `7943738`](docs/analysis/Wupsy-Analysebericht-0.8.0.md)
   with [follow-up](docs/analysis/Wupsy-Analysebericht-0.8.0-Nachtrag.md)) and
   [development history](docs/history), including
@@ -308,9 +308,13 @@ in those historical documents and are not current order names.
 
 Planned order of the remaining development:
 
-1. **G1:** independent feasibility analysis of a mask-based slime drain for painted
-   slime areas. Not analysed so far; feasibility and architecture are open
-   ([idea](docs/FUTURE-IDEAS.md#mask-based-slime-drain)).
+1. Mask-based slime drain for painted slime areas: **complete** (drain mask, motions, both
+   flow fields; [contract](docs/effects/SLIME.md#puddle-drain),
+   [measurements](docs/SLIME-PERFORMANCE.md); basis
+   [analysis](docs/analysis/Maskenabfluss-Analyse-G1.md),
+   [prototype](docs/analysis/Maskenabfluss-Prototyp-G2.md), variant D stays deferred).
+   Known and accepted: a resting puddle without a drain holds about 0.3 MiB more graphics
+   memory than in 0.9.1, cause unexplained.
 2. Air and soap bubbles.
 3. Parametric spiral generator for spatial Bézier paths
    ([idea](docs/FUTURE-IDEAS.md#easier-bézier-path-editing)).

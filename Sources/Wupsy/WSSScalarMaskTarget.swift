@@ -39,6 +39,12 @@ extension WSSEditorDocument.Snapshot {
                 layerIndex: index, effectIndex: nil,
                 transform: try puddle.nativeTransform(), size: [puddle.size.x, puddle.size.y],
                 path: puddle.mask?.asset, definition: puddle.mask)
+        case (.layer, .slimePuddle(let puddle)) where target.slot == .puddleDrain:
+            guard puddle.shape == .custom else { throw WSSMaskError.stale }
+            return WSSScalarMaskContext(
+                layerIndex: index, effectIndex: nil,
+                transform: try puddle.nativeTransform(), size: [puddle.size.x, puddle.size.y],
+                path: puddle.drainMask?.asset, definition: puddle.drainMask)
         case (.layer, .fog(let fog)) where target.slot == .fog:
             let size = SIMD2(
                 Float(state.workingModel.canvas.width), Float(state.workingModel.canvas.height))
@@ -60,9 +66,12 @@ extension WSSEditorDocument.Snapshot {
         default: throw WSSMaskError.unsupported
         }
     }
-    func settingMask(_ definition: WSSNativeImageDefinition?, target: WSSMaskTarget) throws
-        -> WSSSceneDocumentV1
-    {
+    /// `drain` replaces the drain mask together with the material area, where a new grid
+    /// of the area needs one of the same size.
+    func settingMask(
+        _ definition: WSSNativeImageDefinition?, target: WSSMaskTarget,
+        drain: WSSNativeImageDefinition? = nil
+    ) throws -> WSSSceneDocumentV1 {
         let context = try maskContext(target)
         var model = state.workingModel
         switch model.layers[context.layerIndex].content {
@@ -71,10 +80,18 @@ extension WSSEditorDocument.Snapshot {
             image.effects[effect] = try image.effects[effect].settingMask(
                 slot: target.slot, definition: definition)
             model.layers[context.layerIndex].content = .image(image)
+        case .slimePuddle(var puddle) where target.slot == .puddleDrain:
+            // Without an opening the settings go back to their defaults, as the file
+            // knows no settings without a drain mask.
+            puddle.drainMask = definition
+            if definition == nil { puddle.drain = WSSSlimePuddleDrain() }
+            try puddle.validate()
+            model.layers[context.layerIndex].content = .slimePuddle(puddle)
         case .slimePuddle(var puddle):
             // A custom shape always keeps a mask.
             guard let definition else { throw WSSMaskError.unsupported }
             puddle.mask = definition
+            if let drain { puddle.drainMask = drain }
             try puddle.validate()
             model.layers[context.layerIndex].content = .slimePuddle(puddle)
         case .fog(var fog):

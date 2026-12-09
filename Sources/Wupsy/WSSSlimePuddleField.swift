@@ -68,6 +68,17 @@ struct WSSSlimePuddleField {
         SIMD2(Float(texels[index].x), Float(texels[index].y)) / 32767
     }
 
+    /// The same puddle with a drain: the opening cut out of the contour and the lowering
+    /// part of the normals and thickness. Height stays that of the slime.
+    init(_ field: WSSSlimePuddleField, drained texels: [SIMD4<Int16>], distance: [Float]) {
+        width = field.width
+        height = field.height
+        size = field.size
+        self.distance = distance
+        elevation = field.elevation
+        self.texels = texels
+    }
+
     /// A rectangle without material, which needs no distances or heights.
     init(emptyRectangle local: SIMD2<Float>) {
         width = 3

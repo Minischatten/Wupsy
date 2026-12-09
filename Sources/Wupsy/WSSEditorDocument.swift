@@ -10,6 +10,8 @@ import SwiftUI
         var state: WSSEditorDocumentState
         var identity: WSSEditorIdentity
         var selection: WSSEditorSelection?
+        /// The puddle whose drain opening is painted instead of its material area.
+        var drainEditLayer: WSSLayerID?
     }
     @Published private(set) var snapshot: Snapshot
     private(set) var state: WSSEditorDocumentState {
@@ -62,6 +64,7 @@ import SwiftUI
             if changed { leaveMusicNotesPathEditing(restoreTransform: false) }
             snapshot.selection = newValue
             if changed {
+                snapshot.drainEditLayer = nil
                 selectionRevision &+= 1
                 transformModeLayer = nil
                 refreshMaskSelection(selectionChanged: true)
@@ -101,6 +104,21 @@ import SwiftUI
         session.refresh()
         return session
     }
+    /// The puddle whose drain opening is painted instead of its material area.
+    var drainEditLayer: WSSLayerID? { snapshot.drainEditLayer }
+
+    /// Switches the brush of a painted puddle between its material area and its drain
+    /// opening. Both masks keep their own strokes, undo steps and cancel behavior.
+    func setDrainEditing(_ id: WSSLayerID, _ on: Bool) {
+        guard !closed, !interactionLocked, !saving, !saveAsBusy, !importingImage,
+            !maskCanvas.blocksDocumentActions, finishEditing(), selection == .layer(id),
+            slimePuddleLayer(id)?.shape == .custom, (snapshot.drainEditLayer == id) != on
+        else { return }
+        snapshot.drainEditLayer = on ? id : nil
+        refreshMaskSelection(selectionChanged: false)
+        maskCanvas.setBrush(true)
+    }
+
     private func refreshMaskSelection(selectionChanged: Bool) {
         if let maskSessionStorage {
             maskSessionStorage.refresh(selectionChanged: selectionChanged)
@@ -357,6 +375,7 @@ import SwiftUI
         next.identity = ids
         next.selection = selected
         let selectionChanged = selection != selected
+        if selectionChanged { next.drainEditLayer = nil }
         snapshot = next
         // Synchronous mask observers only run after all three values are installed.
         if selectionChanged {

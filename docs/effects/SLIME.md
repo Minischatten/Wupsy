@@ -260,6 +260,91 @@ no change of resolution or budgets.
 
 Test wallpaper: `Test-Wallpaper/WSS-Slime-Puddle-Custom-v1`.
 
+### Puddle drain
+
+A painted puddle can carry a second mask, the drain opening: where it covers a
+texel of the slime area, the material ends and the slime sinks towards it. A
+generated shape keeps the masks but does not apply them. Without a drain mask
+nothing changes in file, memory or rendering.
+
+File format, strict, in the `slimePuddle` layer (WSS stays version 1):
+
+- `drainMask`: the image definition of `mask` (8-bit grayscale or opaque PNG,
+  `encoding` `image`, `filter` `linear`, `edge` `clamp`, `mipmapped` false,
+  `uvScale` [1, 1]). It needs `mask`, a different asset and the same `width`
+  and `height`; otherwise the project fails to load. It is kept, referenced and
+  validated while the generated shape shows.
+- `drain`: optional object with the optional keys `motion` (`none`, `waves`,
+  `detail`; default `detail`), `field` (`direct`, `smooth`; default `smooth`),
+  `lowering` (0…1.5, default 1), `speed` (0…200 px/s, default 60) and `detail`
+  (0…2, default 1). Defaults are not written. Without `drainMask` any `drain`
+  key is rejected. Unknown keys and `null` are rejected.
+- Wupsy 0.9.1 and earlier reject a layer with `drainMask` or `drain`.
+
+Meaning: the settings of the G2/G2a analysis ([G2](../analysis/Maskenabfluss-Prototyp-G2.md))
+are the technical basis. `motion` `none` only switches the movement off, the
+lowering towards the opening stays; `waves` moves fronts towards the opening,
+`detail` adds a moving surface structure (strength `detail`). `direct` follows
+the shortest way to the opening (geodesic distance, 2 bytes per texel),
+`smooth` the inflow of a potential (Poisson solution, 4 bytes per texel). The
+ranges come from the analysis: 1 is the accepted strength of lowering and
+structure; speed 60 px/s is the accepted wave speed; the upper limits (1.5, 2,
+200) still look controlled in the analysis scenes.
+
+Effective drain: only an opening that touches slime material has an effect. An
+opening apart from the material, or without any covered texel, leaves the puddle
+exactly as without a drain and does not activate animation.
+
+Preparation (`WSSSlimeDrainPipeline`, three stages, bounded caches):
+
+1. Base surface of the slime mask (as for any custom puddle, one cached base).
+2. Flow field from base and opening for the chosen `field`: unaffected by
+   lowering, speed, structure, motion, colour, opacity, refraction and
+   visibility; at most two cached flows, concurrent requests for the same key
+   share one computation, a superseded preparation cancels at stage borders.
+3. Bake: the lowering is baked into the normals and thickness of the main
+   texture; the flow texture holds a compact phase code (`r16Unorm`, direct) or
+   phase and potential (`rg16Unorm`, smooth). A changed lowering or field
+   re-prepares the surface and reuses the stages; changed speed or structure
+   strength only change shader uniforms.
+
+Static lowering (`motion` `none`, or speed 0) needs no flow texture and no
+animation. Animated drains add the flow texture (2 or 4 bytes per texel, counted
+with the puddle's texture bytes) in the same pass; there is no extra render pass
+or blit. The waves and the structure derive their direction from the flow texture
+in the shader and take their time only from the scene clock, so Pause freezes
+them and previews use the deterministic time. A scene animates only while a
+visible puddle (opacity above 0) has an effective animated drain.
+
+Editor: with a painted shape selected, **Draw: Slime Area | Drain** chooses the
+mask the brush paints. The drain mask is created empty at the grid of the slime
+mask when first chosen; brush, eraser, size, undo, redo and Escape work as for the
+shape (hard strokes, no brush opacity). **Remove Drain** deletes the mask and
+resets the settings. The inspector shows motion, flow, lowering, speed and
+structure strength while a drain mask exists; speed is hidden for `none`,
+structure strength unless the motion is `detail`; settings persist while
+switching. The opening is shown orange and striped over the slime area. Extending
+the paint area extends both masks on one grid in one undo step; a new or renewed
+slime mask of other dimensions takes the opening along, stretched over the same
+rectangle (maximum of the covered pixels), in the same undo step. There is no
+separate import of a drain mask. Saved masks are never rewritten; duplicates
+share them until one is edited; the backup format is unchanged.
+
+Drops over an opening are not absorbed there (the opening is no material); a
+drop is only taken by material further along its path. Drops do not trigger
+waves at the opening (tested on the production hit and frame path, as is the
+backup and restore of both masks and all drain settings). For a grate, place a transparent image layer with the bars
+above the puddle.
+
+Limits: both masks together count towards the existing mask byte budgets; the
+flow solution runs in Double precision with at most 6000 sweeps; very large
+puddles (about 1000 scene pixels per side and more) use the coarser prepared
+grid of the puddle. Targeted measurements of speed and memory are part of a
+later step; the prototype values of G2/G2a are not product values.
+
+Test wallpapers: `Test-Wallpaper/WSS-Slime-Drain-Mask-Floor-v1`, `…-Variants-v1`,
+`…-Special-v1` (generator `scripts/generate-wss-slime-drain-mask-fixtures.py`).
+
 ### Transform handles
 
 Shared Canvas geometry for all layer types: square handles resize, at the four

@@ -270,6 +270,33 @@ Resizing the puddle with its handles, on the other hand, stretches the painting 
 
 Both shapes are kept. You can switch between **Generated Shape** and **Custom Shape** without losing what you painted.
 
+### Drain of a custom shape
+
+On a custom shape you can paint a **drain opening**: say the slot of a grate or a hole in the floor. The material ends there, and the slime sinks in a funnel towards the opening and flows to it. The generated shape applies no drain, but the painted opening stays saved.
+
+1. Select the puddle with **Custom Shape**. Above the tools is **Draw: Slime Area | Drain**.
+2. Choose **Drain**. The first time, an empty drain mask is created. Paint the opening with **Brush** and **Eraser** as you do the slime area. It shows orange and striped over the slime.
+3. Switch back to **Slime Area** to keep editing the material. Both masks have their own strokes and their own undo steps.
+4. **Remove Drain** (while Drain is chosen) deletes the opening together with its settings. The slime area stays as it is.
+
+Only an opening that touches the slime has an effect. If it lies beside it, the puddle stays as it is without a drain and rests. Several openings are possible, round and elongated mixed.
+
+As soon as a drain mask exists, the inspector shows the **Drain** settings:
+
+| Setting | What it does | Range and default |
+| --- | --- | --- |
+| **Motion** | **None**: only the lowering towards the opening, no movement. **Waves**: fronts run to the opening. **Waves with Surface Detail**: a moving structure on top | Default: Waves with Surface Detail |
+| **Flow** | **Direct Flow**: shortest way to the opening. **Smooth Flow**: more even inflow, also around obstacles | Default: Smooth Flow |
+| **Lowering** | Depth of the funnel towards the opening | `0` to `150 %`, default `100 %` |
+| **Flow speed** | Pace of waves and structure (not for None) | `0` to `200` px/s, default `60` |
+| **Surface detail strength** | Only for Waves with Surface Detail | `0` to `200 %`, default `100 %` |
+
+The settings are kept while you switch the motion. With **None** the puddle rests on the canvas and on the desktop; with motion it runs in the Live Preview and on the desktop. Pause freezes it.
+
+**Grate.** Wupsy has no grate of its own. Put an image layer with transparent gaps (the bars of the grate) above the puddle: the slime then visibly flows into the opening beneath the bars.
+
+**Note:** A drop falling over the opening is not taken there (the opening is no material); it only sinks into material further along its path. If you extend the paint area, the drain mask grows with it. If you import a slime mask of another resolution, the opening is stretched over the same rectangle; very thin openings can disappear. The drain mask has no import of its own.
+
 ### Surface and material
 
 | Setting | What it does | Range and default |

@@ -1013,3 +1013,142 @@ bei jedem Verhalten gleich. Die früher beseitigten zusätzlichen Regionen trete
 - Footprint, Metal-Speicher und Regionen sind gleich: Das Abfließen benötigt weder Shader noch
   zusätzliche GPU-Ressourcen.
 - Grenzen: eine Szene, eine Auflösung, 3 × 10 s je Szene; Zeiten pro Frame, nicht die Energie.
+
+## Abschlussprüfung Maskenabfluss (Auftrag G4)
+
+Produktmessung des maskenbasierten Abflusses (`drainMask`, siehe
+[Abfluss-Vertrag](effects/SLIME.md#puddle-drain)) gegen die Referenz `9c2c510` (vor G3).
+Keine Produktänderung, keine Optimierung.
+
+### Bedingungen
+
+- Apple M4 Max, macOS 27.2.1, Release-Builds (Referenz aus `git archive 9c2c510` in einem
+  getrennten Verzeichnis; Stand G3a aus dem Arbeitsbaum), `balanced`, 2560 × 1440, Ziel 30 FPS.
+- Werkzeuge: App-Modus `--benchmark`, neu `scripts/measure-drain-mask.py` (ein Lauf je Szene,
+  12 s Stichprobe, `vmmap -summary` nach etwa 9 s) und
+  `scripts/generate-wss-slime-drain-mask-performance-fixtures.py` (24 Szenen: eine Pfütze
+  800 × 400 px mit Rost aus fünf Schlitzen und rundem Loch). Szenen mit Suffix `A` halten
+  die Szene durch eine Quelle außerhalb der Fläche animiert (Referenz für allgemeine
+  Animationskosten), Suffix `S` hat den Abfluss als einzigen bewegten Inhalt, `r` ist mit
+  Lichtbrechung.
+- Eine Reihe mit allen 28 Konfigurationen, danach zwei Wiederholungen der 16 entscheidenden
+  Konfigurationen (insgesamt 60 Läufe, etwa 30 Minuten). Mac entsperrt, Steam lief im
+  Hintergrund (nicht beendet; Rauschen siehe Grenzen).
+
+### Ergebnis (Mittel von 3 Läufen)
+
+| Szene | FPS | GPU ms | CPU-Kodierung ms | CPU % | Footprint MiB | Metal MiB | Texturen MiB | Grafikregionen |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Referenz ohne Abfluss, animiert (`9c2c510`) | 28,6 | 0,26 | 0,20 | 5,6 | 319 | 53,2 | 23,4 | 33 |
+| Stand ohne Abfluss, animiert | 28,7 | 0,27 | 0,22 | 5,2 | 327 | 53,2 | 23,4 | 33 |
+| Statisches Absenken, animiert | 28,7 | 0,23 | 0,18 | 4,7 | 345 | 53,2 | 23,4 | 33 |
+| Wellen + direkt, animiert | 28,7 | 0,31 | 0,21 | 5,3 | 344 | 54,0 | 24,2 | 34 |
+| Wellen + glatt, animiert | 28,6 | 0,24–0,32 | 0,18–0,21 | 4,6–5,3 | 350 | 54,7 | 24,9 | 34 |
+| Wellen mit Struktur + direkt, nur Abfluss bewegt | 28,7 | 0,30 | 0,17 | 5,2 | 344 | 54,0 | 24,2 | 34 |
+| Wellen mit Struktur + glatt, nur Abfluss bewegt | 28,7 | 0,32 | 0,18 | 5,2 | 350 | 54,7 | 24,9 | 34 |
+| Referenz mit Lichtbrechung | 28,6 | 0,28 | 0,28 | 5,3 | 349 | 82,5 | 23,4 | 34 |
+| Stand mit Lichtbrechung | 28,7 | 0,29 | 0,28 | 5,4 | 355 | 82,5 | 23,4 | 34 |
+| Struktur + glatt, Lichtbrechung | 28,7 | 0,43 | 0,28–0,33 | 6,0–6,2 | 380 | 83,9 | 24,9 | 35 |
+| Struktur + direkt, Lichtbrechung | 28,6 | 0,43 | 0,33 | 6,1 | 373 | 83,2 | 24,2 | 35 |
+
+FPS ist die gemessene Bildrate der Stichprobe (Ziel 30; die Läufe zählen etwa 28,6–28,8,
+auch die Referenz). Ruhende Szenen (Pfütze ohne Abfluss, statisches Absenken ohne weitere
+Animation, auch mit Lichtbrechung) zeichnen nach der Vorbereitung nicht mehr: 0 FPS, CPU
+0,1 %.
+
+### Bewertung
+
+- Ohne Abfluss: kein Rückgang bei Zeit, CPU und Texturen gegenüber `9c2c510`. Metal-Speicher
+  +0,3 MiB und Footprint +1–2 MiB bei ruhenden Szenen, in einer ruhenden Pfütze zusätzlich eine
+  Grafikregion (31 → 32, in allen drei Reihen gleich); Einordnung siehe G4b unten.
+  Bei animierten Szenen sind die Regionen gleich.
+- Statisches Absenken braucht keine Flowtextur (Texturen 23,4 MiB wie ohne Abfluss) und
+  hält eine sonst ruhende Szene ruhig. Nur Wellen bewegen: Der Mehrbedarf ist
+  0,7 MiB (direkt, `r16Unorm`) bzw. 1,5 MiB (glatt, `rg16Unorm`) für die Fläche 820 × 420 und
+  eine Grafikregion mehr. Das ist die vorgesehene zusätzliche Region.
+- Laufkosten beider Felder sind vergleichbar; die GPU-Zeit liegt im Rauschen
+  (0,1–0,33 ms je Lauf, 0,2–0,3 ms Mittel), die Kodierung etwas unter dem
+  Animationsreferenzwert. Mit Lichtbrechung liegt die GPU-Zeit mit Abfluss etwa 0,15 ms über der
+  Referenz; die Ursache wurde nicht getrennt (nur eine Szene).
+- Der Abfluss als einziger bewegter Inhalt kostet nicht mehr als im animierten Vergleich.
+- Eine zusätzliche Blit- oder Render-Pass-Region trat nicht auf (34/35 Regionen, wie die
+  Referenz plus die eine Abflussregion).
+
+### Vorbereitung und Lebensdauer
+
+Test `testPreparationTimesReuseAndReleaseOfBothFields` (Debug-Build, Pfütze 800 × 400 px;
+die Zeiten gelten nur zum Vergleich der Stufen) und `testIdleDrainStagesAreDroppedAfterTheIdleTime`;
+im Release-Build dauert die gesamte Vorbereitung der Szene 0,2 s ohne Abfluss und 0,22–0,32 s mit
+Abfluss (Feld direkt bzw. glatt, `preparationSeconds` der Läufe).
+
+| Schritt | Debug-Zeit | Rechnungen |
+|---|---:|---|
+| Oberfläche ohne Abfluss | 1,4 s | – |
+| glatt, kalt (Oberfläche + Feld) | 5,6 s | 1 Basis, 1 Feld |
+| glatt, Absenken geändert | 0,96 s | keine neue |
+| Bewegung aus / wieder an | 0,17 s / 0,0002 s | keine neue |
+| direkt, kalt | 3,8 s | 1 Feld |
+| direkt, Absenken geändert | 0,58 s | keine neue |
+
+- Geschwindigkeit und Struktur ändern die Oberfläche nicht: keine Vorbereitung.
+- Absenken, Bewegungsart und Zurückschalten nutzen die Lösung wieder; zwei Felder bleiben
+  zwischengespeichert, ein Wechsel zurück rechnet nicht.
+- Zwölf Maskenwechsel mit abwechselnden Feldern: höchstens 2 Felder und 1 Basis im Cache,
+  Spitze 27,6 MB CPU-Arrays; `purge()` leert alles auf 0.
+- Nach 30 s ohne Nutzung gibt der Cache seine Einträge frei (Test mit Wartezeit). Die
+  vorbereitete Oberfläche lebt nur, solange ein Verbraucher sie hält: nach dem Loslassen
+  ist sie nicht mehr abrufbar.
+- Die Produktläufe melden nach `library.stop()` bei allen 28 Szenen `stoppedResourcesReleased`.
+
+### VM (macOS 26.6.2, UTM)
+
+Stand per `sync-vm.py --check` übereinstimmend (nicht committet). App- und Testbuild ok. Gezielte
+Tests (15 Klassen: Szenenformat, Pfützen, Abfluss, Maskenbearbeitung, Vorschau, Sicherung/
+Wiederherstellung, Tropfen): 190 Tests, 1 Fehlschlag `WSSSlimePuddleCustomShapeTests.
+testAcceptanceWallpaperShowsItsCases`: Voraussetzung der Präsentationsprüfung nicht erfüllt, weil
+der Bildschirm der VM gesperrt war (Fenster zu 100 % von `loginwindow` verdeckt). Das ist kein
+Produktfehler; Metal-Darstellung der VM wird nicht behauptet.
+
+### Grenzen
+
+- Eine Fläche, eine Auflösung, ein Lauf je Szene und Reihe; GPU-Zeiten schwanken zwischen
+  Läufen um bis zu 0,2 ms (Takt der GPU), daher keine Aussage unter etwa 0,1 ms.
+- Steam lief im Hintergrund. Die Vorbereitungszeiten der Tests sind Debug-Zeiten.
+- Keine Langzeitläufe und keine Aussage über Leckfreiheit allgemein.
+
+### Zusätzliche Grafikregion bei ruhender Pfütze ohne Abfluss (Auftrag G4b)
+
+Beobachtung aus G4: eine ruhende Pfütze ohne Abfluss hatte gegenüber `9c2c510` eine
+Grafikregion mehr (`IOAccelerator (graphics)` 31 → 32, mit Lichtbrechung 33 → 34).
+
+Nachgewiesen (vorhandene `vmmap`-Aufnahmen aller drei G4-Reihen, Quellvergleich, drei
+zusätzliche Läufe):
+
+- Größe: `IOAccelerator (graphics)` 23,9 → 24,2 MiB resident, 26,3 → 26,5 MiB virtuell, also
+  etwa 0,3 MiB; der gemeldete Metal-Speicher steigt um dieselben 0,3 MiB (38,2 → 38,5 MiB).
+  Die Texturbytes sind gleich (23,4 MiB), es gibt keine neue Textur.
+- Reproduzierbar: in allen drei Reihen bei jedem der drei Läufe, mit und ohne Lichtbrechung.
+- Nur bei ruhenden Szenen mit Pfütze: bei animierten Szenen sind Regionen, Metal-Speicher und
+  dirty-Größe gleich (33/33, 53,2 MiB). Eine ruhende Szene nur mit Hintergrundbild ist in
+  beiden Ständen identisch (30 Regionen, 35,1 MiB Metal, drei Läufe je Stand), die Abweichung
+  hängt also an der Pfützenebene und nicht am allgemeinen Programmstand.
+- Quellcode: Ohne Abfluss wird weder Flowtextur noch Zwischenstufe angelegt
+  (`flowTexture` ist nil, die Haupttextur dient als nie gelesener Platzhalter an Index 2; die
+  Abflussstufen laufen nur bei vorhandener Abflussmaske). Verändert hat sich für Pfützen ohne
+  Abfluss nur der gemeinsame Fragment-Shader (Abflusscode, zusätzliches Texturargument) und das
+  Parameterfeld (7 → 10 `float4`, bei ruhendem Abfluss null).
+- Die Region bleibt während der ganzen Stichprobe erhalten; ob sie nach dem Ende der Pfütze
+  freigegeben wird, wurde nicht gemessen (der Prozess endet).
+
+Vermutung, nicht nachgewiesen: Das vergrößerte Shaderprogramm der gemeinsamen Pfützen-Pipeline
+oder das größere Parameterfeld vergrößert eine Treiberallokation um 0,3 MiB. Dagegen spricht,
+dass der Unterschied bei animierten Szenen mit derselben Pipeline nicht auftritt; eine
+Schwankung des Treibers oder des Zeitpunkts der Allokation ist ebenfalls möglich. Eine
+Gegenprobe (Pipeline- und Allokationsprotokoll) wurde nicht gemacht.
+
+Einordnung: Kategorie C. Dem Maskenabfluss als Ressource ist die Region nicht zuzuordnen
+(keine Textur, keine Vorbereitung ohne Abfluss); Ursache im geänderten gemeinsamen Shader
+nicht belegt. Auswirkung: etwa 0,3 MiB Grafikspeicher (rund 0,3 % des Footprints einer
+ruhenden Pfütze), kein Einfluss auf Bildrate, CPU oder GPU-Zeit. Weitere Untersuchung lohnt
+angesichts dessen nicht, solange keine Korrektur geplant ist. Grenzen: eine Szene,
+Messdauer der Zusatzläufe etwa 2,5 Minuten.

@@ -270,6 +270,33 @@ Vergrößerst du dagegen die Pfütze mit den Griffen, wird das Gemalte mitgestre
 
 Beide Formen bleiben gespeichert. Du kannst zwischen **Generierte Form** und **Individuelle Form** wechseln, ohne die gemalte Fläche zu verlieren.
 
+### Abfluss einer individuellen Form
+
+Bei einer individuellen Form kannst du eine **Abflussöffnung** malen: etwa den Schlitz eines Gitterrosts oder ein Loch im Boden. Dort endet das Material, und der Schleim sinkt in einem Trichter zur Öffnung und fließt darauf zu. Bei der generierten Form wirkt kein Abfluss; die gemalte Öffnung bleibt aber gespeichert.
+
+1. Wähle die Pfütze mit **Individuelle Form**. Über den Werkzeugen steht **Zeichnen: Schleimfläche | Abfluss**.
+2. Wähle **Abfluss**. Beim ersten Mal entsteht eine leere Abflussmaske. Male die Öffnung mit **Pinsel** und **Radierer** wie die Schleimfläche. Sie erscheint orange und gestreift über dem Schleim.
+3. Wechsle zurück auf **Schleimfläche**, um das Material weiter zu bearbeiten. Beide Masken haben eigene Striche und eigene Schritte zum Zurücknehmen.
+4. **Abfluss entfernen** (bei gewähltem Abfluss) löscht die Öffnung samt Einstellungen. Die Schleimfläche bleibt unverändert.
+
+Nur eine Öffnung, die den Schleim berührt, wirkt. Liegt sie daneben, bleibt die Pfütze wie ohne Abfluss und ruht. Mehrere Öffnungen sind möglich, auch rund und länglich gemischt.
+
+Sobald eine Abflussmaske besteht, erscheinen im Inspektor die Einstellungen **Abfluss**:
+
+| Einstellung | Wirkung | Bereich und Vorgabe |
+| --- | --- | --- |
+| **Bewegung** | **Keine**: nur die Absenkung zur Öffnung, ohne Bewegung. **Wellen**: Fronten laufen zur Öffnung. **Wellen mit Oberflächenstruktur**: zusätzlich eine laufende Struktur | Vorgabe: Wellen mit Oberflächenstruktur |
+| **Strömung** | **Direkte Strömung**: kürzester Weg zur Öffnung. **Weiche Strömung**: gleichmäßigerer Zulauf, auch um Hindernisse | Vorgabe: Weiche Strömung |
+| **Absenkung** | Tiefe des Trichters zur Öffnung | `0` bis `150 %`, Vorgabe `100 %` |
+| **Fließgeschwindigkeit** | Tempo von Wellen und Struktur (nicht bei „Keine“) | `0` bis `200` px/s, Vorgabe `60` |
+| **Stärke der Oberflächenstruktur** | Nur bei „Wellen mit Oberflächenstruktur“ | `0` bis `200 %`, Vorgabe `100 %` |
+
+Die Einstellungen bleiben beim Umschalten der Bewegung erhalten. Mit **Keine** bleibt die Pfütze für die Arbeitsfläche und für den Desktop ruhig; mit Bewegung läuft sie in der Live-Vorschau und auf dem Desktop. Ein Wechsel von Pause friert sie ein.
+
+**Gitterrost.** Wupsy hat kein eigenes Gitter. Lege über die Pfütze eine Bildebene mit durchsichtigen Zwischenräumen (die Stäbe des Rosts): Der Schleim fließt dann sichtbar unter den Stäben in die Öffnung.
+
+**Beachte:** Ein Tropfen, der über der Öffnung fällt, wird dort nicht aufgenommen (die Öffnung ist kein Material); er sinkt erst in Material weiter auf seinem Weg. Erweiterst du die Malfläche, wächst die Abflussmaske mit. Importierst du eine Schleimmaske mit anderer Auflösung, wird die Öffnung über dasselbe Rechteck mitgestreckt; sehr dünne Öffnungen können dabei verschwinden. Eine eigene Importfunktion für die Abflussmaske gibt es nicht.
+
 ### Oberfläche und Material
 
 | Einstellung | Wirkung | Bereich und Vorgabe |

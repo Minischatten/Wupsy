@@ -18,13 +18,26 @@ final class WSSSlimePuddlePrepared: @unchecked Sendable {
     let digest: Data
     /// A painted mask without material.
     private(set) var isEmpty = false
+    /// What a moving drain adds: the flow texture (phase, and potential for the inflow) and
+    /// its format, phase range, potential range and speed reference. Nil without movement.
+    let flowTexture: MTLTexture?
+    let flowSetup: SIMD4<Float>
 
     private init(
         key: WSSSlimePuddleSurfaceKey, digest: Data, field: WSSSlimePuddleField,
-        device: MTLDevice
+        flow: WSSSlimeDrainBaked? = nil, device: MTLDevice
     ) throws {
         self.key = key
         self.digest = digest
+        if let flow, flow.layout != .none {
+            flowTexture = try WSSSlimePuddleRenderer.flowTexture(flow, device: device)
+            flowSetup = SIMD4(
+                Float(flow.layout.rawValue), flow.phaseRange, flow.potentialRange,
+                flow.speedReference)
+        } else {
+            flowTexture = nil
+            flowSetup = .zero
+        }
         texture = try WSSSlimePuddleRenderer.texture(field, device: device)
         distance = field.distance
         size = field.size
@@ -44,7 +57,9 @@ final class WSSSlimePuddlePrepared: @unchecked Sendable {
         self.areaTexture = areaTexture
     }
 
-    var textureBytes: Int { texture.allocatedSize + areaTexture.allocatedSize }
+    var textureBytes: Int {
+        texture.allocatedSize + areaTexture.allocatedSize + (flowTexture?.allocatedSize ?? 0)
+    }
 
     /// The area at a position in the puddle's rectangle, Y down.
     func area(at local: SIMD2<Float>) -> UInt8 {
@@ -117,13 +132,30 @@ final class WSSSlimePuddlePrepared: @unchecked Sendable {
     /// The temporary mask, height and normal data are released on return.
     /// `painted` is the mask of a custom shape, otherwise the contour is generated.
     static func make(
-        _ key: WSSSlimePuddleSurfaceKey, painted: WSSMaskBitmap? = nil, device: MTLDevice
+        _ key: WSSSlimePuddleSurfaceKey, painted: WSSMaskBitmap? = nil,
+        drained: WSSMaskBitmap? = nil, device: MTLDevice
     ) throws -> WSSSlimePuddlePrepared {
         guard (painted == nil) == (key.mask == nil) else { throw WSSSlimePuddleError.maskMissing }
-        let digest = painted.map(Self.digest) ?? Data()
+        guard (drained == nil) == (key.drain == nil), key.drain == nil || painted != nil else {
+            throw WSSSlimePuddleError.drainMaskMissing
+        }
+        let slimeDigest = painted.map(Self.digest) ?? Data()
+        let drainDigest = drained.map(Self.digest) ?? Data()
+        let digest = slimeDigest + drainDigest
         if let value = cached(key, device: device, digest: digest) { return value }
         if let painted, !painted.hasMaterial {
             return try empty(key, digest: digest, device: device)
+        }
+        if let drained, let painted,
+            let result = try drainedField(
+                key, slime: painted, slimeDigest: slimeDigest, drain: drained,
+                drainDigest: drainDigest)
+        {
+            return store(
+                try WSSSlimePuddlePrepared(
+                    key: key, digest: digest, field: result.field, flow: result.baked,
+                    device: device),
+                device: device)
         }
         let mask =
             try painted
@@ -236,13 +268,44 @@ struct WSSSlimePuddleRenderer {
         return texture
     }
 
+    /// The flow texture of a moving drain: phase codes, with the potential for the inflow.
+    static func flowTexture(_ flow: WSSSlimeDrainBaked, device: MTLDevice) throws -> MTLTexture {
+        let single = flow.layout == .single2
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: single ? .r16Unorm : .rg16Unorm, width: flow.width, height: flow.height,
+            mipmapped: false)
+        descriptor.usage = .shaderRead
+        descriptor.storageMode = .shared
+        guard let texture = device.makeTexture(descriptor: descriptor) else {
+            throw WSSSceneError.preparationFailed("slime puddle flow")
+        }
+        let region = MTLRegionMake2D(0, 0, flow.width, flow.height)
+        if single, let codes = flow.flowSingle {
+            codes.withUnsafeBytes {
+                texture.replace(
+                    region: region, mipmapLevel: 0, withBytes: $0.baseAddress!,
+                    bytesPerRow: flow.width * 2)
+            }
+        } else if let pairs = flow.flowDual {
+            pairs.withUnsafeBytes {
+                texture.replace(
+                    region: region, mipmapLevel: 0, withBytes: $0.baseAddress!,
+                    bytesPerRow: flow.width * 4)
+            }
+        } else {
+            throw WSSSceneError.preparationFailed("slime puddle flow")
+        }
+        return texture
+    }
+
     /// Scene coordinates have Y up. A surface prepared for another size is
     /// stretched to the layer's rectangle.
     func encode(
         _ layer: WSSSlimePuddleLayer, surface: WSSSlimePuddlePrepared, canvas: SIMD2<Float>,
         crop: SIMD2<Float> = SIMD2(repeating: 1),
         drops: [WSSSlimePuddleInteraction.Taken] = [],
-        waves: [WSSSlimePuddleInteraction.Wave] = [], encoder: MTLRenderCommandEncoder
+        waves: [WSSSlimePuddleInteraction.Wave] = [], time: Double = 0,
+        encoder: MTLRenderCommandEncoder
     ) throws {
         let configuration = layer.configuration
         guard configuration.opacity > 0 else { return }
@@ -253,17 +316,18 @@ struct WSSSlimePuddleRenderer {
         let unitY = simd_normalize(transform.axisY)
         let color = configuration.color
         let reflection = configuration.reflectionColor
-        let parameters = [
-            SIMD4(transform.center.x, transform.center.y, canvas.x, canvas.y),
-            SIMD4(
-                transform.axisX.x * cover.x, transform.axisX.y * cover.x,
-                transform.axisY.x * cover.y, transform.axisY.y * cover.y),
-            SIMD4(unitX.x, unitX.y, unitY.x, unitY.y),
-            SIMD4(crop.x, crop.y, surface.size.x, surface.size.y),
-            SIMD4(color.red, color.green, color.blue, Self.density),
-            SIMD4(reflection.red, reflection.green, reflection.blue, configuration.gloss),
-            SIMD4(configuration.opacity, WSSSlimePuddleField.distanceRange, 0, 0),
-        ]
+        let parameters =
+            [
+                SIMD4(transform.center.x, transform.center.y, canvas.x, canvas.y),
+                SIMD4(
+                    transform.axisX.x * cover.x, transform.axisX.y * cover.x,
+                    transform.axisY.x * cover.y, transform.axisY.y * cover.y),
+                SIMD4(unitX.x, unitX.y, unitY.x, unitY.y),
+                SIMD4(crop.x, crop.y, surface.size.x, surface.size.y),
+                SIMD4(color.red, color.green, color.blue, Self.density),
+                SIMD4(reflection.red, reflection.green, reflection.blue, configuration.gloss),
+                SIMD4(configuration.opacity, WSSSlimePuddleField.distanceRange, 0, 0),
+            ] + drainParameters(layer, surface: surface, time: time)
         let resting = drops.isEmpty && waves.isEmpty
         encoder.setRenderPipelineState(resting ? pipeline : taking)
         parameters.withUnsafeBytes {
@@ -271,6 +335,8 @@ struct WSSSlimePuddleRenderer {
             encoder.setFragmentBytes($0.baseAddress!, length: $0.count, index: 0)
         }
         encoder.setFragmentTexture(surface.texture, index: 0)
+        // Without a moving drain the main texture stands in, which is never read then.
+        encoder.setFragmentTexture(surface.flowTexture ?? surface.texture, index: 2)
         guard !resting else {
             encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
             return
@@ -362,6 +428,27 @@ struct WSSSlimePuddleRenderer {
         try splashes(layer, waves: waves, canvas: canvas, crop: crop, encoder: encoder)
     }
 
+    /// Format, motion, travel and the flow texture's ranges; all zero for a puddle whose
+    /// drain does not move.
+    private func drainParameters(
+        _ layer: WSSSlimePuddleLayer, surface: WSSSlimePuddlePrepared, time: Double
+    ) -> [SIMD4<Float>] {
+        guard surface.flowTexture != nil, layer.drain.motion != .none,
+            layer.effectiveDrainMask != nil
+        else { return [.zero, .zero, .zero] }
+        let drain = layer.drain
+        let texture = surface.flowTexture!
+        // Waves and structure move along the flow by the distance travelled so far.
+        let travel = Float(time) * drain.speed
+        return [
+            SIMD4(surface.flowSetup.x, drain.motion == .waves ? 1 : 2, travel, 0),
+            SIMD4(
+                surface.flowSetup.y, surface.flowSetup.z, surface.flowSetup.w, drain.detail),
+            SIMD4(
+                1 / Float(texture.width), 1 / Float(texture.height), WSSSlimePuddleField.padding, 0),
+        ]
+    }
+
     /// Splashes lie above their own puddle and below every later layer. They are
     /// not clipped to the contour.
     private func splashes(
@@ -446,13 +533,104 @@ struct WSSSlimePuddleRenderer {
             return { float4(clip, 0, 1), uv };
         }
 
+        // ---- drain: movement of the surface towards the opening --------------------
+        // P[7] format (0 none, 1 phase, 2 phase and potential), variant (1 waves, 2 waves with
+        // structure), travel in px; P[8] phase range, potential range, speed reference,
+        // structure strength; P[9] 1 / flow texture size, padding.
+        float drainHash(float2 p) {
+            p = fract(p * float2(123.34f, 456.21f));
+            p += dot(p, p + 45.32f);
+            return fract(p.x * p.y);
+        }
+
+        float drainNoise(float2 p) {
+            float2 i = floor(p);
+            float2 f = fract(p);
+            f = f * f * f * (f * (f * 6 - 15) + 10);
+            return mix(mix(drainHash(i), drainHash(i + float2(1, 0)), f.x),
+                mix(drainHash(i + float2(0, 1)), drainHash(i + float2(1, 1)), f.x), f.y);
+        }
+
+        float drainBump(float2 q) {
+            return drainNoise(q / 46.0f) + 0.5f * drainNoise(q / 21.0f + 9.0f);
+        }
+
+        // The normal and thickness of a moving drain; the lowering is already in the texture.
+        float4 drainSurface(
+            float4 value, float distance, float2 uv, constant float4 *P,
+            texture2d<float> flow
+        ) {
+            int format = int(P[7].x);
+            if (format == 0) { return value; }
+            constexpr sampler linear(coord::normalized, filter::linear, address::clamp_to_edge);
+            constexpr sampler nearest(coord::normalized, filter::nearest, address::clamp_to_edge);
+            if (flow.sample(nearest, uv).x < 0.5f / 65535.0f) { return value; }
+            float4 c = flow.sample(linear, uv);
+            float D = (c.x * 65535.0f - 1.0f) * (P[8].x / 65534.0f);
+            float2 e = P[9].xy;
+            float2 texel = P[3].zw * e;
+            float floorCode = 0.5f / 65535.0f;
+            bool potential = format == 2;
+            float2 cm = flow.sample(linear, uv - float2(e.x, 0)).xy;
+            float2 cp = flow.sample(linear, uv + float2(e.x, 0)).xy;
+            float2 dm = flow.sample(linear, uv - float2(0, e.y)).xy;
+            float2 dp = flow.sample(linear, uv + float2(0, e.y)).xy;
+            float center = potential ? c.y : c.x;
+            float xm = potential ? cm.y : cm.x;
+            float xp = potential ? cp.y : cp.x;
+            float ym = potential ? dm.y : dm.x;
+            float yp = potential ? dp.y : dp.x;
+            if (cm.x < floorCode) { xm = center; }
+            if (cp.x < floorCode) { xp = center; }
+            if (dm.x < floorCode) { ym = center; }
+            if (dp.x < floorCode) { yp = center; }
+            float scale = potential ? P[8].y : P[8].x / 65534.0f * 65535.0f;
+            float2 g = float2(xp - xm, yp - ym) * scale / (2 * texel);
+            float len = length(g);
+            float2 vel = float2(0);
+            if (potential) {
+                if (len > 1e-6f) { vel = -g / len * clamp(len / P[8].z, 0.12f, 1.0f); }
+            } else if (len > 0.02f) {
+                vel = -g / len;
+            }
+            float speed = length(vel);
+            if (speed <= 0.001f) { return value; }
+            float2 dir = vel / speed;
+            float travel = P[7].z;
+            float2 n = value.xy;
+            float inner = smoothstep(0.5f, 14.0f, -distance);
+            const float lambda = 44.0f;
+            float phase = 6.2832f * (D + travel) / lambda;
+            float fade = smoothstep(2.0f, 14.0f, D) * inner * smoothstep(0.02f, 0.3f, speed);
+            n += dir * (1.7f * P[8].w * 6.2832f / lambda * cos(phase) * fade);
+            if (P[7].y > 1.5f) {
+                const float cycle = 90.0f;
+                float2 p = uv * P[3].zw - P[9].z;
+                float2 shift = float2(0);
+                for (int i = 0; i < 2; ++i) {
+                    float f = fract(travel / cycle + 0.5f * float(i));
+                    float w = 1 - abs(2 * f - 1);
+                    float2 q = p - dir * (cycle * f);
+                    const float h = 1.3f;
+                    float hx = drainBump(q - float2(h, 0)) - drainBump(q + float2(h, 0));
+                    float hy = drainBump(q - float2(0, h)) - drainBump(q + float2(0, h));
+                    shift += w * float2(hx, hy) / (2 * h);
+                }
+                float fadeShift = inner * smoothstep(1.0f, 10.0f, D) * smoothstep(0.02f, 0.3f, speed);
+                n += shift * (8.0f * P[8].w * fadeShift);
+            }
+            return float4(n, value.z, value.w);
+        }
+
         fragment float4 slimePuddleFragment(
             Raster in [[stage_in]], constant float4 *params [[buffer(0)]],
-            texture2d<float> field [[texture(0)]] SLIME_REFRACT_ARGUMENTS
+            texture2d<float> field [[texture(0)]], texture2d<float> flow [[texture(2)]]
+            SLIME_REFRACT_ARGUMENTS
         ) {
             constexpr sampler linear(coord::normalized, filter::linear, address::clamp_to_edge);
             float4 value = field.sample(linear, in.uv);
             float distance = value.z * params[6].y;
+            value = drainSurface(value, distance, in.uv, params, flow);
             // Local length of one output pixel, as for the other Slime coverage.
             float2 size = params[3].zw;
             float aa = max(length(dfdx(in.uv) * size) + length(dfdy(in.uv) * size), 0.001) * 0.5;
@@ -600,11 +778,13 @@ struct WSSSlimePuddleRenderer {
             constant Drop *drops [[buffer(1)]], constant Capsule *capsules [[buffer(2)]],
             constant float4 &count [[buffer(3)]], constant Wave *waves [[buffer(4)]],
             constant float4 *reaction [[buffer(5)]], texture2d<float> field [[texture(0)]],
-            texture2d<uint> areas [[texture(1)]] SLIME_REFRACT_ARGUMENTS
+            texture2d<uint> areas [[texture(1)]], texture2d<float> flow [[texture(2)]]
+            SLIME_REFRACT_ARGUMENTS
         ) {
             constexpr sampler linear(coord::normalized, filter::linear, address::clamp_to_edge);
             float4 value = field.sample(linear, in.uv);
             float distance = value.z * params[6].y;
+            value = drainSurface(value, distance, in.uv, params, flow);
             // Dent, wave and contour bulge in the puddle's own pixels, Y down.
             float2 local = in.uv * reaction[2].zw - count.z;
             uint2 texel = uint2(

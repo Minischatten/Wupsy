@@ -20,6 +20,10 @@ struct WSSSlimePuddleLayer: Equatable {
     /// The painted material area, stretched over the rectangle; row 0 is its top.
     /// Kept while the generated shape is shown.
     var mask: WSSNativeImageDefinition?
+    /// The opening where the slime drains, painted like the material area and
+    /// of the same size. Kept while the generated shape is shown.
+    var drainMask: WSSNativeImageDefinition?
+    var drain = WSSSlimePuddleDrain()
 
     /// Longest side of a stored puddle mask. The prepared surface stays at
     /// `WSSSlimePuddleField.maximumSide`; the reserve lets a paint area grow.
@@ -61,7 +65,29 @@ struct WSSSlimePuddleLayer: Equatable {
         } else if shape == .custom {
             throw WSSSlimePuddleError.maskMissing
         }
+        try drain.validate()
+        if let drainMask {
+            // The drain is a second mask over the same rectangle: same contract, same size.
+            guard let mask, drainMask.encoding == "image", drainMask.filter == "linear",
+                drainMask.edge == "clamp", !drainMask.mipmapped, drainMask.uvScale == [1, 1]
+            else { throw WSSSlimePuddleError.maskContract }
+            try Self.validate(maskWidth: drainMask.width, height: drainMask.height)
+            guard drainMask.asset != mask.asset else { throw WSSSlimePuddleError.maskContract }
+            guard drainMask.width == mask.width, drainMask.height == mask.height else {
+                throw WSSSlimePuddleError.drainMaskSize
+            }
+        } else if drain != WSSSlimePuddleDrain() {
+            // Settings without an opening would be silently ignored.
+            throw WSSSlimePuddleError.drainMaskMissing
+        }
     }
+
+    /// The drain that shapes the surface: only a painted shape has one.
+    var effectiveDrainMask: WSSNativeImageDefinition? { shape == .custom ? drainMask : nil }
+
+    /// Whether the drain moves the surface, as far as the layer can tell. A mask that
+    /// reaches no material is found only when the surface is prepared.
+    var drainMoves: Bool { visible && effectiveDrainMask != nil && drain.moves }
 
     /// Everything the prepared surface depends on. Position, rotation and
     /// material are not part of it.
@@ -72,7 +98,12 @@ struct WSSSlimePuddleLayer: Equatable {
             size: size, irregularity: custom ? 0 : configuration.irregularity,
             seed: configuration.seed, doming: configuration.doming,
             rimWidth: configuration.rimWidth, undulation: configuration.undulation,
-            mask: custom ? mask?.asset : nil)
+            mask: custom ? mask?.asset : nil,
+            drain: effectiveDrainMask.map {
+                var value = drain.surface
+                value.mask = $0.asset
+                return value
+            })
     }
 }
 
@@ -85,6 +116,8 @@ struct WSSSlimePuddleSurfaceKey: Hashable {
     var undulation: Float
     /// The painted mask of a custom shape.
     var mask: String? = nil
+    /// The drain of a painted shape, if it has one.
+    var drain: WSSSlimePuddleDrainSurface? = nil
 
     /// Whether only the size differs, so that a prepared surface can stand in,
     /// stretched, while the exact one is prepared.
@@ -292,6 +325,7 @@ struct WSSSlimePuddleConfiguration: Codable, Equatable {
 
 enum WSSSlimePuddleError: LocalizedError {
     case size, sceneCapacity, seed, maskSize, maskMissing, maskContract, paintArea
+    case drainMaskSize, drainMaskMissing
 
     var errorDescription: String? { localized() }
 
@@ -305,6 +339,8 @@ enum WSSSlimePuddleError: LocalizedError {
         case .maskMissing: key = "maskMissing"
         case .maskContract: key = "maskInvalid"
         case .paintArea: key = "paintAreaLimit"
+        case .drainMaskSize: key = "drainMaskSize"
+        case .drainMaskMissing: key = "drainMaskMissing"
         }
         return Localization.string(key: "editor.slimePuddle." + key, language: language)
     }

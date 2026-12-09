@@ -17,11 +17,17 @@ import MetalKit
                 fragment float4 maskOverlay(ImageVertex v [[stage_in]],
                     constant ImageTransform &t [[buffer(0)]], constant float4 &color [[buffer(1)]],
                     constant float2 &fogEnvelope [[buffer(2)]],
+                    constant float &stripes [[buffer(3)]],
                     texture2d<float> mask [[texture(0)]], sampler filtering [[sampler(0)]]) {
                     float amount = mask.sample(filtering, v.uv * t.sampling.xy).r * color.a;
                     if (fogEnvelope.x > 0) {
                         amount *= fogVerticalEnvelope(
                             1.0 - v.uv.y, fogEnvelope.x, fogEnvelope.y, min(fogEnvelope.x, 1.0));
+                    }
+                    // The drain opening is striped, so that it differs from the material
+                    // area by pattern and brightness, not only by hue.
+                    if (stripes > 0.5) {
+                        amount *= fract((v.position.x + v.position.y) / 12.0) < 0.5 ? 1.0 : 0.4;
                     }
                     return float4(color.rgb * amount, amount);
                 }
@@ -84,7 +90,9 @@ import MetalKit
             vertical: SIMD4(
                 t.axisX.y, t.axisY.y, t.center.y - Float(scene.height) / 2, Float(scene.height)),
             sampling: SIMD4(geometry.uvScale.x, geometry.uvScale.y, 1, 0))
-        var tint = WSSEditorOverlayAccent.selected.rgba
+        let drain = session.paintsDrain
+        var tint = drain ? SIMD4<Float>(1, 0.42, 0.05, 0.75) : WSSEditorOverlayAccent.selected.rgba
+        var stripes: Float = drain ? 1 : 0
         var fogEnvelope = session.fogOverlayEnvelope
         encoder.setRenderPipelineState(pipeline)
         encoder.setVertexBytes(&u, length: MemoryLayout.size(ofValue: u), index: 0)
@@ -92,6 +100,7 @@ import MetalKit
         encoder.setFragmentBytes(&tint, length: MemoryLayout.size(ofValue: tint), index: 1)
         encoder.setFragmentBytes(
             &fogEnvelope, length: MemoryLayout.size(ofValue: fogEnvelope), index: 2)
+        encoder.setFragmentBytes(&stripes, length: MemoryLayout<Float>.stride, index: 3)
         encoder.setFragmentTexture(mask, index: 0)
         encoder.setFragmentSamplerState(sampler, index: 0)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
