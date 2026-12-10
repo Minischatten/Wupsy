@@ -348,14 +348,17 @@ Planned order of the remaining development:
    ([idea](docs/FUTURE-IDEAS.md#easier-bézier-path-editing)): whether to build it is a
    later decision of the project maintainer.
 
-Open and independent of each other: the compiler warnings
-([below](#open-observations-and-deferred-work)) and the decision on the generator.
-Neither is ordered yet.
+Compiler warnings in app code (K3): **complete**. All four known warnings are fixed, the
+production Release build with Swift 6.4.2 has none, and the manual function check passed.
+Confirmation with Swift 6.3.3 follows at the next regular VM check. The decision on the
+generator is open.
 
 Context links from the editor into the manual are not ordered
 ([idea](docs/FUTURE-IDEAS.md#context-help-from-the-editor)). A release of 0.10.0 needs a
 complete CI run, the VM compatibility check and the README and website updates of
-[Releases](#releases); these final release checks remain open.
+[Releases](#releases); these final release checks remain open. They also classify the
+runtime warning "Publishing changes from within view updates", seen in
+`WSSEditorLayerListPresentationTests`: caused by the test or a real product problem.
 
 ### Open observations and deferred work
 
@@ -377,8 +380,9 @@ above, opens an investigation; none is marked as fixed.
 Deferred means neither fixed, discarded nor forgotten, and implies no promise for any
 version. Any inclusion needs new approval.
 
-- Investigate and clean up the compiler warnings in app code
-  ([list](docs/analysis/Blasen-Abschlusspruefung-B5b.md#macos-26-kompatibilität)).
+- Compiler warnings in test code beyond the accepted one, seen in K3 and not
+  investigated: `ManualAccessibilityTests`, `ManualDataTests`,
+  `WSSEditorInvalidInputTests`, `WSSSlimePuddleDrainTests`, `WSSSlimeTargetPuddleTests`.
 - General memory work ([open points](docs/SLIME-PERFORMANCE.md#offene-punkte)), further Slime
   examinations ([points](docs/SLIME-PERFORMANCE.md#mögliche-spätere-untersuchungspunkte)) and
   hardening of temporary editor files

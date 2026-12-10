@@ -267,7 +267,7 @@ struct ManualHistoryEntry: Equatable {
     )
         -> Bool
     {
-        if case .position(_, let anchor?, let from) = target { return from != language }
+        if case .position(_, _?, let from) = target { return from != language }
         return false
     }
 

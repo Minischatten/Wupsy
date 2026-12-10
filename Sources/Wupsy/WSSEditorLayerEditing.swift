@@ -32,7 +32,7 @@ extension WSSEditorDocument {
             stormLayer(id)?.visible == true || starfieldLayer(id)?.visible == true
                 || musicNotesLayer(id)?.visible == true || slimeLayer(id)?.visible == true
                 || slimePuddleLayer(id)?.visible == true
-                || bubblesLayer(id).map { $0.visible && $0.editsOnCanvas } == true
+                || bubblesLayer(id).map({ $0.visible && $0.editsOnCanvas }) == true
         {
             _ = activateTransformMode(id)
         }

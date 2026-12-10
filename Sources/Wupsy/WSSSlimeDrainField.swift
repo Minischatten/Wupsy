@@ -871,7 +871,6 @@ enum WSSSlimeDrainMath {
             let h2 = hh * hh
             let omega = poissonOmega
             var worst: Float = 0
-            var sweeps = 0
             u.withUnsafeMutableBufferPointer { u in
                 cell.withUnsafeBufferPointer { cell in
                     // One colour only reads the other colour, so rows can be relaxed in
@@ -965,7 +964,6 @@ enum WSSSlimeDrainMath {
                         worst = maxResidual()
                         if worst < poissonTolerance || cancelled() { break }
                     }
-                    sweeps = done
                 }
             }
             result = u

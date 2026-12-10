@@ -25,8 +25,10 @@ extension WSSEditorDocument {
     /// default stays fixed.
     func addBubbles(
         _ preset: WSSBubblesConfiguration.MaterialPreset = .decorative,
-        seed: UInt32 = WSSSeedField.randomSeed()
+        seed: UInt32? = nil
     ) throws {
+        // Not a default argument: that would be evaluated outside the main actor.
+        let seed = seed ?? WSSSeedField.randomSeed()
         guard permitsStructureEditing, finishEditing(), permitsStructureEditing else { return }
         try maintenance.withMutation {
             var model = try modelAddingBubbles(preset)
