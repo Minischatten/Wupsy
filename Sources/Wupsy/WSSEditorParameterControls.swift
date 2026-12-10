@@ -41,7 +41,7 @@ struct WSSEditorParameterControls: View {
         if let address,
             let seed = WSSEditorParameter.rippleSeed(in: document.state.workingModel, at: address)
         {
-            WSSInputDisclosureGroup(title: EditorText.rippleAdvanced.text) {
+            WSSInputDisclosureGroup(title: EditorText.rippleAdvanced.text, fullWidthHeader: true) {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(WSSEditorParameter.allCases.filter(\.isAdvancedRipple), id: \.self) {
                         parameter in

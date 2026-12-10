@@ -337,13 +337,20 @@ Planned order of the remaining development:
    deliberately not implemented: the design benefit does not justify extending the model,
    scene format and renderer. It is not open work and is reconsidered only on concrete need
    ([analysis](docs/analysis/Nebel-Seed-Analyse-K1a.md)).
-5. Parametric spiral generator for spatial Bézier paths
+5. Click areas of inspector group headers (K2): **complete**. All effect and layer
+   inspectors were checked: the only collapsible groups are ripple "Advanced settings"
+   (ripple effects only) and the seven bubble groups, none nested or with own controls in
+   its header. All use `WSSInputDisclosureGroup` with `fullWidthHeader: true`, as every new
+   inspector group should (`WSSInspectorGroupHeaderTests`). Manually accepted, including
+   Space key operation and VoiceOver (announcement, opening and closing); the slightly
+   changed look of the ripple header is accepted.
+6. Parametric spiral generator for spatial Bézier paths
    ([idea](docs/FUTURE-IDEAS.md#easier-bézier-path-editing)): whether to build it is a
    later decision of the project maintainer.
 
-Open and independent of each other: the click areas of inspector group headers and the
-compiler warnings ([below](#open-observations-and-deferred-work)), and the decision on
-the generator. None of them is ordered yet.
+Open and independent of each other: the compiler warnings
+([below](#open-observations-and-deferred-work)) and the decision on the generator.
+Neither is ordered yet.
 
 Context links from the editor into the manual are not ordered
 ([idea](docs/FUTURE-IDEAS.md#context-help-from-the-editor)). A release of 0.10.0 needs a
@@ -370,8 +377,6 @@ above, opens an investigation; none is marked as fixed.
 Deferred means neither fixed, discarded nor forgotten, and implies no promise for any
 version. Any inclusion needs new approval.
 
-- Check and fix the small click area of inspector group headers, observed especially for
-  ripples; check the other inspectors too. Bubbles already uses the full header row.
 - Investigate and clean up the compiler warnings in app code
   ([list](docs/analysis/Blasen-Abschlusspruefung-B5b.md#macos-26-kompatibilität)).
 - General memory work ([open points](docs/SLIME-PERFORMANCE.md#offene-punkte)), further Slime
