@@ -58,6 +58,20 @@ struct WSSRainParameterControls: View {
                     }
                 }
             }
+            if let seed = document.rainLayer(layer)?.rain.effect.seed {
+                WSSSeedField(
+                    seed: seed, title: WSSSeedText.title, rollHelp: WSSSeedText.roll,
+                    commit: { try document.setRainSeed($0, layer: layer) },
+                    roll: {
+                        do {
+                            try document.rerollRainSeed(layer)
+                            error = nil
+                        } catch { self.error = EditorErrorPresentation.message(error) }
+                    },
+                    invalid: {
+                        WSSDocumentError.invalid("rain seed must be an unsigned 32-bit integer")
+                    })
+            }
             Text(EditorText.rainLayerHelp.text).wupsyFont(.caption).foregroundStyle(.secondary)
             if let error { Text(error).wupsyFont(.caption).foregroundStyle(.red) }
         }.disabled(document.interactionLocked)

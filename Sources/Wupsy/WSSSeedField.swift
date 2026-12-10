@@ -9,6 +9,8 @@ struct WSSSeedField: View {
     let commit: (UInt32) throws -> Void
     let roll: () throws -> Void
     let invalid: () -> Error
+    /// Distinct where one inspector holds more than one seed.
+    var rollIdentifier = "wss.seed.roll"
 
     /// The one source of random seeds, for the dice and for new layers.
     static func randomSeed(differingFrom current: UInt32? = nil) -> UInt32 {
@@ -38,7 +40,7 @@ struct WSSSeedField: View {
             }
             .help(rollHelp)
             .accessibilityLabel(rollHelp)
-            .accessibilityIdentifier("wss.seed.roll")
+            .accessibilityIdentifier(rollIdentifier)
         }
     }
 }

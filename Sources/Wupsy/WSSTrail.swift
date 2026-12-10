@@ -25,6 +25,10 @@ struct WSSTrailConfiguration: Codable, Equatable, Sendable {
     var edgeSoftness: Float = 0.65
     var seed: UInt32 = 1
 
+    /// The seed only picks the color of each sample in `sampleRandom`; coloring by age, or
+    /// a single color, ignores it.
+    var usesSeed: Bool { colorMode == .sampleRandom && Set(colors.map(\.rgb)).count > 1 }
+
     func validate() throws {
         guard maxLength.map({ $0.isFinite && $0 > 0 && $0 <= 16384 }) ?? true,
             (1...16).contains(colors.count),

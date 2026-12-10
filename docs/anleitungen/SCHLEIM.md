@@ -107,7 +107,7 @@ Die Zyklusgeschwindigkeit verändert beim automatischen Zyklus alles, auch den F
 
 - **Tropfengrößenvariation (±%)** (`0` bis `50`) gibt jedem Tropfen eine eigene Größe um die Tropfengröße. Der Inspektor zeigt den tatsächlichen Bereich. Die Zeiten bleiben dabei praktisch gleich.
 - **Zyklusversatz** (`0` bis `99 %`) verschiebt den Ablauf einer Ebene gegen die anderen. Bei `50 %` ist sie einen halben Zyklus voraus. Neue Schleimebenen bekommen automatisch verschiedene Werte.
-- **Seed** ist die Startzahl für das Zufallsmuster (`0` bis `4294967295`, Vorgabe `1`). Gleiche Einstellungen mit gleichem Seed ergeben immer denselben Ablauf. Für ein anderes Muster gib eine andere Zahl ein. Das Feld erscheint nur, wenn etwas variiert oder die Startregion ein Rechteck ist.
+- **Seed** ist die Startzahl für das Zufallsmuster (`0` bis `4294967295`). Neue Schleimebenen bekommen einen zufälligen Seed. Gleiche Einstellungen mit gleichem Seed ergeben immer denselben Ablauf. Für ein anderes Muster klicke auf den Würfel daneben oder gib eine andere Zahl ein ([Seed und Würfel](EDITOR.de.md#seed-und-würfel)). Das Feld erscheint nur, wenn etwas variiert oder die Startregion ein Rechteck ist.
 
 ## Tropfquellen: Punkt oder Rechteck
 
@@ -248,7 +248,7 @@ Eine flache Form (deutlich breiter als hoch) wirkt wie eine Pfütze auf dem Bode
 Unter **Form** ist **Generierte Form** voreingestellt. Wupsy erzeugt einen unregelmäßigen Umriss.
 
 - **Unregelmäßigkeit der Kontur** (`0` bis `40 %`, Vorgabe `22 %`): von fast oval bis stark gelappt.
-- **Seed**: Eine andere Zahl ergibt eine andere Form. Er beeinflusst auch die Wellung der Oberfläche.
+- **Seed**: Eine andere Zahl ergibt eine andere Form. Er beeinflusst auch die Wellung der Oberfläche. Neue Pfützen bekommen einen zufälligen Seed, der Würfel daneben setzt einen neuen.
 
 ### Individuelle Form malen
 
@@ -389,7 +389,7 @@ Der Faden scheint nun von oberhalb des Bildes zu kommen. Soll er an einem Balken
 3. Wähle **Zeitsteuerung** → **Emissionsintervall**, dann **Intervall (s)** `3` und **Intervallvariation** `30`.
 4. Stelle **Fallstrecke ab Ansatz** `500`, **Tropfengröße** `18` und **Tropfengrößenvariation** `30` ein.
 5. Setze **Anzahl der Tropfquellen** auf `3`.
-6. Gefällt dir das Muster nicht, gib bei **Seed** eine andere Zahl ein.
+6. Gefällt dir das Muster nicht, klicke bei **Seed** auf den Würfel.
 
 Meldet Wupsy ein zu kurzes Intervall, etwa nach einer längeren Fallstrecke, erhöhe das **Intervall (s)** oder verringere die Anzahl.
 

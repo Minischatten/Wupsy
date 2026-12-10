@@ -145,6 +145,18 @@ struct WSSTrailParameterControls: View {
                     }
                 }
             }
+            if let configuration = document.trailLayer(layer), configuration.usesSeed {
+                WSSSeedField(
+                    seed: configuration.seed, title: WSSSeedText.title,
+                    rollHelp: WSSSeedText.roll,
+                    commit: { value in
+                        try document.changeTrail(layer, name: WSSSeedText.title) {
+                            $0.seed = value
+                        }
+                    },
+                    roll: { perform { try document.rerollTrailSeed(layer) } },
+                    invalid: { WSSTrailAuthoringError.invalid })
+            }
             Text(EditorText.trailPreviewHelp.text).wupsyFont(.caption).foregroundStyle(.secondary)
             if let error { Text(error).wupsyFont(.caption).foregroundStyle(.red) }
         }.disabled(document.interactionLocked)

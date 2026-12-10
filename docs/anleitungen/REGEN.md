@@ -18,6 +18,7 @@ Regen lässt weiße Regenstreifen über dein Hintergrundbild fallen. Der Effekt 
 | **Geschwindigkeit** | Wie schnell die Tropfen fallen. Die neue Ebene beginnt bei `900`. |
 | **Neigung (°)** | Wie schräg der Regen fällt. `0` fällt senkrecht nach unten; positive Werte neigen nach rechts, negative nach links. |
 | **Tropfen 1–3: Länge** und **Tropfen 1–3: Dicke** | Der Regen verwendet drei gemischte Tropfenformen. Stelle Länge und Dicke jeder Form ein. |
+| **Seed** | Bestimmt, wo die einzelnen Tropfen fallen, wie nah und wie durchsichtig sie sind und welche Form sie haben. Der Würfel daneben verteilt den Regen neu ([Details](EDITOR.de.md#seed-und-würfel)). |
 
 Die Regler decken alltägliche Werte ab. In die Zahlenfelder kannst du größere Werte tippen, zum Beispiel für die **Menge** mehr als `300` bis `2000`. Regen hat keine Farbeinstellung: Die Streifen sind weiß und mehr oder weniger durchsichtig.
 

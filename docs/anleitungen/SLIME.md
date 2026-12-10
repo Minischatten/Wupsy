@@ -107,7 +107,7 @@ With Automatic Cycle, cycle speed changes everything, including the fall. With E
 
 - **Drop Size Variation (±%)** (`0` to `50`) gives each drop its own size around Drop Size. The inspector shows the actual range. Timing stays practically the same.
 - **Cycle Offset** (`0` to `99 %`) shifts one layer’s run against the others. At `50 %` it is half a cycle ahead. New Slime layers get different values automatically.
-- **Seed** is the starting number for the random pattern (`0` to `4294967295`, default `1`). The same settings with the same seed always give the same sequence. Enter another number for a different pattern. The field only appears when something varies or the spawn region is a rectangle.
+- **Seed** is the starting number for the random pattern (`0` to `4294967295`). A new Slime layer gets a random seed. The same settings with the same seed always give the same sequence. For a different pattern, click the dice next to the field or enter another number ([Seed and dice](EDITOR.md#seed-and-dice)). The field only appears when something varies or the spawn region is a rectangle.
 
 ## Drip sources: point or rectangle
 
@@ -248,7 +248,7 @@ A flat shape, much wider than tall, reads as a puddle on the floor seen at an an
 **Generated Shape** is the default under **Shape**. Wupsy creates an irregular outline.
 
 - **Contour irregularity** (`0` to `40 %`, default `22 %`): from almost oval to deeply lobed.
-- **Seed**: another number gives another shape. It also affects the waviness of the surface.
+- **Seed**: another number gives another shape. It also affects the waviness of the surface. A new puddle gets a random seed, and the dice next to the field rolls a new one.
 
 ### Paint a Custom Shape
 
@@ -389,7 +389,7 @@ The filament now seems to come from above the picture. To make it start at a bea
 3. Choose **Timing** → **Emission Interval**, then set **Interval (s)** to `3` and **Interval Variation** to `30`.
 4. Set **Fall Distance from Anchor** to `500`, **Drop Size** to `18` and **Drop Size Variation** to `30`.
 5. Set **Number of Drip Sources** to `3`.
-6. If you don’t like the pattern, enter another number under **Seed**.
+6. If you don’t like the pattern, click the dice next to **Seed**.
 
 If Wupsy reports that the interval is too short, for example after you lengthen the fall, increase **Interval (s)** or lower the number of sources.
 

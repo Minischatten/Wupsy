@@ -24,6 +24,8 @@ Ein neuer Trail verwendet zwei Farben, ein Cyan und ein Orange, die entlang sein
 
 Stammt ein Trail aus einem älteren Projekt mit anderen Farben, zeigt der Inspektor **Als Zwei-Farben-Verlauf bearbeiten**. Bis du darauf klickst, bleiben die vorhandene Palette und der Farbmodus unverändert. Ein Klick verwendet die erste und die letzte Farbe der Palette und lässt sich rückgängig machen.
 
+Wählt ein solcher älterer Trail für jedes Teilstück zufällig eine Farbe aus seiner Palette, zeigt der Inspektor außerdem den **Seed** mit Würfel. Er bestimmt die Abfolge der Farben ([Details](EDITOR.de.md#seed-und-würfel)). Beim Farbverlauf gibt es keinen Zufall und deshalb kein Seed-Feld.
+
 ## Zum Nachmachen: ein weicher, ruhiger Trail
 
 Die folgenden Werte sind Vorschläge innerhalb der zulässigen Bereiche. Passe sie an dein Bild an.

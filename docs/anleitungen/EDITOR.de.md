@@ -177,6 +177,15 @@ Diese Budgets werden **nicht** kleiner, wenn du eine Ebene, einen Effekt oder ei
 
 Eine Datei, die beim Öffnen ungültig oder bereits über einer Grenze ist, wird als ungültige Daten gemeldet.
 
+## Seed und Würfel
+
+Ein **Seed** ist die Startzahl eines Zufallsmusters. Gleiche Einstellungen mit gleichem Seed sehen immer gleich aus. Einen Seed haben **Wellen** (unter **Erweiterte Einstellungen**), **Wolken**, **Regen**, **Musiknoten**, **Sternenfeld** (Sterne und Milchstraße getrennt), **Gewitter**, **Schleim**, **Schleimpfütze**, **Blasen** und der **Maustrail** aus älteren Projekten mit zufälligen Farben. Nebel hat keinen einstellbaren Seed. Ein Feld erscheint nur, wo der Seed etwas bewirkt.
+
+- **Zahl eingeben:** Das Feld nimmt jede ganze Zahl von `0` bis `4294967295`.
+- **Würfeln:** Der Würfelknopf neben dem Feld setzt einen neuen Zufalls-Seed. Er ändert nichts anderes, die Vorschau aktualisiert sich sofort, und ein **⌘Z** stellt den vorigen Seed wieder her. Eine gültige, noch nicht bestätigte Zahl wird vorher übernommen und ist ein eigener Schritt beim Rückgängigmachen. Solange eine ungültige Eingabe offen ist, bewirkt der Würfel nichts.
+- **Neu hinzufügen:** Jede Ebene und jeder Wellen- oder Wolkeneffekt, den du über **+** hinzufügst, bekommt einen zufälligen Seed. Ausnahme ist der Maustrail, dessen neuer Farbverlauf keinen Zufall verwendet. Wiederherstellen (**⇧⌘Z**) bringt denselben Seed zurück.
+- **Vorhandene Seeds bleiben:** Öffnen, Duplizieren, Sichern unter, das Wiederherstellen eines Backups und der Wechsel einer Voreinstellung ändern keinen Seed.
+
 ## Zahlenfelder und Rückgängig
 
 Zahlenfelder behalten ihre angezeigte Schreibweise, solange sie den Fokus haben. Während der Eingabe sind leere oder unvollständige Texte zulässig. Return und ein erfolgreicher Fokuswechsel übernehmen gültige, endliche Werte innerhalb des zulässigen Bereichs. Ungültiger Text behält einen Fehlerhinweis und verändert das Dokument nicht; Escape stellt den letzten Modellwert wieder her. Deutsche Dezimalkommas werden akzeptiert; die direkte Eingabe erhält die unterstützte Float/Double-Genauigkeit.

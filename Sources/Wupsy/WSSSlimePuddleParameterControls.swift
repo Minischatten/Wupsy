@@ -40,11 +40,17 @@ extension WSSEditorDocument {
                     .init(transform: transform, configuration: configuration))))
         return model
     }
-    /// A puddle in the lower part of the canvas, with a seed not yet in use.
-    func addSlimePuddle() throws {
+    /// A puddle in the lower part of the canvas. Without a seed it takes one not yet in use.
+    func addSlimePuddle(seed: UInt32? = nil) throws {
         guard permitsStructureEditing, finishEditing(), permitsStructureEditing else { return }
         try maintenance.withMutation {
-            let model = try modelAddingSlimePuddle()
+            var model = try modelAddingSlimePuddle()
+            if let seed,
+                case .slimePuddle(var layer) = model.layers[model.layers.count - 1].content
+            {
+                layer.configuration.seed = seed
+                model.layers[model.layers.count - 1].content = .slimePuddle(layer)
+            }
             var ids = identity
             let id = WSSLayerID()
             ids.layers.append(.init(id: id, effects: []))
@@ -440,25 +446,24 @@ struct WSSSlimePuddleParameterControls: View {
         }
     }
 
-    // Same exact integer entry as the seeds of the other native effects.
     private func seedField(_ seed: UInt32) -> some View {
         let title = WSSSlimePuddleText.text("seed")
-        return HStack {
-            Text(title).wupsyFont(.caption)
-            Spacer()
-            WSSParameterTextField(
-                value: Float(seed), range: 0...Float(UInt32.max), title: title,
-                maximumFractionDigits: 0, exactValue: Double(seed),
-                exactRange: 0...Double(UInt32.max),
-                commitExact: { value in
-                    guard let seed = UInt32(exactly: value) else { throw WSSSlimePuddleError.seed }
-                    try document.changeSlimePuddle(layer, name: title) {
-                        $0.configuration.seed = seed
-                    }
-                },
-                commit: { _ in throw WSSSlimePuddleError.seed }
-            ).wupsyControlFrame(width: 110)
-        }
+        return WSSSeedField(
+            seed: seed, title: title, rollHelp: WSSSeedText.roll,
+            commit: { seed in
+                try document.changeSlimePuddle(layer, name: title) {
+                    $0.configuration.seed = seed
+                }
+            },
+            roll: {
+                do {
+                    try document.rerollSlimePuddleSeed(layer)
+                    editError = nil
+                } catch {
+                    editError = EditorErrorPresentation.message(error)
+                }
+            },
+            invalid: { WSSSlimePuddleError.seed })
     }
 
     private func colorField(

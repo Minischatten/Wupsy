@@ -31,7 +31,7 @@ Open **Advanced settings** for finer control:
 - **Evolution** changes how quickly the individual waves change over time, apart from traveling. At `0` together with **Travel speed** `0`, the pattern is completely still.
 - **Structure rotation (°)** turns the pattern itself without changing the direction of travel.
 - **Lateral detail** changes how fine the sideways part of the distortion is. Higher values give finer structure, not necessarily less movement.
-- **Seed** picks one of many different wave patterns. Equal settings with an equal seed always look the same.
+- **Seed** picks one of many different wave patterns. Equal settings with an equal seed always look the same. A new Ripple effect gets a random seed, and the dice button next to the field rolls a new one ([Seed and dice](EDITOR.md#seed-and-dice)).
 
 The sliders cover everyday values. You can type larger values into the number fields, for example a **Wavelength** above the slider's end.
 

@@ -82,10 +82,17 @@ extension WSSEditorDocument {
         else { return nil }
         return rain
     }
-    func addRain() throws {
+    /// Without a seed the model's fixed default stays.
+    func addRain(seed: UInt32? = nil) throws {
         guard permitsStructureEditing, finishEditing(), permitsStructureEditing else { return }
         try maintenance.withMutation {
-            let model = try modelAddingRain()
+            var model = try modelAddingRain()
+            if let seed, case .rain(var layer) = model.layers[model.layers.count - 1].content {
+                var effect = layer.rain.effect
+                effect.seed = seed
+                layer.rain = .init(effect: effect)
+                model.layers[model.layers.count - 1].content = .rain(layer)
+            }
             _ = try model.encoded()
             var ids = identity
             let id = WSSLayerID()
@@ -126,6 +133,21 @@ extension WSSEditorDocument {
         if undo { endRainSlider() }
         let model = try modelSettingRain(parameter, value: value, layer: layer)
         try mutate(model, name: parameter.title, undo: undo)
+    }
+    func setRainSeed(_ seed: UInt32, layer id: WSSLayerID) throws {
+        guard permitsStructureEditing,
+            let index = identity.layers.firstIndex(where: { $0.id == id }),
+            case .rain(var rain) = state.workingModel.layers[index].content
+        else { return }
+        var effect = rain.rain.effect
+        guard effect.seed != seed else { return }
+        endRainSlider()
+        effect.seed = seed
+        rain.rain = .init(effect: effect)
+        var model = state.workingModel
+        model.layers[index].content = .rain(rain)
+        try validateRainCandidate(model)
+        try mutate(model, name: WSSSeedText.title)
     }
     /// The model after the change, validated over the real padded population of all layers.
     func modelSettingRain(_ parameter: WSSRainParameter, value: Float, layer: WSSLayerID) throws

@@ -32,7 +32,7 @@ Branches and glow can reach beyond the frame. For exact placement use **Position
 | **Glow width** | How far the glow reaches around the bolt. |
 | **Brightness** | How bright the bolt is. |
 | **Branch depth (0–3)** | How many levels of branches the bolt has. `0` draws only the main line. |
-| **Seed** | Picks one of many bolt shapes. The same seed always draws the same bolt. |
+| **Seed** | Picks one of many bolt shapes. The same seed always draws the same bolt. A new layer gets a random seed, and the dice button next to the field rolls a new one ([Seed and dice](EDITOR.md#seed-and-dice)). |
 
 ## Set the rhythm
 

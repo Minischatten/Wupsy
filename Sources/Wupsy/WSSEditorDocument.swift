@@ -608,6 +608,14 @@ import SwiftUI
         installParameterMutation(
             model, before: before, title: EditorText.rippleSeed.text, registerUndo: true)
     }
+    func setCloudsSeed(at address: WSSEffectAddress, value: Double) throws {
+        guard !closed, !interactionLocked else { return }
+        endCanvasTransform()
+        let before = state.workingModel
+        let model = try WSSEditorParameter.applyingCloudsSeed(value, to: before, at: address)
+        installParameterMutation(
+            model, before: before, title: WSSSeedText.title, registerUndo: true)
+    }
     func previewFogDrag(_ layer: WSSFogLayer, at index: Int) {
         guard canReusePreparedPreview, previewIsCurrent, let displayFogDrift else { return }
         displayFogDrift(previewResources.updatingFogDrift(layer, at: index))

@@ -104,6 +104,8 @@ extension WSSEditorDocument {
 
     /// A new valid seed that differs from the current one; nothing else changes.
     func rerollBubblesSeed(_ id: WSSLayerID) throws {
+        // Like the other dice: commit an open typed value first.
+        guard finishEditing() else { return }
         try changeBubbles(id, name: WSSBubblesText.text("seed")) {
             $0.seed = WSSSeedField.randomSeed(differingFrom: $0.seed)
         }

@@ -18,6 +18,7 @@ Rain lets white rain streaks fall across your wallpaper. It is a layer of its ow
 | **Speed** | How fast the drops fall. The new layer starts at `900`. |
 | **Slant (°)** | How much the rain leans. `0` falls straight down; positive values lean to the right, negative values to the left. |
 | **Drop 1–3: Length** and **Drop 1–3: Width** | Rain uses three drop shapes, mixed together. Set the length and the thickness of each shape. |
+| **Seed** | Decides where the single drops fall, how near and how transparent they are and which shape they have. The dice next to it rearranges the rain ([details](EDITOR.md#seed-and-dice)). |
 
 The sliders cover everyday values. You can type larger values into the number fields, for example more than `300` for **Amount** up to `2000`. Rain has no color setting: the streaks are white and more or less transparent.
 

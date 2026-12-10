@@ -146,7 +146,7 @@ before them load and save unchanged; all other keys are required:
 | Key | Range | Default | Meaning and reason for the range |
 | --- | --- | --- | --- |
 | `irregularity` | 0…0.4 | 0.22 | Lobes of the contour; more would pinch it apart. |
-| `seed` | UInt32 | next free from 1 | Contour and undulation. |
+| `seed` | UInt32 | random from the "+" menu | Contour and undulation. |
 | `doming` | 0…1 | 0 | Flat middle to the accepted domed profile. |
 | `rimWidth` | 4…80 px | 22 | Below 4 px no rim is visible; above 80 px it is a dome. |
 | `undulation` | 0…2 | 1 | None to twice the accepted strength. |
@@ -1016,8 +1016,9 @@ reserves one fall.
 The inspector shows only the setting of the selected timing, the minimum and
 actual spacing for Emission Interval, and the seed while the selected timing
 or the drop size varies or a spawn rectangle is active. Duplicating a layer copies the seed, so both copies run identically
-until one seed is changed. Nothing assigns seeds automatically. Rendering uses
-no system randomness.
+until one seed is changed. Only the editor assigns seeds, when a layer is added
+([seeds in the editor](COMMON.md#seeds-in-the-editor)). Rendering uses no system
+randomness.
 
 The encoder omits `intervalVariation` and `extraWait` at 0. It writes
 `variationSeed` if any variation is nonzero or the seed differs from 1.
@@ -1346,7 +1347,7 @@ interval. A new segment never changes the course of an earlier one.
 follow that width. Length and speed do not vary. Times use the time stream and
 widths the size stream of the
 [seeded sample](#seeded-sample-persisted-contract), so neither changes the
-other. The seed is never changed automatically.
+other. Playback never changes the seed.
 
 There are no events with a negative index, so a layer with offset 0 shows
 nothing at scene time zero and fills its path during the first lifetime. Only

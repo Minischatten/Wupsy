@@ -7,10 +7,16 @@ extension WSSEditorDocument {
         else { return nil }
         return layer
     }
-    func addStarfield() throws {
+    /// The stars and the Milky Way have independent seeds; without one the default stays.
+    func addStarfield(seed: UInt32? = nil, milkyWaySeed: UInt32? = nil) throws {
         guard permitsStructureEditing, finishEditing(), permitsStructureEditing else { return }
         try maintenance.withMutation {
-            let model = try modelAddingStarfield()
+            var model = try modelAddingStarfield()
+            if case .starfield(var layer) = model.layers[model.layers.count - 1].content {
+                if let seed { layer.starfield.seed = seed }
+                if let milkyWaySeed { layer.starfield.milkyWay.seed = milkyWaySeed }
+                model.layers[model.layers.count - 1].content = .starfield(layer)
+            }
             var ids = identity
             let id = WSSLayerID()
             ids.layers.append(.init(id: id, effects: []))

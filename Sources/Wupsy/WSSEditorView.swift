@@ -109,19 +109,19 @@ struct WSSEditorView: View {
                 Spacer()
                 Menu {
                     Button(EditorText.effectTrail.text) {
-                        addLayer(.trail) { try document.addTrail() }
+                        addLayer(.trail) { try document.addLayerFromMenu(.trail) }
                     }.disabled(!document.permitsStructureEditing)
                     Button(WSSStarfieldText.title) {
-                        addLayer(.starfield) { try document.addStarfield() }
+                        addLayer(.starfield) { try document.addLayerFromMenu(.starfield) }
                     }.disabled(!document.permitsStructureEditing)
                     Button(WSSMusicNotesText.title) {
-                        addLayer(.musicNotes) { try document.addMusicNotes() }
+                        addLayer(.musicNotes) { try document.addLayerFromMenu(.musicNotes) }
                     }.disabled(!document.permitsStructureEditing)
                     Button(WSSSlimeText.text("title")) {
-                        addLayer(.slime) { try document.addSlime() }
+                        addLayer(.slime) { try document.addLayerFromMenu(.slime) }
                     }.disabled(!document.permitsStructureEditing)
                     Button(WSSSlimePuddleText.text("title")) {
-                        addLayer(.slimePuddle) { try document.addSlimePuddle() }
+                        addLayer(.slimePuddle) { try document.addLayerFromMenu(.slimePuddle) }
                     }.disabled(!document.permitsStructureEditing)
                     Button(WSSFogText.text("title")) {
                         do {
@@ -134,19 +134,19 @@ struct WSSEditorView: View {
                         }
                     }.disabled(!document.permitsStructureEditing)
                     Button(WSSBubblesText.title) {
-                        addLayer(.bubbles) { try document.addBubbles() }
+                        addLayer(.bubbles) { try document.addLayerFromMenu(.bubbles) }
                     }.disabled(!document.permitsStructureEditing)
                     Button(WSSStormText.title) {
-                        addLayer(.storm) { try document.addStorm() }
+                        addLayer(.storm) { try document.addLayerFromMenu(.storm) }
                     }.disabled(!document.permitsStructureEditing)
                     Button(EditorText.effectRain.text) {
-                        addLayer(.rain) { try document.addRain() }
+                        addLayer(.rain) { try document.addLayerFromMenu(.rain) }
                     }.disabled(!document.permitsStructureEditing)
                     Divider()
                     ForEach(WSSAddableEffect.allCases, id: \.self) { kind in
                         Button(kind.title) {
                             do {
-                                try document.addEffect(kind)
+                                try document.addEffectFromMenu(kind)
                                 effectCreationError = nil
                                 addRejection = nil
                             } catch {

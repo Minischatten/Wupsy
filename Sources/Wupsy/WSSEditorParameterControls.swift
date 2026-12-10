@@ -19,6 +19,26 @@ struct WSSEditorParameterControls: View {
                 .secondary)
         }
         if let address,
+            let seed = WSSEditorParameter.cloudsSeed(in: document.state.workingModel, at: address)
+        {
+            WSSSeedField(
+                seed: seed, title: WSSSeedText.title, rollHelp: WSSSeedText.roll,
+                commit: { value in
+                    if let current = self.address {
+                        try document.setCloudsSeed(at: current, value: Double(value))
+                    }
+                },
+                roll: {
+                    if let current = self.address {
+                        try document.rerollCloudsSeed(at: current)
+                    }
+                },
+                invalid: {
+                    WSSDocumentError.invalid("clouds seed must be an unsigned 32-bit integer")
+                }
+            ).disabled(document.interactionLocked)
+        }
+        if let address,
             let seed = WSSEditorParameter.rippleSeed(in: document.state.workingModel, at: address)
         {
             WSSInputDisclosureGroup(title: EditorText.rippleAdvanced.text) {
@@ -27,23 +47,23 @@ struct WSSEditorParameterControls: View {
                         parameter in
                         control(parameter)
                     }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(EditorText.rippleSeed.text).wupsyFont(.caption).foregroundStyle(
-                            .secondary)
-                        WSSParameterTextField(
-                            value: Float(seed), range: 0...Float(UInt32.max),
-                            title: EditorText.rippleSeed.text, maximumFractionDigits: 0,
-                            exactValue: Double(seed), exactRange: 0...Double(UInt32.max),
-                            commitExact: { value in
-                                if let current = self.address {
-                                    try document.setRippleSeed(at: current, value: value)
-                                }
-                            },
-                            commit: { _ in
-                                throw WSSDocumentError.invalid("exact seed input required")
+                    WSSSeedField(
+                        seed: seed, title: EditorText.rippleSeed.text,
+                        rollHelp: WSSSeedText.roll,
+                        commit: { value in
+                            if let current = self.address {
+                                try document.setRippleSeed(at: current, value: Double(value))
                             }
-                        )
-                    }
+                        },
+                        roll: {
+                            if let current = self.address {
+                                try document.rerollRippleSeed(at: current)
+                            }
+                        },
+                        invalid: {
+                            WSSDocumentError.invalid(
+                                "ripple seed must be an unsigned 32-bit integer")
+                        })
                     Text(EditorText.rippleLateralHelp.text).wupsyFont(.caption).foregroundStyle(
                         .secondary)
                 }.wupsyPadding(.top, 6)

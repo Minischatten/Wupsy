@@ -4302,6 +4302,57 @@
         }
       }
     },
+    "editor.seed.roll": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roll a new seed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuen Seed würfeln"
+          }
+        }
+      }
+    },
+    "editor.seed.rollMilkyWay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roll a new Milky Way seed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuen Milchstraßen-Seed würfeln"
+          }
+        }
+      }
+    },
+    "editor.seed.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seed"
+          }
+        }
+      }
+    },
     "editor.bubbles.rollSeed": {
       "extractionState": "manual",
       "localizations": {

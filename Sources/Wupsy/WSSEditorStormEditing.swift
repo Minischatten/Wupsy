@@ -19,10 +19,16 @@ extension WSSEditorDocument {
         _ = try model.explainingLimits { try model.encoded() }
         return model
     }
-    func addStorm() throws {
+    func addStorm(seed: UInt32? = nil) throws {
         guard permitsStructureEditing, finishEditing(), permitsStructureEditing else { return }
         try maintenance.withMutation {
-            let model = try modelAddingStorm()
+            var model = try modelAddingStorm()
+            if let seed,
+                case .storm(var layer) = model.layers[model.layers.count - 1].content
+            {
+                layer.storm.seed = seed
+                model.layers[model.layers.count - 1].content = .storm(layer)
+            }
             var ids = identity
             let id = WSSLayerID()
             ids.layers.append(.init(id: id, effects: []))

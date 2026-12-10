@@ -65,25 +65,36 @@ struct WSSStarfieldParameterControls: View {
                             }
                         }))
                 ForEach(WSSStarfieldParameter.allCases, id: \.self) { parameter in
-                    HStack {
-                        Text(parameter.title).wupsyFont(.caption)
-                        Spacer()
-                        WSSParameterTextField(
-                            value: Float(parameter.value(value.starfield)),
-                            range: Float(
-                                parameter.range.lowerBound)...Float(parameter.range.upperBound),
-                            title: parameter.title,
-                            maximumFractionDigits: parameter.integral ? 0 : 3,
-                            exactValue: parameter.value(value.starfield),
-                            exactRange: parameter.range,
-                            commitExact: {
-                                try document.setStarfield(parameter, value: $0, layer: layer)
-                            },
+                    if parameter == .seed {
+                        WSSSeedField(
+                            seed: value.starfield.seed, title: parameter.title,
+                            rollHelp: WSSSeedText.roll,
                             commit: {
-                                try document.setStarfield(
-                                    parameter, value: Double($0), layer: layer)
-                            }
-                        ).wupsyControlFrame(width: 110)
+                                try document.setStarfield(.seed, value: Double($0), layer: layer)
+                            },
+                            roll: { perform { try document.rerollStarfieldSeed(layer) } },
+                            invalid: { WSSSceneError.invalid("starfield parameter") })
+                    } else {
+                        HStack {
+                            Text(parameter.title).wupsyFont(.caption)
+                            Spacer()
+                            WSSParameterTextField(
+                                value: Float(parameter.value(value.starfield)),
+                                range: Float(
+                                    parameter.range.lowerBound)...Float(parameter.range.upperBound),
+                                title: parameter.title,
+                                maximumFractionDigits: parameter.integral ? 0 : 3,
+                                exactValue: parameter.value(value.starfield),
+                                exactRange: parameter.range,
+                                commitExact: {
+                                    try document.setStarfield(parameter, value: $0, layer: layer)
+                                },
+                                commit: {
+                                    try document.setStarfield(
+                                        parameter, value: Double($0), layer: layer)
+                                }
+                            ).wupsyControlFrame(width: 110)
+                        }
                     }
                 }
                 Text(WSSStarfieldText.text("help")).wupsyFont(.caption).foregroundStyle(.secondary)

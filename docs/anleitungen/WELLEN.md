@@ -31,7 +31,7 @@ Beginne mit kleinen Werten: Eine sanfte **Wellenstärke** zwischen `2` und `8` i
 - **Evolution** bestimmt, wie schnell sich die einzelnen Wellen unabhängig vom Wandern über die Zeit verändern. Bei `0` zusammen mit **Ausbreitungsgeschwindigkeit** `0` steht das Muster völlig still.
 - **Strukturrotation (°)** dreht das Muster selbst, ohne die Wanderrichtung zu ändern.
 - **Seitliches Detail** bestimmt, wie fein der seitliche Anteil der Verzerrung ist. Höhere Werte geben feinere Strukturen, nicht grundsätzlich weniger Bewegung.
-- **Seed** wählt eines von vielen Wellenmustern. Gleiche Einstellungen mit gleichem Seed sehen immer gleich aus.
+- **Seed** wählt eines von vielen Wellenmustern. Gleiche Einstellungen mit gleichem Seed sehen immer gleich aus. Neue Welleneffekte bekommen einen zufälligen Seed, der Würfelknopf daneben setzt einen neuen ([Seed und Würfel](EDITOR.de.md#seed-und-würfel)).
 
 Die Regler decken alltägliche Werte ab. In die Zahlenfelder kannst du größere Werte tippen, zum Beispiel eine **Wellenlänge** jenseits des Reglerendes.
 

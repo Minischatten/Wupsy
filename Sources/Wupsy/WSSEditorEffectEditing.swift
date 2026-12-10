@@ -153,7 +153,9 @@ extension WSSEditorDocument {
         model.layers[index].content = .image(image)
         return (try? model.scene()) != nil
     }
-    func addEffect(_ kind: WSSAddableEffect) throws {
+    /// `seed` applies to Ripple and Clouds, the image effects with a seed; without one the
+    /// default stays.
+    func addEffect(_ kind: WSSAddableEffect, seed: UInt32? = nil) throws {
         guard canAddEffect(kind) else { return }
         try maintenance.withMutation {
             guard canAddEffect(kind), finishEditing(), canAddEffect(kind),
@@ -198,6 +200,19 @@ extension WSSEditorDocument {
                 region: regionGeneration.map { WSSAssetID(value: $0.path) })
             if let initialMask {
                 definition = try definition.settingMask(slot: .clouds, definition: initialMask)
+            }
+            if let seed {
+                try definition.updateParameters { effect in
+                    switch effect {
+                    case .ripple(var ripple):
+                        ripple.seed = seed
+                        effect = .ripple(ripple)
+                    case .clouds(var clouds):
+                        clouds.seed = seed
+                        effect = .clouds(clouds)
+                    case .flow: break
+                    }
+                }
             }
             image.effects.append(definition)
             var model = before

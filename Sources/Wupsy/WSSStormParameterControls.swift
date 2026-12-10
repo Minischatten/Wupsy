@@ -28,23 +28,36 @@ struct WSSStormParameterControls: View {
                     WSSStormParameter.allCases.filter { ![.red, .green, .blue].contains($0) },
                     id: \.self
                 ) { parameter in
-                    HStack {
-                        Text(parameter.title).wupsyFont(.caption)
-                        Spacer()
-                        WSSParameterTextField(
-                            value: Float(parameter.value(storm.storm)),
-                            range: Float(
-                                parameter.range.lowerBound)...Float(parameter.range.upperBound),
-                            title: parameter.title,
-                            maximumFractionDigits: parameter.integral ? 0 : 3,
-                            exactValue: parameter.value(storm.storm), exactRange: parameter.range,
-                            commitExact: {
-                                try document.setStorm(parameter, value: $0, layer: layer)
-                            },
+                    if parameter == .seed {
+                        WSSSeedField(
+                            seed: storm.storm.seed, title: parameter.title,
+                            rollHelp: WSSSeedText.roll,
                             commit: {
-                                try document.setStorm(parameter, value: Double($0), layer: layer)
-                            }
-                        ).wupsyControlFrame(width: 110)
+                                try document.setStorm(.seed, value: Double($0), layer: layer)
+                            },
+                            roll: { perform { try document.rerollStormSeed(layer) } },
+                            invalid: { WSSSceneError.invalid("storm parameter seed") })
+                    } else {
+                        HStack {
+                            Text(parameter.title).wupsyFont(.caption)
+                            Spacer()
+                            WSSParameterTextField(
+                                value: Float(parameter.value(storm.storm)),
+                                range: Float(
+                                    parameter.range.lowerBound)...Float(parameter.range.upperBound),
+                                title: parameter.title,
+                                maximumFractionDigits: parameter.integral ? 0 : 3,
+                                exactValue: parameter.value(storm.storm),
+                                exactRange: parameter.range,
+                                commitExact: {
+                                    try document.setStorm(parameter, value: $0, layer: layer)
+                                },
+                                commit: {
+                                    try document.setStorm(
+                                        parameter, value: Double($0), layer: layer)
+                                }
+                            ).wupsyControlFrame(width: 110)
+                        }
                     }
                 }
                 Divider()

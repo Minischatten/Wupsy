@@ -25,7 +25,7 @@ To keep stars out of the foreground, place the Starfield layer behind the images
 | **Star size** | How large each star is. |
 | **Brightness** | How bright the stars are. |
 | **Color variation (0–1)** | How much the stars differ slightly from the base color. `0` makes all stars the same color. |
-| **Seed** | Picks a different arrangement of stars. The same seed always gives the same sky. |
+| **Seed** | Picks a different arrangement of stars. The same seed always gives the same sky. A new layer gets a random seed, and the dice button next to the field rolls a new one ([Seed and dice](EDITOR.md#seed-and-dice)). |
 | **Horizontal drift (units/s)** and **Vertical drift (units/s)** | Let the whole sky drift slowly. Positive horizontal values move right, positive vertical values move up. A star that leaves the region on one side reappears on the opposite side, so the sky keeps its stars. Stars are shown only inside the region. |
 
 ### Twinkling
@@ -46,7 +46,7 @@ Shooting stars use the base color and move independently of the star drift. Two 
 
 The **Milky Way** is off by default. Turn it on to add a faint band of light behind the stars.
 
-- **Milky Way color** and **Milky Way seed** set its color and pattern.
+- **Milky Way color** and **Milky Way seed** set its color and pattern. The Milky Way seed is independent of the star seed and has its own dice.
 - **Position X (0–1)** and **Position Y (0–1)** place the band as fractions of the region. **Band width (0.03–1)** is a fraction of the region's shorter side.
 - **Band angle (°)** turns the band counterclockwise: `0°` is horizontal, `90°` vertical.
 - **Intensity**, **Structure** and **Dust lanes** shape only the Milky Way.

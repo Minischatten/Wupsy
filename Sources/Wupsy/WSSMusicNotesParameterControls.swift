@@ -16,10 +16,16 @@ extension WSSEditorDocument {
         return layer
     }
 
-    func addMusicNotes() throws {
+    /// Without a seed the model's fixed default stays.
+    func addMusicNotes(seed: UInt32? = nil) throws {
         guard permitsStructureEditing, finishEditing(), permitsStructureEditing else { return }
         try maintenance.withMutation {
-            let model = try modelAddingMusicNotes()
+            var model = try modelAddingMusicNotes()
+            if let seed, case .musicNotes(var layer) = model.layers[model.layers.count - 1].content
+            {
+                layer.notes.seed = seed
+                model.layers[model.layers.count - 1].content = .musicNotes(layer)
+            }
             var ids = identity
             let id = WSSLayerID()
             ids.layers.append(.init(id: id, effects: []))
@@ -252,11 +258,25 @@ struct WSSMusicNotesParameterControls: View {
                     toggle("rotation", notes: notes, property: \.rotation)
                     motionControls(.rotationStrength, .rotationFrequency, notes: notes)
                 }
+                if value.usesSeed { seedField(notes.seed) }
                 Button(WSSEffectReset.title) { perform { try document.resetMusicNotes(layer) } }
                 if let error { Text(error).wupsyFont(.caption).foregroundStyle(.red) }
             }
         }
         .disabled(!document.permitsStructureEditing)
+    }
+
+    private func seedField(_ seed: UInt32) -> some View {
+        let title = WSSSeedText.title
+        return WSSSeedField(
+            seed: seed, title: title, rollHelp: WSSSeedText.roll,
+            commit: { value in
+                try document.changeMusicNotes(layer, name: title) { $0.seed = value }
+            },
+            roll: { perform { try document.rerollMusicNotesSeed(layer) } },
+            invalid: {
+                WSSDocumentError.invalid("music notes seed must be an unsigned 32-bit integer")
+            })
     }
 
     private func depthControls(_ value: WSSMusicNotesLayer) -> some View {

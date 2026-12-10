@@ -168,6 +168,15 @@ These budgets do **not** shrink when you delete a layer, an effect or a mask, an
 
 A file that is invalid or already beyond a limit when it is opened is reported as invalid data.
 
+## Seed and dice
+
+A **Seed** is the starting number of a random pattern. The same settings with the same seed always look the same. **Ripple** (under **Advanced settings**), **Clouds**, **Rain**, **Music Notes**, **Starfield** (stars and Milky Way separately), **Storm**, **Slime**, **Slime Puddle**, **Bubbles** and a **Cursor Trail** from an older project with random colors have a seed. Fog has no adjustable seed. A field appears only where the seed has an effect.
+
+- **Type a number:** the field takes any whole number from `0` to `4294967295`.
+- **Roll the dice:** the dice button next to the field sets a new random seed. It changes nothing else, the preview updates at once, and one **⌘Z** restores the previous seed. A valid number you have typed but not confirmed is applied first, as an undo step of its own. While a rejected input is open, the dice does nothing.
+- **Add something new:** every layer and every Ripple or Clouds effect you add with **+** gets a random seed. The exception is Cursor Trail, whose new color gradient uses no randomness. Redo (**⇧⌘Z**) brings back the same seed.
+- **Existing seeds stay:** opening, duplicating, Save As, restoring a backup and switching a preset change no seed.
+
 ## Numeric fields and Undo
 
 Numeric fields keep their displayed spelling when focused. Empty/incomplete text is permitted while typing. Return and successful focus loss commit valid, finite, in-range input. Invalid text keeps an error hint and does not change the document; Escape restores the latest model value. German decimal commas are accepted; direct input retains supported Float/Double precision.

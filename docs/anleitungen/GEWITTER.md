@@ -32,7 +32,7 @@ Zweige und Glow können über den Rahmen hinausreichen. Für genaue Platzierung 
 | **Glow-Breite** | Wie weit der Schein um den Blitz reicht. |
 | **Helligkeit** | Wie hell der Blitz ist. |
 | **Verzweigungstiefe (0–3)** | Wie viele Verzweigungsstufen der Blitz hat. `0` zeichnet nur die Hauptlinie. |
-| **Seed** | Wählt eine von vielen Blitzformen. Derselbe Seed zeichnet immer denselben Blitz. |
+| **Seed** | Wählt eine von vielen Blitzformen. Derselbe Seed zeichnet immer denselben Blitz. Neue Ebenen bekommen einen zufälligen Seed, der Würfelknopf daneben setzt einen neuen ([Seed und Würfel](EDITOR.de.md#seed-und-würfel)). |
 
 ## Den Rhythmus einstellen
 

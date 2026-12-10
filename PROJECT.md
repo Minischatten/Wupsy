@@ -331,10 +331,19 @@ Planned order of the remaining development:
    accepted; the test defects found there are fixed). Accepted limits: older Wupsy versions
    cannot open a scene with a bubble layer; no area budget; no confirmed on-screen
    presentation on macOS 26 (VM only); the measurement limits of the performance check.
-4. Parametric spiral generator for spatial Bézier paths
-   ([idea](docs/FUTURE-IDEAS.md#easier-bézier-path-editing)).
+4. Seed controls (K1, K1a): **complete** (numeric seed and dice for every effect with an
+   editable seed, random seeds for newly added effects;
+   [contract](docs/effects/COMMON.md#seeds-in-the-editor)). An adjustable fog seed is
+   deliberately not implemented: the design benefit does not justify extending the model,
+   scene format and renderer. It is not open work and is reconsidered only on concrete need
+   ([analysis](docs/analysis/Nebel-Seed-Analyse-K1a.md)).
+5. Parametric spiral generator for spatial Bézier paths
+   ([idea](docs/FUTURE-IDEAS.md#easier-bézier-path-editing)): whether to build it is a
+   later decision of the project maintainer.
 
-Next area: the spiral generator.
+Open and independent of each other: the click areas of inspector group headers and the
+compiler warnings ([below](#open-observations-and-deferred-work)), and the decision on
+the generator. None of them is ordered yet.
 
 Context links from the editor into the manual are not ordered
 ([idea](docs/FUTURE-IDEAS.md#context-help-from-the-editor)). A release of 0.10.0 needs a
@@ -361,11 +370,9 @@ above, opens an investigation; none is marked as fixed.
 Deferred means neither fixed, discarded nor forgotten, and implies no promise for any
 version. Any inclusion needs new approval.
 
-- Cross-effect seed order (not approved): every other effect with a seed input should get the dice
-  of `WSSSeedField` and a random seed when a layer is added; Bubbles already does.
-- Small click area of inspector group headers, observed for ripples; check the other
-  inspectors too. Bubbles already uses the full header row.
-- Compiler warnings in app code
+- Check and fix the small click area of inspector group headers, observed especially for
+  ripples; check the other inspectors too. Bubbles already uses the full header row.
+- Investigate and clean up the compiler warnings in app code
   ([list](docs/analysis/Blasen-Abschlusspruefung-B5b.md#macos-26-kompatibilität)).
 - General memory work ([open points](docs/SLIME-PERFORMANCE.md#offene-punkte)), further Slime
   examinations ([points](docs/SLIME-PERFORMANCE.md#mögliche-spätere-untersuchungspunkte)) and

@@ -73,17 +73,18 @@ import XCTest
     }
 
     func testLayerLimitsOfStarfieldStormAndMusicNotes() async throws {
-        for (limit, add) in [
-            (WSSEditorLimitError.Limit.starfieldLayers, WSSEditorDocument.addStarfield),
-            (.stormLayers, WSSEditorDocument.addStorm),
-            (.musicNotesLayers, WSSEditorDocument.addMusicNotes),
-        ] {
+        let additions: [(WSSEditorLimitError.Limit, (WSSEditorDocument) throws -> Void)] = [
+            (.starfieldLayers, { try $0.addStarfield() }),
+            (.stormLayers, { try $0.addStorm() }),
+            (.musicNotesLayers, { try $0.addMusicNotes() }),
+        ]
+        for (limit, add) in additions {
             let doc = try await document()
             defer { doc.close() }
-            for _ in 0..<8 { try add(doc)() }
+            for _ in 0..<8 { try add(doc) }
             // A hidden layer counts.
             try doc.toggleVisibility(try selected(doc))
-            await assertRejected(doc, limit) { try add(doc)() }
+            await assertRejected(doc, limit) { try add(doc) }
             await assertRejected(doc, limit) { try await doc.duplicateLayer(try selected(doc)) }
         }
     }

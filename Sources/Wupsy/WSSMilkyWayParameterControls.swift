@@ -59,23 +59,35 @@ struct WSSMilkyWayParameterControls: View {
                     }
                 }
                 ForEach(WSSMilkyWayParameter.allCases, id: \.self) { parameter in
-                    HStack {
-                        Text(parameter.title).wupsyFont(.caption)
-                        Spacer()
-                        WSSParameterTextField(
-                            value: Float(parameter.value(m)),
-                            range: Float(
-                                parameter.range.lowerBound)...Float(parameter.range.upperBound),
-                            title: parameter.title,
-                            maximumFractionDigits: parameter == .seed ? 0 : 3,
-                            exactValue: parameter.value(m), exactRange: parameter.range,
-                            commitExact: {
-                                try document.setMilkyWay(parameter, value: $0, layer: layer)
-                            },
+                    if parameter == .seed {
+                        WSSSeedField(
+                            seed: m.seed, title: parameter.title,
+                            rollHelp: WSSSeedText.rollMilkyWay,
                             commit: {
-                                try document.setMilkyWay(parameter, value: Double($0), layer: layer)
-                            }
-                        ).wupsyControlFrame(width: 110)
+                                try document.setMilkyWay(.seed, value: Double($0), layer: layer)
+                            },
+                            roll: { perform { try document.rerollMilkyWaySeed(layer) } },
+                            invalid: { WSSSceneError.invalid("milky way parameter") },
+                            rollIdentifier: "wss.seed.roll.milkyWay")
+                    } else {
+                        HStack {
+                            Text(parameter.title).wupsyFont(.caption)
+                            Spacer()
+                            WSSParameterTextField(
+                                value: Float(parameter.value(m)),
+                                range: Float(
+                                    parameter.range.lowerBound)...Float(parameter.range.upperBound),
+                                title: parameter.title, maximumFractionDigits: 3,
+                                exactValue: parameter.value(m), exactRange: parameter.range,
+                                commitExact: {
+                                    try document.setMilkyWay(parameter, value: $0, layer: layer)
+                                },
+                                commit: {
+                                    try document.setMilkyWay(
+                                        parameter, value: Double($0), layer: layer)
+                                }
+                            ).wupsyControlFrame(width: 110)
+                        }
                     }
                 }
                 Text(WSSStarfieldText.text("milkyWay.help")).wupsyFont(.caption).foregroundStyle(

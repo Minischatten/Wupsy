@@ -24,6 +24,8 @@ A new trail uses two colors, a cyan and an orange, that blend along its length.
 
 If a trail comes from an older project with other colors, the inspector shows **Edit as Two-Color Gradient**. Until you click it, the existing palette and color mode stay as they are. Clicking it uses the first and last colors of the palette, and you can undo it.
 
+If such an older trail picks a random color from its palette for each piece, the inspector also shows the **Seed** with its dice. It decides the order of the colors ([details](EDITOR.md#seed-and-dice)). A color gradient involves no randomness and therefore has no seed field.
+
 ## Try it: a soft, calm trail
 
 The values below are suggestions within the allowed ranges. Adjust them to your picture.

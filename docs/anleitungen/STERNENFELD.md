@@ -25,7 +25,7 @@ Damit Sterne nicht in den Vordergrund ragen, lege die Sternenfeld-Ebene hinter d
 | **Sterngröße** | Wie groß jeder Stern ist. |
 | **Helligkeit** | Wie hell die Sterne sind. |
 | **Farbvariation (0–1)** | Wie stark die Sterne leicht von der Grundfarbe abweichen. `0` macht alle Sterne gleichfarbig. |
-| **Seed** | Wählt eine andere Anordnung der Sterne. Derselbe Seed ergibt immer denselben Himmel. |
+| **Seed** | Wählt eine andere Anordnung der Sterne. Derselbe Seed ergibt immer denselben Himmel. Neue Ebenen bekommen einen zufälligen Seed, der Würfelknopf daneben setzt einen neuen ([Seed und Würfel](EDITOR.de.md#seed-und-würfel)). |
 | **Horizontale Drift (Einheiten/s)** und **Vertikale Drift (Einheiten/s)** | Lassen den ganzen Himmel langsam driften. Positive horizontale Werte bewegen nach rechts, positive vertikale nach oben. Ein Stern, der den Bereich an einer Seite verlässt, erscheint an der gegenüberliegenden Seite wieder, der Himmel behält also seine Sterne. Sterne werden nur innerhalb des Bereichs gezeigt. |
 
 ### Funkeln
@@ -46,7 +46,7 @@ Sternschnuppen verwenden die Grundfarbe und bewegen sich unabhängig von der Ste
 
 Die **Milchstraße** ist standardmäßig ausgeschaltet. Schalte sie ein, um hinter den Sternen ein schwaches Lichtband zu ergänzen.
 
-- **Milchstraßenfarbe** und **Milchstraßen-Seed** bestimmen Farbe und Muster.
+- **Milchstraßenfarbe** und **Milchstraßen-Seed** bestimmen Farbe und Muster. Der Milchstraßen-Seed ist unabhängig vom Seed der Sterne und hat einen eigenen Würfel.
 - **Position X (0–1)** und **Position Y (0–1)** platzieren das Band als Anteile des Bereichs. **Bandbreite (0,03–1)** ist ein Anteil der kürzeren Seite des Bereichs.
 - **Bandwinkel (°)** dreht das Band gegen den Uhrzeigersinn: `0°` ist waagerecht, `90°` senkrecht.
 - **Intensität**, **Strukturstärke** und **Staubbänder** wirken nur auf die Milchstraße.

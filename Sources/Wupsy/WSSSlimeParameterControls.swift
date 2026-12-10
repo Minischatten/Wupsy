@@ -51,10 +51,17 @@ extension WSSEditorDocument {
                         transform: transform, configuration: configuration))))
         return model
     }
-    func addSlime() throws {
+    /// Without a seed the new layer keeps the model's default.
+    func addSlime(seed: UInt32? = nil) throws {
         guard permitsStructureEditing, finishEditing(), permitsStructureEditing else { return }
         try maintenance.withMutation {
-            let model = try modelAddingSlime()
+            var model = try modelAddingSlime()
+            if let seed,
+                case .slime(var layer) = model.layers[model.layers.count - 1].content
+            {
+                layer.configuration.variationSeed = seed
+                model.layers[model.layers.count - 1].content = .slime(layer)
+            }
             var ids = identity
             let id = WSSLayerID()
             ids.layers.append(.init(id: id, effects: []))
@@ -630,25 +637,24 @@ struct WSSSlimeParameterControls: View {
         .accessibilityIdentifier("wss.slime.formations")
     }
 
-    // Same exact integer entry as the seeds of the other native effects.
     private func seedField(_ seed: UInt32) -> some View {
         let title = WSSSlimeText.text("variationSeed")
-        return HStack {
-            Text(title).wupsyFont(.caption)
-            Spacer()
-            WSSParameterTextField(
-                value: Float(seed), range: 0...Float(UInt32.max), title: title,
-                maximumFractionDigits: 0, exactValue: Double(seed),
-                exactRange: 0...Double(UInt32.max),
-                commitExact: { value in
-                    guard let seed = UInt32(exactly: value) else { throw WSSSlimeTimingError.seed }
-                    try document.changeSlime(layer, name: title) {
-                        $0.configuration.variationSeed = seed
-                    }
-                },
-                commit: { _ in throw WSSSlimeTimingError.seed }
-            ).wupsyControlFrame(width: 110)
-        }
+        return WSSSeedField(
+            seed: seed, title: title, rollHelp: WSSSeedText.roll,
+            commit: { seed in
+                try document.changeSlime(layer, name: title) {
+                    $0.configuration.variationSeed = seed
+                }
+            },
+            roll: {
+                do {
+                    try document.rerollSlimeSeed(layer)
+                    editError = nil
+                } catch {
+                    editError = EditorErrorPresentation.message(error)
+                }
+            },
+            invalid: { WSSSlimeTimingError.seed })
     }
 
     private func colorField(

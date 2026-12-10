@@ -23,6 +23,7 @@ Halte beim Malen die **Wahltaste** gedrückt, um zu radieren, und die **Leertast
 | **Dichte** | Wie viel der gemalten Fläche die Wolken bedecken. Niedrige Werte geben wenige verstreute Wolken, hohe eine fast geschlossene Decke. |
 | **Helligkeit** | Der Ton der Wolken, von dunkel (`0`) über Weiß (`1`) bis etwas heller (bis `2`). Sie ändert den Ton, nicht die Deckkraft. |
 | **Primärskalierung** | Die Größe der Wolkenstrukturen. Größere Werte geben größere Wolken. |
+| **Seed** | Bestimmt Form und Lage der Wolken. Der Würfel daneben ergibt ein neues Muster bei sonst gleichen Einstellungen ([Details](EDITOR.de.md#seed-und-würfel)). |
 
 Die Regler decken alltägliche Werte ab; größere kannst du in die Zahlenfelder tippen. Eine langsame Drift von `5` bis `20` px/s ist ein ruhiger Bereich zum Einstieg. Hat ein Wolkeneffekt in einer vorhandenen Szene bereits ein zweites Wolkenfeld, erscheinen dessen Geschwindigkeiten als **Zweites Feld: Horizontalgeschwindigkeit (px/s)** und **Zweites Feld: Vertikalgeschwindigkeit (px/s)**.
 

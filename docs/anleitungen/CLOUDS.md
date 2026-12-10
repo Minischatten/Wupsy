@@ -23,6 +23,7 @@ Hold **Option** while painting to erase. Erasing removes the paint completely, e
 | **Density** | How much of the painted area the clouds cover. Low values give a few scattered clouds, high values an almost closed cover. |
 | **Brightness** | The tone of the clouds, from dark (`0`) to white (`1`) and a little brighter (up to `2`). It changes the tone, not the opacity. |
 | **Primary scale** | The size of the cloud structures. Larger values give larger clouds. |
+| **Seed** | Decides the shape and position of the clouds. The dice next to it gives a new pattern with otherwise unchanged settings ([details](EDITOR.md#seed-and-dice)). |
 
 The sliders cover everyday values; you can type larger ones into the number fields. A slow drift of `5` to `20` px/s is a calm range to start with. If a Clouds effect in an existing scene already has a second cloud field, its speeds appear as **Secondary horizontal speed (px/s)** and **Secondary vertical speed (px/s)**.
 

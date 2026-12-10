@@ -198,7 +198,10 @@ import XCTest
         XCTAssertEqual(try added { try doc.addSlime() }, "fx")
         XCTAssertEqual(try added { try doc.addSlimePuddle() }, "fx")
         XCTAssertEqual(try added { try doc.addStorm() }, "fx")
-        for add in [doc.addMusicNotes, doc.addStarfield, doc.addRain, doc.addTrail, doc.addFog] {
+        XCTAssertEqual(try added { try doc.addStarfield() }, "fx")
+        XCTAssertEqual(try added { try doc.addMusicNotes() }, "fx")
+        XCTAssertEqual(try added { try doc.addRain() }, "fx")
+        for add in [doc.addTrail, doc.addFog] {
             XCTAssertEqual(try added(add), "fx")
         }
         let effects = doc.structureRows.filter { $0.depth == 1 }

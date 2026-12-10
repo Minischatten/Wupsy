@@ -236,6 +236,13 @@ struct WSSMusicNotesLayer: Equatable {
         return Float(time.truncatingRemainder(dividingBy: 1 / abs(rate)) * rate)
     }
 
+    /// Whether the seed changes anything visible. Moving notes draw their places, symbols
+    /// and motion phases from it; a single symbol only the phase of hovering and rocking.
+    var usesSeed: Bool {
+        guard let single = singleSymbol else { return true }
+        return notes.hoverAmount > 0 || rockingAmount(for: single) > 0
+    }
+
     static func instances(seed: UInt32) -> [SIMD4<Float>] {
         var random = WSSRainRandom(seed: UInt64(seed) << 32 | 0x4E4F_5445)  // NOTE
         return (0..<maximumCount).map { _ in

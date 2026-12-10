@@ -49,6 +49,33 @@ enum WSSEditorParameter: String, CaseIterable {
         return candidate
     }
 
+    static func cloudsSeed(in model: WSSSceneDocumentV1, at address: WSSEffectAddress) -> UInt32? {
+        guard model.layers.indices.contains(address.layerIndex),
+            case .image(let image) = model.layers[address.layerIndex].content,
+            image.effects.indices.contains(address.effectIndex),
+            case .clouds(let clouds) = image.effects[address.effectIndex].native
+        else { return nil }
+        return clouds.seed
+    }
+    static func applyingCloudsSeed(
+        _ value: Double, to model: WSSSceneDocumentV1,
+        at address: WSSEffectAddress
+    ) throws -> WSSSceneDocumentV1 {
+        guard let seed = UInt32(exactly: value), cloudsSeed(in: model, at: address) != nil,
+            case .image(var image) = model.layers[address.layerIndex].content
+        else { throw WSSDocumentError.invalid("clouds seed must be an unsigned 32-bit integer") }
+        try image.effects[address.effectIndex].updateParameters { effect in
+            if case .clouds(var clouds) = effect {
+                clouds.seed = seed
+                effect = .clouds(clouds)
+            }
+        }
+        var candidate = model
+        candidate.layers[address.layerIndex].content = .image(image)
+        _ = try candidate.scene()
+        return candidate
+    }
+
     var title: String { localizedTitle() }
     func localizedTitle(language: String? = nil) -> String {
         switch self {
