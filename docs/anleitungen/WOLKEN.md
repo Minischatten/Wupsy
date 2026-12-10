@@ -11,7 +11,7 @@ Wolken lassen weiche Wolkenmuster über ein Bild ziehen, zum Beispiel über eine
 3. Ein neuer Wolkeneffekt beginnt mit einer **schwarzen Maske**, es sind also noch keine Wolken zu sehen. Klicke entweder auf **Pinsel** und male die Fläche, in der Wolken erscheinen sollen, oder wähle im Menü **Maske** den Eintrag **Maske füllen**, damit Wolken das ganze Bild bedecken.
 4. Schau in die **Live-Vorschau**. Die Arbeitsfläche zeigt nur die Anordnung deiner Ebenen; die ziehenden Wolken siehst du in der Live-Vorschau und auf dem Desktop.
 
-Halte beim Malen die **Wahltaste** gedrückt, um zu radieren, und die **Leertaste**, um die Ansicht zu verschieben.
+Halte beim Malen die **Wahltaste** gedrückt, um zu radieren, und die **Leertaste**, um die Ansicht zu verschieben. Radieren entfernt die Bemalung vollständig, auch bei niedriger Deckkraft.
 
 ## Die Wolken formen
 

@@ -6,12 +6,15 @@ struct WSSCanvasTransformTransaction {
     let model: WSSSceneDocumentV1
     let identity: WSSEditorIdentity
     let selection: WSSEditorSelection?
+    /// Set for a drag of a bubble line or point source, which is no frame transform.
+    var bubblesHandle: WSSBubblesSourceHandle? = nil
 }
 extension WSSEditorDocument {
     func canTransform(_ layer: WSSLayerID) -> Bool {
         guard !closed, !interactionLocked,
             let index = identity.layers.firstIndex(where: { $0.id == layer }),
             state.workingModel.layers[index].canvasTransform != nil
+                || bubblesLayer(layer)?.bubbles.editsSourceHandles == true
         else { return false }
         return workingScene.layers[index].visible
     }
@@ -28,6 +31,13 @@ extension WSSEditorDocument {
         }
         if slimePuddleLayer(id) != nil { return WSSSlimePuddleText.text("transformHelp") }
         if starfieldLayer(id) != nil { return WSSStarfieldText.text("help") }
+        if let bubbles = bubblesLayer(id) {
+            switch bubbles.bubbles.source {
+            case .line: return WSSBubblesText.text("lineHelp")
+            case .point: return WSSBubblesText.text("pointHelp")
+            default: return WSSBubblesText.text("regionFrameHelp")
+            }
+        }
         return stormLayer(id) == nil ? EditorText.transformHint.text : WSSStormText.transformHelp
     }
     @discardableResult
@@ -139,6 +149,17 @@ extension WSSEditorDocument {
                 layer.starfield = try original.starfield.applying(transform)
             }
             model.layers[index].content = .starfield(layer)
+        case .bubbles(var layer):
+            guard
+                let originalIndex = transaction.identity.layers.firstIndex(where: {
+                    $0.id == transaction.layer
+                }),
+                case .bubbles(let original) = transaction.model.layers[originalIndex].content,
+                original.editsRegion
+            else { return }
+            layer.bubbles = original.bubbles.applyingRegion(transform, kind: transaction.kind)
+            try layer.validate()
+            model.layers[index].content = .bubbles(layer)
         case .storm(var layer):
             guard
                 let originalIndex = transaction.identity.layers.firstIndex(where: {
@@ -168,11 +189,23 @@ extension WSSEditorDocument {
             case .scale, .scaleEdge: name = EditorText.scaleImage.text
             case .rotate: name = EditorText.rotateImage.text
             }
-            let undoName =
-                starfieldLayer(transaction.layer) != nil
-                ? WSSStarfieldText.title
-                : stormLayer(transaction.layer) == nil
-                    ? name : WSSStormText.transformUndo(transaction.kind)
+            let undoName: String
+            if let bubbles = bubblesLayer(transaction.layer) {
+                let key: String
+                switch bubbles.bubbles.source {
+                case .line:
+                    key = transaction.bubblesHandle == .body ? "lineMoveUndo" : "lineEndUndo"
+                case .point: key = "pointMoveUndo"
+                default: key = transaction.kind == .move ? "regionMoveUndo" : "regionResizeUndo"
+                }
+                undoName = WSSBubblesText.text(key)
+            } else if starfieldLayer(transaction.layer) != nil {
+                undoName = WSSStarfieldText.title
+            } else if stormLayer(transaction.layer) != nil {
+                undoName = WSSStormText.transformUndo(transaction.kind)
+            } else {
+                undoName = name
+            }
             registerModelUndo(
                 transaction.model, name: undoName, ids: transaction.identity,
                 selected: transaction.selection)

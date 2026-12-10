@@ -41,6 +41,7 @@ enum WSSSceneLayer {
     case slimePuddle(WSSSlimePuddleLayer)
     case fog(WSSFogLayer)
     case musicNotes(WSSMusicNotesLayer)
+    case bubbles(WSSBubblesLayer)
     var visible: Bool {
         switch self {
         case .image(let l): return l.visible
@@ -52,6 +53,7 @@ enum WSSSceneLayer {
         case .slimePuddle(let l): return l.visible
         case .fog(let l): return l.visible
         case .musicNotes(let l): return l.visible
+        case .bubbles(let l): return l.visible
         }
     }
 }
@@ -115,6 +117,7 @@ struct WSSScene {
             case .slimePuddle: return false
             case .fog(let l): return l.visible && l.fog.isAnimated && !fogIsEmpty(l)
             case .musicNotes(let l): return l.isAnimated
+            case .bubbles(let l): return l.isAnimated
             case .storm(let l): return l.isAnimated
             case .rain(let l):
                 return l.visible && l.rain.speed > 0 && l.rain.density > 0 && l.rain.opacity.max > 0
@@ -205,6 +208,22 @@ struct WSSScene {
             noteCount += max(layer.notes.count, layer.singleSymbol == nil ? 0 : 1)
             guard noteCount <= WSSMusicNotesLayer.maximumPerScene else {
                 throw WSSSceneError.invalid("musicNotes scene budget")
+            }
+        }
+        var bubbleLayers = 0
+        var bubbleSlots = 0
+        for case .bubbles(let layer) in layers {
+            bubbleLayers += 1
+            try layer.validate()
+            bubbleSlots += layer.bubbles.slots
+            guard bubbleLayers <= WSSBubblesLayer.maximumLayers,
+                bubbleSlots <= WSSBubblesLayer.maximumSlotsPerScene
+            else { throw WSSSceneError.invalid("bubbles scene budget") }
+            if let asset = layer.bubbles.refractionImage,
+                layer.bubbles.refraction == .image,
+                !imageLayers.contains(where: { $0.asset.value == asset })
+            {
+                throw WSSSceneError.invalid("bubbles refraction image")
             }
         }
         var puddleCount = 0

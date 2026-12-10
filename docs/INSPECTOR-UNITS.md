@@ -205,3 +205,9 @@ werden im Canvas gezogen. Dabei bleiben ihre Koordinaten Szenenwerte.
 | Fallstrecke ab Pfadende (px) / Fall Distance from Path End (px) | 24…9159, UI dynamisch | S Projektion vom Pfadende zum endgültigen Tropfenmittelpunkt (nur Tropfen; Tropfengröße und Fallrichtung wie oben) | C Szenen-px |
 | Intervall (s) / Interval (s) | 0,1…3600 | F Nennabstand neuer Flussabschnitte | A Szenensekunden |
 | Breitenvariation (±%) / Width Variation (±%) | 0…50 % | N Anteil an der Flussbreite | A Prozent |
+
+## Blasen (Bubbles)
+
+Koordinaten und Radien sind Szenen-px (S), Zeiten in s, Frequenzen in Hz, Winkel in Grad; alle
+übrigen Felder sind Faktoren (F). Die Bereiche entsprechen den Feldern in
+[BUBBLES.md](effects/BUBBLES.md#document); die Einheit steht im Namen des Feldes.

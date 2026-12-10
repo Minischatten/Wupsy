@@ -73,7 +73,7 @@ The repository map is in [contributing](CONTRIBUTING.md#code-and-documentation-m
 - User guides, English and German, all in `docs/anleitungen/`: the overview of every
   guide is in the general guide ([English](docs/anleitungen/GUIDE.md#guides-for-every-topic),
   [Deutsch](docs/anleitungen/ANLEITUNG.md#anleitungen-zu-jedem-thema)); it covers the
-  editor and one guide for each of the eleven effects. `docs/EDITOR.md` and
+  editor and one guide for each of the twelve effects. `docs/EDITOR.md` and
   `docs/EDITOR.de.md` only forward to the moved editor guides. Technical effect
   contracts stay in `docs/effects/`. One source per guide: the built-in manual reads these
   files ([manual contract](docs/MANUAL.md)).
@@ -98,7 +98,7 @@ The repository map is in [contributing](CONTRIBUTING.md#code-and-documentation-m
   ([Deutsch](BRANDING.md), [English](BRANDING.en.md)).
 - Feature ideas: [future ideas](docs/FUTURE-IDEAS.md).
 - Historical records: [analyses](docs/analysis) (CI, pause, presentation, built-in
-  manual, JPEG, Slime drain, mask-based drain, target drops and the
+  manual, JPEG, Slime drain, mask-based drain, target drops, bubbles, bubble measurement and the
   [independent analysis of `7943738`](docs/analysis/Wupsy-Analysebericht-0.8.0.md)
   with [follow-up](docs/analysis/Wupsy-Analysebericht-0.8.0-Nachtrag.md)) and
   [development history](docs/history), including
@@ -291,7 +291,9 @@ Verification state:
   [compatibility check](CONTRIBUTING.md#compiler-compatibility-check); its prerequisites are
   not documented for them, so that check stays due before the next complete CI run. The last
   complete check for a release candidate was that of 2026-12-07 on `5cb09bb`
-  ([R5c](docs/releases/0.9.1-RECORD.md#vm-check-of-the-current-candidate-r5c)).
+  ([R5c](docs/releases/0.9.1-RECORD.md#vm-check-of-the-current-candidate-r5c)). The latest
+  targeted run is that of the [bubble check](docs/analysis/Blasen-Abschlusspruefung-B5b.md)
+  (2026-12-10).
 - The CI runner and the test VM use virtualized GPUs without reliable on-screen
   Metal presentation ([presentation tests](docs/METAL-PRESENTATION.md)). macOS 14
   and 15 are not practically verified. Such checks must never be reported as passed.
@@ -322,11 +324,17 @@ Planned order of the remaining development:
    (marked in the inspector); older Wupsy versions reject the new scene keys; the
    additional GPU time with many linked sources (0.43 to 0.90 ms in the ten-source load
    case) comes with the many more puddle hits and waves.
-3. Air and soap bubbles.
+3. Air and soap bubbles (B1 to B5c): **complete** (own layer with three bubble types,
+   refraction, bursting and a painted source; [contract](docs/effects/BUBBLES.md), analyses
+   and reports `docs/analysis/Blasen-*`, [performance check](docs/analysis/Blasen-Leistung-B5a.md),
+   [compatibility and regression check](docs/analysis/Blasen-Abschlusspruefung-B5b.md), both
+   accepted; the test defects found there are fixed). Accepted limits: older Wupsy versions
+   cannot open a scene with a bubble layer; no area budget; no confirmed on-screen
+   presentation on macOS 26 (VM only); the measurement limits of the performance check.
 4. Parametric spiral generator for spatial Bézier paths
    ([idea](docs/FUTURE-IDEAS.md#easier-bézier-path-editing)).
 
-Next area: air and soap bubbles, then the spiral generator.
+Next area: the spiral generator.
 
 Context links from the editor into the manual are not ordered
 ([idea](docs/FUTURE-IDEAS.md#context-help-from-the-editor)). A release of 0.10.0 needs a
@@ -353,6 +361,12 @@ above, opens an investigation; none is marked as fixed.
 Deferred means neither fixed, discarded nor forgotten, and implies no promise for any
 version. Any inclusion needs new approval.
 
+- Cross-effect seed order (not approved): every other effect with a seed input should get the dice
+  of `WSSSeedField` and a random seed when a layer is added; Bubbles already does.
+- Small click area of inspector group headers, observed for ripples; check the other
+  inspectors too. Bubbles already uses the full header row.
+- Compiler warnings in app code
+  ([list](docs/analysis/Blasen-Abschlusspruefung-B5b.md#macos-26-kompatibilität)).
 - General memory work ([open points](docs/SLIME-PERFORMANCE.md#offene-punkte)), further Slime
   examinations ([points](docs/SLIME-PERFORMANCE.md#mögliche-spätere-untersuchungspunkte)) and
   hardening of temporary editor files

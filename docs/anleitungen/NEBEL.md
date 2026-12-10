@@ -8,7 +8,7 @@ Nebel ist eine Ebene aus ziehendem Dunst. Lege sie zwischen zwei Bildebenen, dan
 
 1. Öffne dein Hintergrundbild im Editor. Klicke neben **Ebenen / Effekte** auf **+** und wähle **Nebel**. Dafür brauchst du keine Auswahl.
 2. Nebel beginnt mit einer schwarzen Maske, die Szene sieht also zunächst unverändert aus. Der aktive **Pinsel** und ein Rahmen um die ganze Szene sind schon da.
-3. Male, um Nebel sichtbar zu machen. Halte beim Malen die **Wahltaste** gedrückt, um Deckung wieder zu radieren, und die **Leertaste**, um die Ansicht zu verschieben.
+3. Male, um Nebel sichtbar zu machen. Halte beim Malen die **Wahltaste** gedrückt, um Deckung wieder zu radieren, und die **Leertaste**, um die Ansicht zu verschieben. Radieren entfernt die Bemalung vollständig, auch bei niedriger Deckkraft.
 4. Eine blaue Überlagerung zeigt, wo der Nebel erscheinen wird. Sie folgt der eingestellten **Höhe** und **Weichheit**. Maske und Rahmen behalten ihre Position in der Szene.
 
 Nebel ohne Maske zeigt beim Auswählen eine Überlagerung mit voller Deckung, ohne eine Maske anzulegen. Der erste Strich beginnt bei voller Deckung, und nur ein Strich, der die Deckung ändert, erzeugt eine Maske. Nach **Maske entfernen** ist diese Ansicht wieder da.

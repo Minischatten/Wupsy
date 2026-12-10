@@ -329,6 +329,7 @@ struct WSSPreviewFrameControls: Equatable {
                     case .fog(let layer):
                         return resources.hasEffectiveFog(layer) && layer.fog.isAnimated
                     case .musicNotes(let layer): return layer.isAnimated
+                    case .bubbles(let layer): return layer.isAnimated
                     case .storm(let layer): return layer.isAnimated
                     default: return false
                     }
@@ -343,6 +344,7 @@ struct WSSPreviewFrameControls: Equatable {
                     case .starfield(let layer): return layer.visible && layer.starfield.isAnimated
                     case .slime(let layer): return layer.isAnimated
                     case .musicNotes(let layer): return layer.isAnimated
+                    case .bubbles(let layer): return layer.isAnimated
                     default: return false
                     }
                 })

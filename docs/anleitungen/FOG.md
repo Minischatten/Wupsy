@@ -8,7 +8,7 @@ Fog is a layer of drifting mist. Place it between two image layers and it veils 
 
 1. Open your wallpaper in the editor. Click **+** next to **Layers / Effects** and choose **Fog**. It needs no selection.
 2. Fog starts with a black mask, so the scene looks unchanged at first. The active **Brush** and a frame around the whole scene are already there.
-3. Paint to reveal fog. Hold **Option** while painting to erase coverage again. Hold **Space** to pan the view.
+3. Paint to reveal fog. Hold **Option** while painting to erase coverage again. Erasing removes the paint completely, even at a low opacity. Hold **Space** to pan the view.
 4. A blue overlay shows where the fog will appear. It follows the **Height** and **Softness** you set. Mask and frame keep their position in the scene.
 
 Selecting fog that has no mask shows a full-coverage overlay without creating a mask. The first stroke starts from full coverage, and only a stroke that changes the coverage creates a mask. **Remove Mask** brings that view back.

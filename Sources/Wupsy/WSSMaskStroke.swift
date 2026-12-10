@@ -138,7 +138,6 @@ struct WSSMaskStrokeTransaction {
         last = nil
     }
     private mutating func stamp(_ point: SIMD2<Double>) {
-        guard settings.mode == .paint || settings.opacity > 0 else { return }
         let radius = settings.diameter / 2
         let size = settings.texelSize
         let texel = (size.x + size.y) / 2
@@ -181,11 +180,13 @@ struct WSSMaskStrokeTransaction {
                 let index = y * before.width + x
                 guard coverage > maxima[index] else { continue }
                 maxima[index] = coverage
-                let a = settings.opacity * Double(coverage)
                 let old = Double(before.pixels[index]) / 255
+                // The eraser ignores the brush opacity: a fully covered texel becomes 0,
+                // the soft edge removes its share of coverage.
                 let value =
                     settings.mode == .paint
-                    ? old + (settings.opacity - old) * Double(coverage) : old * (1 - a)
+                    ? old + (settings.opacity - old) * Double(coverage)
+                    : old * (1 - Double(coverage))
                 let byte = WSSMaskBrushSettings.quantized(value)
                 if pixels[index] != byte {
                     pixels[index] = byte

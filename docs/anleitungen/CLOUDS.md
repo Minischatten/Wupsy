@@ -11,7 +11,7 @@ Clouds lets soft cloud patterns drift over an image, for example across a sky, a
 3. A new Clouds effect starts with a **black mask**, so no clouds are visible yet. Either click **Brush** and paint the area where clouds should appear, or open the **Mask** menu and choose **Fill Mask** to let clouds cover the whole image.
 4. Watch **Live Preview**. The Edit Canvas shows only the arrangement of your layers; the drifting clouds appear in Live Preview and on the desktop.
 
-Hold **Option** while painting to erase. Hold **Space** to pan the view.
+Hold **Option** while painting to erase. Erasing removes the paint completely, even at a low opacity. Hold **Space** to pan the view.
 
 ## Shape the clouds
 

@@ -178,6 +178,16 @@ final class WSSSlimeRefractionKit: @unchecked Sendable {
 }
 
 extension WSSScene {
+    /// Whether any visible layer needs the scene texture and its copy: a refracting Slime layer
+    /// or a bubble layer that refracts the whole scene.
+    var hasSceneRefraction: Bool {
+        hasSlimeRefraction
+            || layers.contains {
+                guard case .bubbles(let layer) = $0 else { return false }
+                return layer.visible && layer.bubbles.refractsScene
+            }
+    }
+
     /// Whether any visible Slime layer refracts. Without one, no copy, no scene
     /// texture and no extra pass exist.
     var hasSlimeRefraction: Bool {

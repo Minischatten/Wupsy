@@ -4,7 +4,7 @@ import Foundation
 /// (layer count, per-kind limits, Rain drops). Fog and image effects create staged
 /// resources and are not part of this.
 enum WSSLayerAddition: Equatable {
-    case trail, starfield, musicNotes, slime, slimePuddle, storm, rain
+    case trail, starfield, musicNotes, slime, slimePuddle, storm, rain, bubbles
 }
 
 extension WSSEditorDocument {
@@ -21,6 +21,7 @@ extension WSSEditorDocument {
             case .slime: model = try modelAddingSlime()
             case .slimePuddle: model = try modelAddingSlimePuddle()
             case .storm: model = try modelAddingStorm()
+            case .bubbles: model = try modelAddingBubbles()
             case .rain:
                 model = try modelAddingRain()
                 _ = try model.encoded()

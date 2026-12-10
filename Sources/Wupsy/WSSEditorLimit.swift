@@ -9,7 +9,8 @@ import Foundation
 struct WSSEditorLimitError: LocalizedError, Equatable {
     enum Limit: String, CaseIterable {
         case effectPasses, starfieldLayers, starfieldStars, stormLayers, musicNotesLayers,
-            musicNotes, trailParticles, rippleMasks, cloudsMasks, rainMasks, fogMasks
+            musicNotes, trailParticles, rippleMasks, cloudsMasks, rainMasks, fogMasks,
+            bubblesLayers, bubblesSlots
     }
     let limit: Limit
 
@@ -23,6 +24,8 @@ struct WSSEditorLimitError: LocalizedError, Equatable {
         case .musicNotesLayers: return WSSMusicNotesLayer.maximumLayers
         case .musicNotes: return WSSMusicNotesLayer.maximumPerScene
         case .trailParticles: return 4096
+        case .bubblesLayers: return WSSBubblesLayer.maximumLayers
+        case .bubblesSlots: return WSSBubblesLayer.maximumSlotsPerScene
         // Mebibytes.
         case .rippleMasks, .cloudsMasks, .rainMasks, .fogMasks: return 32
         }
@@ -35,6 +38,7 @@ struct WSSEditorLimitError: LocalizedError, Equatable {
         case .stormLayers: return "storm scene budget"
         case .musicNotesLayers, .musicNotes: return "musicNotes scene budget"
         case .trailParticles: return "total trail budget"
+        case .bubblesLayers, .bubblesSlots: return "bubbles scene budget"
         case .rippleMasks: return "ripple mask budget"
         case .cloudsMasks: return "clouds mask budget"
         case .rainMasks: return "rain mask budget"
@@ -68,6 +72,8 @@ extension WSSSceneDocumentV1 {
         var cloudsMasks: [String: Int] = [:]
         var rainMasks: [String: Int] = [:]
         var fogMasks: [String: Int] = [:]
+        var bubbleLayers = 0
+        var bubbleSlots = 0
         for layer in layers {
             switch layer.content {
             case .image(let image):
@@ -96,6 +102,9 @@ extension WSSSceneDocumentV1 {
             case .fog(let fog):
                 if let mask = fog.mask { fogMasks[mask.asset] = mask.width * mask.height }
             case .slime, .slimePuddle: break  // Reported by their own typed errors.
+            case .bubbles(let layer):
+                bubbleLayers += 1
+                bubbleSlots += layer.bubbles.slots
             }
         }
         func limit(_ limit: WSSEditorLimitError.Limit) -> Error {
@@ -123,6 +132,8 @@ extension WSSSceneDocumentV1 {
         if exceedsBytes(cloudsMasks, .cloudsMasks) { return limit(.cloudsMasks) }
         if exceedsBytes(rainMasks, .rainMasks) { return limit(.rainMasks) }
         if exceedsBytes(fogMasks, .fogMasks) { return limit(.fogMasks) }
+        if exceeds(bubbleLayers, .bubblesLayers) { return limit(.bubblesLayers) }
+        if exceeds(bubbleSlots, .bubblesSlots) { return limit(.bubblesSlots) }
         return nil
     }
 

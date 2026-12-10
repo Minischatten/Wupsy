@@ -32,6 +32,9 @@ final class WSSStaticResources: @unchecked Sendable {
     let targetStates: [Int: WSSSlimeTargetState]
     /// Nil where no drop of the scene can reach a puddle.
     let puddleInteraction: WSSSlimePuddleInteraction?
+    let bubbles: WSSBubblesRenderer?
+    /// Birth places of bubble layers with a painted mask, by mask path.
+    let bubbleMasks: [String: WSSBubblesMaskDistribution]
     let fog: WSSFogRenderer?
     let fogMasks: WSSFogMasks
     let musicNotes: WSSMusicNotesRenderer?
@@ -299,6 +302,14 @@ final class WSSStaticResources: @unchecked Sendable {
         puddleInteraction =
             staticCanvas ? nil : try WSSSlimePuddleInteraction(scene: scene, surfaces: puddles)
         fogMasks = try WSSFogMasks(scene: scene, assets: assets, device: device)
+        // Only scenes with a bubble layer that can show anything get the renderer, and it
+        // builds its pipelines when they are first drawn.
+        bubbles =
+            scene.layers.contains {
+                if case .bubbles(let layer) = $0 { return layer.bubbles.isEffective }
+                return false
+            } ? WSSBubblesRenderer(device: device) : nil
+        bubbleMasks = try scene.bubbleMaskTables(assets: assets)
         fog =
             try scene.layers.contains {
                 if case .fog = $0 { return true }
@@ -434,6 +445,14 @@ final class WSSStaticResources: @unchecked Sendable {
         puddleInteraction = interaction ?? original.puddleInteraction
         slimeFlow = slimeFlowRenderer ?? original.slimeFlow
         slimeDepth = slimeDepthRenderer ?? original.slimeDepth
+        bubbles = original.bubbles
+        // Tables that no layer draws from any more are released.
+        let neededMasks = Set(
+            scene.layers.compactMap { node -> String? in
+                if case .bubbles(let layer) = node { return layer.neededMask?.asset }
+                return nil
+            })
+        bubbleMasks = original.bubbleMasks.filter { neededMasks.contains($0.key) }
         fog = original.fog
         fogMasks = original.fogMasks
         musicNotes = original.musicNotes
@@ -617,6 +636,19 @@ final class WSSStaticResources: @unchecked Sendable {
                 else { return nil }
                 try new.validate()
                 updated.layers[index] = .starfield(new)
+                normalized.layers[index].content = previous.layers[index].content
+                continue
+            }
+            if case .bubbles = previous.layers[index].content,
+                case .bubbles(let new) = normalized.layers[index].content
+            {
+                try new.validate()
+                // A layer that becomes active in a scene without the renderer needs a new
+                // preparation.
+                if new.bubbles.isEffective && bubbles == nil { return nil }
+                // So does a mask that has not been read yet.
+                if let mask = new.neededMask, bubbleMasks[mask.asset] == nil { return nil }
+                updated.layers[index] = .bubbles(new)
                 normalized.layers[index].content = previous.layers[index].content
                 continue
             }
@@ -867,7 +899,7 @@ final class WSSStaticResources: @unchecked Sendable {
     ) throws {
         // The scene textures serve the storm lighting and the light refraction. Both
         // are off for most scenes, which then keep the single direct pass.
-        let refracts = scene.hasSlimeRefraction
+        let refracts = scene.hasSceneRefraction
         if !scene.hasEffectiveStormIllumination && !refracts {
             lightingContext?.discardResources()
         }
@@ -1271,6 +1303,57 @@ final class WSSStaticResources: @unchecked Sendable {
                         canvas: SIMD2(Float(scene.width), Float(scene.height)), crop: crop,
                         drops: taking?.drops[index] ?? [], waves: taking?.waves[index] ?? [],
                         time: time, encoder: encoder)
+                } catch {
+                    closeEncoder()
+                    throw error
+                }
+                continue
+            }
+            if case .bubbles(let layer) = node {
+                let configuration = layer.bubbles
+                guard configuration.isEffective else { continue }
+                do {
+                    guard let bubbles else {
+                        throw WSSSceneError.invalid("missing bubbles renderer")
+                    }
+                    let size = SIMD2(Double(scene.width), Double(scene.height))
+                    let mask = layer.mask.flatMap { self.bubbleMasks[$0.asset] }
+                    let frame =
+                        layer.showsStill
+                        ? WSSBubblesModel.still(configuration, canvas: size, mask: mask)
+                        : WSSBubblesModel.frame(
+                            configuration, canvas: size,
+                            time: layer.restart?.layerTime(at: time) ?? time, mask: mask)
+                    guard !frame.isEmpty else { continue }
+                    var refraction = WSSBubblesRenderer.Refraction.none
+                    switch configuration.refraction {
+                    case .none: break
+                    case .image:
+                        // Without the image layer or the pipeline the layer draws plain.
+                        if let asset = configuration.refractionImage,
+                            let image = images[WSSAssetID(value: asset)],
+                            let placed = scene.imageLayers.first(where: { $0.asset.value == asset }
+                            ),
+                            configuration.refractionStrength > 0, bubbles.supports(.image)
+                        {
+                            refraction = .image(
+                                texture: image.texture, transform: placed.transform,
+                                uvScale: image.uvScale)
+                        }
+                    case .scene:
+                        if configuration.refractsScene, bubbles.supports(.scene),
+                            let area = WSSBubblesRenderer.area(
+                                frame, canvas: sceneCanvas, crop: crop, output: outputPixels),
+                            try startRefraction(
+                                strength: Float(configuration.refractionStrength), area: area)
+                        {
+                            refraction = .scene
+                        }
+                    }
+                    try bubbles.encode(
+                        frame: frame, configuration: configuration, refraction: refraction,
+                        canvas: sceneCanvas, crop: crop, output: outputPixels, encoder: encoder,
+                        command: command)
                 } catch {
                     closeEncoder()
                     throw error

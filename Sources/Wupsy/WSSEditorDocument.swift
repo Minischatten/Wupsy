@@ -27,6 +27,8 @@ import SwiftUI
     @Published var musicNotesPathAnchor: Int?
     var musicNotesPathGesture: WSSMusicNotesPathGesture?
     var musicNotesPathPreviewTask: Task<Void, Never>?
+    var bubblesEmptyStarts: [WSSLayerID: Bool] = [:]
+    var bubblesRestarts: [WSSLayerID: WSSBubblesRestart] = [:]
     // Window-level key tracking is authoritative, including key-up events that
     // AppKit does not deliver to the Canvas responder.
     var canvasSpaceDown = false {
@@ -186,6 +188,8 @@ import SwiftUI
     var stopCanvas: (() -> Void)?
     @Published private(set) var canvasModel: WSSSceneDocumentV1
     var canvasImageDrag: (WSSLayerID, WSSImageProperty, Float)?
+    /// An open slider drag of a bubble parameter: the model before it, for one Undo step.
+    var bubblesSlider: (layer: WSSLayerID, original: WSSSceneDocumentV1, name: String)?
 
     @Published var previewExpanded = false
     @Published var previewFrameControls = WSSPreviewFrameControls()
@@ -307,9 +311,12 @@ import SwiftUI
         previewResources = project.resources
         undoManager.groupsByEvent = false
         self.project = project
-        if let front = project.scene.layers.last, front.visible, front.isPositionableRegion {
+        if let front = project.scene.layers.last, front.visible,
+            front.isPositionableRegion || front.hasBubblesSourceHandles
+        {
             transformModeLayer = initialIDs.layers.last?.id
         }
+        trackBubblesEmptyStarts()
         undoManager.hasPendingInteraction = { [weak self] in
             guard let self else { return false }
             if self.hasPendingImageSlider { return true }
@@ -323,6 +330,9 @@ import SwiftUI
                 return true
             }
             if let drag = self.fogSpeedDrag, drag.original != drag.draft {
+                return true
+            }
+            if let drag = self.bubblesSlider, drag.original != self.state.workingModel {
                 return true
             }
             if let gesture = self.musicNotesPathGesture,
@@ -352,6 +362,7 @@ import SwiftUI
             self?.endStormColorInteraction()
             self?.endStarfieldColorInteraction()
             self?.endFogSpeedSlider()
+            self?.endBubblesSlider()
             self?.endMusicNotesStaffOpacity()
             self?.endMusicNotesMotion()
         }
@@ -376,6 +387,7 @@ import SwiftUI
         next.selection = selected
         let selectionChanged = selection != selected
         if selectionChanged { next.drainEditLayer = nil }
+        let sourceBefore = (selected?.layer).flatMap { bubblesLayer($0)?.bubbles.source }
         snapshot = next
         // Synchronous mask observers only run after all three values are installed.
         if selectionChanged {
@@ -383,11 +395,23 @@ import SwiftUI
             transformModeLayer = nil
         }
         reconcileMusicNotesPathEditing()
+        // Choosing another source of the selected bubbles shows or removes its frame, line or
+        // point; one the user closed stays closed while the source stays.
+        if !selectionChanged, case .layer(let id) = selection, let before = sourceBefore,
+            let layer = bubblesLayer(id), layer.bubbles.source != before
+        {
+            if layer.editsOnCanvas, layer.visible {
+                transformModeLayer = id
+            } else if transformModeLayer == id {
+                endCanvasTransform()
+                transformModeLayer = nil
+            }
+        }
         if selectionChanged, case .layer(let id) = selection,
             let index = identity.layers.firstIndex(where: { $0.id == id }),
-            model.layers[index].canvasTransform != nil,
             let layer = try? model.layers[index].makeNative(), layer.visible,
-            layer.isPositionableRegion
+            (model.layers[index].canvasTransform != nil && layer.isPositionableRegion)
+                || layer.hasBubblesSourceHandles
         {
             transformModeLayer = id
         }
@@ -560,6 +584,7 @@ import SwiftUI
         endStormColorInteraction()
         endStarfieldColorInteraction()
         endFogSpeedSlider()
+        endBubblesSlider()
         endMusicNotesStaffOpacity()
         endMusicNotesMotion()
         return true
@@ -703,6 +728,7 @@ import SwiftUI
     func requestPreview() {
         maskSessionStorage?.refresh()
         directionSessionStorage?.refresh()
+        trackBubblesEmptyStarts()
         let staticModel = WSSStaticComposition.model(state.workingModel)
         if canvasModel != staticModel { canvasModel = staticModel }
         desiredPreview = state.workingRevision
@@ -712,7 +738,7 @@ import SwiftUI
             guard let self else { return }
             while let revision = desiredPreview, !closed, !Task.isCancelled {
                 desiredPreview = nil
-                let model = state.workingModel
+                let model = withBubblesRestarts(state.workingModel)
                 let basis = WSSProjectDiskBasis(
                     identity: state.diskBasis.identity, manifest: state.diskBasis.manifest,
                     assets: state.resourceCatalog)
@@ -959,6 +985,7 @@ import SwiftUI
         case .slime: return WSSSlimeText.text("title")
         case .slimePuddle: return WSSSlimePuddleText.text("title")
         case .fog: return WSSFogText.text("title")
+        case .bubbles: return WSSBubblesText.title
         case .musicNotes: return WSSMusicNotesText.title
         case .storm: return WSSStormText.title
         case .rain: return EditorText.effectRain.text
@@ -1016,7 +1043,7 @@ import SwiftUI
                 sections += effectSections
             }
             if image.effects.isEmpty { section(.effects, "Effects", [.init(.count, "0")]) }
-        case .starfield, .fog, .musicNotes, .slime, .slimePuddle: break
+        case .starfield, .fog, .musicNotes, .bubbles, .slime, .slimePuddle: break
         case .storm: break  // Dedicated editable storm inspector.
         case .rain(let layer):
             let r = layer.rain

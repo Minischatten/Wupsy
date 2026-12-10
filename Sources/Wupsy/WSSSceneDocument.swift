@@ -434,6 +434,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             case slimePuddle(WSSSlimePuddleLayer)
             case fog(WSSFogLayer)
             case musicNotes(WSSMusicNotesLayer)
+            case bubbles(WSSBubblesLayer)
             case trail(WSSTrailConfiguration, visible: Bool)
         }
         var content: Content
@@ -478,6 +479,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             }
             if case .rain(let rain) = content { return rain.mask.map { [$0] } ?? [] }
             if case .fog(let fog) = content { return fog.mask.map { [$0] } ?? [] }
+            if case .bubbles(let layer) = content { return layer.mask.map { [$0] } ?? [] }
             if case .slimePuddle(let puddle) = content {
                 return (puddle.mask.map { [$0] } ?? []) + (puddle.drainMask.map { [$0] } ?? [])
             }
@@ -485,7 +487,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
         }
         enum CodingKeys: String, CodingKey {
             case type, name, image, transform, opacity, visible, composition, effects, region, rain,
-                trail, mask, storm, starfield, fog, slime, musicNotes, preset, path, staff,
+                trail, mask, storm, starfield, fog, slime, musicNotes, bubbles, preset, path, staff,
                 placement,
                 freeSymbol, anchoredSymbol, freePosition,
                 anchorPosition, alignToPath, depth, depthID, perspective, puddle, shape,
@@ -585,6 +587,17 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                         WSSMusicNotesPerspective.self, forKey: .perspective))
                 try WSSMusicNotesLayer.validateRegion(layer.region)
                 content = .musicNotes(layer)
+            } else if type == "bubbles" {
+                try decoder.fields(["type", "name", "visible", "bubbles", "mask"])
+                var layer = WSSBubblesLayer(
+                    visible: try c.decodeIfPresent(Bool.self, forKey: .visible) ?? true,
+                    bubbles: try c.decode(WSSBubblesConfiguration.self, forKey: .bubbles))
+                // Optional; an explicit null is invalid like everywhere else.
+                if c.contains(.mask) {
+                    layer.mask = try c.decode(WSSNativeImageDefinition.self, forKey: .mask)
+                }
+                try layer.validate()
+                content = .bubbles(layer)
             } else if type == "fog" {
                 try decoder.fields(["type", "name", "visible", "fog", "preset", "mask"])
                 let fog = try c.decode(WSSFogConfiguration.self, forKey: .fog)
@@ -693,6 +706,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             case .slime(let layer): return .slime(layer)
             case .slimePuddle(let layer): return .slimePuddle(layer)
             case .musicNotes(let layer): return .musicNotes(layer)
+            case .bubbles(let layer): return .bubbles(layer)
             case .storm(let layer): return .storm(layer)
             case .trail(let configuration, let visible):
                 return .trail(WSSTrailLayer(configuration: configuration, visible: visible))

@@ -29,7 +29,8 @@
         { "id": "starfield", "files": { "de": "STERNENFELD.md", "en": "STARFIELD.md" } },
         { "id": "music-notes", "files": { "de": "MUSIKNOTEN.md", "en": "MUSIC-NOTES.md" } },
         { "id": "cursor-trail", "files": { "de": "MAUSTRAIL.md", "en": "CURSOR-TRAIL.md" } },
-        { "id": "slime", "files": { "de": "SCHLEIM.md", "en": "SLIME.md" } }
+        { "id": "slime", "files": { "de": "SCHLEIM.md", "en": "SLIME.md" } },
+        { "id": "bubbles", "files": { "de": "BLASEN.md", "en": "BUBBLES.md" } }
       ]
     }
   ],

@@ -32,6 +32,7 @@ extension WSSEditorDocument {
             stormLayer(id)?.visible == true || starfieldLayer(id)?.visible == true
                 || musicNotesLayer(id)?.visible == true || slimeLayer(id)?.visible == true
                 || slimePuddleLayer(id)?.visible == true
+                || bubblesLayer(id).map { $0.visible && $0.editsOnCanvas } == true
         {
             _ = activateTransformMode(id)
         }
@@ -86,6 +87,9 @@ extension WSSEditorDocument {
         case .fog(var layer):
             layer.visible = visible
             model.layers[index].content = .fog(layer)
+        case .bubbles(var layer):
+            layer.visible = visible
+            model.layers[index].content = .bubbles(layer)
         case .starfield(var layer):
             layer.visible = visible
             model.layers[index].content = .starfield(layer)
@@ -288,8 +292,13 @@ extension WSSEditorDocument {
         else { return }
         var model = state.workingModel
         var ids = identity
-        model.layers.remove(at: index)
+        let removed = model.layers.remove(at: index)
         ids.layers.remove(at: index)
+        // A bubble layer that refracted this picture stops refracting instead of making
+        // the scene invalid.
+        if case .image(let image) = removed.content {
+            model = model.retargetingBubbleImages(from: image.asset, to: nil)
+        }
         // The next layer below in the list is the previous one in the model; the
         // bottom layer selects the one above it.
         let next =

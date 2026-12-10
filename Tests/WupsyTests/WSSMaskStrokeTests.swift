@@ -86,17 +86,32 @@ final class WSSMaskStrokeTests: XCTestCase {
         var zero = try stroke(high, diameter: 2, opacity: 0, start: .zero)
         XCTAssertEqual(try zero.finish()?.result.pixels, Data([0]))
     }
-    func testRelativeEraseStillBuildsDownAcrossSeparateStrokes() throws {
-        var first = try stroke(
-            bitmap(255, width: 1, height: 1), diameter: 2, opacity: 0.5, mode: .erase, start: .zero)
-        let half = try XCTUnwrap(first.finish()).result
-        XCTAssertEqual(half.pixels, Data([128]))
-        var second = try stroke(half, diameter: 2, opacity: 0.5, mode: .erase, start: .zero)
-        XCTAssertEqual(try second.finish()?.result.pixels, Data([64]))
-        var none = try stroke(half, diameter: 2, opacity: 0, mode: .erase, start: .zero)
-        XCTAssertNil(try none.finish())
-        var full = try stroke(half, diameter: 2, opacity: 1, mode: .erase, start: .zero)
-        XCTAssertEqual(try full.finish()?.result.pixels, Data([0]))
+    func testEraserIgnoresOpacityAndRemovesFullyCoveredTexelsCompletely() throws {
+        for old: UInt8 in [1, 51, 128, 255] {
+            for opacity in [1, 0.5, 0.01, 0] {
+                var value = try stroke(bitmap(old), opacity: opacity, mode: .erase)
+                let result = try XCTUnwrap(value.finish()).result
+                // Radius 4: the core reaches to distance 2, distance 3 is half covered.
+                XCTAssertEqual(result.pixels[8 * 64 + 8], 0)
+                XCTAssertEqual(result.pixels[8 * 64 + 10], 0)
+                XCTAssertEqual(
+                    result.pixels[8 * 64 + 11],
+                    WSSMaskBrushSettings.quantized(Double(old) / 255 * 0.5))
+                XCTAssertEqual(result.pixels[8 * 64 + 12], old)
+                XCTAssertEqual(result.pixels[8 * 64 + 20], old)
+            }
+        }
+    }
+    func testRepeatedErasingKeepsTheCoreEmptyAndThinsTheSoftEdge() throws {
+        var first = try stroke(bitmap(255), opacity: 0.5, mode: .erase)
+        let once = try XCTUnwrap(first.finish()).result
+        var second = try stroke(once, opacity: 0.5, mode: .erase)
+        let twice = try XCTUnwrap(second.finish()).result
+        XCTAssertEqual(once.pixels[8 * 64 + 11], 128)
+        XCTAssertEqual(twice.pixels[8 * 64 + 11], 64)
+        XCTAssertEqual(twice.pixels[8 * 64 + 8], 0)
+        var empty = try stroke(bitmap(0), opacity: 0.5, mode: .erase)
+        XCTAssertNil(try empty.finish())
     }
     func testSoftEdgeInterpolatesFromPreStrokeWithoutStampAccumulation() throws {
         for old: UInt8 in [0, 51, 128, 204, 255] {

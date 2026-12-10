@@ -330,7 +330,7 @@ import os
         fogDragPreview = nil
         if resources !== candidate { resetPerformanceWindow() }
         resources = candidate
-        if !resources.scene.hasEffectiveStormIllumination && !resources.scene.hasSlimeRefraction {
+        if !resources.scene.hasEffectiveStormIllumination && !resources.scene.hasSceneRefraction {
             lightingContext.discardResources()
         }
         if !paused {

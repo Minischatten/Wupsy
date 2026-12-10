@@ -25,6 +25,7 @@ Alle Benutzeranleitungen liegen in diesem Ordner, auf Deutsch und auf Englisch.
 | Musiknoten | [Musiknoten](MUSIKNOTEN.md) | [Music Notes](MUSIC-NOTES.md) |
 | Maustrail | [Maustrail](MAUSTRAIL.md) | [Cursor Trail](CURSOR-TRAIL.md) |
 | Schleim und Schleimpfütze | [Schleim](SCHLEIM.md) | [Slime](SLIME.md) |
+| Blasen | [Blasen](BLASEN.md) | [Bubbles](BUBBLES.md) |
 
 Die technischen Dokumente für Entwickler sind getrennt und werden zur Nutzung von Wupsy nicht gebraucht: [Effektbeschreibungen](../../WSS-EFFECTS.md) und die übrigen Dokumente im Repository.
 

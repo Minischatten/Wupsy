@@ -10,6 +10,10 @@ Seeded scalar cloud structure and tone on images: [Clouds contract](docs/effects
 
 See [Clouds arithmetic](docs/effects/CLOUDS.md#coverage-and-tone-arithmetic).
 
+## Bubbles
+
+Air and soap bubbles with film and refraction: [Bubbles contract](docs/effects/BUBBLES.md).
+
 ## Fog
 
 Sortable fog layer with a paintable mask: [Fog contract](docs/effects/FOG.md).

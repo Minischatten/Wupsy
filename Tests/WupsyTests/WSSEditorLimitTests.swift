@@ -231,6 +231,8 @@ import XCTest
             .cloudsMasks: ("32 MiB", "32 MiB", "Clouds", "Wolken"),
             .rainMasks: ("32 MiB", "32 MiB", "Rain", "Regen"),
             .fogMasks: ("32 MiB", "32 MiB", "Fog", "Nebel"),
+            .bubblesLayers: ("8", "8", "Bubbles", "Blasen"),
+            .bubblesSlots: ("512", "512", "Bubbles", "Blasen"),
         ]
         XCTAssertEqual(Set(expected.keys), Set(WSSEditorLimitError.Limit.allCases))
         for (limit, (english, german, englishName, germanName)) in expected {

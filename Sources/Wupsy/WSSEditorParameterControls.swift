@@ -164,17 +164,66 @@ extension EnvironmentValues {
 /// Use this instead of DisclosureGroup wherever the content can hold numeric fields.
 struct WSSInputDisclosureGroup<Content: View>: View {
     let title: String
+    var initiallyExpanded = false
+    /// The whole header row is one button, not only the small chevron.
+    var fullWidthHeader = false
     @ViewBuilder let content: () -> Content
-    @State private var expanded = false
+    @State private var expanded: Bool
     @State private var scope = WSSInputScope()
+    init(
+        title: String, initiallyExpanded: Bool = false, fullWidthHeader: Bool = false,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.title = title
+        self.initiallyExpanded = initiallyExpanded
+        self.fullWidthHeader = fullWidthHeader
+        self.content = content
+        _expanded = State(initialValue: initiallyExpanded)
+    }
     var body: some View {
-        DisclosureGroup(
+        let group = DisclosureGroup(
             title,
             isExpanded: Binding(
                 get: { expanded },
                 set: { if $0 || scope.permitsCollapse() { expanded = $0 } })
         ) {
             content().environment(\.wssInputScope, scope)
+        }
+        if fullWidthHeader {
+            group.disclosureGroupStyle(WSSFullWidthDisclosureStyle())
+        } else {
+            group
+        }
+    }
+}
+
+/// A disclosure group whose complete header row toggles it: chevron, title and the free
+/// space up to the right edge. One click is one state change; the button keeps keyboard
+/// focus and reports its expanded state to VoiceOver.
+struct WSSFullWidthDisclosureStyle: DisclosureGroupStyle {
+    @Environment(\.wupsyMetrics) private var metrics
+
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                configuration.isExpanded.toggle()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: configuration.isExpanded ? "chevron.down" : "chevron.right")
+                        .frame(width: 12)
+                        .accessibilityHidden(true)
+                    configuration.label
+                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: .infinity, minHeight: metrics.target(24), alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(
+                Localization.string(
+                    key: configuration.isExpanded
+                        ? "editor.group.expanded" : "editor.group.collapsed"))
+            if configuration.isExpanded { configuration.content }
         }
     }
 }
@@ -193,6 +242,11 @@ struct WSSParameterTextField: NSViewRepresentable {
     var exactValue: Double? = nil
     var exactRange: ClosedRange<Double>? = nil
     var commitExact: ((Double) throws -> Void)? = nil
+    /// Where set, the message about a rejected value goes to the owner, which shows it in
+    /// its own wide area, instead of below the narrow field.
+    var showMessage: ((String?) -> Void)? = nil
+    /// The message for a value outside the range; nil uses the general one.
+    var rangeMessage: String? = nil
     let commit: (Float) throws -> Void
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     func makeNSView(context: Context) -> NSStackView {
@@ -288,7 +342,7 @@ struct WSSParameterTextField: NSViewRepresentable {
         /// Returns the field to the current model value without committing.
         func discardDraft(in field: NSTextField) {
             restore(in: field)
-            hint?.isHidden = true
+            hideHint()
         }
         func showExact(_ value: Double, in field: NSTextField) {
             let digits = parent.maximumFractionDigits ?? 16
@@ -322,7 +376,7 @@ struct WSSParameterTextField: NSViewRepresentable {
             }
         }
         func controlTextDidChange(_ notification: Notification) {
-            hint?.isHidden = true
+            hideHint()
         }
         func controlTextDidEndEditing(_ notification: Notification) {
             editing = false
@@ -344,9 +398,25 @@ struct WSSParameterTextField: NSViewRepresentable {
         private func trimmed(_ field: NSTextField) -> String {
             field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         }
+        private var shownMessage: String?
+        private var rangeText: String { parent.rangeMessage ?? EditorText.numberRange.text }
         private func showHint(_ message: String) {
+            shownMessage = message
+            if let showMessage = parent.showMessage {
+                // May be reached while SwiftUI updates the view.
+                DispatchQueue.main.async { showMessage(message) }
+                return
+            }
             hint?.stringValue = message
             hint?.isHidden = false
+        }
+        private func hideHint() {
+            hint?.isHidden = true
+            guard shownMessage != nil else { return }
+            shownMessage = nil
+            if let showMessage = parent.showMessage {
+                DispatchQueue.main.async { showMessage(nil) }
+            }
         }
         /// Whether the field holds an invalid draft. Commits nothing; an unconfirmed
         /// draft gets its hint.
@@ -360,7 +430,7 @@ struct WSSParameterTextField: NSViewRepresentable {
                     number(text, in: parent.range) != nil
                 }
             guard !inRange || text == rejectedText else { return false }
-            if hint?.isHidden == true { showHint(EditorText.numberRange.text) }
+            if shownMessage == nil { showHint(rangeText) }
             return true
         }
 
@@ -368,7 +438,7 @@ struct WSSParameterTextField: NSViewRepresentable {
             let text = trimmed(field)
             if !hasDraft(in: field) {
                 restore(in: field)
-                hint?.isHidden = true
+                hideHint()
                 return true
             }
             // Cleared before committing: the commit itself must pass the document check.
@@ -376,20 +446,20 @@ struct WSSParameterTextField: NSViewRepresentable {
             do {
                 if let commit = parent.commitExact, let range = parent.exactRange {
                     guard let value = number(text, in: range) else {
-                        showHint(EditorText.numberRange.text)
+                        showHint(rangeText)
                         return false
                     }
                     if value != unchangedExact { try commit(value) }
                     showExact(value, in: field)
                 } else {
                     guard let value = number(text, in: parent.range) else {
-                        showHint(EditorText.numberRange.text)
+                        showHint(rangeText)
                         return false
                     }
                     if value != unchangedValue { try parent.commit(value) }
                     show(value, in: field)
                 }
-                hint?.isHidden = true
+                hideHint()
                 return true
             } catch {
                 rejectedText = text
@@ -409,7 +479,7 @@ struct WSSParameterTextField: NSViewRepresentable {
             guard let field = control as? NSTextField else { return false }
             if commandSelector == #selector(NSResponder.cancelOperation(_:)) {
                 restore(in: field)
-                hint?.isHidden = true
+                hideHint()
                 field.window?.makeFirstResponder(nil)
                 return true
             }

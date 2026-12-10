@@ -211,6 +211,12 @@ extension WSSSceneDocumentV1.Layer {
             try c.encodeIfPresent(layer.path, forKey: .path)
             try c.encodeIfPresent(layer.perspective, forKey: .perspective)
             try c.encodeIfPresent(layer.depth, forKey: .depth)
+        case .bubbles(let layer):
+            try layer.validate()
+            try c.encode("bubbles", forKey: .type)
+            try c.encode(layer.visible, forKey: .visible)
+            try c.encode(layer.bubbles, forKey: .bubbles)
+            try c.encodeIfPresent(layer.mask, forKey: .mask)
         case .fog(let layer):
             try c.encode("fog", forKey: .type)
             try c.encode(layer.visible, forKey: .visible)

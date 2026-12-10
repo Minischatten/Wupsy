@@ -25,6 +25,7 @@ All user guides are in this folder, in English and in German.
 | Music Notes | [Music Notes](MUSIC-NOTES.md) | [Musiknoten](MUSIKNOTEN.md) |
 | Cursor Trail | [Cursor Trail](CURSOR-TRAIL.md) | [Maustrail](MAUSTRAIL.md) |
 | Slime and Slime Puddle | [Slime](SLIME.md) | [Schleim](SCHLEIM.md) |
+| Bubbles | [Bubbles](BUBBLES.md) | [Blasen](BLASEN.md) |
 
 The technical documents for developers are separate and are not needed to use Wupsy: [effect contracts](../../WSS-EFFECTS.md) and the other documents in the repository.
 

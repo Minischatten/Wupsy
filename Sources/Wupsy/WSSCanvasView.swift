@@ -46,6 +46,8 @@ struct WSSCanvasView: NSViewRepresentable {
     private var snappingChanges: AnyCancellable?
     var snapDisplay: WSSSnapDisplay? { surface.snapOverlay.display }
     private var pathDragStart: (point: CGPoint, scale: SIMD2<Double>)?
+    private var sourceDrag:
+        (layer: WSSLayerID, handle: WSSBubblesSourceHandle, start: CGPoint, active: Bool)?
     private var focusObservers: [NSObjectProtocol] = []
     enum InteractionPhase {
         case idle, pendingTransform, moving, scaling, rotating, panning, painting
@@ -53,6 +55,10 @@ struct WSSCanvasView: NSViewRepresentable {
     var interactionPhase: InteractionPhase {
         if panPoint != nil { return .panning }
         if document?.activeCanvasPaint?.isDrawing == true { return .painting }
+        if let sourceDrag {
+            if !sourceDrag.active { return .pendingTransform }
+            return sourceDrag.handle == .body ? .moving : .scaling
+        }
         guard let pending else { return .idle }
         guard pending.active else { return .pendingTransform }
         switch pending.gesture.kind {
@@ -61,7 +67,9 @@ struct WSSCanvasView: NSViewRepresentable {
         case .rotate: return .rotating
         }
     }
-    var isTransforming: Bool { pending != nil || document?.musicNotesPathGesture != nil }
+    var isTransforming: Bool {
+        pending != nil || sourceDrag != nil || document?.musicNotesPathGesture != nil
+    }
     private var spaceDown: Bool { document?.canvasSpaceDown == true }
     private var panPoint: CGPoint?
     override var acceptsFirstResponder: Bool { true }
@@ -274,6 +282,14 @@ struct WSSCanvasView: NSViewRepresentable {
         guard let document, !document.closed, !document.interactionLocked,
             document.musicNotesPathEditLayer == nil
         else { return nil }
+        // Like a selected region, the line and the point stay reachable through images.
+        if let source = document.editedBubblesSource,
+            let handle = WSSBubblesSourceGeometry.hit(
+                point, source.configuration, origin: imageOrigin, zoom: currentZoom,
+                height: surface.sceneSize.height, scale: { interfaceMetrics.target($0) })
+        {
+            return .bubblesSource(source.layer, handle)
+        }
         return WSSCanvasInteractionGeometry.hit(
             point: point, scene: document.workingScene, identity: document.identity,
             selected: document.transformModeLayer, origin: imageOrigin, zoom: currentZoom,
@@ -398,6 +414,10 @@ struct WSSCanvasView: NSViewRepresentable {
         beginGesture(hit, at: point, event: event)
     }
     private func beginGesture(_ hit: WSSCanvasHit, at point: CGPoint, event: NSEvent) {
+        if case .bubblesSource(let layer, let handle) = hit {
+            sourceDrag = (layer, handle, point, false)
+            return
+        }
         guard let document, document.selection == .layer(hit.layer),
             let index = document.identity.layers.firstIndex(where: { $0.id == hit.layer }),
             let transform = document.state.workingModel.layers[index].canvasTransform
@@ -411,9 +431,11 @@ struct WSSCanvasView: NSViewRepresentable {
                 independent: document.musicNotesLayer(hit.layer) != nil
                     || document.slimeLayer(hit.layer)?.configuration.spawnsInRectangle == true
                     || document.slimeLayer(hit.layer)?.flows == true
+                    || document.bubblesLayer(hit.layer) != nil
                     || event.modifierFlags.contains(.shift))
         case .edge(_, let index): kind = .scaleEdge(index)
         case .rotation: kind = .rotate
+        case .bubblesSource: return
         }
         let scene = WSSCanvasGeometry.scenePoint(
             point, origin: imageOrigin, zoom: currentZoom, height: surface.sceneSize.height)
@@ -441,6 +463,26 @@ struct WSSCanvasView: NSViewRepresentable {
                 zoom: currentZoom, height: surface.sceneSize.height)
             document.activeCanvasPaint?.append(scene)
             surface.maskCursor = scene
+            return
+        }
+        if let document, var drag = sourceDrag {
+            let point = surface.convert(event.locationInWindow, from: nil)
+            if !drag.active {
+                guard hypot(point.x - drag.start.x, point.y - drag.start.y) >= 3 else { return }
+                guard document.beginBubblesSourceDrag(drag.layer, drag.handle) else {
+                    sourceDrag = nil
+                    return
+                }
+                drag.active = true
+                sourceDrag = drag
+                if drag.handle == .body { NSCursor.closedHand.set() }
+            }
+            // View coordinates grow downwards. A drag beyond the allowed values keeps the
+            // last valid source.
+            let delta = SIMD2(
+                Double(point.x - drag.start.x), Double(drag.start.y - point.y))
+            try? document.dragBubblesSource(by: delta / Double(currentZoom))
+            surface.update(document)
             return
         }
         guard let document, var value = pending else { return }
@@ -533,6 +575,7 @@ struct WSSCanvasView: NSViewRepresentable {
     }
     func finishTransform(cancel: Bool = false) {
         pending = nil
+        sourceDrag = nil
         pathDragStart = nil
         document?.finishMusicNotesPathGesture(cancel: cancel)
         document?.endCanvasTransform(cancel: cancel)
@@ -594,6 +637,8 @@ struct WSSCanvasView: NSViewRepresentable {
             }
         case .corner, .edge: NSCursor.crosshair.set()
         case .rotation: NSCursor.crosshair.set()
+        case .bubblesSource(_, .body): NSCursor.openHand.set()
+        case .bubblesSource: NSCursor.crosshair.set()
         case nil: NSCursor.arrow.set()
         }
     }
@@ -725,6 +770,8 @@ struct WSSCanvasView: NSViewRepresentable {
         didSet {
             outline.metrics = interfaceMetrics
             musicNotesPathOverlay.metrics = interfaceMetrics
+            bubblesSourceOverlay.metrics = interfaceMetrics
+            bubblesSourceOverlay.needsDisplay = true
             outline.needsDisplay = true
             musicNotesPathOverlay.needsDisplay = true
             message.font =
@@ -735,6 +782,7 @@ struct WSSCanvasView: NSViewRepresentable {
     }
     let musicNotesPathOverlay = WSSMusicNotesPathOverlay()
     let snapOverlay = WSSCanvasSnapOverlay()
+    let bubblesSourceOverlay = WSSBubblesSourceOverlay()
     var resourcesPrepared: (() -> Void)?
     var showsMusicNotesPath: Bool { musicNotesPathOverlay.path != nil }
     private let maskOutline = WSSMaskCanvasOutline()
@@ -792,6 +840,9 @@ struct WSSCanvasView: NSViewRepresentable {
         outline.setAccessibilityIdentifier("wss.transform-outline")
         outline.sceneSize = sceneSize
         addSubview(outline)
+        bubblesSourceOverlay.sceneHeight = sceneSize.height
+        bubblesSourceOverlay.setAccessibilityIdentifier("wss.bubbles.sourceOutline")
+        addSubview(bubblesSourceOverlay)
         maskSession = document.maskCanvas
         do {
             maskOverlay = try WSSMaskCanvasOverlay(device: document.project.resources.device)
@@ -885,6 +936,8 @@ struct WSSCanvasView: NSViewRepresentable {
         outline.allowsEdgeScaling = hasOutline && scene.layers[selected].allowsCanvasEdgeScaling
         outline.dashed = hasOutline && scene.layers[selected].isSpawnRectangle
         outline.needsDisplay = true
+        bubblesSourceOverlay.configuration = document.editedBubblesSource?.configuration
+        bubblesSourceOverlay.needsDisplay = true
     }
 
     func update(_ document: WSSEditorDocument) {
@@ -970,6 +1023,10 @@ struct WSSCanvasView: NSViewRepresentable {
         snapOverlay.frame = CGRect(origin: .zero, size: size)
         snapOverlay.imageOrigin = rect.origin
         snapOverlay.zoom = rect.width / sceneSize.width
+        bubblesSourceOverlay.frame = CGRect(origin: .zero, size: size)
+        bubblesSourceOverlay.imageOrigin = rect.origin
+        bubblesSourceOverlay.zoom = rect.width / sceneSize.width
+        bubblesSourceOverlay.needsDisplay = true
         outline.frame = CGRect(origin: .zero, size: size)
         outline.imageOrigin = rect.origin
         outline.zoom = rect.width / sceneSize.width

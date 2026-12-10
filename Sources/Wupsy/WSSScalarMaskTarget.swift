@@ -52,6 +52,13 @@ extension WSSEditorDocument.Snapshot {
                 layerIndex: index, effectIndex: nil,
                 transform: WSSImageTransform(center: size / 2, size: size),
                 size: state.workingModel.fogMaskSize, path: fog.mask?.asset, definition: fog.mask)
+        case (.layer, .bubbles(let bubbles)) where target.slot == .bubbleSource:
+            let size = SIMD2(
+                Float(state.workingModel.canvas.width), Float(state.workingModel.canvas.height))
+            return WSSScalarMaskContext(
+                layerIndex: index, effectIndex: nil,
+                transform: WSSImageTransform(center: size / 2, size: size),
+                size: [size.x, size.y], path: bubbles.mask?.asset, definition: bubbles.mask)
         case (.layer, .rain(let rain)):
             guard target.slot == .rain, identity.layers[index].effects.isEmpty else {
                 throw WSSMaskError.stale
@@ -97,6 +104,10 @@ extension WSSEditorDocument.Snapshot {
         case .fog(var fog):
             fog.mask = definition
             model.layers[context.layerIndex].content = .fog(fog)
+        case .bubbles(var layer):
+            layer.mask = definition
+            try layer.validate()
+            model.layers[context.layerIndex].content = .bubbles(layer)
         case .rain(var rain):
             rain.mask = definition
             model.layers[context.layerIndex].content = .rain(rain)

@@ -7,9 +7,12 @@ enum WSSCanvasHit: Equatable {
     case corner(WSSLayerID, Int)
     case edge(WSSLayerID, Int)
     case rotation(WSSLayerID)
+    case bubblesSource(WSSLayerID, WSSBubblesSourceHandle)
     var layer: WSSLayerID {
         switch self {
-        case .image(let id), .corner(let id, _), .edge(let id, _), .rotation(let id): return id
+        case .image(let id), .corner(let id, _), .edge(let id, _), .rotation(let id),
+            .bubblesSource(let id, _):
+            return id
         }
     }
 }
@@ -24,11 +27,13 @@ extension WSSSceneLayer {
         if case .slime(let layer) = self {
             return !layer.flows && layer.configuration.spawnsInRectangle
         }
+        if case .bubbles(let layer) = self { return layer.editsRegion }
         return false
     }
 
     var allowsCanvasEdgeScaling: Bool {
         if case .slimePuddle = self { return true }
+        if case .bubbles(let layer) = self { return layer.editsRegion }
         if case .slime(let layer) = self { return layer.flows }
         if case .musicNotes(let layer) = self { return layer.placementMode != .freeSingle }
         return false

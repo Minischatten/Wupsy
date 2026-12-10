@@ -1,0 +1,106 @@
+{
+  "format": "wss-scene",
+  "version": 1,
+  "title": "Blasen aus Maske",
+  "canvas": {
+    "width": 1920,
+    "height": 1080
+  },
+  "layers": [
+    {
+      "image": "assets/background.png",
+      "transform": {
+        "center": [
+          960,
+          540
+        ],
+        "size": [
+          1920,
+          1080
+        ]
+      },
+      "composition": "replace"
+    },
+    {
+      "type": "bubbles",
+      "bubbles": {
+        "blue": 1,
+        "bodyOpacity": 0.05,
+        "buoyancy": 0,
+        "counterLight": 0.3,
+        "darkRing": 0,
+        "darkRingWidth": 0.14,
+        "depthEffect": 0.5,
+        "direction": 0,
+        "directionSpread": 6,
+        "dropletCount": 8,
+        "emptyStart": false,
+        "end": "fade",
+        "fadeFraction": 0.2,
+        "fillLight": 0.45,
+        "film": "off",
+        "filmGain": 1.4,
+        "filmGradient": 0.5,
+        "filmSpeed": 1,
+        "filmThickness": 1,
+        "flatten": 0,
+        "glow": 0.3,
+        "green": 0.9,
+        "growth": 0.3,
+        "highlightSize": 1,
+        "keyLight": 0.9,
+        "lens": "shrinking",
+        "life": 8,
+        "lifeSpread": 0.3,
+        "lineAngle": 0,
+        "lineLength": 400,
+        "opacity": 1,
+        "popDuration": 0.25,
+        "popShare": 1,
+        "red": 0.75,
+        "refraction": "none",
+        "refractionStrength": 0.6,
+        "regionHeight": 300,
+        "regionWidth": 1600,
+        "regionX": 0,
+        "regionY": 600,
+        "regularity": 0,
+        "rimPower": 2.2,
+        "rimStrength": 0.55,
+        "seed": 2026,
+        "sizeMax": 34,
+        "sizeMin": 10,
+        "sizeSkew": 1.7,
+        "slots": 120,
+        "source": "mask",
+        "sourceX": 960,
+        "sourceY": 80,
+        "spatial": 1,
+        "speed": 70,
+        "speedSpread": 0.3,
+        "spread": 12,
+        "swayAmplitude": 14,
+        "swayFrequency": 0.25,
+        "tintAmount": 0.5,
+        "turnAmplitude": 10,
+        "turnFrequency": 0.07,
+        "wobble": 0.04,
+        "wobbleFrequency": 0.9,
+        "type": "soap"
+      },
+      "mask": {
+        "asset": "assets/spawn.png",
+        "encoding": "image",
+        "width": 512,
+        "height": 288,
+        "uvScale": [
+          1,
+          1
+        ],
+        "filter": "linear",
+        "edge": "clamp",
+        "mipmapped": false
+      }
+    }
+  ]
+}

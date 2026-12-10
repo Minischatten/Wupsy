@@ -326,6 +326,12 @@ staff on active open paths. Inactive settings remain stored.
 See the [Music Notes contract](docs/effects/MUSIC-NOTES.md) for fields, bounds,
 playback status and older-reader compatibility.
 
+## Bubbles
+
+Additive native `bubbles` layer with strict fields and a seed. Its only asset is the optional
+scalar `mask` of the source `mask`; see the [Bubbles contract](docs/effects/BUBBLES.md). WSS remains version 1; older Wupsy versions reject a
+file that contains one.
+
 ## Slime
 
 See the [Slime contract](docs/effects/SLIME.md) for layer parameters,

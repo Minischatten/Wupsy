@@ -109,6 +109,42 @@ final class LibraryRestoreTests: XCTestCase {
         XCTAssertEqual(prepared.plan.manifest.wssSceneSchemaVersion, 1)
     }
 
+    func testBubbleMaskProjectSurvivesBackupAndRestoreByteForByte() async throws {
+        // B4c: bubbles born from a painted mask.
+        let item = try fixture.native("Wallpapers/WSS/BubbleMask")
+        let directory = URL(fileURLWithPath: item.root)
+        let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Test-Wallpaper/WSS-Bubbles-Mask-v1")
+        let fileManager = FileManager.default
+        for name in ["base.png", "mask.png"] {
+            try fileManager.removeItem(at: directory.appendingPathComponent("assets/" + name))
+        }
+        for name in ["background.png", "spawn.png"] {
+            try fileManager.copyItem(
+                at: source.appendingPathComponent("assets/" + name),
+                to: directory.appendingPathComponent("assets/" + name))
+        }
+        let scene = try Data(contentsOf: source.appendingPathComponent("scene.wss.json"))
+        try scene.write(to: directory.appendingPathComponent("scene.wss.json"))
+        try fixture.save([item])
+        let prepared = try await prepare(backup())
+        defer { try? prepared.discard() }
+        try prepared.validate()
+        let restored = try ManagedWallpaperStore(
+            storage: prepared.newRoot.appendingPathComponent("library.json")
+        ).load()
+        let copy = URL(fileURLWithPath: try XCTUnwrap(restored.first).root)
+        for name in ["scene.wss.json", "assets/background.png", "assets/spawn.png"] {
+            XCTAssertEqual(
+                try Data(contentsOf: copy.appendingPathComponent(name)),
+                try Data(contentsOf: source.appendingPathComponent(name)), name)
+        }
+        let project = try await WSSEditorProjectLoader().load(XCTUnwrap(restored.first))
+        XCTAssertEqual(project.resources.bubbleMasks.count, 1)
+        XCTAssertEqual(prepared.plan.manifest.wssSceneSchemaVersion, 1)
+    }
+
     func testSlimeDrainProjectSurvivesBackupAndRestoreByteForByte() async throws {
         // S3: a project with the drain end and a non-default intake length.
         let item = try fixture.native("Wallpapers/WSS/Drain")

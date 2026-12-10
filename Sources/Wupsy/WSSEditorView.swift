@@ -133,6 +133,9 @@ struct WSSEditorView: View {
                             addRejection = nil
                         }
                     }.disabled(!document.permitsStructureEditing)
+                    Button(WSSBubblesText.title) {
+                        addLayer(.bubbles) { try document.addBubbles() }
+                    }.disabled(!document.permitsStructureEditing)
                     Button(WSSStormText.title) {
                         addLayer(.storm) { try document.addStorm() }
                     }.disabled(!document.permitsStructureEditing)
@@ -462,6 +465,11 @@ struct WSSEditorView: View {
                     document.fogLayer(id) != nil
                 {
                     WSSFogParameterControls(document: document, layer: id).id(id)
+                }
+                if document.effectAddress == nil, let id = document.selection?.layer,
+                    document.bubblesLayer(id) != nil
+                {
+                    WSSBubblesParameterControls(document: document, layer: id).id(id)
                 }
                 if document.effectAddress == nil, let id = document.selection?.layer,
                     document.starfieldLayer(id) != nil

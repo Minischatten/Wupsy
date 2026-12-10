@@ -119,7 +119,11 @@ extension WSSEditorDocument {
             case .remove: bitmap = nil
             case .replace:
                 guard let file else { throw WSSMaskError.invalid }
-                bitmap = try await worker.importMask(file)
+                let imported = try await worker.importMask(file)
+                bitmap =
+                    target.slot == .bubbleSource
+                    ? try WSSBubblesMaskDistribution.fitted(imported, canvas: context.size)
+                    : imported
             case .create where target.slot == .puddleDrain:
                 // The opening lies on the grid of the material area.
                 guard case .slimePuddle(let puddle) = before.layers[context.layerIndex].content,
@@ -130,7 +134,7 @@ extension WSSEditorDocument {
                     pixels: Data(count: mask.width * mask.height))
             case .create:
                 bitmap = try await worker.uniformMask(
-                    size: context.size, value: target.slot.initialValue)
+                    size: target.slot.newMaskSize(context.size), value: target.slot.initialValue)
             case .clear, .fill:
                 let resolved = try resolveMaskTarget(target)
                 let current = try await worker.read(
@@ -310,6 +314,9 @@ extension WSSEditorDocument.Snapshot {
                     sessionID: state.sessionID, layerID: layer,
                     slot: drainEditLayer == layer ? .puddleDrain : .puddle)
             case .fog: return WSSMaskTarget(sessionID: state.sessionID, layerID: layer, slot: .fog)
+            case .bubbles(let bubbles) where bubbles.bubbles.source == .mask:
+                return WSSMaskTarget(
+                    sessionID: state.sessionID, layerID: layer, slot: .bubbleSource)
             default: return nil
             }
         }

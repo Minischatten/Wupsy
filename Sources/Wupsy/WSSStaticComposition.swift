@@ -27,6 +27,14 @@ enum WSSStaticComposition {
                 node.content = .slime(slime)
                 return node
             }
+            if case .bubbles(var bubbles) = layer.content {
+                bubbles.showsStill = true
+                // Only a mask that bubbles are born from is read.
+                if bubbles.neededMask == nil { bubbles.mask = nil }
+                var node = layer
+                node.content = .bubbles(bubbles)
+                return node
+            }
             guard case .image(var image) = layer.content else { return nil }
             image.effects = []
             var node = layer

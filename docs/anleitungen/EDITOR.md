@@ -54,7 +54,7 @@ sizes and the saved desktop wallpaper.
 
 ## Effects at a glance
 
-Wupsy has eleven native effects. Three act on an image layer; the others are layers of their own. To add an image effect, select an image layer, click **+** next to **Layers / Effects** and choose **Ripple**, **Clouds** or **Flow**. The other effects are in the same menu and need no selection. Effect layers can be hidden, renamed, reordered, duplicated, undone and saved like any other layer. Live Preview shows the motion; the Edit Canvas shows only the arrangement. Each effect has its own guide:
+Wupsy has twelve native effects. Three act on an image layer; the others are layers of their own. To add an image effect, select an image layer, click **+** next to **Layers / Effects** and choose **Ripple**, **Clouds** or **Flow**. The other effects are in the same menu and need no selection. Effect layers can be hidden, renamed, reordered, duplicated, undone and saved like any other layer. Live Preview shows the motion; the Edit Canvas shows only the arrangement. Each effect has its own guide:
 
 | Effect | Kind | Guide |
 | --- | --- | --- |
@@ -69,6 +69,7 @@ Wupsy has eleven native effects. Three act on an image layer; the others are lay
 | **Cursor Trail** | layer: a ribbon behind the pointer | [Cursor Trail](CURSOR-TRAIL.md) |
 | **Slime** | layer: threads, drops and flows of slime | [Slime](SLIME.md) |
 | **Slime Puddle** | layer: a pool that reacts to drops | [Slime](SLIME.md) |
+| **Bubbles** | layer: air and soap bubbles | [Bubbles](BUBBLES.md) |
 
 Ripple, Clouds and Flow are stacked on an image layer and work one after another in list order; see [shared stack ordering and validation](../effects/COMMON.md). Painting a mask for an effect writes independent file generations and never changes the original file. The selected mask overlay belongs to the editor state; it is not a saved layer. Where an effect has a mask, the **Mask** menu offers **Create Mask**, **Fill Mask**, **Clear Mask**, **Import Mask…** and **Remove Mask**. The central [overview of all guides](GUIDE.md#guides-for-every-topic) lists everything in one place.
 
@@ -147,6 +148,7 @@ Wupsy limits what a wallpaper may contain so that editing, preview and playback 
 | Cursor Trail | 4,096 particles alive together (lifetime × emission rate) |
 | Rain | 8,192 raindrops together, including the margin outside the areas |
 | Slime | 16 Slime layers, 8 Slime Puddles, 64 drops falling at once and 32 flow segments at once in the scene |
+| Bubbles | 8 layers and 512 bubble slots together |
 | Save As | a copy of up to 512 MiB |
 
 **Two session budgets** apply to the work you do in one editor session:
@@ -229,7 +231,7 @@ Known behavior, unchanged:
 
 While paused, **Previous frame** and **Next frame** move scene time by one interval of the preview’s target frame rate. At 30 target FPS, each step is 1/30 second. The buttons flank playback in both the normal and expanded Live Preview. At the start of the scene, only the forward step is available. Every rapid click counts even if the preview skips some intermediate images. The first step that changes the time clears all Cursor Trail traces. Trails build again from new pointer input after playback resumes at the selected time.
 
-The static Edit Canvas shows image layout without effects, Rain or Trail. Live Preview renders the working native scene, using the same runtime as desktop playback. Pointer movement and preview time are not document edits. Parameter/structure changes can replace preview resources and clear transient trail history; pause/sleep/session gates do not rewrite the project.
+The static Edit Canvas shows image layout without image effects, Rain or Trail. Slime, Music Notes and Bubbles appear there as a still picture. Live Preview renders the working native scene, using the same runtime as desktop playback. Pointer movement and preview time are not document edits. Parameter/structure changes can replace preview resources and clear transient trail history; pause/sleep/session gates do not rewrite the project.
 
 ## Save, Save As and close
 

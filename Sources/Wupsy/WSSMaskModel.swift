@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 // Session-only identity: a resource path never identifies an editable effect instance.
 enum WSSMaskSlot: Equatable {
-    case ripple, clouds, rain, fog, puddle, puddleDrain
+    case ripple, clouds, rain, fog, puddle, puddleDrain, bubbleSource
     var initialValue: UInt8 { self == .fog ? 255 : 0 }
     // A puddle is also moved and resized on the canvas, so its brush is a choice.
     var supportsDirectPaint: Bool {
@@ -12,6 +12,12 @@ enum WSSMaskSlot: Equatable {
     }
     /// The painted material area of a puddle or its drain, both brushed in scene pixels.
     var isPuddleShape: Bool { self == .puddle || self == .puddleDrain }
+    /// The brush size is given in scene pixels although a texel covers several.
+    var brushesInScenePixels: Bool { isPuddleShape || self == .bubbleSource }
+    /// The size a new mask is created for, from the size of what it covers.
+    func newMaskSize(_ size: [Float]) -> [Float] {
+        self == .bubbleSource ? WSSBubblesMaskDistribution.maskSize(canvas: size) : size
+    }
 }
 struct WSSMaskTarget: Equatable {
     let sessionID: UUID

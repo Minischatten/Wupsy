@@ -59,7 +59,7 @@ Desktop-Hintergrundbild.
 
 ## Effekte im Überblick
 
-Wupsy hat elf native Effekte. Drei wirken auf eine Bildebene; die übrigen sind eigene Ebenen. Um einen Bildeffekt hinzuzufügen, wähle eine Bildebene, klicke neben **Ebenen / Effekte** auf **+** und wähle **Wellen**, **Wolken** oder **Strömung**. Die anderen Effekte stehen im selben Menü und brauchen keine Auswahl. Effektebenen lassen sich wie jede andere Ebene ausblenden, umbenennen, umordnen, duplizieren, rückgängig machen und sichern. Die Live-Vorschau zeigt die Bewegung; die Arbeitsfläche zeigt nur die Anordnung. Jeder Effekt hat eine eigene Anleitung:
+Wupsy hat zwölf native Effekte. Drei wirken auf eine Bildebene; die übrigen sind eigene Ebenen. Um einen Bildeffekt hinzuzufügen, wähle eine Bildebene, klicke neben **Ebenen / Effekte** auf **+** und wähle **Wellen**, **Wolken** oder **Strömung**. Die anderen Effekte stehen im selben Menü und brauchen keine Auswahl. Effektebenen lassen sich wie jede andere Ebene ausblenden, umbenennen, umordnen, duplizieren, rückgängig machen und sichern. Die Live-Vorschau zeigt die Bewegung; die Arbeitsfläche zeigt nur die Anordnung. Jeder Effekt hat eine eigene Anleitung:
 
 | Effekt | Art | Anleitung |
 | --- | --- | --- |
@@ -74,6 +74,7 @@ Wupsy hat elf native Effekte. Drei wirken auf eine Bildebene; die übrigen sind 
 | **Maustrail** | Ebene: ein Band hinter dem Zeiger | [Maustrail](MAUSTRAIL.md) |
 | **Schleim** | Ebene: Fäden, Tropfen und Flüsse aus Schleim | [Schleim](SCHLEIM.md) |
 | **Schleimpfütze** | Ebene: eine Pfütze, die auf Tropfen reagiert | [Schleim](SCHLEIM.md) |
+| **Blasen** | Ebene: Luft- und Seifenblasen | [Blasen](BLASEN.md) |
 
 Wellen, Wolken und Strömung liegen gestapelt auf einer Bildebene und arbeiten nacheinander in der Reihenfolge der Liste; siehe [gemeinsame Regeln für Effektreihenfolge und Validierung](../effects/COMMON.md). Das Malen einer Maske für einen Effekt schreibt unabhängige Dateigenerationen und verändert niemals die Originaldatei. Die ausgewählte Maskenüberlagerung gehört zum Editorzustand und ist keine gespeicherte Ebene. Hat ein Effekt eine Maske, bietet das Menü **Maske** **Maske erstellen**, **Maske füllen**, **Maske leeren**, **Maske importieren …** und **Maske entfernen**. Die zentrale [Übersicht aller Anleitungen](ANLEITUNG.md#anleitungen-zu-jedem-thema) zeigt alles an einer Stelle.
 
@@ -155,6 +156,7 @@ Wupsy begrenzt, was ein Hintergrundbild enthalten darf, damit Bearbeiten, Vorsch
 | Musiknoten | 8 Ebenen und zusammen 512 Noten |
 | Maustrail | zusammen 4096 gleichzeitige Partikel (Lebenszeit × Ausstoßrate) |
 | Regen | zusammen 8192 Regentropfen, einschließlich des Randbereichs außerhalb der Flächen |
+| Blasen | 8 Ebenen und 512 Blasenplätze zusammen |
 | Schleim | 16 Schleimebenen, 8 Schleimpfützen, 64 gleichzeitig fallende Tropfen und 32 gleichzeitige Flussabschnitte in der Szene |
 | Sichern unter | eine Kopie von bis zu 512 MiB |
 
@@ -245,7 +247,7 @@ Unverändertes bekanntes Verhalten:
 
 Im pausierten Zustand verschieben **Einzelbild zurück** und **Einzelbild vor** die Szenenzeit um je einen Schritt der Zielbildrate. Bei 30 Ziel-FPS sind das 1/30 Sekunde. Die Buttons stehen in der normalen und der vergrößerten Live-Vorschau jeweils neben Wiedergabe. Am Szenenbeginn ist nur der Vorwärtsschritt verfügbar. Bei schnellen Klickfolgen zählt jeder Schritt, auch wenn die Vorschau einzelne Zwischenbilder überspringt. Beim ersten wirksamen Schritt wird jede Maustrail-Spur geleert. Nach dem Fortsetzen entsteht sie aus neuen Zeigereingaben. Die Wiedergabe setzt an der gewählten Zeitposition ein.
 
-Die statische Arbeitsfläche zeigt das Bildlayout ohne Effekte, Regen oder Maustrail. Die Live-Vorschau rendert die bearbeitete native Szene mit derselben Laufzeitumgebung wie die Desktop-Wiedergabe. Mauszeigerbewegungen und Vorschauzeit sind keine Dokumentänderungen. Parameter- oder Strukturänderungen können Vorschauressourcen ersetzen und den flüchtigen Maustrail-Verlauf zurücksetzen; Pausen-, Ruhezustands- und Sitzungssteuerung schreiben das Projekt nicht um.
+Die statische Arbeitsfläche zeigt das Bildlayout ohne Bildeffekte, Regen oder Maustrail. Schleim, Musiknoten und Blasen erscheinen dort als unbewegte Darstellung. Die Live-Vorschau rendert die bearbeitete native Szene mit derselben Laufzeitumgebung wie die Desktop-Wiedergabe. Mauszeigerbewegungen und Vorschauzeit sind keine Dokumentänderungen. Parameter- oder Strukturänderungen können Vorschauressourcen ersetzen und den flüchtigen Maustrail-Verlauf zurücksetzen; Pausen-, Ruhezustands- und Sitzungssteuerung schreiben das Projekt nicht um.
 
 ## Sichern, Sichern unter und schließen
 

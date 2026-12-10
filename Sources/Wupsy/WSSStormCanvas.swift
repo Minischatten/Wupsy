@@ -69,6 +69,8 @@ extension WSSSceneDocumentV1.Layer {
         case .musicNotes(let layer): return layer.canvasTransform
         case .starfield(let layer): return layer.starfield.canvasTransform
         case .storm(let layer): return WSSStormCanvas.transform(layer.storm)
+        case .bubbles(let layer):
+            return layer.editsRegion ? layer.bubbles.regionTransform : nil
         default: return nil
         }
     }
@@ -77,7 +79,7 @@ extension WSSSceneLayer {
     var allowsCanvasRotation: Bool {
         switch self {
         case .slime(let layer): return !layer.flows
-        case .starfield, .musicNotes: return false
+        case .starfield, .musicNotes, .bubbles: return false
         default: return true
         }
     }
@@ -93,6 +95,8 @@ extension WSSSceneLayer {
         case .musicNotes(let layer): return try? layer.canvasTransform.native()
         case .starfield(let layer): return try? layer.starfield.canvasTransform.native()
         case .storm(let layer): return try? WSSStormCanvas.transform(layer.storm).native()
+        case .bubbles(let layer):
+            return layer.editsRegion ? try? layer.bubbles.regionTransform.native() : nil
         default: return nil
         }
     }

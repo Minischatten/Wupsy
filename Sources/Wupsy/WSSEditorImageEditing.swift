@@ -61,6 +61,7 @@ extension WSSEditorDocument {
                 guard let index = ids.layers.firstIndex(where: { $0.id == target }),
                     case .image(var image) = model.layers[index].content
                 else { throw WSSImageImportError.stale }
+                let previousAsset = image.asset
                 image.asset = generation.path
                 image.definition = WSSNativeImageDefinition(
                     asset: generation.path, encoding: "image", width: generation.width,
@@ -69,6 +70,7 @@ extension WSSEditorDocument {
                     edge: image.definition?.edge ?? "clamp",
                     mipmapped: image.definition?.mipmapped ?? true)
                 model.layers[index].content = .image(image)
+                model = model.retargetingBubbleImages(from: previousAsset, to: generation.path)
             } else {
                 guard model.layers.count < 128 else { throw WSSImageImportError.layerLimit }
                 let factor = min(

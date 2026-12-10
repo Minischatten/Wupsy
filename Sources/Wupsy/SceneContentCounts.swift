@@ -39,6 +39,8 @@ extension WSSStaticResources {
                 if layer.configuration.opacity > 0 { counts.effectiveEffects += 1 }
             case .slimePuddle(let layer):
                 if layer.configuration.opacity > 0 { counts.effectiveEffects += 1 }
+            case .bubbles(let layer):
+                if layer.bubbles.isEffective { counts.effectiveEffects += 1 }
             case .fog(let layer):
                 if hasEffectiveFog(layer) { counts.effectiveEffects += 1 }
             case .musicNotes(let layer):

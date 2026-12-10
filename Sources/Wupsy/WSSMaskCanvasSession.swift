@@ -102,10 +102,17 @@ struct WSSMaskCanvasGeometry {
                 loaded.map {
                     $0.resolved.target.slot == .puddle && !$0.bitmap.hasMaterial
                 } ?? false
+            emptyBubbleMask =
+                loaded.map {
+                    $0.resolved.target.slot == .bubbleSource
+                        && !$0.bitmap.pixels.contains { $0 != 0 }
+                } ?? false
         }
     }
     /// The selected puddle shape has no material.
     @Published private(set) var emptyShape = false
+    /// The selected bubble mask has no paint, so no bubble can be born.
+    @Published private(set) var emptyBubbleMask = false
     @Published private(set) var brushEnabled = false
     @Published private(set) var diameter: Double = 100
     @Published private(set) var opacity: Double = 1
@@ -180,7 +187,7 @@ struct WSSMaskCanvasGeometry {
     )
         -> SIMD2<Double>
     {
-        guard slot.isPuddleShape else { return SIMD2(1, 1) }
+        guard slot.brushesInScenePixels else { return SIMD2(1, 1) }
         return SIMD2(
             Double(context.size[0]) / Double(bitmap.width),
             Double(context.size[1]) / Double(bitmap.height))
@@ -201,9 +208,15 @@ struct WSSMaskCanvasGeometry {
             target.slot.supportsDirectPaint,
             let context = try? document.snapshot.maskContext(target)
         else { return 1 }
+        func sceneUnits(_ width: Int, _ height: Int) -> SIMD2<Double> {
+            guard target.slot.brushesInScenePixels else { return SIMD2(1, 1) }
+            return SIMD2(
+                Double(context.size[0]) / Double(width), Double(context.size[1]) / Double(height))
+        }
         if let definition = context.definition {
             return WSSMaskBrushSettings.maximumDiameter(
-                width: definition.width, height: definition.height)
+                width: definition.width, height: definition.height,
+                texelSize: sceneUnits(definition.width, definition.height))
         }
         if let effect = context.effectIndex, context.path != nil, document.previewIsCurrent,
             let texture = document.previewResources.effectPlans[context.layerIndex]?.stages
@@ -212,10 +225,13 @@ struct WSSMaskCanvasGeometry {
             return WSSMaskBrushSettings.maximumDiameter(
                 width: texture.width, height: texture.height)
         }
-        guard let dimensions = try? WSSMaskPreparation.blackMaskDimensions(size: context.size)
+        guard
+            let dimensions = try? WSSMaskPreparation.blackMaskDimensions(
+                size: target.slot.newMaskSize(context.size))
         else { return 1 }
         return WSSMaskBrushSettings.maximumDiameter(
-            width: dimensions.width, height: dimensions.height)
+            width: dimensions.width, height: dimensions.height,
+            texelSize: sceneUnits(dimensions.width, dimensions.height))
     }
     var geometry: WSSMaskCanvasGeometry? {
         guard let document else { return nil }
@@ -231,10 +247,17 @@ struct WSSMaskCanvasGeometry {
         guard let target = document.maskManagementTarget, target.slot.supportsDirectPaint,
             document.selectedMaskTarget == nil,
             let context = try? document.snapshot.maskContext(target),
-            let dimensions = try? WSSMaskPreparation.blackMaskDimensions(size: context.size)
+            let dimensions = try? WSSMaskPreparation.blackMaskDimensions(
+                size: target.slot.newMaskSize(context.size))
         else { return nil }
+        let units =
+            target.slot.brushesInScenePixels
+            ? SIMD2(
+                Double(context.size[0]) / Double(dimensions.width),
+                Double(context.size[1]) / Double(dimensions.height)) : SIMD2(1, 1)
         return WSSMaskCanvasGeometry(
-            transform: context.transform, width: dimensions.width, height: dimensions.height)
+            transform: context.transform, width: dimensions.width, height: dimensions.height,
+            texelSize: units)
     }
     func brushFootprint(at scene: SIMD2<Float>) -> [SIMD2<Float>] {
         guard brushEnabled, let geometry else { return [] }
@@ -370,7 +393,8 @@ struct WSSMaskCanvasGeometry {
             return
         }
         if let target = document?.maskManagementTarget,
-            target.slot == .rain || (target.slot == .fog && document?.selectedMaskTarget == nil)
+            target.slot == .rain || target.slot == .bubbleSource
+                || (target.slot == .fog && document?.selectedMaskTarget == nil)
         {
             automaticBrushTarget = enabled ? target : nil
             cancelStroke()
@@ -507,7 +531,8 @@ struct WSSMaskCanvasGeometry {
             let document, !document.closed, !document.interactionLocked,
             !document.saveAsBusy, !document.saving, !document.importingImage,
             document.finishEditing(), let target = document.maskManagementTarget,
-            !(erase && target.slot == .rain && document.selectedMaskTarget == nil),
+            !(erase && (target.slot == .rain || target.slot == .bubbleSource)
+                && document.selectedMaskTarget == nil),
             target == automaticBrushTarget, target.slot.supportsDirectPaint,
             let context = try? document.snapshot.maskContext(target),
             let uv = WSSCanvasGeometry.uv(scene, transform: context.transform),
@@ -556,7 +581,10 @@ struct WSSMaskCanvasGeometry {
                     capture.selectionRevision == document.selectionRevision,
                     try document.resolveMaskTarget(capture.target) == resolved
                 else { throw WSSMaskError.stale }
-                let geometry = WSSMaskCanvasGeometry(transform: capture.transform, bitmap: bitmap)
+                let context = try document.snapshot.maskContext(capture.target)
+                let geometry = WSSMaskCanvasGeometry(
+                    transform: capture.transform, bitmap: bitmap,
+                    texelSize: texelSize(context, bitmap, capture.target.slot))
                 guard let start = geometry.texel(capture.points[0]) else {
                     throw WSSMaskError.invalid
                 }
@@ -567,8 +595,10 @@ struct WSSMaskCanvasGeometry {
                         diameter: min(
                             capture.diameter,
                             WSSMaskBrushSettings.maximumDiameter(
-                                width: bitmap.width, height: bitmap.height)),
-                        opacity: capture.opacity, mode: capture.erase ? .erase : .paint),
+                                width: bitmap.width, height: bitmap.height,
+                                texelSize: geometry.texelSize)),
+                        opacity: capture.opacity, mode: capture.erase ? .erase : .paint,
+                        texelSize: geometry.texelSize),
                     start: start)
                 for scene in capture.points.dropFirst() {
                     if let point = geometry.texel(scene) {
