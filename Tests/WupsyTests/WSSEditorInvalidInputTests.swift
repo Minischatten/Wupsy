@@ -941,6 +941,21 @@ import XCTest
         popups.map { $0.value(forKey: "accessibilityValue") as? String ?? "?" }
     }
 
+    /// The target puddle menu of the Slime inspector. These tests add no puddle, so it
+    /// is disabled and cannot be opened like the other menus.
+    private func isTargetPuddleMenu(_ object: NSObject) -> Bool {
+        object.responds(to: Selector(("accessibilityIdentifier")))
+            && object.value(forKey: "accessibilityIdentifier") as? String
+                == "wss.slime.targetPuddle"
+    }
+    private func assertDisabledTargetPuddleMenu(_ object: NSObject, _ context: String) {
+        XCTAssertTrue(doc.puddleTargetOptions.isEmpty, context)
+        XCTAssertEqual(object.value(forKey: "accessibilityEnabled") as? Bool, false, context)
+        XCTAssertEqual(
+            object.value(forKey: "accessibilityValue") as? String,
+            WSSSlimeText.text("targetNone"), context)
+    }
+
     /// These pickers remove numeric fields, which would drop a rejected draft.
     func testPickersThatRemoveFieldsAreRefusedAndKeepShowingTheModel() async throws {
         enableEnhancedUserInterface()
@@ -964,7 +979,10 @@ import XCTest
             try await settle()
             let model = doc.state.workingModel
             let shown = popupValues
-            XCTAssertEqual(shown.count, 3)
+            XCTAssertEqual(shown.count, 4)
+            let target = try XCTUnwrap(popups.last, title)
+            XCTAssertTrue(isTargetPuddleMenu(target), title)
+            assertDisabledTargetPuddleMenu(target, title)
             // Mode, timing and spawn region each offer a second choice at index 0 or 1.
             let current = [0, 1, 1]
             for index in 0..<3 {
@@ -1136,6 +1154,10 @@ import XCTest
                 let control = try XCTUnwrap(
                     controls().indices.contains(index) ? controls()[index] : nil, name)
                 let context = "\(name): \(action) on \(describe(control))"
+                if isTargetPuddleMenu(control.object) {
+                    assertDisabledTargetPuddleMenu(control.object, context)
+                    continue
+                }
                 let atBound =
                     action == "accessibilityPerformIncrement" && isAtMaximum(control.object)
                 let model = doc.state.workingModel
@@ -1194,6 +1216,7 @@ import XCTest
         enableEnhancedUserInterface()
         var operated: [String: Int] = [:]
         var effective: [String: Int] = [:]
+        var disabledTargetMenus = 0
         for (name, add) in layerKinds {
             doc.chooseImageFile = {
                 XCTFail("File panel while a draft is rejected")
@@ -1244,11 +1267,18 @@ import XCTest
                     let control = try XCTUnwrap(
                         controls().indices.contains(index) ? controls()[index] : nil, name)
                     let context = "\(action) on \(control.role) \(control.label)"
-                    try await perform(action, on: control)
-                    try await dismissNotice(context)
+                    if isTargetPuddleMenu(control.object) {
+                        assertDisabledTargetPuddleMenu(control.object, context)
+                        disabledTargetMenus += 1
+                    } else {
+                        try await perform(action, on: control)
+                        try await dismissNotice(context)
+                    }
                     try verify(context)
                 }
-                operated[current[index].role, default: 0] += 1
+                if !isTargetPuddleMenu(current[index].object) {
+                    operated[current[index].role, default: 0] += 1
+                }
             }
             for (index, well) in wells(window.contentView!).enumerated() {
                 try await changeColor(well)
@@ -1270,6 +1300,8 @@ import XCTest
             doc.chooseMaskFile = doc.chooseImageFile
             try await verifyActionsTakeEffect(name, effective: &effective)
         }
+        // Only the Slime inspector has this menu.
+        XCTAssertEqual(disabledTargetMenus, 1)
         for role in [
             "AXSlider", "AXCheckBox", "AXPopUpButton", "AXRadioButton", "AXButton", "wells",
         ] {
