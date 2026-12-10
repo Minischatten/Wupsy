@@ -138,6 +138,22 @@ Beim **Oberflächenfluss** wandert ein Schleimabschnitt entlang einer Kurve, dem
 
 Pfade für Schleim sind immer offen. Du kannst sie nicht schließen und nicht löschen.
 
+### Einen Pfad mit dem Zeichenstift zeichnen oder verlängern
+
+- **Neuen Pfad zeichnen:** **Klicken** auf der Arbeitsfläche setzt eine Ecke, **Klicken und Ziehen** einen glatten Punkt. Schließe mit **Return**, einem **Doppelklick** oder **Abschließen** ab.
+- **Pfad verlängern:** Klicke auf eines der beiden markierten Enden und setze dann neue Punkte. Für einen weichen Übergang ziehe vorher noch einmal am gewählten Ende. Die alten Abschnitte behalten ihre Form, die Tiefenwechsel bleiben an ihrer Stelle. Bei Perspektive gelten die Größen für Anfang und Ende an den neuen Enden.
+- **⌫** nimmt den letzten Punkt zurück, **Esc** bricht ab. Das Abschließen ist ein Schritt für **Widerrufen** (⌘Z). Ein Pfad hat höchstens 16 Punkte.
+
+Schleimpfade bleiben offen. Ein längerer Pfad braucht manchmal ein längeres Emissionsintervall; die Leiste nennt dann den Wert, und deine Zeichnung bleibt erhalten, während du ihn änderst.
+
+### Pfad kopieren und einfügen
+
+Mit **Pfad kopieren** und **Pfad einfügen** überträgst du eine Pfadform zwischen Schleim- und Musiknotenebenen, auch zwischen Wallpapern. Der Pfad wird ohne Verzerrung in deinen Bewegungsrahmen eingepasst; alle Schleimeinstellungen bleiben. Geschlossene Pfade sind beim Schleim nicht möglich, und ein deutlich längerer Pfad braucht manchmal ein längeres Emissionsintervall. Wupsy fügt dann nichts ein und nennt den Grund. Mehr dazu in der [Anleitung der Musiknoten](MUSIKNOTEN.md#pfad-kopieren-und-einfügen).
+
+### Den ganzen Pfad verändern
+
+Solange der Bewegungsrahmen sichtbar ist, verschiebst du den Pfad durch Ziehen im Rahmen, änderst die Größe an Seiten und Ecken (mit **Umschalt** an einer Ecke bleiben die Proportionen) und drehst ihn am runden Griff. **Ganzen Pfad transformieren** im Inspektor bietet genaue Winkel, 90°-Drehungen, Spiegeln, Skalieren und Verschieben. Die Tiefenwechsel bleiben an ihrer Stelle auf der Kurve. Ein deutlich längerer Pfad braucht manchmal ein längeres Emissionsintervall; Wupsy lehnt die Änderung dann ab und nennt den Grund.
+
 ### Anker und Kurvengriffe bearbeiten
 
 Ein **Anker** ist ein Punkt, durch den die Kurve läuft. Die **Griffe** am ausgewählten Anker bestimmen, aus welcher Richtung sie in den Punkt hinein- und wieder herausläuft.
@@ -217,13 +233,15 @@ Mit **Tiefenwechsel** läuft der Schleim streckenweise hinter einem Gegenstand u
 
 1. Füge den freigestellten Gegenstand über **Bild hinzufügen …** hinzu und lege ihn passend über dein Hintergrundbild.
 2. Wähle die Schleimebene im Oberflächenfluss aus. Wähle unter **Tiefenwechsel** bei **Vordergrund-Layer** diese Bildebene. Prüfe, dass **Tiefenwechsel aktivieren** eingeschaltet ist.
-3. Wähle bei **Am Pfadanfang** entweder **Vor dem Bildlayer** oder **Hinter dem Bildlayer**.
+3. Wähle bei **Am Pfadanfang (0 %)** entweder **Vor dem Bildlayer** oder **Hinter dem Bildlayer**.
 4. Klicke auf **Wechselpunkt hinzufügen**. Trage bei **Pfadposition (%)** ein, wo gewechselt wird, und bei **Nach diesem Punkt**, auf welcher Seite es weitergeht. Mit **Wechselpunkt entfernen** löschst du ihn wieder.
 
 So findest du die richtigen Positionen:
 
 - `0 %` ist der erste Anker, `100 %` der letzte, auch bei **Rückwärts**. Die Prozente messen die Länge der gezeichneten Kurve.
-- Bei ausgewählter Ebene zeigen nummerierte Striche auf der Arbeitsfläche die Wechselpunkte. Ändere die Werte, bis die Striche richtig sitzen.
+- Bei ausgewählter Ebene zeigen nummerierte Striche auf der Arbeitsfläche die Wechselpunkte, mit denselben Nummern wie **Wechsel 1**, **Wechsel 2** und so weiter im Inspektor. Ziehe einen Strich oder seine Nummer am Pfad entlang, um ihn zu verschieben; **Esc** während des Ziehens bricht ab. Ein Klick auf die Überschrift eines Wechsels oder in sein Positionsfeld hebt seinen Strich hervor.
+- Ein Rechtsklick (oder Control-Klick) auf den Pfad bietet **Wechselpunkt hier hinzufügen** an, ein Rechtsklick auf einen Strich entfernt ihn. Jede Aktion ist ein Schritt für **Widerrufen** (⌘Z). Die Form des Pfads ändert sich nie.
+- Der Pfad ist **durchgezogen**, wo er vor dem Bildlayer läuft, und **gestrichelt**, wo er dahinter läuft. **Start**, **Ende** und Pfeile zeigen, wohin der Schleim fließt.
 - Lege einen Wechsel möglichst **knapp neben** den Gegenstand. Mitten auf einer deckenden Fläche entsteht dort eine gerade Schnittkante.
 - Bis zu acht Wechselpunkte sind möglich, jeder mit eigenem Wert zwischen `0` und `100`, in aufsteigender Reihenfolge.
 

@@ -25,7 +25,16 @@ import SwiftUI
     @Published var transformModeLayer: WSSLayerID?
     @Published var musicNotesPathEditLayer: WSSLayerID?
     @Published var musicNotesPathAnchor: Int?
+    /// The depth change selected in the inspector, highlighted on the canvas. Editor
+    /// state only: never saved and without Undo.
+    @Published var highlightedDepthChange: WSSDepthChangeFocus?
     var musicNotesPathGesture: WSSMusicNotesPathGesture?
+    var depthDrag: WSSDepthDrag?
+    @Published var pathTransformInput = WSSPathTransformInput()
+    /// Where paths are copied to and pasted from. Tests inject a private one.
+    var pathPasteboard = NSPasteboard.general
+    @Published var pathDrawing: WSSPathDrawing?
+    var focusCanvas: (() -> Void)?
     var musicNotesPathPreviewTask: Task<Void, Never>?
     var bubblesEmptyStarts: [WSSLayerID: Bool] = [:]
     var bubblesRestarts: [WSSLayerID: WSSBubblesRestart] = [:]
@@ -63,7 +72,10 @@ import SwiftUI
         get { snapshot.selection }
         set {
             let changed = newValue != selection
-            if changed { leaveMusicNotesPathEditing(restoreTransform: false) }
+            if changed {
+                pathDrawing = nil
+                leaveMusicNotesPathEditing(restoreTransform: false)
+            }
             snapshot.selection = newValue
             if changed {
                 snapshot.drainEditLayer = nil
@@ -269,6 +281,8 @@ import SwiftUI
     var presentBlockedResourceAction: (() async -> Void)?
     var chooseDiscardInvalidInput: (() async -> Bool)?
     var presentMessage: ((String, String) async -> Void)?
+    /// A warning with a title, a reason and a single OK button.
+    var presentRefusal: ((String, String) async -> Void)?
     private let saveService: Save?
     private let prepare: Prepare
     private var saveTask: Task<Bool, Never>?
@@ -335,6 +349,10 @@ import SwiftUI
             if let drag = self.bubblesSlider, drag.original != self.state.workingModel {
                 return true
             }
+            if self.pathDrawing != nil { return true }
+            if let drag = self.depthDrag, drag.original != self.state.workingModel {
+                return true
+            }
             if let gesture = self.musicNotesPathGesture,
                 gesture.draft != gesture.start || gesture.original != self.state.workingModel
             {
@@ -358,6 +376,7 @@ import SwiftUI
             self?.endCanvasTransform()
             self?.endImageSlider()
             self?.finishMusicNotesPathGesture()
+            self?.finishDepthDrag()
             self?.endTrailInteraction()
             self?.endStormColorInteraction()
             self?.endStarfieldColorInteraction()
@@ -366,6 +385,12 @@ import SwiftUI
             self?.endMusicNotesStaffOpacity()
             self?.endMusicNotesMotion()
         }
+        undoManager.interceptUndo = { [weak self] in
+            guard let self, pathDrawing != nil else { return false }
+            undoPathDrawingStep()
+            return true
+        }
+        undoManager.blocksRedo = { [weak self] in self?.pathDrawing != nil }
         undoManager.permitsEditing = { [weak self] in
             self.map { !$0.closed && !$0.interactionLocked && !$0.hasActivePaintInteraction }
                 ?? false
@@ -395,6 +420,7 @@ import SwiftUI
             transformModeLayer = nil
         }
         reconcileMusicNotesPathEditing()
+        reconcilePathDrawing()
         // Choosing another source of the selected bubbles shows or removes its frame, line or
         // point; one the user closed stays closed while the source stays.
         if !selectionChanged, case .layer(let id) = selection, let before = sourceBefore,
@@ -443,6 +469,7 @@ import SwiftUI
     }
     func close() {
         guard !closed else { return }
+        pathDrawing = nil
         // Removing a field with a rejected draft would make AppKit beep.
         discardInputDraft?()
         endCanvasTransform()
@@ -497,6 +524,7 @@ import SwiftUI
         chooseFirstSaveName = nil
         requestSaveAs = nil
         presentMessage = nil
+        presentRefusal = nil
         stopPreview?()
         stopPreview = nil
         togglePreviewExpansion = nil
@@ -577,6 +605,7 @@ import SwiftUI
         finishCanvasInteraction?()
         endCanvasTransform()
         finishMusicNotesPathGesture()
+        finishDepthDrag()
         endSlider()
         endImageSlider()
         endRainSlider()
@@ -1219,16 +1248,20 @@ final class WSSEditorUndoManager: UndoManager {
     var hasPendingInteraction: () -> Bool = { false }
     var finishInteraction: () -> Void = {}
     var permitsEditing: () -> Bool = { true }
+    /// An open pen drawing takes Undo for itself.
+    var interceptUndo: () -> Bool = { false }
+    var blocksRedo: () -> Bool = { false }
     override var canUndo: Bool { permitsEditing() && (hasPendingInteraction() || super.canUndo) }
-    override var canRedo: Bool { permitsEditing() && super.canRedo }
+    override var canRedo: Bool { permitsEditing() && !blocksRedo() && super.canRedo }
     override func undo() {
         if permitsEditing() {
+            if interceptUndo() { return }
             finishInteraction()
             if super.canUndo { super.undo() }
         }
     }
     override func redo() {
-        if permitsEditing() {
+        if permitsEditing(), !blocksRedo() {
             finishInteraction()
             if super.canRedo { super.redo() }
         }

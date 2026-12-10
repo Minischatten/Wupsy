@@ -23,6 +23,8 @@ enum EditorErrorPresentation {
             return error.localized()
         case let error as WSSSlimeTimingError:
             return error.localized(language: presentationLanguage)
+        case let error as WSSPathClipboardError:
+            return error.localized(language: presentationLanguage)
         case let error as WSSBubblesEditError:
             return error.localized(language: presentationLanguage)
         case let error as WSSEditorLimitError:

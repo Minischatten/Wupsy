@@ -452,14 +452,17 @@ import simd
             let original = try XCTUnwrap(document.slimeLayer(id))
             let region = try XCTUnwrap(original.flowRegion)
             let native = document.workingScene.layers[0]
-            XCTAssertFalse(native.allowsCanvasRotation)
+            // The round handle turns the path; the rectangle itself stays upright.
+            XCTAssertTrue(native.allowsCanvasRotation)
             XCTAssertTrue(native.allowsCanvasEdgeScaling)
             XCTAssertFalse(native.isSpawnRectangle)
             XCTAssertEqual(
                 native.canvasTransform?.center,
                 SIMD2(region.x + region.width / 2, region.y + region.height / 2))
             XCTAssertNotNil(document.transformHelp(for: .layer(id)))
-            XCTAssertFalse(document.beginCanvasTransform(id, kind: .rotate))
+            XCTAssertTrue(document.beginCanvasTransform(id, kind: .rotate))
+            document.endCanvasTransform(cancel: true)
+            XCTAssertEqual(document.slimeLayer(id), original)
 
             var transform = original.editingTransform
             XCTAssertTrue(document.beginCanvasTransform(id, kind: .move))

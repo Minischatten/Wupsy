@@ -138,6 +138,22 @@ In **Surface Flow**, a segment of slime travels along a curve, the **path**. It 
 
 Slime paths are always open. You can’t close or delete them.
 
+### Draw or extend a path with the pen
+
+- **Draw New Path:** **click** on the canvas for a corner, **click and drag** for a smooth point. Finish with **Return**, a **double-click** or **Finish**.
+- **Extend Path:** click one of the two highlighted ends, then place new points. For a smooth transition, first drag once more on the chosen end. Your old sections keep their shape and depth change points stay in place. With perspective, the start and end sizes apply to the new ends.
+- **⌫** takes back the last point, **Escape** cancels. Finishing is one step for **Undo** (⌘Z). A path has at most 16 points.
+
+Slime paths stay open. A longer path may need a longer emission interval; the bar then says which, and your drawing is kept while you change it.
+
+### Copy and paste a path
+
+**Copy Path** and **Paste Path** carry a path shape between Slime and Music Notes layers, also between wallpapers. The path is fitted into your movement rectangle without distortion; all Slime settings stay. Slime does not support closed paths, and a much longer path may need a longer emission interval. Wupsy then pastes nothing and says why. More in the [Music Notes guide](MUSIC-NOTES.md#copy-and-paste-a-path).
+
+### Transform the whole path
+
+While the movement frame shows, drag inside it to move the path, drag a side or corner to resize it (**Shift** on a corner keeps the proportions) and drag the round handle to rotate it. **Transform Whole Path** in the inspector offers exact angles, 90° turns, mirroring, scaling and moving. Depth change points stay at their places on the curve. A much longer path may need a longer emission interval; Wupsy then refuses the change and says why.
+
 ### Edit anchors and grips
 
 An **anchor** is a point the curve passes through. The **grips** on the selected anchor shape how the curve approaches and leaves that point.
@@ -217,13 +233,15 @@ With **Depth changes**, slime passes behind an object for part of the way and th
 
 1. Add the cutout object with **Add Image…** and line it up with your background.
 2. Select the Slime layer in Surface Flow mode. Under **Depth changes**, choose this image as the **Foreground layer**. Make sure **Enable depth changes** is on.
-3. Under **At path start**, choose **In front of image layer** or **Behind image layer**.
+3. Under **At path start (0%)**, choose **In front of image layer** or **Behind image layer**.
 4. Click **Add change point**. Enter where the switch happens under **Path position (%)** and the side it continues on under **After this point**. **Remove change point** deletes it again.
 
 To find the right positions:
 
 - `0 %` is the first anchor and `100 %` the last, even in **Reverse**. The percentages measure the length of the curve as drawn.
-- With the layer selected, numbered ticks on the Edit Canvas mark the change points. Adjust the values until the ticks sit where you want them.
+- With the layer selected, numbered ticks on the Edit Canvas mark the change points, with the same numbers as **Change 1**, **Change 2** and so on in the inspector. Drag a tick or its number along the path to move it; **Esc** while dragging goes back. Clicking a change heading or its position field highlights its tick.
+- Right-click (or Control-click) the path and choose **Add change point here** to set a new point, or right-click a tick to remove it. Each action is one step for **Undo** (⌘Z). The shape of the path never changes.
+- The path is drawn **solid** where it runs in front of the image layer and **dashed** where it runs behind it. **Start**, **End** and arrows show which way the slime flows.
 - Where possible, put a switch **just outside** the object. In the middle of an opaque area, it shows as a straight cut.
 - You can have up to eight change points, each with its own value between `0` and `100`, in ascending order.
 

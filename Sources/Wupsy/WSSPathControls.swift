@@ -1,5 +1,19 @@
 import SwiftUI
 
+extension WSSEditorDocument {
+    /// Runs a path operation the user asked for with a button or a menu. A refusal
+    /// opens a warning: the error line of the inspector lies at its very end, out
+    /// of sight of the control. Not for gestures, which must not be interrupted.
+    func showingRefusal(_ title: String, _ operation: () throws -> Void) {
+        do {
+            try operation()
+        } catch {
+            let reason = EditorErrorPresentation.message(error)
+            Task { await presentRefusal?(title, reason) }
+        }
+    }
+}
+
 /// Inspector controls of an active Bézier path, shared between path layers. They
 /// are laid out as siblings in the surrounding stack. The texts are the generic
 /// path strings, which are stored under the Music Notes keys.
@@ -66,6 +80,28 @@ struct WSSPathControls<Hint: View>: View {
                     document.beginMusicNotesPathEditing(layer)
                 }
             }.disabled(!value.visible)
+            Button(WSSPathDrawingText.text("drawNew")) {
+                document.beginPathDrawing(layer, extending: false)
+            }
+            .disabled(!value.visible || document.pathDrawing != nil)
+            .accessibilityIdentifier("wss.\(value.pathSubject).drawPath")
+            if !path.closed {
+                Button(WSSPathDrawingText.text("extend")) {
+                    document.beginPathDrawing(layer, extending: true)
+                }
+                .disabled(
+                    !value.visible || document.pathDrawing != nil
+                        || path.anchors.count >= WSSMusicNotesPath.maximumAnchors
+                )
+                .accessibilityIdentifier("wss.\(value.pathSubject).extendPath")
+                if path.anchors.count >= WSSMusicNotesPath.maximumAnchors {
+                    Text(WSSPathDrawingText.text("extendFull")).wupsyFont(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            WSSPathTransformControls(
+                document: document, layer: layer, subject: value.pathSubject, perform: perform)
             if editing {
                 Button(WSSMusicNotesText.text("smoothAnchor")) {
                     perform { try document.smoothMusicNotesPathAnchor(on: layer) }
@@ -83,12 +119,30 @@ struct WSSPathControls<Hint: View>: View {
                 ForEach(value.pathTemplates, id: \.self) { template in
                     Button(WSSMusicNotesText.text(template.rawValue)) {
                         perform {
-                            try document.applyMusicNotesPathTemplate(template, layer: layer)
+                            document.showingRefusal(
+                                Localization.string(key: "editor.path.notChanged")
+                            ) {
+                                try document.applyMusicNotesPathTemplate(template, layer: layer)
+                            }
                         }
                     }
                 }
             }
         }
+        HStack {
+            if enabled {
+                Button(WSSPathClipboardText.text("copy")) { document.copyPath(layer) }
+                    .disabled(!document.canCopyPath(layer))
+                    .accessibilityIdentifier("wss.\(value.pathSubject).copyPath")
+            }
+            Button(WSSPathClipboardText.text("paste")) {
+                // Clears an older error line; a refusal opens its own warning.
+                perform { document.pastePathShowingRefusal(layer) }
+            }
+            .disabled(!document.canPastePath(layer))
+            .accessibilityIdentifier("wss.\(value.pathSubject).pastePath")
+        }
+        .help(WSSPathClipboardText.text("help"))
         if path != nil && value.allowsPathRemoval {
             Button(WSSMusicNotesText.text("deletePath")) {
                 perform {

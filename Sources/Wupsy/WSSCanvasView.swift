@@ -46,8 +46,12 @@ struct WSSCanvasView: NSViewRepresentable {
     private var snappingChanges: AnyCancellable?
     var snapDisplay: WSSSnapDisplay? { surface.snapOverlay.display }
     private var pathDragStart: (point: CGPoint, scale: SIMD2<Double>)?
+    /// A pressed depth mark; it becomes a drag after a few points of movement.
+    private var depthPress:
+        (layer: WSSLayerID, index: Int, start: CGPoint, active: Bool, tracker: WSSDepthTracker)?
     private var sourceDrag:
         (layer: WSSLayerID, handle: WSSBubblesSourceHandle, start: CGPoint, active: Bool)?
+    var penPress: WSSPenPress?
     private var focusObservers: [NSObjectProtocol] = []
     enum InteractionPhase {
         case idle, pendingTransform, moving, scaling, rotating, panning, painting
@@ -55,6 +59,8 @@ struct WSSCanvasView: NSViewRepresentable {
     var interactionPhase: InteractionPhase {
         if panPoint != nil { return .panning }
         if document?.activeCanvasPaint?.isDrawing == true { return .painting }
+        if let depthPress { return depthPress.active ? .moving : .pendingTransform }
+        if let penPress { return penPress.active ? .moving : .pendingTransform }
         if let sourceDrag {
             if !sourceDrag.active { return .pendingTransform }
             return sourceDrag.handle == .body ? .moving : .scaling
@@ -69,6 +75,7 @@ struct WSSCanvasView: NSViewRepresentable {
     }
     var isTransforming: Bool {
         pending != nil || sourceDrag != nil || document?.musicNotesPathGesture != nil
+            || depthPress != nil || penPress != nil
     }
     private var spaceDown: Bool { document?.canvasSpaceDown == true }
     private var panPoint: CGPoint?
@@ -132,6 +139,7 @@ struct WSSCanvasView: NSViewRepresentable {
         onZoom?(zoom)
     }
     override func keyDown(with event: NSEvent) {
+        if let document, !isTransforming, penKey(document, code: event.keyCode) { return }
         if event.keyCode == 51 || event.keyCode == 117, document?.musicNotesPathEditLayer != nil {
             if let document {
                 do { try document.removeMusicNotesPathAnchor() } catch { NSSound.beep() }
@@ -355,6 +363,17 @@ struct WSSCanvasView: NSViewRepresentable {
             return
         }
         let point = surface.convert(event.locationInWindow, from: nil)
+        // While the pen is on, no other canvas tool takes the click.
+        if document.pathDrawing != nil {
+            finishTransform()
+            penDown(document, at: point, clicks: event.clickCount)
+            return
+        }
+        if let mark = depthMarkHit(at: point) {
+            finishTransform()
+            pressDepthMark(mark.layer, mark.index, at: point)
+            return
+        }
         if document.musicNotesPathEditLayer != nil {
             finishTransform()
             let overlay = surface.musicNotesPathOverlay
@@ -426,13 +445,16 @@ struct WSSCanvasView: NSViewRepresentable {
         switch hit {
         case .image: kind = .move
         case .corner(_, let index):
+            // Images keep their proportions and Shift frees them. Path rectangles
+            // are free and Shift keeps their proportions.
+            let isPath = document.pathLayer(hit.layer) != nil
+            let shift = event.modifierFlags.contains(.shift)
             kind = .scale(
                 index,
-                independent: document.musicNotesLayer(hit.layer) != nil
-                    || document.slimeLayer(hit.layer)?.configuration.spawnsInRectangle == true
-                    || document.slimeLayer(hit.layer)?.flows == true
-                    || document.bubblesLayer(hit.layer) != nil
-                    || event.modifierFlags.contains(.shift))
+                independent: isPath
+                    ? !shift
+                    : document.slimeLayer(hit.layer)?.configuration.spawnsInRectangle == true
+                        || document.bubblesLayer(hit.layer) != nil || shift)
         case .edge(_, let index): kind = .scaleEdge(index)
         case .rotation: kind = .rotate
         case .bubblesSource: return
@@ -448,6 +470,14 @@ struct WSSCanvasView: NSViewRepresentable {
     func dragInteraction(_ event: NSEvent) {
         if panPoint != nil {
             dragPan(event)
+            return
+        }
+        if depthPress != nil {
+            dragDepthMark(to: surface.convert(event.locationInWindow, from: nil))
+            return
+        }
+        if let document, penPress != nil {
+            penDragged(document, to: surface.convert(event.locationInWindow, from: nil))
             return
         }
         if let document, let start = pathDragStart, document.musicNotesPathGesture != nil {
@@ -577,7 +607,10 @@ struct WSSCanvasView: NSViewRepresentable {
         pending = nil
         sourceDrag = nil
         pathDragStart = nil
+        depthPress = nil
+        penPress = nil
         document?.finishMusicNotesPathGesture(cancel: cancel)
+        document?.finishDepthDrag(cancel: cancel)
         document?.endCanvasTransform(cancel: cancel)
         if let document, !document.closed { surface.update(document) }
     }
@@ -587,7 +620,10 @@ struct WSSCanvasView: NSViewRepresentable {
             endPan()
             return
         }
-        if let event, pathDragStart != nil { dragInteraction(event) }
+        if let event, pathDragStart != nil || depthPress?.active == true || penPress != nil {
+            dragInteraction(event)
+        }
+        if let document, penPress != nil { penUp(document) }
         if let document, document.activeCanvasPaint?.isDrawing == true, let event {
             let scene = WSSCanvasGeometry.scenePoint(
                 surface.convert(event.locationInWindow, from: nil), origin: imageOrigin,
@@ -596,6 +632,109 @@ struct WSSCanvasView: NSViewRepresentable {
         }
         finishTransform()
         endPan()
+    }
+    /// The depth mark of the selected layer at this place. Anchors, grips and the
+    /// resize and rotation handles of the movement frame come first.
+    func depthMarkHit(at point: CGPoint) -> (layer: WSSLayerID, index: Int)? {
+        guard let document, !document.closed, !document.interactionLocked,
+            document.pathDrawing == nil, !document.paintBrushEnabled,
+            case .layer(let id) = document.selection,
+            let index = surface.musicNotesPathOverlay.depthMark(at: point)
+        else { return nil }
+        if document.musicNotesPathEditLayer != nil {
+            guard surface.musicNotesPathOverlay.handle(at: point) == nil else { return nil }
+        } else {
+            switch canvasHit(at: point) {
+            case .corner, .edge, .rotation: return nil
+            default: break
+            }
+        }
+        return (id, index)
+    }
+    private func pressDepthMark(_ layer: WSSLayerID, _ index: Int, at point: CGPoint) {
+        let overlay = surface.musicNotesPathOverlay
+        guard let document, let depth = document.pathDepth(layer),
+            depth.changes.indices.contains(index), let path = overlay.path,
+            let line = overlay.polyline(path)
+        else { return }
+        let position = CGFloat(depth.changes[index].position) / 100
+        let range = depth.canvasRange(of: index)
+        let limits =
+            range.map { CGFloat($0.lowerBound) / 100...CGFloat($0.upperBound) / 100 }
+            ?? position...position
+        depthPress = (
+            layer, index, point, false,
+            WSSDepthTracker(line: line, fraction: position, limits: limits, grab: point)
+        )
+        document.highlightedDepthChange = .init(layer: layer, index: index)
+        surface.update(document)
+    }
+    private func dragDepthMark(to point: CGPoint) {
+        guard let document, var press = depthPress else { return }
+        if !press.active {
+            guard hypot(point.x - press.start.x, point.y - press.start.y) >= 3 else { return }
+            guard document.beginDepthDrag(press.index, layer: press.layer) else {
+                depthPress = nil
+                return
+            }
+            press.active = true
+            NSCursor.closedHand.set()
+        } else if document.depthDrag == nil {
+            // Escape or another document action has ended the drag.
+            depthPress = nil
+            return
+        }
+        let fraction = press.tracker.move(to: point)
+        depthPress = press
+        document.dragDepthChange(to: Float(fraction * 100))
+        surface.update(document)
+    }
+    /// Right-click or Control-click: remove the mark under the pointer, or add one
+    /// on the path of the selected layer. Never changes the path.
+    func depthMenu(at point: CGPoint) -> NSMenu? {
+        guard let document, !document.closed, !document.interactionLocked, !isTransforming,
+            document.pathDrawing == nil, !document.paintBrushEnabled, !spaceDown,
+            case .layer(let id) = document.selection,
+            let layer = document.pathLayer(id), layer.visible, layer.usesActivePath,
+            document.musicNotesLayer(id)?.placementMode != .anchoredSingle
+        else { return nil }
+        let overlay = surface.musicNotesPathOverlay
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        func attempt(_ action: @escaping () throws -> Void) -> () -> Void {
+            { [weak self] in
+                do { try action() } catch { NSSound.beep() }
+                if let self, let document = self.document { self.surface.update(document) }
+            }
+        }
+        if let mark = overlay.depthMark(at: point) {
+            menu.addItem(
+                WSSActionMenuItem(
+                    String(format: WSSMusicNotesText.text("depthRemoveNumber"), mark + 1),
+                    run: attempt { try document.removeDepthChange(mark, layer: id) }))
+            return menu
+        }
+        let positions = overlay.pathPositions(at: point)
+        guard !positions.isEmpty else { return nil }
+        guard let depth = document.pathDepth(id), depth.enabled else {
+            menu.addItem(WSSActionMenuItem(WSSMusicNotesText.text("depthMenuDisabled"), run: nil))
+            return menu
+        }
+        if depth.changes.count >= WSSMusicNotesDepth.maximumChanges {
+            menu.addItem(WSSActionMenuItem(WSSMusicNotesText.text("depthLimit"), run: nil))
+            return menu
+        }
+        for position in positions {
+            let title = String(
+                format: WSSMusicNotesText.text("depthAddHere"),
+                position.formatted(.number.precision(.fractionLength(0...1))))
+            menu.addItem(
+                WSSActionMenuItem(
+                    title,
+                    run: depth.canInsertChange(at: position)
+                        ? attempt { try document.addDepthChange(at: position, layer: id) } : nil))
+        }
+        return menu
     }
     func transformHelp(at point: CGPoint) -> String? {
         guard let hit = canvasHit(at: point) else { return nil }
@@ -606,11 +745,21 @@ struct WSSCanvasView: NSViewRepresentable {
             surface.convert(event.locationInWindow, from: nil), origin: imageOrigin,
             zoom: currentZoom, height: surface.sceneSize.height)
         let point = surface.convert(event.locationInWindow, from: nil)
+        if !spaceDown, document?.pathDrawing != nil {
+            penHover(at: point)
+            return
+        }
         if !spaceDown, let hit = brushFrameHit(at: point) {
             // The brush preview gives way to the handles and the frame.
             surface.maskCursor = nil
             surface.toolTip = WSSSlimePuddleText.text("frameHelp")
             if case .image = hit { NSCursor.openHand.set() } else { NSCursor.crosshair.set() }
+            return
+        }
+        if !spaceDown, depthMarkHit(at: point) != nil {
+            surface.maskCursor = nil
+            surface.toolTip = WSSMusicNotesText.text("depthMarkHelp")
+            NSCursor.openHand.set()
             return
         }
         surface.maskCursor = scene
@@ -676,6 +825,10 @@ struct WSSCanvasView: NSViewRepresentable {
         document.canvasZoomAvailable = { [weak self] in self?.canPerformZoom ?? false }
         document.stopCanvas = { [weak self] in self?.shutdown() }
         document.finishCanvasInteraction = { [weak self] in self?.finishTransform() }
+        document.focusCanvas = { [weak self] in
+            guard let self else { return }
+            window?.makeFirstResponder(self)
+        }
         setAccessibilityLabel(EditorText.canvas.text)
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -913,9 +1066,20 @@ struct WSSCanvasView: NSViewRepresentable {
         musicNotesPathOverlay.path = draft ?? activePath
         musicNotesPathOverlay.region = layer?.region
         musicNotesPathOverlay.selected = editing ? document.musicNotesPathAnchor : nil
-        let depth = (layer as? WSSSlimeLayer)?.depth
-        musicNotesPathOverlay.depthMarks =
-            depth?.enabled == true ? depth?.changes.map(\.position) ?? [] : []
+        let selected = document.selection?.layer
+        let depth = activePath == nil ? nil : selected.flatMap { document.pathDepthGuide($0) }
+        musicNotesPathOverlay.depthMarks = depth?.marks ?? []
+        musicNotesPathOverlay.depthSides = depth?.sides ?? []
+        let focus = document.highlightedDepthChange
+        musicNotesPathOverlay.highlightedMark = focus?.layer == selected ? focus?.index : nil
+        let drawing = document.pathDrawing
+        musicNotesPathOverlay.drawing = drawing?.layer == selected ? drawing : nil
+        if drawing == nil { musicNotesPathOverlay.penCursor = nil }
+        // The old depth marks mean nothing on a new path.
+        if drawing?.phase == .new {
+            musicNotesPathOverlay.depthMarks = []
+            musicNotesPathOverlay.depthSides = []
+        }
         musicNotesPathOverlay.needsDisplay = true
     }
 
@@ -1038,7 +1202,15 @@ struct WSSCanvasView: NSViewRepresentable {
         updateRaster()
     }
     override func mouseDown(with event: NSEvent) {
+        if event.modifierFlags.contains(.control), let menu = menu(for: event) {
+            NSMenu.popUpContextMenu(menu, with: event, for: self)
+            return
+        }
         (enclosingScrollView as? WSSCanvasScrollView)?.beginInteraction(event)
+    }
+    override func menu(for event: NSEvent) -> NSMenu? {
+        (enclosingScrollView as? WSSCanvasScrollView)?.depthMenu(
+            at: convert(event.locationInWindow, from: nil))
     }
     override func magnify(with event: NSEvent) {
         (enclosingScrollView as? WSSCanvasScrollView)?.magnify(with: event)
@@ -1060,6 +1232,8 @@ struct WSSCanvasView: NSViewRepresentable {
         tracking = area
     }
     override func mouseExited(with event: NSEvent) {
+        musicNotesPathOverlay.penCursor = nil
+        musicNotesPathOverlay.needsDisplay = true
         maskCursor = nil
         toolTip = nil
         NSCursor.arrow.set()

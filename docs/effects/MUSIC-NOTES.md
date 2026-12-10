@@ -220,8 +220,7 @@ the normal transform handles. Linear movement hides that curve.
 Edit Path replaces the rectangle handles with a thin, noninteractive blue guide
 for the same movement bounds. The curve overlay and its anchors remain editable. The selected anchor
 shows its incoming and outgoing grips where they participate in a segment.
-The square marks the start of open travel, the orange dot its end and the arrow
-shows direction. Drag an anchor to move it and its two grips within the
+The [path aids](#path-aids-on-the-edit-canvas) show start, end and direction. Drag an anchor to move it and its two grips within the
 rectangle. Drag a grip to adjust its side independently. Very short or
 collapsed grips have a screen-space handle so they remain reachable when zoomed
 out. Double-click a segment to split it with de Casteljau subdivision, which
@@ -262,6 +261,77 @@ geometry or sampling limits, the last valid curve remains the working value.
 
 The inspector shows a quiet hint when the open-path fade would span fewer than
 two frames at the editor preview rate. It does not change the stored speed.
+
+## Pen drawing and path extension
+
+Editor only, for every `WSSPathLayer` with an active path (Music Notes and Slime
+surface flow): `WSSPathDrawing.swift` (draft and geometry),
+`WSSPathDrawingEditing.swift` (document, bar), `WSSPathDrawingCanvas.swift`
+(input and drawing). No change to the scene format, renderer or limits.
+
+- The draft is editor state in scene units. The document changes only on finish, in
+  one Undo step. While drawing, Undo removes the last anchor, Redo is off, and the
+  canvas gives every click to the pen (Space pan and zoom stay). A change of
+  selection, visibility, path or movement rectangle, or entering another canvas
+  mode, discards the draft; other settings do not.
+- Click: anchor with collapsed grips. Drag: mirrored grips. Finish: Return,
+  double-click or button, at least two anchors. Closing (Music Notes only): click
+  on the first anchor, at least three. At most 16 anchors.
+- Points are limited to the image (or the movement rectangle where it reaches
+  further). The rectangle only grows, in whole units, when an anchor or grip lies
+  outside; then all anchors are renormalized and the curve stays where it was. A
+  larger rectangle can raise the 48 % cap on the drawn note size.
+- The press that chooses an end never shapes a grip, however far it moves. A
+  further drag on the chosen end sets that anchor's grip towards the new section;
+  with nothing added yet, a double click there does not finish.
+- Extension keeps the stored numbers of existing anchors (unless the rectangle
+  grows) and changes only the unused grip at the chosen end. Percentages of arc
+  length that mark places (`depth.changes`, `anchorPosition`) are converted so
+  that they stay at the same places. Perspective values are not converted: they
+  keep belonging to the first and last anchor.
+- A new path replaces the old one and leaves those percentages as they are, like a
+  template. Direction is kept in both cases.
+- A result the layer or scene rejects (for example the Slime emission interval
+  limit) is not written; the draft stays open with the reason.
+
+## Whole-path transforms
+
+Editor only, for every `WSSPathLayer` with an active path:
+`WSSPathTransform.swift` (geometry, depth places, document) and
+`WSSPathTransformControls.swift` (inspector group). The results are ordinary
+paths; no change to the scene format, renderer or limits.
+
+- Move, proportional and independent scale change only the movement rectangle,
+  around its center. Mirroring and quarter turns rewrite the unit coordinates
+  exactly; a quarter turn swaps the sides of the rectangle.
+- A free angle fits a new rectangle around all turned anchors and grips, centered
+  on the old center, in whole units. Nothing is clamped. Its shorter side stays at
+  least as long as needed for the unchanged drawn note size (48 % cap). Where the
+  cap was in force and both sides of the fitted rectangle must be longer than the
+  old shorter side, notes are drawn larger, at most at their set size.
+- Uneven scaling, by number or by the frame, converts `depth.changes` and
+  `anchorPosition` so that they stay at the same points of the curve: by flattened
+  piece and share along it, not by nearest point. All other changes keep the
+  stored percentages. Perspective values never change.
+- The round frame handle rotates the path, not the rectangle. Shift on a corner
+  keeps the proportions. A gesture is computed from the state at its start and is
+  one Undo step.
+- A result the path, region or scene rejects (rectangle limits, sampling budget,
+  Slime emission interval) changes nothing.
+
+**Refusals.** A path operation started with a button or menu (transform
+buttons, path templates, Paste Path) reports a refusal in a warning sheet with
+one OK button (`showingRefusal`). Gestures and pen drawing open no sheet: a
+frame drag keeps the last valid state, and the pen bar shows its own hint.
+
+## Path clipboard
+
+Editor only (`WSSPathClipboard.swift`), for every `WSSPathLayer`: **Copy Path**
+and **Paste Path** exchange the shape as text in the
+[path clipboard format](../formats/WSS-PATH-CLIPBOARD.md), which defines format,
+limits, placement and what the target layer keeps. Pasting writes an ordinary
+path as one Undo step; copying changes nothing. Both are unavailable while the
+pen is active. There are no keyboard shortcuts, so text fields keep ⌘C and ⌘V.
 
 ## Shared path editing
 
@@ -513,6 +583,51 @@ The bounded shader test checks at most eight points per vertex. The routing
 plan is prepared with each resource snapshot. Playback and its clock are
 shared with regular path notes.
 
+
+### Path aids on the Edit Canvas
+
+Editor-only drawing in `WSSMusicNotesPathOverlay` (layout in
+`WSSPathOverlayGuides.swift`), shared with Slime surface flow. It is redrawn only
+when the static canvas updates, takes no events itself (the canvas hit-tests its
+marks, see below), and does not appear in the animated preview, on the desktop or
+in thumbnails.
+
+- For a selected visible layer with an active path, in both modes: a labeled
+  **Start** at the beginning of travel (square) and **End** (orange dot); with
+  reverse direction they swap ends. A closed path has only **Start**, at its first
+  anchor. Filled arrows point along the travel direction, one per 160 screen
+  points, at most eight, none below 24 points; they move aside or are left out
+  where a label, tick or editable anchor is.
+- While depth changes are enabled (animated path placement only), numbered ticks
+  mark the change points at their share of the arc length from the first anchor.
+- While the depth changes also take effect (`WSSMusicNotesDepth.plan` routes the
+  layer, so the target is a visible source-over image), sections in front are
+  solid and sections behind are dashed. This shows the configured side, not the
+  per-pixel cover by the image's alpha.
+- The inspector gives every section as text. Focusing a position field, using a
+  side picker or pressing a change heading highlights its tick (larger, ringed
+  number). The highlight is editor state: not saved, no Undo.
+
+#### Editing change points on the canvas
+
+`WSSDepthCanvasEditing.swift`, for the selected visible path layer with enabled
+depth changes, also while the target takes no effect. Only
+`depth.changes` is written; path, other parameters, scene format and renderer are
+untouched.
+
+- A press on a tick or number selects it; moving 3 points starts a drag. Anchors and
+  grips (path edit mode) and the resize and rotation handles of the movement frame
+  win over a mark; a mark wins over moving the frame and over selecting a layer.
+  Space pan and active brushes keep their input.
+- The drag searches only 12 screen points of arc length around the current place,
+  in steps of 4 points of pointer movement, so crossings and nearby stretches do not
+  capture the mark. Values are tenths of a percent, kept 0.1 away from the
+  neighbors, 0 and 100; a closed path does not wrap across its seam.
+- One Undo step per drag; Escape restores the model from before the drag.
+- The context menu removes the mark under the pointer, or adds one at the path
+  position under it (two entries at a crossing), switching to the other side than
+  the section it splits. It uses the same layer operations and the limit of eight as
+  the inspector.
 
 ### Apply depth changes to staff lines
 

@@ -864,6 +864,9 @@ final class WSSEditorWindowController: NSWindowController, NSWindowDelegate, WSS
             guard let (coordinator, field) = self?.focusedParameterInput else { return true }
             return coordinator.accept(field)
         }
+        document.presentRefusal = { [weak self] title, reason in
+            await self?.presentNotice(title, reason)
+        }
         document.presentInvalidInput = { [weak self] in
             await self?.presentNotice(
                 EditorText.saveBlockedTitle.text, EditorText.saveBlockedHint.text)
@@ -1246,6 +1249,11 @@ final class WSSEditorNativeWindow: NSWindow {
     // first; structural editing is only the editor window's fallback.
     @objc func delete(_ sender: Any?) {
         guard let document = editorDocument else { return }
+        // While drawing, Delete belongs to the pen and never removes the layer.
+        if document.pathDrawing != nil {
+            document.pathDrawing?.removeLast()
+            return
+        }
         WSSEditorCommands(document: document, window: self).perform(.delete)
     }
     @objc func undo(_ sender: Any?) {

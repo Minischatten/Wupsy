@@ -33,6 +33,34 @@ extension WSSEditorDocument {
     }
 }
 
+struct WSSDepthChangeFocus: Equatable {
+    let layer: WSSLayerID
+    let index: Int
+}
+
+extension WSSEditorDocument {
+    /// What the canvas shows about the depth changes of a path layer: the change
+    /// points while they are enabled, and the side of every section only while
+    /// they take effect in the rendered scene.
+    func pathDepthGuide(_ id: WSSLayerID) -> (marks: [Float], sides: [WSSMusicNotesDepth.Side])? {
+        guard let index = identity.layers.firstIndex(where: { $0.id == id }) else { return nil }
+        let depth: WSSMusicNotesDepth?
+        if let notes = musicNotesLayer(id) {
+            depth = notes.placementMode == .animatedPath ? notes.depth : nil
+        } else {
+            depth = slimeLayer(id)?.depth
+        }
+        guard let depth, depth.enabled else { return nil }
+        let effective = WSSMusicNotesDepth.plan(for: workingScene).values.contains {
+            $0.contains(index)
+        }
+        return (
+            depth.changes.map(\.position),
+            effective ? [depth.start] + depth.changes.map(\.side) : []
+        )
+    }
+}
+
 /// The depth change controls shared by Music Notes and surface flow. The texts
 /// are stored under the Music Notes keys.
 struct WSSDepthControls<Extra: View>: View {
@@ -82,13 +110,29 @@ struct WSSDepthControls<Extra: View>: View {
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    if document.pathDepthGuide(layer)?.sides.isEmpty == false {
+                        note(WSSMusicNotesText.text("depthLineLegend"))
+                    }
+                    if let path = document.pathLayer(layer)?.path, !path.closed,
+                        path.direction == .reverse
+                    {
+                        note(WSSMusicNotesText.text("depthReverseNote"))
+                    }
                     sidePicker("depthStart", value: depth.start) { side in
                         edit("depthStart") { $0.start = side }
                     }
+                    note(
+                        Self.sectionText(
+                            from: 0, to: depth.changes.first?.position ?? 100, side: depth.start))
                     ForEach(depth.changes.indices, id: \.self) { index in
-                        changeRow(depth.changes[index], index: index)
+                        changeRow(
+                            depth.changes[index],
+                            end: index + 1 < depth.changes.count
+                                ? depth.changes[index + 1].position : 100,
+                            index: index)
                     }
                     Button(WSSMusicNotesText.text("depthAdd")) {
+                        var added: Int?
                         edit("depthAdd") { value in
                             let boundaries = [Float(0)] + value.changes.map(\.position) + [100]
                             let intervals = boundaries.indices.dropLast()
@@ -98,13 +142,10 @@ struct WSSDepthControls<Extra: View>: View {
                                         - boundaries[$1]
                                 })
                             else { return }
-                            let position = (boundaries[i] + boundaries[i + 1]) / 2
-                            let side = i == 0 ? value.start : value.changes[i - 1].side
-                            value.changes.insert(
-                                .init(
-                                    position: position, side: side == .inFront ? .behind : .inFront),
-                                at: i)
+                            added = value.insertChange(
+                                at: (boundaries[i] + boundaries[i + 1]) / 2)
                         }
+                        if error == nil, let added { focus(added) }
                     }.disabled(depth.changes.count >= WSSMusicNotesDepth.maximumChanges)
                 }
             }
@@ -126,15 +167,62 @@ struct WSSDepthControls<Extra: View>: View {
         }
     }
 
-    private func changeRow(_ point: WSSMusicNotesDepth.Change, index: Int) -> some View {
+    static func sectionText(from: Float, to: Float, side: WSSMusicNotesDepth.Side) -> String {
+        func percent(_ value: Float) -> String {
+            value.formatted(.number.precision(.fractionLength(0...3)))
+        }
+        return String(
+            format: WSSMusicNotesText.text("depthRange"), percent(from), percent(to),
+            WSSMusicNotesText.text(side.rawValue))
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).wupsyFont(.caption).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func focus(_ index: Int) {
+        let value = WSSDepthChangeFocus(layer: layer, index: index)
+        if document.highlightedDepthChange != value { document.highlightedDepthChange = value }
+    }
+
+    /// The heading carries the number of the canvas mark and selects it.
+    private func changeHeading(index: Int, section: String) -> some View {
+        let value = WSSDepthChangeFocus(layer: layer, index: index)
+        let selected = document.highlightedDepthChange == value
+        let title = String(format: WSSMusicNotesText.text("depthChangeHeading"), index + 1)
+        return VStack(alignment: .leading, spacing: 2) {
+            Button {
+                document.highlightedDepthChange = selected ? nil : value
+            } label: {
+                Label(title, systemImage: selected ? "largecircle.fill.circle" : "circle")
+                    .wupsyFont(.caption).fontWeight(selected ? .bold : .regular)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            .accessibilityHint(
+                String(format: WSSMusicNotesText.text("depthHighlightHint"), index + 1))
+            note(section)
+        }
+    }
+
+    private func changeRow(
+        _ point: WSSMusicNotesDepth.Change, end: Float, index: Int
+    ) -> some View {
         VStack(alignment: .leading, spacing: 4) {
+            changeHeading(
+                index: index,
+                section: Self.sectionText(from: point.position, to: end, side: point.side))
             HStack {
                 Text(WSSMusicNotesText.text("depthPosition")).wupsyFont(.caption)
                 Spacer()
                 WSSParameterTextField(
                     value: point.position, range: 0...100,
                     title: WSSMusicNotesText.text("depthPosition"),
-                    maximumFractionDigits: 3
+                    maximumFractionDigits: 3,
+                    onFocus: { focus(index) },
+                    accessibilityHelp: String(
+                        format: WSSMusicNotesText.text("depthChangeHeading"), index + 1)
                 ) { position in
                     try change(WSSMusicNotesText.text("depthPosition")) {
                         guard $0.changes.indices.contains(index) else { return }
@@ -143,11 +231,14 @@ struct WSSDepthControls<Extra: View>: View {
                 }.wupsyControlFrame(width: 76)
             }
             sidePicker("depthSection", value: point.side) { side in
+                focus(index)
                 edit("depthSection") {
                     if $0.changes.indices.contains(index) { $0.changes[index].side = side }
                 }
             }
             Button(WSSMusicNotesText.text("depthRemove")) {
+                // The following points move up by one number.
+                document.highlightedDepthChange = nil
                 edit("depthRemove") {
                     if $0.changes.indices.contains(index) { $0.changes.remove(at: index) }
                 }

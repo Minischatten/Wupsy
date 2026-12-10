@@ -78,8 +78,11 @@ extension WSSSceneDocumentV1.Layer {
 extension WSSSceneLayer {
     var allowsCanvasRotation: Bool {
         switch self {
-        case .slime(let layer): return !layer.flows
-        case .starfield, .musicNotes, .bubbles: return false
+        // A path turns inside its upright movement rectangle.
+        case .musicNotes(let layer):
+            return layer.placementMode != .freeSingle && layer.usesActivePath
+        case .slime(let layer): return !layer.flows || layer.usesActivePath
+        case .starfield, .bubbles: return false
         default: return true
         }
     }

@@ -29,9 +29,49 @@ On an open path, moving notes fade out at the end and fade in again at the other
 
 ## Draw your own Bézier path
 
+### Draw a path with the pen
+
+The quickest way to a new shape is to draw it on the **Edit Canvas**.
+
+1. Choose **Path** and click **Draw New Path**. A bar above the canvas shows that the pen is on.
+2. **Click** for a corner. **Click and drag** for a smooth point: the grips follow the mouse. You can mix both. A dashed line shows where the next section will go.
+3. Finish with **Return**, a **double-click** or **Finish**. To close the path into a loop, click its first point again (at least three points).
+
+**⌫**, **⌘Z** or **Remove Last Point** takes back the last point. **Escape** or **Cancel** leaves everything as it was. Your old path is replaced only when you finish, and one **⌘Z** brings it back. A path has at most 16 points; if you draw beyond the movement frame, the frame grows to fit.
+
+### Extend a path
+
+An open path can be continued at either end. Click **Extend Path**, then click one of the two highlighted ends (or use **Extend at Start** or **Extend at End** in the bar). Clicking the end only chooses it. For a smooth transition, then drag once more on that end: a yellow grip appears and bends the new section. Then place new points as above. The part you already had keeps its shape, and your depth change points stay where they are, so their percentages change. With **Perspective**, the start and end sizes apply to the new ends. A closed path can't be extended.
+
+### Copy and paste a path
+
+**Copy Path** puts the shape of the path on the clipboard as text. **Paste Path** applies it to another Music Notes or Slime layer, also in another wallpaper.
+
+- Only anchors, grips, open or closed and the direction travel. Color, size, speed, depth target and all other settings of the target layer stay.
+- The path is fitted into the movement rectangle of the target layer, as large as possible without distortion, and centered. The rectangle itself does not change.
+- Depth change points keep their percentages, so on a different shape they lie at other places.
+- One paste is one step for **Undo** (⌘Z).
+- A closed path cannot be pasted into a Slime layer.
+
+The text is ordinary JSON. Other tools can create such paths too, see the [format description](../formats/WSS-PATH-CLIPBOARD.md).
+
+### Transform the whole path
+
+Leave **Edit Path** so that the movement frame shows on the canvas.
+
+- **Move:** drag inside the frame.
+- **Resize:** drag a side or a corner. Hold **Shift** on a corner to keep the proportions.
+- **Rotate:** drag the round handle above the frame.
+
+For exact values, open **Transform Whole Path** below the path buttons. There you can enter an angle, turn by 90°, mirror horizontally or vertically, scale proportionally or width and height separately, and move by pixels.
+
+Each action is one step for **Undo** (⌘Z); **Escape** cancels a drag in progress. Depth change points stay at their places on the curve, also when you stretch it, so their percentages may change. Perspective sizes, note size and speed stay as they are; the symbols themselves are not mirrored. Turning at a steep angle can draw the notes larger if the old frame was so flat that it limited their size.
+
+### Edit anchors and grips
+
 An **anchor** is a point the curve passes through. The **grips** on the selected anchor shape how the curve approaches and leaves that point.
 
-1. Choose **Path**, then **Edit Path**. The curve and its anchors appear on the **Edit Canvas**. On an open path, the square, orange dot, and arrow show the start, end, and direction of travel.
+1. Choose **Path**, then **Edit Path**. The curve and its anchors appear on the **Edit Canvas**. As soon as the layer is selected, the canvas labels **Start** (square) and **End** (orange dot) of an open path, and arrows show the direction of travel. A closed path has only **Start**.
 2. Double-click the curve to add an anchor at that spot. The curve keeps its shape until you move something. Try dragging the new anchor upward to turn a straight line into a bend.
 3. Select an anchor and drag its grips to smooth the curve into the next segment. Drag the anchor itself to move the whole point. Anchors and grips stay within the movement frame.
 4. Select an anchor you no longer need and press **⌫** or **⌦**. Keep at least two anchors. Press **Escape** to cancel a drag in progress.
@@ -71,9 +111,19 @@ For notes that always pass behind an image, use the layer order. An image layer 
 
 1. Choose **Animate along route** and turn on **Path**.
 2. Under **Depth changes**, select the image you want in **Foreground layer**. The choices follow the order of the layer list, front layer first. If several image layers share a name, each shows its position, for example “Photo (1 of 2 from top)”. Make sure **Enable depth changes** is on. To pass behind a person, use a separate foreground layer with the person cut out against a transparent background, such as a PNG. A flat photo covers the notes wherever it is opaque. A foreground layer added with **Add Image…** works as a target.
-3. Under **At path start**, choose **In front of image layer** or **Behind image layer**.
+3. Under **At path start (0%)**, choose **In front of image layer** or **Behind image layer**.
 4. Click **Add change point**. Enter a **Path position (%)** between the start and end, then choose the side under **After this point**. You can add up to eight change points. Give each point a different value greater than `0` and less than `100`.
 5. To hide the five visible staff lines behind the image as well, choose **Notes and staff lines** under **Apply depth changes to**. With **Notes only**, the lines keep their usual position in the layer order.
+
+On the Edit Canvas, numbered ticks mark the change points, with the same numbers as **Change 1**, **Change 2** and so on in the inspector. A **solid** line runs in front of the image layer, a **dashed** line behind it. The dashes show the side you set, so a dashed part stays visible wherever the image is transparent. To find a tick, click its change heading or its **Path position (%)** field: the tick grows and its number gets a ring. The inspector also spells out every section, for example “Section 20–40%: Behind image layer”. `0%` is the first anchor, even with **Reverse** direction, where the movement ends there.
+
+You can also set the change points right on the Edit Canvas, with the layer selected:
+
+- **Move:** drag a tick or its number along the path. The percentage, the line styles and the picture follow at once. A point stops just before its neighbors and the ends of the path, so the order stays. Press **Esc** while dragging to go back. Where the path crosses itself, the tick stays on the stretch it came from.
+- **Add:** right-click (or Control-click) the path and choose **Add change point here**. The new point switches to the other side. At a crossing, the menu offers both places with their percentages.
+- **Remove:** right-click a tick and choose **Remove change point**.
+
+Each of these is one step for **Undo** (⌘Z). Depth changes must be enabled first; the shape of the path never changes. This works with and without **Edit path**; where a tick lies on an anchor or handle, the anchor or handle wins.
 
 Notes remain visible through transparent parts of the image. Partially transparent areas or lower image-layer opacity cover the notes only partially. A change point in the middle of an opaque area can make notes disappear or reappear suddenly. For a natural transition, put the point just outside the silhouette where possible.
 
@@ -99,7 +149,7 @@ The start and end refer to the curve as drawn. In **Reverse**, the notes travel 
 
 1. Start with a background image. Use **Add Image…** to add a cutout of a person with a transparent background.
 2. Add **Music Notes**. Choose **Path** → **Path templates** → **Straight line**, then **Edit Path**. Double-click the line near the middle of the image to add an anchor and drag it up a little. Use its grips to shape a soft bend that crosses the person at shoulder height.
-3. Select the image of the person under **Foreground layer**. Turn on **Enable depth changes** and set **At path start** to **In front of image layer**.
+3. Select the image of the person under **Foreground layer**. Turn on **Enable depth changes** and set **At path start (0%)** to **In front of image layer**.
 4. Add two change points. Try `35` and `65` as starting values. Choose **Behind image layer** after the first point and **In front of image layer** after the second. Adjust both percentages to suit where the curve crosses the person. To hide the staff lines as well, turn them on and choose **Notes and staff lines**.
 
 ### 3. Make notes grow as they come toward you

@@ -2149,13 +2149,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drag the movement rectangle to move it, and drag a corner or edge to resize it. The path follows the rectangle."
+            "value": "Drag the movement rectangle to move it, and drag a corner or edge to resize it. Hold Shift on a corner to keep the proportions. The round handle turns the path. The path follows the rectangle."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Bewegungsrechteck durch Ziehen verschieben und an Ecken oder Kanten in der Größe ändern. Der Pfad folgt dem Rechteck."
+            "value": "Das Bewegungsrechteck durch Ziehen verschieben und an Ecken oder Kanten in der Größe ändern. Mit Umschalt an einer Ecke bleiben die Proportionen. Der runde Griff dreht den Pfad. Der Pfad folgt dem Rechteck."
           }
         }
       }
@@ -6467,13 +6467,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "At path start"
+            "value": "At path start (0%)"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Am Pfadanfang"
+            "value": "Am Pfadanfang (0 %)"
           }
         }
       }
@@ -6508,6 +6508,1264 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pfadposition (%)"
+          }
+        }
+      }
+    },
+    "editor.path.pen.drawNew": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw New Path"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuen Pfad zeichnen"
+          }
+        }
+      }
+    },
+    "editor.path.pen.extend": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extend Path"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfad verlängern"
+          }
+        }
+      }
+    },
+    "editor.path.pen.extendFull": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This path already has 16 anchor points and can’t be extended."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Pfad hat bereits 16 Ankerpunkte und kann nicht verlängert werden."
+          }
+        }
+      }
+    },
+    "editor.path.pen.newTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pen: new path"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeichenstift: neuer Pfad"
+          }
+        }
+      }
+    },
+    "editor.path.pen.extendTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pen: extend path"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeichenstift: Pfad verlängern"
+          }
+        }
+      }
+    },
+    "editor.path.pen.count": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$ld of %2$ld anchor points"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$ld von %2$ld Ankerpunkten"
+          }
+        }
+      }
+    },
+    "editor.path.pen.newHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click for a corner, drag for a curve. Return or double-click finishes, Delete removes the last point, Esc cancels. The old path is replaced only when you finish."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klicken setzt eine Ecke, Ziehen eine Kurve. Return oder Doppelklick schließt ab, ⌫ entfernt den letzten Punkt, Esc bricht ab. Der bisherige Pfad wird erst beim Abschließen ersetzt."
+          }
+        }
+      }
+    },
+    "editor.path.pen.newHelpClosable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click for a corner, drag for a curve. Click the first point to close the path. Return or double-click finishes it open, Delete removes the last point, Esc cancels. The old path is replaced only when you finish."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klicken setzt eine Ecke, Ziehen eine Kurve. Ein Klick auf den ersten Punkt schließt den Pfad. Return oder Doppelklick schließt ihn offen ab, ⌫ entfernt den letzten Punkt, Esc bricht ab. Der bisherige Pfad wird erst beim Abschließen ersetzt."
+          }
+        }
+      }
+    },
+    "editor.path.pen.chooseEnd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click one of the two highlighted ends of the path, or choose it here. Esc cancels."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klicke auf eines der beiden markierten Pfadenden oder wähle es hier. Esc bricht ab."
+          }
+        }
+      }
+    },
+    "editor.path.pen.extendHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click for a corner, drag for a curve. For a smooth transition, drag once more on the chosen end. Return or double-click finishes, Delete removes the last point, Esc cancels."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klicken setzt eine Ecke, Ziehen eine Kurve. Für einen weichen Übergang ziehe noch einmal am gewählten Ende. Return oder Doppelklick schließt ab, ⌫ entfernt den letzten Punkt, Esc bricht ab."
+          }
+        }
+      }
+    },
+    "editor.path.pen.atStart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extend at Start"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am Anfang verlängern"
+          }
+        }
+      }
+    },
+    "editor.path.pen.atEnd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extend at End"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am Ende verlängern"
+          }
+        }
+      }
+    },
+    "editor.path.pen.removeLast": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Last Point"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzten Punkt entfernen"
+          }
+        }
+      }
+    },
+    "editor.path.pen.finish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abschließen"
+          }
+        }
+      }
+    },
+    "editor.path.pen.cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "editor.path.pen.limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "16 anchor points reached. Finish the path or remove the last point."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "16 Ankerpunkte erreicht. Schließe den Pfad ab oder entferne den letzten Punkt."
+          }
+        }
+      }
+    },
+    "editor.path.pen.tooFew": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A path needs at least two points."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Pfad braucht mindestens zwei Punkte."
+          }
+        }
+      }
+    },
+    "editor.path.pen.closeNeedsThree": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Closing needs at least three points."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Schließen sind mindestens drei Punkte nötig."
+          }
+        }
+      }
+    },
+    "editor.path.pen.invalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This path can’t be used."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Pfad kann nicht verwendet werden."
+          }
+        }
+      }
+    },
+    "editor.path.pen.perspective": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perspective keeps its values for start and end, so sizes along the old part change."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Perspektive behält ihre Werte für Anfang und Ende; die Größen auf dem alten Teil ändern sich dadurch."
+          }
+        }
+      }
+    },
+    "editor.path.pen.drawUndo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw Path"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfad zeichnen"
+          }
+        }
+      }
+    },
+    "editor.path.pen.extendUndo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extend Path"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfad verlängern"
+          }
+        }
+      }
+    },
+    "editor.path.transform.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzen Pfad transformieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transform Whole Path"
+          }
+        }
+      }
+    },
+    "editor.path.transform.help": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändert den ganzen Pfad um die Mitte seines Rahmens. Auf der Arbeitsfläche verschiebst du ihn durch Ziehen im Rahmen, änderst die Größe an Seiten und Ecken (mit Umschalt bleiben die Proportionen) und drehst ihn am runden Griff."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes the whole path around the middle of its frame. On the canvas, drag the frame to move it, its sides and corners to resize it (hold Shift to keep the proportions) and the round handle to turn it."
+          }
+        }
+      }
+    },
+    "editor.path.transform.angle": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Winkel (°, gegen den Uhrzeigersinn)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angle (°, counterclockwise)"
+          }
+        }
+      }
+    },
+    "editor.path.transform.rotate": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drehen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotate"
+          }
+        }
+      }
+    },
+    "editor.path.transform.rotateLeft": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90° links"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90° Left"
+          }
+        }
+      }
+    },
+    "editor.path.transform.rotateRight": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90° rechts"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90° Right"
+          }
+        }
+      }
+    },
+    "editor.path.transform.mirrorHorizontal": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizontal spiegeln"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mirror Horizontally"
+          }
+        }
+      }
+    },
+    "editor.path.transform.mirrorVertical": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertikal spiegeln"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mirror Vertically"
+          }
+        }
+      }
+    },
+    "editor.path.transform.size": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größe (%)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size (%)"
+          }
+        }
+      }
+    },
+    "editor.path.transform.scale": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proportional skalieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scale Proportionally"
+          }
+        }
+      }
+    },
+    "editor.path.transform.width": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breite (%)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Width (%)"
+          }
+        }
+      }
+    },
+    "editor.path.transform.height": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höhe (%)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Height (%)"
+          }
+        }
+      }
+    },
+    "editor.path.transform.stretch": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breite und Höhe skalieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scale Width and Height"
+          }
+        }
+      }
+    },
+    "editor.path.transform.moveX": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach rechts verschieben (px)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move right (px)"
+          }
+        }
+      }
+    },
+    "editor.path.transform.moveY": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach oben verschieben (px)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move up (px)"
+          }
+        }
+      }
+    },
+    "editor.path.transform.move": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschieben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move"
+          }
+        }
+      }
+    },
+    "editor.path.transform.moveUndo": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfad verschieben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Path"
+          }
+        }
+      }
+    },
+    "editor.path.transform.rotateUndo": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfad drehen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotate Path"
+          }
+        }
+      }
+    },
+    "editor.path.transform.scaleUndo": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfad skalieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scale Path"
+          }
+        }
+      }
+    },
+    "editor.path.transform.mirrorUndo": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfad spiegeln"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mirror Path"
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.copy": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfad kopieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Path"
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.paste": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfad einfügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste Path"
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.pasteUndo": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfad einfügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste Path"
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.help": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überträgt nur die Pfadform. Eingefügt wird in den Bewegungsrahmen dieser Ebene, ohne die Form zu verzerren."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfers the path shape only. Pasting fits it into this layer’s movement rectangle without distorting it."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.error.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zwischenablage enthält keinen Text."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The clipboard contains no text."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.error.tooLarge": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Inhalt der Zwischenablage ist zu groß für einen Pfad (höchstens 64 KB)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The clipboard content is too large for a path (64 KB at most)."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.error.notJSON": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zwischenablage enthält kein gültiges JSON."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The clipboard does not contain valid JSON."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.error.notPathData": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zwischenablage enthält keinen Wupsy-Pfad."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The clipboard does not contain a Wupsy path."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.error.version": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Version des Pfadformats wird nicht unterstützt. Unterstützt wird Version 1."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version of the path format is not supported. Version 1 is supported."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.error.field": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Pfad fehlt ein Wert oder er ist ungültig: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A value in the path is missing or invalid: %@"
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.error.unknownField": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pfad enthält ein unbekanntes Feld: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The path contains an unknown field: %@"
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.error.frame": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Rahmen des Pfads ist ungültig. Breite und Höhe müssen zwischen 1 und 8192 liegen und zusammen höchstens 33.554.432 Pixel ergeben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The path frame is invalid. Width and height must be between 1 and 8192 and cover at most 33,554,432 pixels."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.error.anchorCount": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Pfad braucht 2 bis 16 Ankerpunkte."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A path needs 2 to 16 anchors."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.error.coordinates": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Ankerpunkte und Griffe müssen zwischen 0 und 1 liegen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All anchors and grips must lie between 0 and 1."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.error.tooClose": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei aufeinanderfolgende Ankerpunkte liegen im Bewegungsrahmen dieser Ebene zu dicht beieinander."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two neighboring anchors are too close together in this layer’s movement rectangle."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.error.tooComplex": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pfad ist für den Bewegungsrahmen dieser Ebene zu lang oder zu stark gekrümmt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The path is too long or too tightly curved for this layer’s movement rectangle."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.error.closed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschlossene Pfade sind beim Schleimfluss nicht möglich. Der Pfad wurde nicht eingefügt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slime surface flow does not support closed paths. The path was not pasted."
+          }
+        }
+      }
+    },
+    "editor.path.notChanged": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfad wurde nicht geändert"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Path Not Changed"
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.refused": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfad wurde nicht eingefügt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Path Not Pasted"
+          }
+        }
+      }
+    },
+    "editor.path.start": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        }
+      }
+    },
+    "editor.path.end": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.depthChangeHeading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change %1$ld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wechsel %1$ld"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.depthRange": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Section %1$@–%2$@%%: %3$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abschnitt %1$@–%2$@ %%: %3$@"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.depthHighlightHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Highlights mark %1$ld on the canvas."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hebt Marke %1$ld auf der Arbeitsfläche hervor."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.depthLineLegend": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canvas line: solid is in front of the image layer, dashed is behind it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linie auf der Arbeitsfläche: durchgezogen liegt vor dem Bildlayer, gestrichelt dahinter."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.depthReverseNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Percentages count from the first anchor. With reverse direction, 0% is where the movement ends."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prozentwerte zählen ab dem ersten Anker. Bei umgekehrter Richtung liegt 0 % am Ende der Bewegung."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.depthMove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move change point"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wechselpunkt verschieben"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.depthAddHere": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add change point here (%@%%)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wechselpunkt hier hinzufügen (%@ %%)"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.depthRemoveNumber": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove change point %1$ld"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wechselpunkt %1$ld entfernen"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.depthLimit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At most 8 change points"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höchstens 8 Wechselpunkte"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.depthMenuDisabled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable depth changes in the inspector first"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiefenwechsel zuerst im Inspektor aktivieren"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.depthMarkHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag to move this change point. Right-click to remove it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziehen verschiebt den Wechselpunkt. Rechtsklick entfernt ihn."
           }
         }
       }
@@ -7232,13 +8490,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drag inside the frame to move it. Drag a side to resize one dimension or a corner to resize both."
+            "value": "Drag inside the frame to move it. Drag a side to resize one dimension or a corner to resize both; hold Shift to keep the proportions. With a path, the round handle turns it."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ziehe innerhalb des Rahmens zum Verschieben, an einer Seite zum Ändern einer Dimension oder an einer Ecke zum Ändern beider Dimensionen."
+            "value": "Ziehe innerhalb des Rahmens zum Verschieben, an einer Seite zum Ändern einer Dimension oder an einer Ecke zum Ändern beider Dimensionen; mit Umschalt bleiben die Proportionen. Bei einem Pfad dreht der runde Griff den Pfad."
           }
         }
       }

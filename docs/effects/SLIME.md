@@ -1474,10 +1474,22 @@ adds.
 **Drip.** Thread, remainder and drop keep the side of the exit anchor while they
 fall. Depth changes no size, speed or timing.
 
+**Clipboard.** Path shapes can be copied and pasted
+([format](../formats/WSS-PATH-CLIPBOARD.md)); closed paths are refused.
+
+**Transforming.** The whole path can be
+[moved, scaled, rotated and mirrored](MUSIC-NOTES.md#whole-path-transforms).
+
+**Drawing.** The path can be [drawn and extended with the pen](MUSIC-NOTES.md#pen-drawing-and-path-extension);
+Slime paths stay open.
+
 **Static Canvas and thumbnail.** The Canvas widens its resting segments so that
-each change lies inside one, and the selected layer's path shows numbered ticks at
-the change points, which Music Notes does not have. The Library thumbnail routes
-its single resting segment the same way.
+each change lies inside one, and the selected layer's path shows the
+[path aids](MUSIC-NOTES.md#path-aids-on-the-edit-canvas) shared with Music Notes:
+numbered ticks, solid and dashed sections, labeled ends and arrows. The ticks can
+be [dragged, added and removed](MUSIC-NOTES.md#editing-change-points-on-the-canvas)
+there. The Library
+thumbnail routes its single resting segment the same way.
 
 ### Limits
 

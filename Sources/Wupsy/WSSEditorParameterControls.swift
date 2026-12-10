@@ -248,6 +248,18 @@ struct WSSFullWidthDisclosureStyle: DisclosureGroupStyle {
     }
 }
 
+/// Tells its owner when it receives the keyboard focus, by mouse or Tab key.
+final class WSSFocusReportingTextField: NSTextField {
+    var onFocus: (() -> Void)?
+
+    override func becomeFirstResponder() -> Bool {
+        let accepted = super.becomeFirstResponder()
+        // Deferred: focus can move while SwiftUI is updating its views.
+        if accepted { DispatchQueue.main.async { [weak self] in self?.onFocus?() } }
+        return accepted
+    }
+}
+
 struct WSSParameterTextField: NSViewRepresentable {
     @Environment(\.wupsyMetrics) private var metrics
     let value: Float
@@ -267,10 +279,15 @@ struct WSSParameterTextField: NSViewRepresentable {
     var showMessage: ((String?) -> Void)? = nil
     /// The message for a value outside the range; nil uses the general one.
     var rangeMessage: String? = nil
+    /// Called after the field received the keyboard focus.
+    var onFocus: (() -> Void)? = nil
+    var accessibilityHelp: String? = nil
     let commit: (Float) throws -> Void
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     func makeNSView(context: Context) -> NSStackView {
-        let field = NSTextField(string: presentation.display(value))
+        let text = presentation.display(value)
+        let field: NSTextField =
+            onFocus == nil ? NSTextField(string: text) : WSSFocusReportingTextField(string: text)
         context.coordinator.show(value, in: field)
         field.delegate = context.coordinator
         field.setAccessibilityLabel(title)
@@ -286,6 +303,10 @@ struct WSSParameterTextField: NSViewRepresentable {
         return stack
     }
     func updateNSView(_ view: NSStackView, context: Context) {
+        if let field = context.coordinator.field {
+            (field as? WSSFocusReportingTextField)?.onFocus = onFocus
+            if let accessibilityHelp { field.setAccessibilityHelp(accessibilityHelp) }
+        }
         context.environment.wssInputScope?.add(context.coordinator)
         if let field = context.coordinator.field {
             context.coordinator.synchronize(self, in: field)

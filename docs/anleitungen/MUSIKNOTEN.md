@@ -29,9 +29,49 @@ Die **Pfadvorlagen** ersetzen die aktuelle Kurve. Wenn du eine eigene Kurve vor�
 
 ## Einen eigenen Bézierpfad zeichnen
 
+### Einen Pfad mit dem Zeichenstift zeichnen
+
+Am schnellsten kommst du zu einer neuen Form, wenn du sie auf der **Arbeitsfläche** zeichnest.
+
+1. Wähle **Pfad** und klicke auf **Neuen Pfad zeichnen**. Eine Leiste über der Arbeitsfläche zeigt, dass der Zeichenstift aktiv ist.
+2. **Klicken** setzt eine Ecke. **Klicken und Ziehen** setzt einen glatten Punkt, die Griffe folgen der Maus. Beides lässt sich mischen. Eine gestrichelte Linie zeigt, wohin der nächste Abschnitt führt.
+3. Schließe mit **Return**, einem **Doppelklick** oder **Abschließen** ab. Um den Pfad zu einer Schleife zu schließen, klicke noch einmal auf den ersten Punkt (mindestens drei Punkte).
+
+**⌫**, **⌘Z** oder **Letzten Punkt entfernen** nimmt den letzten Punkt zurück. **Esc** oder **Abbrechen** lässt alles, wie es war. Der bisherige Pfad wird erst beim Abschließen ersetzt, und ein **⌘Z** holt ihn zurück. Ein Pfad hat höchstens 16 Punkte; zeichnest du über den Bewegungsrahmen hinaus, wächst der Rahmen mit.
+
+### Einen Pfad verlängern
+
+Einen offenen Pfad kannst du an beiden Enden weiterzeichnen. Klicke auf **Pfad verlängern** und dann auf eines der beiden markierten Enden (oder in der Leiste auf **Am Anfang verlängern** oder **Am Ende verlängern**). Der Klick auf das Ende wählt es nur aus. Für einen weichen Übergang ziehe danach noch einmal an diesem Ende: ein gelber Griff erscheint und biegt den neuen Abschnitt. Setze dann neue Punkte wie oben. Der vorhandene Teil behält seine Form, und die Tiefenwechsel bleiben an ihrer Stelle, ihre Prozentwerte ändern sich also. Bei **Perspektive** gelten die Größen für Anfang und Ende an den neuen Enden. Ein geschlossener Pfad lässt sich nicht verlängern.
+
+### Pfad kopieren und einfügen
+
+**Pfad kopieren** legt die Form des Pfads als Text in die Zwischenablage. **Pfad einfügen** übernimmt sie in eine andere Musiknoten- oder Schleimebene, auch in einem anderen Wallpaper.
+
+- Übertragen werden nur Ankerpunkte, Griffe, offen oder geschlossen und die Richtung. Farbe, Größe, Geschwindigkeit, Tiefenziel und alle anderen Einstellungen der Zielebene bleiben.
+- Der Pfad wird ohne Verzerrung so groß wie möglich in den Bewegungsrahmen der Zielebene eingepasst und zentriert. Der Rahmen selbst ändert sich nicht.
+- Tiefenwechsel behalten ihre Prozentwerte und liegen auf einer anderen Form deshalb an anderen Stellen.
+- Ein Einfügen ist ein Schritt für **Widerrufen** (⌘Z).
+- Ein geschlossener Pfad kann nicht in eine Schleimebene eingefügt werden.
+
+Der Text ist gewöhnliches JSON. Auch andere Programme können solche Pfade erzeugen, siehe [Beschreibung des Formats (Englisch)](../formats/WSS-PATH-CLIPBOARD.md).
+
+### Den ganzen Pfad verändern
+
+Beende **Pfad bearbeiten**, damit der Bewegungsrahmen auf der Arbeitsfläche erscheint.
+
+- **Verschieben:** im Rahmen ziehen.
+- **Größe ändern:** an einer Seite oder Ecke ziehen. Mit gehaltener **Umschalttaste** an einer Ecke bleiben die Proportionen.
+- **Drehen:** am runden Griff über dem Rahmen ziehen.
+
+Für genaue Werte öffne unter den Pfad-Knöpfen **Ganzen Pfad transformieren**. Dort gibst du einen Winkel ein, drehst um 90°, spiegelst horizontal oder vertikal, skalierst proportional oder Breite und Höhe getrennt und verschiebst um Pixel.
+
+Jede Aktion ist ein Schritt für **Widerrufen** (⌘Z); **Esc** bricht ein laufendes Ziehen ab. Die Tiefenwechsel bleiben an ihrer Stelle auf der Kurve, auch wenn du sie streckst; ihre Prozentwerte können sich dabei ändern. Perspektivgrößen, Notengröße und Geschwindigkeit bleiben; die Symbole selbst werden nicht gespiegelt. Eine starke Drehung kann die Noten größer zeichnen, wenn der alte Rahmen so flach war, dass er ihre Größe begrenzt hat.
+
+### Anker und Griffe bearbeiten
+
 Ein **Anker** ist ein Punkt, durch den die Kurve verläuft. Die **Griffe** am ausgewählten Anker bestimmen, in welche Richtung die Kurve in den Punkt hinein- und wieder herausläuft.
 
-1. Wähle **Pfad** und dann **Pfad bearbeiten**. Die Kurve mit ihren Ankern erscheint auf der **Arbeitsfläche**. Bei einem offenen Pfad helfen das Quadrat, der orangefarbene Punkt und der Richtungspfeil, Start, Ende und Laufrichtung zu erkennen.
+1. Wähle **Pfad** und dann **Pfad bearbeiten**. Die Kurve mit ihren Ankern erscheint auf der **Arbeitsfläche**. Schon bei ausgewählter Ebene sind **Start** (Quadrat) und **Ende** (orangefarbener Punkt) eines offenen Pfads beschriftet, und Pfeile zeigen die Laufrichtung. Ein geschlossener Pfad hat nur **Start**.
 2. Doppelklicke auf die Kurve, um dort einen Anker einzufügen. Die Form bleibt zunächst gleich. Ziehe den neuen Anker zum Beispiel nach oben, um aus der geraden Linie einen Bogen zu machen.
 3. Klicke einen Anker an und ziehe seine Griffe, bis die Kurve weich in die nächste Strecke übergeht. Zum Verschieben des ganzen Punkts ziehst du den Anker selbst. Anker und Griffe bleiben im Bewegungsrahmen.
 4. Wähle einen überflüssigen Anker aus und drücke **⌫** oder **⌦**. Mindestens zwei Anker müssen erhalten bleiben. **Escape** bricht ein laufendes Ziehen ab.
@@ -73,9 +113,19 @@ Für eine durchgehende Verdeckung reicht die Ebenenreihenfolge. Eine Bildebene, 
 
 1. Wähle **Entlang der Strecke bewegen** und aktiviere **Pfad**.
 2. Wähle unter **Tiefenwechsel** bei **Vordergrund-Layer** die gewünschte Bildebene. Die Auswahl führt die Bildebenen in derselben Reihenfolge wie die Ebenenliste, die vorderste zuerst. Heißen mehrere Bildebenen gleich, steht ihre Position dahinter, zum Beispiel „Foto (1 von 2, von oben)“. Prüfe, dass **Tiefenwechsel aktivieren** eingeschaltet ist. Für eine Person brauchst du eine eigene Vordergrundebene mit freigestellter Person und transparentem Umfeld, etwa eine PNG-Datei. Ein flaches Foto verdeckt die Noten überall dort, wo es deckend ist. Eine über **Bild hinzufügen …** hinzugefügte Vordergrundebene eignet sich als Ziel.
-3. Wähle bei **Am Pfadanfang** die erste Position, **Vor dem Bildlayer** oder **Hinter dem Bildlayer**.
+3. Wähle bei **Am Pfadanfang (0 %)** die erste Position, **Vor dem Bildlayer** oder **Hinter dem Bildlayer**.
 4. Klicke auf **Wechselpunkt hinzufügen**. Gib eine **Pfadposition (%)** zwischen Anfang und Ende ein und wähle bei **Nach diesem Punkt** die gewünschte Seite. Du kannst bis zu acht Wechselpunkte setzen. Setze jeden Punkt auf einen eigenen Wert größer als `0` und kleiner als `100`.
 5. Wenn auch die fünf sichtbaren Linien hinter dem Bild verschwinden sollen, wähle bei **Tiefenwechsel anwenden auf** den Eintrag **Noten und Notenlinien**. Mit **Nur Noten** behalten die Linien ihre normale Position in der Ebenenreihenfolge.
+
+Auf der Arbeitsfläche markieren nummerierte Striche die Wechselpunkte, mit denselben Nummern wie **Wechsel 1**, **Wechsel 2** und so weiter im Inspektor. Eine **durchgezogene** Linie läuft vor dem Bildlayer, eine **gestrichelte** dahinter. Die Striche zeigen die eingestellte Seite; wo das Bild durchsichtig ist, bleibt ein gestrichelter Abschnitt sichtbar. Um eine Marke zu finden, klicke auf die Überschrift des Wechsels oder in sein Feld **Pfadposition (%)**: Der Strich wird größer, und die Nummer bekommt einen Ring. Der Inspektor nennt außerdem jeden Abschnitt in Worten, zum Beispiel „Abschnitt 20–40 %: Hinter dem Bildlayer“. `0 %` ist der erste Anker, auch bei der Richtung **Rückwärts**; dort endet dann die Bewegung.
+
+Du kannst die Wechselpunkte auch direkt auf der Arbeitsfläche setzen, wenn die Ebene ausgewählt ist:
+
+- **Verschieben:** Ziehe einen Strich oder seine Nummer am Pfad entlang. Prozentwert, Linienarten und Bild folgen sofort. Ein Punkt hält kurz vor seinen Nachbarn und den Pfadenden an, die Reihenfolge bleibt also erhalten. **Esc** während des Ziehens stellt den vorigen Stand wieder her. Wo sich der Pfad selbst kreuzt, bleibt der Strich auf dem Abschnitt, von dem er kommt.
+- **Hinzufügen:** Klicke mit der rechten Maustaste (oder mit gedrückter Control-Taste) auf den Pfad und wähle **Wechselpunkt hier hinzufügen**. Der neue Punkt wechselt auf die andere Seite. An einer Kreuzung bietet das Menü beide Stellen mit ihren Prozentwerten an.
+- **Entfernen:** Rechtsklick auf einen Strich, dann **Wechselpunkt entfernen**.
+
+Jede dieser Aktionen ist ein Schritt für **Widerrufen** (⌘Z). Die Tiefenwechsel müssen dafür aktiviert sein; die Form des Pfads ändert sich nie. Das geht mit und ohne **Pfad bearbeiten**; liegt ein Strich auf einem Anker oder Griff, hat der Anker oder Griff Vorrang.
 
 Durchsichtige Bildbereiche lassen die Noten sichtbar. Teiltransparenz oder eine geringere Deckkraft der Bildebene verdeckt sie nur teilweise. Liegt ein Wechselpunkt mitten in einer deckenden Fläche, können Noten dort abrupt verschwinden oder erscheinen. Für einen natürlichen Übergang platziere ihn möglichst knapp außerhalb der Silhouette.
 
@@ -101,7 +151,7 @@ Anfang und Ende beziehen sich auf die gezeichnete Kurve. Bei **Rückwärts** dur
 
 1. Verwende ein Hintergrundbild und füge über **Bild hinzufügen …** eine freigestellte Person mit transparentem Umfeld hinzu.
 2. Füge **Musiknoten** hinzu. Wähle **Pfad** → **Pfadvorlagen** → **Gerade Linie**, dann **Pfad bearbeiten**. Füge per Doppelklick einen Anker nahe der Bildmitte ein und ziehe ihn etwas nach oben. Forme mit seinen Griffen einen weichen Bogen, der die Person auf Höhe der Schultern kreuzt.
-3. Wähle die Personenebene als **Vordergrund-Layer**. Aktiviere **Tiefenwechsel** und setze **Am Pfadanfang** auf **Vor dem Bildlayer**.
+3. Wähle die Personenebene als **Vordergrund-Layer**. Aktiviere **Tiefenwechsel** und setze **Am Pfadanfang (0 %)** auf **Vor dem Bildlayer**.
 4. Setze zwei Wechselpunkte, als Startwerte etwa bei `35` und `65`. Wähle nach dem ersten Punkt **Hinter dem Bildlayer** und nach dem zweiten **Vor dem Bildlayer**. Passe beide Prozentwerte an den tatsächlichen Verlauf vor der Person an. Wenn du die Linien mit verdecken möchtest, aktiviere sie und wähle **Noten und Notenlinien**.
 
 ### 3. Noten wachsen auf dich zu

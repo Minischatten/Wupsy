@@ -271,6 +271,7 @@ extension WSSEditorDocument {
         guard permitsStructureEditing, finishEditing(), selection == .layer(id),
             let layer = pathLayer(id), layer.visible, layer.usesActivePath
         else { return }
+        cancelPathDrawing()
         directionCanvas.setEnabled(false)
         maskCanvas.setBrush(false)
         transformModeLayer = nil

@@ -6,9 +6,18 @@ import simd
     var region: WSSSceneDocumentV1.Region?
     var selected: Int?
     var isEditing = false
-    /// Depth change points in percent of the path length, shown as numbered ticks
-    /// for surface flow.
+    /// Depth change points in percent of the path length, shown as numbered ticks.
     var depthMarks: [Float] = []
+    /// The configured side of every section, one more than `depthMarks`, while the
+    /// depth changes take effect. Empty draws the whole path as one solid line.
+    var depthSides: [WSSMusicNotesDepth.Side] = []
+    /// The change point selected in the inspector.
+    var highlightedMark: Int?
+    /// The unfinished pen drawing and where the pointer is.
+    var drawing: WSSPathDrawing?
+    var penCursor: CGPoint?
+    /// Overrides the language of the endpoint labels in tests.
+    var labelLanguage: String?
     var metrics = WupsyMetrics()
     private var hitRadiusSquared: Double {
         let radius = Double(metrics.target(8))
@@ -148,9 +157,48 @@ import simd
         }
     }
 
-    private func drawDepthMarks(_ path: WSSMusicNotesPath) {
-        for (number, mark) in depthMarkPoints(path).enumerated() {
-            let reach = metrics.target(9)
+    private func stroke(_ line: NSBezierPath) {
+        NSColor.black.withAlphaComponent(isEditing ? 0.65 : 0.4).setStroke()
+        line.lineWidth = isEditing ? 5 : 3
+        line.stroke()
+        NSColor.systemTeal.withAlphaComponent(isEditing ? 1 : 0.75).setStroke()
+        line.lineWidth = isEditing ? 2 : 1.25
+        line.stroke()
+    }
+
+    private func drawCurve(_ path: WSSMusicNotesPath, sections: [WSSPathGuides.Section]) {
+        func point(_ value: SIMD2<Double>) -> CGPoint { CGPoint(x: value.x, y: value.y) }
+        guard !sections.isEmpty else {
+            guard let first = path.anchors.first else { return }
+            let curve = NSBezierPath()
+            curve.move(to: point(viewport(first.position)))
+            for index in 0..<path.segmentCount {
+                let segment = path.editorSegment(index)
+                curve.curve(
+                    to: point(viewport(segment.end)),
+                    controlPoint1: point(viewport(segment.outgoing)),
+                    controlPoint2: point(viewport(segment.incoming)))
+            }
+            if path.closed { curve.close() }
+            stroke(curve)
+            return
+        }
+        for section in sections {
+            let line = NSBezierPath()
+            line.lineJoinStyle = .round
+            line.move(to: section.points[0])
+            for next in section.points.dropFirst() { line.line(to: next) }
+            if let dash = section.dash {
+                line.setLineDash([dash, dash * 0.8], count: 2, phase: 0)
+            }
+            stroke(line)
+        }
+    }
+
+    private func drawDepthMarks(_ marks: [WSSPathGuides.Mark]) {
+        // The highlighted tick last, so that no other one covers it.
+        for mark in marks.sorted(by: { !$0.highlighted && $1.highlighted }) {
+            let reach = metrics.target(mark.highlighted ? 14 : 9)
             let tick = NSBezierPath()
             tick.move(
                 to: CGPoint(
@@ -161,59 +209,122 @@ import simd
                     x: mark.point.x + mark.normal.dx * reach,
                     y: mark.point.y + mark.normal.dy * reach))
             NSColor.black.withAlphaComponent(0.7).setStroke()
-            tick.lineWidth = 5
+            tick.lineWidth = mark.highlighted ? 8 : 5
             tick.stroke()
             NSColor.systemYellow.setStroke()
-            tick.lineWidth = 2
+            tick.lineWidth = mark.highlighted ? 4 : 2
             tick.stroke()
-            ("\(number + 1)" as NSString).draw(
+            let text = "\(mark.number)" as NSString
+            var attributes: [NSAttributedString.Key: Any] = [
+                .font: NSFont.boldSystemFont(ofSize: metrics.points(mark.highlighted ? 13 : 11)),
+                .foregroundColor: mark.highlighted ? NSColor.black : NSColor.systemYellow,
+            ]
+            if mark.highlighted {
+                // A filled badge with a ring: told apart by shape, not only by color.
+                let badge = NSBezierPath(ovalIn: mark.numberRect.insetBy(dx: -3, dy: -3))
+                NSColor.systemYellow.setFill()
+                badge.fill()
+                NSColor.black.setStroke()
+                badge.lineWidth = 4
+                badge.stroke()
+                NSColor.white.setStroke()
+                badge.lineWidth = 2
+                badge.stroke()
+            } else {
+                attributes[.strokeColor] = NSColor.black
+                attributes[.strokeWidth] = -3
+            }
+            let size = text.size(withAttributes: attributes)
+            text.draw(
                 at: CGPoint(
-                    x: mark.point.x + mark.normal.dx * (reach + 4) - 3,
-                    y: mark.point.y + mark.normal.dy * (reach + 4) - 7),
-                withAttributes: [
-                    .font: NSFont.boldSystemFont(ofSize: 11),
-                    .foregroundColor: NSColor.systemYellow,
-                    .strokeColor: NSColor.black, .strokeWidth: -3,
-                ])
+                    x: mark.numberRect.midX - size.width / 2,
+                    y: mark.numberRect.midY - size.height / 2),
+                withAttributes: attributes)
         }
     }
 
-    override func draw(_ dirtyRect: NSRect) {
-        guard let path, let first = path.anchors.first else { return }
-        func point(_ value: SIMD2<Double>) -> CGPoint { CGPoint(x: value.x, y: value.y) }
-        let curve = NSBezierPath()
-        curve.move(to: point(viewport(first.position)))
-        for index in 0..<path.segmentCount {
-            let segment = path.editorSegment(index)
-            curve.curve(
-                to: point(viewport(segment.end)), controlPoint1: point(viewport(segment.outgoing)),
-                controlPoint2: point(viewport(segment.incoming)))
+    private func drawArrows(_ arrows: [WSSPathGuides.Arrow]) {
+        for arrow in arrows {
+            let length = metrics.target(11)
+            let width = metrics.target(6)
+            let heading = arrow.heading
+            let normal = CGVector(dx: -heading.dy, dy: heading.dx)
+            let tip = CGPoint(
+                x: arrow.center.x + heading.dx * length / 2,
+                y: arrow.center.y + heading.dy * length / 2)
+            func corner(_ side: CGFloat) -> CGPoint {
+                CGPoint(
+                    x: tip.x - heading.dx * length + normal.dx * width * side,
+                    y: tip.y - heading.dy * length + normal.dy * width * side)
+            }
+            let shape = NSBezierPath()
+            shape.move(to: tip)
+            shape.line(to: corner(1))
+            shape.line(to: corner(-1))
+            shape.close()
+            shape.lineJoinStyle = .round
+            NSColor.black.setStroke()
+            shape.lineWidth = 3
+            shape.stroke()
+            NSColor.systemTeal.setFill()
+            shape.fill()
         }
-        if path.closed { curve.close() }
-        NSColor.black.withAlphaComponent(isEditing ? 0.65 : 0.4).setStroke()
-        curve.lineWidth = isEditing ? 5 : 3
-        curve.stroke()
-        NSColor.systemTeal.withAlphaComponent(isEditing ? 1 : 0.75).setStroke()
-        curve.lineWidth = isEditing ? 2 : 1.25
-        curve.stroke()
-        drawDepthMarks(path)
-        guard isEditing else { return }
+    }
 
-        let segment = path.editorSegment(path.direction == .forward ? 0 : path.segmentCount - 1)
-        let tip = viewport(segment.point(at: 0.5))
-        let delta = viewport(segment.point(at: 0.55)) - viewport(segment.point(at: 0.45))
-        let length = simd_length(delta)
-        if length > 0.001 {
-            let heading = delta / length * (path.direction == .forward ? 1 : -1)
-            let normal = SIMD2(-heading.y, heading.x)
-            let arrow = NSBezierPath()
-            arrow.move(to: point(tip - heading * 11 + normal * 5))
-            arrow.line(to: point(tip + heading * 2))
-            arrow.line(to: point(tip - heading * 11 - normal * 5))
-            arrow.lineWidth = 3
-            NSColor.systemTeal.setStroke()
-            arrow.stroke()
+    private func drawEndpoint(_ endpoint: WSSPathGuides.Endpoint) {
+        // The edit mode draws the same shapes as part of its anchors.
+        if !isEditing {
+            let radius = metrics.target(4)
+            let rect = CGRect(
+                x: endpoint.point.x - radius, y: endpoint.point.y - radius,
+                width: 2 * radius, height: 2 * radius)
+            let marker = endpoint.isStart ? NSBezierPath(rect: rect) : NSBezierPath(ovalIn: rect)
+            (endpoint.isStart ? NSColor.systemTeal : NSColor.systemOrange).setFill()
+            marker.fill()
+            NSColor.black.setStroke()
+            marker.stroke()
         }
+        let box = NSBezierPath(roundedRect: endpoint.labelRect, xRadius: 4, yRadius: 4)
+        NSColor.black.withAlphaComponent(0.75).setFill()
+        box.fill()
+        NSColor.white.withAlphaComponent(0.8).setStroke()
+        box.lineWidth = 1
+        box.stroke()
+        let attributes = labelAttributes
+        let text = endpoint.text as NSString
+        let size = text.size(withAttributes: attributes)
+        text.draw(
+            at: CGPoint(
+                x: endpoint.labelRect.midX - size.width / 2,
+                y: endpoint.labelRect.midY - size.height / 2),
+            withAttributes: attributes)
+    }
+
+    var labelAttributes: [NSAttributedString.Key: Any] {
+        [
+            .font: NSFont.boldSystemFont(ofSize: metrics.points(11)),
+            .foregroundColor: NSColor.white,
+        ]
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let path, !path.anchors.isEmpty else { return }
+        defer { if let drawing { drawPen(drawing) } }
+        func point(_ value: SIMD2<Double>) -> CGPoint { CGPoint(x: value.x, y: value.y) }
+        let guides = guides(path)
+        // While a new path is drawn, the old one stays faintly visible.
+        if drawing?.phase == .new {
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current?.cgContext.setAlpha(0.3)
+            drawCurve(path, sections: [])
+            NSGraphicsContext.restoreGraphicsState()
+            return
+        }
+        drawCurve(path, sections: guides.sections)
+        drawArrows(guides.arrows)
+        drawDepthMarks(guides.marks)
+        defer { guides.endpoints.forEach(drawEndpoint) }
+        guard isEditing else { return }
 
         if let selected, path.anchors.indices.contains(selected) {
             let center = point(viewport(path.anchors[selected].position))

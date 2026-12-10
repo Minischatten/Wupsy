@@ -52,6 +52,14 @@ extension WSSEditorDocument {
     @discardableResult
     func cancelTransformInteraction() -> Bool {
         guard !closed, !interactionLocked else { return false }
+        if cancelPathDrawing() {
+            finishCanvasInteraction?()
+            return true
+        }
+        if finishDepthDrag(cancel: true) {
+            finishCanvasInteraction?()
+            return true
+        }
         if musicNotesPathEditLayer != nil {
             if !finishMusicNotesPathGesture(cancel: true) {
                 leaveMusicNotesPathEditing(restoreTransform: true)
@@ -74,6 +82,7 @@ extension WSSEditorDocument {
         guard !closed, !interactionLocked, finishEditing(), selection == .layer(layer),
             canTransform(layer)
         else { return false }
+        cancelPathDrawing()
         leaveMusicNotesPathEditing(restoreTransform: false)
         directionCanvas.setEnabled(false)
         maskCanvas.setBrush(false)
@@ -109,6 +118,12 @@ extension WSSEditorDocument {
         else { return }
         _ = try transform.native()
         var model = state.workingModel
+        if let content = try pathGestureContent(transform, transaction) {
+            model.layers[index].content = content
+            _ = try model.scene()
+            installMutation(model, ids: nil, selected: nil)
+            return
+        }
         switch model.layers[index].content {
         case .slimePuddle(var layer):
             layer.transform = transform
@@ -175,6 +190,36 @@ extension WSSEditorDocument {
         _ = try model.scene()
         installMutation(model, ids: nil, selected: nil)
     }
+    /// Turning or resizing the movement rectangle of a path, always computed from
+    /// the layer as it was when the gesture began. Nil for every other gesture.
+    private func pathGestureContent(
+        _ transform: WSSSceneDocumentV1.Transform, _ transaction: WSSCanvasTransformTransaction
+    ) throws -> WSSSceneDocumentV1.Layer.Content? {
+        guard
+            let index = transaction.identity.layers.firstIndex(where: { $0.id == transaction.layer }
+            )
+        else { return nil }
+        let original = transaction.model.layers[index].content
+        guard let layer = original.pathLayer, let path = layer.path else { return nil }
+        if case .musicNotes(let notes) = original, notes.placementMode == .freeSingle {
+            return nil
+        }
+        switch transaction.kind {
+        case .move: return nil
+        case .rotate:
+            return try original.transformingPath(
+                .rotate(degrees: Double(transform.rotation) * 180 / .pi))
+        case .scale, .scaleEdge:
+            let width = transform.size[0] * transform.scale[0]
+            let height = transform.size[1] * transform.scale[1]
+            return try original.replacingPath(
+                path,
+                region: .init(
+                    x: transform.center[0] - width / 2, y: transform.center[1] - height / 2,
+                    width: width, height: height),
+                stretched: true)
+        }
+    }
     func endCanvasTransform(cancel: Bool = false) {
         guard let transaction = canvasTransform else { return }
         canvasTransform = nil
@@ -203,6 +248,8 @@ extension WSSEditorDocument {
                 undoName = WSSStarfieldText.title
             } else if stormLayer(transaction.layer) != nil {
                 undoName = WSSStormText.transformUndo(transaction.kind)
+            } else if transaction.kind == .rotate, pathLayer(transaction.layer) != nil {
+                undoName = WSSPathTransformText.text("rotateUndo")
             } else {
                 undoName = name
             }

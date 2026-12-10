@@ -69,7 +69,8 @@ The repository map is in [contributing](CONTRIBUTING.md#code-and-documentation-m
 - Product and content: [README](README.md), [scene support](SCENE-SUPPORT.md),
   [widgets](WIDGETS.md).
 - Effects: [index](WSS-EFFECTS.md), [shared contracts](docs/effects/COMMON.md),
-  [scene format](WSS-SCENE-FORMAT.md), [JPEG resources](docs/WSS-JPEG-RESOURCES.md).
+  [scene format](WSS-SCENE-FORMAT.md), [JPEG resources](docs/WSS-JPEG-RESOURCES.md),
+  [path clipboard format](docs/formats/WSS-PATH-CLIPBOARD.md).
 - User guides, English and German, all in `docs/anleitungen/`: the overview of every
   guide is in the general guide ([English](docs/anleitungen/GUIDE.md#guides-for-every-topic),
   [Deutsch](docs/anleitungen/ANLEITUNG.md#anleitungen-zu-jedem-thema)); it covers the
@@ -344,7 +345,13 @@ Planned order of the remaining development:
    inspector group should (`WSSInspectorGroupHeaderTests`). Manually accepted, including
    Space key operation and VoiceOver (announcement, opening and closing); the slightly
    changed look of the ripple header is accepted.
-6. Parametric spiral generator for spatial Bézier paths
+6. Path tools on the Edit Canvas (P1 to P2e.2): **complete** and manually accepted
+   (path aids, depth change editing, pen with path extension, whole-path transforms and
+   path clipboard; analysis and reports `docs/analysis/Pfadwerkzeuge-*`,
+   [contract](docs/effects/MUSIC-NOTES.md#pen-drawing-and-path-extension),
+   [clipboard format](docs/formats/WSS-PATH-CLIPBOARD.md)). Not yet covered by a VM or
+   CI run. Further path tools need their own order.
+7. Parametric spiral generator for spatial Bézier paths
    ([idea](docs/FUTURE-IDEAS.md#easier-bézier-path-editing)): whether to build it is a
    later decision of the project maintainer.
 
