@@ -88,14 +88,25 @@ struct WSSEditorView: View {
         effectCreationError = next.message
         addRejection = next.rejection
     }
-    private func addLayer(_ kind: WSSLayerAddition, _ add: () throws -> Void) {
+    private func addLayer(_ entry: WSSAddMenuLayer) {
+        guard let kind = entry.addition else { return addFog() }
         do {
-            try add()
+            try document.addLayerFromMenu(kind)
             effectCreationError = nil
             addRejection = nil
         } catch {
             effectCreationError = EditorErrorPresentation.message(error)
             addRejection = effectCreationError.map { WSSAddRejection(message: $0, kind: kind) }
+        }
+    }
+    private func addFog() {
+        do {
+            try document.addFog()
+            effectCreationError = nil
+            addRejection = nil
+        } catch {
+            effectCreationError = EditorErrorPresentation.message(error)
+            addRejection = nil
         }
     }
     private var structure: some View {
@@ -108,42 +119,12 @@ struct WSSEditorView: View {
                 Text(EditorText.layersEffects.text).wupsyFont(.headline)
                 Spacer()
                 Menu {
-                    Button(EditorText.effectTrail.text) {
-                        addLayer(.trail) { try document.addLayerFromMenu(.trail) }
-                    }.disabled(!document.permitsStructureEditing)
-                    Button(WSSStarfieldText.title) {
-                        addLayer(.starfield) { try document.addLayerFromMenu(.starfield) }
-                    }.disabled(!document.permitsStructureEditing)
-                    Button(WSSMusicNotesText.title) {
-                        addLayer(.musicNotes) { try document.addLayerFromMenu(.musicNotes) }
-                    }.disabled(!document.permitsStructureEditing)
-                    Button(WSSSlimeText.text("title")) {
-                        addLayer(.slime) { try document.addLayerFromMenu(.slime) }
-                    }.disabled(!document.permitsStructureEditing)
-                    Button(WSSSlimePuddleText.text("title")) {
-                        addLayer(.slimePuddle) { try document.addLayerFromMenu(.slimePuddle) }
-                    }.disabled(!document.permitsStructureEditing)
-                    Button(WSSFogText.text("title")) {
-                        do {
-                            try document.addFog()
-                            effectCreationError = nil
-                            addRejection = nil
-                        } catch {
-                            effectCreationError = EditorErrorPresentation.message(error)
-                            addRejection = nil
-                        }
-                    }.disabled(!document.permitsStructureEditing)
-                    Button(WSSBubblesText.title) {
-                        addLayer(.bubbles) { try document.addLayerFromMenu(.bubbles) }
-                    }.disabled(!document.permitsStructureEditing)
-                    Button(WSSStormText.title) {
-                        addLayer(.storm) { try document.addLayerFromMenu(.storm) }
-                    }.disabled(!document.permitsStructureEditing)
-                    Button(EditorText.effectRain.text) {
-                        addLayer(.rain) { try document.addLayerFromMenu(.rain) }
-                    }.disabled(!document.permitsStructureEditing)
+                    ForEach(WSSAddMenuLayer.sorted(), id: \.self) { entry in
+                        Button(entry.localizedTitle()) { addLayer(entry) }
+                            .disabled(!document.permitsStructureEditing)
+                    }
                     Divider()
-                    ForEach(WSSAddableEffect.allCases, id: \.self) { kind in
+                    ForEach(WSSAddableEffect.sortedForMenu(), id: \.self) { kind in
                         Button(kind.title) {
                             do {
                                 try document.addEffectFromMenu(kind)
