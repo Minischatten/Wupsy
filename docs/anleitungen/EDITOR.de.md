@@ -126,6 +126,10 @@ Du kannst ein Bild als neue Ebene hinzufügen oder das Bild einer Ebene ersetzen
 - **Eine unvollständige oder beschädigte JPEG-Datei** wird mit einer Meldung abgelehnt, und es wird nichts hinzugefügt. Wupsy prüft die Struktur der Datei; es erkennt nicht jeden Fehler innerhalb der Bilddaten.
 - **Der Inspektor** zeigt für die ausgewählte Bildebene das tatsächlich gespeicherte Format (JPEG oder PNG).
 
+Drücke **⌘V** außerhalb eines Text- oder Zahlenfelds oder wähle **Einsetzen** im **+**-Menü über der Ebenenliste. Wupsy akzeptiert Bilddaten als PNG, TIFF, JPEG oder HEIC. Es verwendet das erste Element der Zwischenablage mit einer unterstützten Darstellung und bevorzugt darin PNG, gefolgt von TIFF, JPEG und HEIC. Die neue Ebene liegt ganz vorne, wird mittig platziert und ausgewählt. Ein zu großes Bild wird in die Leinwand eingepasst. Das ändert nur die Platzierungsgröße. Rückgängig und Wiederholen funktionieren wie beim Dateiimport. Beim Speichern wird das Bild Teil des Hintergrundbilds.
+
+Der Bildimport erhält Transparenz und volle Pixelauflösung und rechnet bei Bedarf die Ausrichtung ein. Die meisten Bilder werden als verlustfrei komprimiertes 8-Bit-sRGB-PNG gespeichert. Bei Bildern mit größerem Farbraum oder HDR können Farbumfang oder Präzision abnehmen. Geeignete JPEG-Daten bleiben ohne Neukomprimierung erhalten. Verwende für Pfad-JSON weiterhin **Pfad einfügen**.
+
 Grenzen für die Größe von Bildern stehen in den [Ressourcengrenzen](#ressourcengrenzen).
 
 ## Ebene duplizieren

@@ -1232,6 +1232,23 @@ Changes to these boundaries need focused failure, cancellation, stale-work and f
 
 See [Flow resource lifetime](FLOW-RESOURCE-LIFETIME.md) for current/saved, history and async ownership, content reuse, the 100-step directional history policy, and transactional budget cuts.
 
+## Editor image clipboard
+
+The native Paste action and the editor's visible Paste menu item share the image
+import command. Text responders retain the standard Paste action. The dedicated
+[path clipboard](formats/WSS-PATH-CLIPBOARD.md) continues to read JSON text.
+The editor reads the first pasteboard item with PNG, TIFF, JPEG or HEIC image
+data at invocation, in that preference order within the item. Missing or invalid
+data produces a localized refusal. It does not probe unrelated representations
+after a failed import.
+
+The image data goes through the file importer's single-image validation, color
+normalization and resource budgets. Suitable JPEGs keep the
+[native JPEG representation](WSS-JPEG-RESOURCES.md). The same image install
+transaction creates a centered foreground layer, fits its transform to the
+canvas if needed, selects it and registers Undo. The asset generation follows
+the usual editor ownership, save and backup paths independently of the pasteboard.
+
 ## Managed-image draft replacement
 
 First publication of a library-image draft may append (default) or replace an explicitly captured image receipt. The receipt contains the original Wallpaper record and raw source-byte fingerprint, but no array index. It is session-only. Renames/content changes/deletion/replacement conflict; moves are accepted. The Store rechecks the receipt at preparation, publication and immediately before the library rename, validates the final independent project, and replaces the current array index with a scene retaining the original UUID. The project directory uses the independent draft UUID. Old external and managed image files are retained. Duplicate titles remain legal.

@@ -37,6 +37,11 @@ enum EditorErrorPresentation {
             }
         case let error as WSSImageImportError:
             switch error {
+            case .clipboardUnsupported: return text(.errorClipboardImageUnsupported)
+            case .clipboardCorrupt: return text(.errorClipboardImageCorrupt)
+            case .clipboardSize:
+                return EditorText.errorClipboardImageSize.format(
+                    Int64(128), language: presentationLanguage)
             case .unsupported: return text(.errorImageUnsupported)
             case .corrupt: return text(.errorImageCorrupt)
             case .truncated: return text(.errorImageTruncated)

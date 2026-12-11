@@ -121,6 +121,11 @@ struct WSSEditorView: View {
                 Text(EditorText.layersEffects.text).wupsyFont(.headline)
                 Spacer()
                 Menu {
+                    Button(EditorText.pasteImage.text) {
+                        document.structureCommands.perform(.paste)
+                    }
+                    .disabled(!document.structureCommands.canPerform(.paste))
+                    Divider()
                     ForEach(WSSAddMenuLayer.sorted(), id: \.self) { entry in
                         Button(entry.localizedTitle()) { addLayer(entry) }
                             .disabled(!document.permitsStructureEditing)

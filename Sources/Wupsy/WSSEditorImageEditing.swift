@@ -1,6 +1,62 @@
-import Foundation
+import AppKit
+import UniformTypeIdentifiers
+
+extension NSPasteboardItem {
+    fileprivate static let editorImageTypes: [NSPasteboard.PasteboardType] = [
+        .png, .tiff, .init(UTType.jpeg.identifier), .init(UTType.heic.identifier),
+    ]
+}
 
 extension WSSEditorDocument {
+    private var remainingImageStagingBudget: Int {
+        WSSImageImporter.stagingLimit
+            - state.sessionAssets.values.reduce(0) { $0 + $1.fingerprint.byteCount }
+    }
+
+    func pasteImage() async {
+        guard !closed, !interactionLocked, !saving, !saveAsBusy, !importingImage else { return }
+        guard finishInputInteractions() == .finished else {
+            if hasRejectedDraft?() == true { await presentBlockedResourceAction?() }
+            return
+        }
+        importingImage = true
+        defer { importingImage = false }
+        do {
+            try await maintenance.withMutationAsync {
+                guard state.workingModel.layers.count < 128 else {
+                    throw WSSImageImportError.layerLimit
+                }
+                let types = NSPasteboardItem.editorImageTypes
+                for item in imagePasteboard.pasteboardItems ?? [] {
+                    guard let type = item.availableType(from: types) else { continue }
+                    guard let bytes = item.data(forType: type) else {
+                        throw WSSImageImportError.clipboardCorrupt
+                    }
+                    guard bytes.count <= WSSImageImporter.inputLimit else {
+                        throw WSSImageImportError.clipboardSize
+                    }
+                    let ext = UTType(type.rawValue)?.preferredFilenameExtension ?? ""
+                    let generation: WSSImageGeneration
+                    do {
+                        generation = try await imageImporter.normalize(
+                            bytes, extension: ext, remainingBudget: remainingImageStagingBudget)
+                    } catch WSSImageImportError.corrupt {
+                        throw WSSImageImportError.clipboardCorrupt
+                    } catch WSSImageImportError.unsupported {
+                        throw WSSImageImportError.clipboardCorrupt
+                    }
+                    try await installImage(generation, displayName: EditorText.clipboardImage.text)
+                    return
+                }
+                throw WSSImageImportError.clipboardUnsupported
+            }
+        } catch {
+            guard !closed else { return }
+            await presentMessage?(
+                EditorText.pasteImageError.text, EditorErrorPresentation.message(error))
+        }
+    }
+
     func chooseImage(replacing target: WSSLayerID? = nil) async {
         // Before the file panel: the import could not be applied afterwards.
         if !closed, !interactionLocked, !importingImage, finishInputInteractions() == .rejected {
@@ -20,10 +76,8 @@ extension WSSEditorDocument {
             defer { importingImage = false }
             guard let url = await chooseImageFile?() else { return }
             do {
-                let remaining =
-                    WSSImageImporter.stagingLimit
-                    - state.sessionAssets.values.reduce(0) { $0 + $1.fingerprint.byteCount }
-                let generation = try await imageImporter.load(url, remainingBudget: remaining)
+                let generation = try await imageImporter.load(
+                    url, remainingBudget: remainingImageStagingBudget)
                 if let target {
                     guard let index = identity.layers.firstIndex(where: { $0.id == target }),
                         state.workingModel.layers[index] == original

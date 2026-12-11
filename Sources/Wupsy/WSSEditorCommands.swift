@@ -15,7 +15,7 @@ struct CloseWindowCommand: View {
 /// The same document actions and validation serve menus and the native toolbar.
 @MainActor struct WSSEditorCommands {
     enum Action {
-        case save, saveAs, revert, delete
+        case save, saveAs, revert, delete, paste
         case duplicateLayer(WSSEditorSelection?)
         case zoom(WSSCanvasZoomCommand)
     }
@@ -43,6 +43,10 @@ struct CloseWindowCommand: View {
         case .save: return document.canSave
         case .saveAs: return document.canSaveAs
         case .revert: return document.canRevert
+        case .paste:
+            return !document.saving
+                && !(window?.firstResponder is NSTextView)
+                && !(window?.firstResponder is NSTextField)
         case .delete:
             return !(window?.firstResponder is NSTextView)
                 && !(window?.firstResponder is NSTextField)
@@ -77,6 +81,8 @@ struct CloseWindowCommand: View {
             }
         case .revert: document.revert()
         case .delete: try? document.deleteSelection()
+        case .paste:
+            Task { await document.pasteImage() }
         case .duplicateLayer(let target):
             guard let id = document.duplicableLayer(target) else { return }
             Task {

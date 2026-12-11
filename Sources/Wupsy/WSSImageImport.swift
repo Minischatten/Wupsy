@@ -99,8 +99,13 @@ enum WSSAssetIO {
 enum WSSImageImportError: LocalizedError {
     case unsupported, corrupt, dimensions, pixels, decodedBudget, fileSize, layerLimit,
         stagingBudget, incompatible, stale, storage, cleanup, truncated
+    case clipboardUnsupported, clipboardCorrupt, clipboardSize
     var errorDescription: String? {
         switch self {
+        case .clipboardUnsupported:
+            return "The clipboard does not contain PNG, TIFF, JPEG or HEIC image data."
+        case .clipboardCorrupt: return "The clipboard image could not be decoded as a single image."
+        case .clipboardSize: return "The clipboard image exceeds the 128 MiB input limit."
         case .truncated:
             return "The JPEG file is incomplete. Choose a complete image file."
         case .unsupported:

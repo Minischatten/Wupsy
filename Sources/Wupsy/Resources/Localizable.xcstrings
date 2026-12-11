@@ -14835,6 +14835,102 @@
         }
       }
     },
+    "editor.pasteImage": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einsetzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste"
+          }
+        }
+      }
+    },
+    "editor.clipboardImage": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild aus der Zwischenablage"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard Image"
+          }
+        }
+      }
+    },
+    "editor.pasteImageError": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bild konnte nicht eingesetzt werden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not paste image"
+          }
+        }
+      }
+    },
+    "editor.errorClipboardImageUnsupported": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zwischenablage enthält keine Bilddaten als PNG, TIFF, JPEG oder HEIC."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The clipboard does not contain PNG, TIFF, JPEG or HEIC image data."
+          }
+        }
+      }
+    },
+    "editor.errorClipboardImageCorrupt": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Bilddaten aus der Zwischenablage konnten nicht als Einzelbild gelesen werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The clipboard data could not be read as a single image."
+          }
+        }
+      }
+    },
+    "editor.errorClipboardImageSize": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Bilddaten aus der Zwischenablage überschreiten die Eingabegrenze von %lld MiB."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The clipboard image exceeds the %lld MiB input limit."
+          }
+        }
+      }
+    },
     "editor.imageImportError": {
       "comment": "Editor basic interface: imageImportError. Presentation only; never a persisted identity.",
       "extractionState": "manual",

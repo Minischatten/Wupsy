@@ -118,6 +118,10 @@ You can add an image as a new layer or replace the image of a layer. Wupsy decid
 - **A JPEG file that is incomplete or damaged** is refused with a message, and nothing is added. Wupsy checks the structure of the file; it cannot find every defect inside the picture data.
 - **The inspector** shows the format that is actually stored for the selected image layer (JPEG or PNG).
 
+To paste a copied image, press **Command-V** outside a text or number field, or choose **Paste** from the **+** menu above the layer list. Wupsy accepts a single PNG, TIFF, JPEG or HEIC image representation. It uses the first clipboard item with a supported representation and prefers PNG, then TIFF, JPEG and HEIC within that item. The image is added in front, centered, selected and fitted to the canvas if necessary. Fitting changes its placement size only. Undo and Redo work as with a file import, and saving includes the image in the wallpaper.
+
+The image import keeps transparency and full pixel resolution, with orientation applied where needed. It normalizes most images to 8-bit sRGB PNG, which uses lossless compression. Wide-gamut and HDR sources may lose color range or precision. Suitable JPEG data is stored without recompression. Use the separate **Paste Path** control for path JSON.
+
 Limits on the size of images are in [Resource limits](#resource-limits).
 
 ## Duplicate a layer

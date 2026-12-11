@@ -1161,6 +1161,15 @@ final class WSSEditorNativeWindow: NSWindow {
         if handleCanvasZoom(event) { return true }
         if event.type == .keyDown, !event.isARepeat,
             event.modifierFlags.intersection([.command, .control, .option, .shift]) == .command,
+            event.charactersIgnoringModifiers?.lowercased() == "v",
+            let document = editorDocument,
+            WSSEditorCommands(document: document, window: self).canPerform(.paste)
+        {
+            paste(nil)
+            return true
+        }
+        if event.type == .keyDown, !event.isARepeat,
+            event.modifierFlags.intersection([.command, .control, .option, .shift]) == .command,
             event.charactersIgnoringModifiers?.lowercased() == "d",
             let document = editorDocument
         {
@@ -1256,6 +1265,10 @@ final class WSSEditorNativeWindow: NSWindow {
         }
         WSSEditorCommands(document: document, window: self).perform(.delete)
     }
+    @objc func paste(_ sender: Any?) {
+        guard let document = editorDocument else { return }
+        WSSEditorCommands(document: document, window: self).perform(.paste)
+    }
     @objc func undo(_ sender: Any?) {
         guard let document = editorDocument,
             WSSEditorCommands(document: document, window: self).permitsDocumentCommands,
@@ -1271,6 +1284,11 @@ final class WSSEditorNativeWindow: NSWindow {
         document.undoManager.redo()
     }
     override func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(paste(_:)) {
+            return editorDocument.map {
+                WSSEditorCommands(document: $0, window: self).canPerform(.paste)
+            } == true
+        }
         if menuItem.action == #selector(delete(_:)) {
             return editorDocument.map {
                 WSSEditorCommands(document: $0, window: self).canPerform(.delete)

@@ -250,6 +250,7 @@ import SwiftUI
     }
     @Published var importingImage = false
     @Published var duplicatingLayer = false
+    var imagePasteboard = NSPasteboard.general
     let imageImporter = WSSImageImporter()
     let imagePreparation = WSSEditorPreviewPreparation()
     @Published private(set) var saving = false
