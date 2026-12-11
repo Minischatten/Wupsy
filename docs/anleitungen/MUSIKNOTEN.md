@@ -11,6 +11,8 @@ Mit einer Musiknotenebene kannst du Noten über dein Hintergrundbild schweben la
 3. Wähle unter **Platzierung** den Modus **Entlang der Strecke bewegen**. Aktiviere die Symbole, die vorkommen sollen. Zur Auswahl stehen **Viertelnote**, **Achtelnote**, **Doppelnote** und **Violinschlüssel**. Mindestens eines bleibt ausgewählt. Der Violinschlüssel ist bei einer neuen Ebene zunächst ausgeschaltet.
 4. Stelle **Anzahl der Noten**, **Größe**, **Farbe** und **Deckkraft** ein. Bei der Deckkraft steht `1` für volle Sichtbarkeit und `0` für vollständig durchsichtig. Mit einer Anzahl von `0` kannst du die Notenlinien allein zeigen.
 
+Ein Wallpaper kann bis zu 16 Musiknotenebenen mit zusammen 512 Noten enthalten; ausgeblendete Ebenen zählen mit. Wupsy 0.9.1 und älter öffnet höchstens 8 und lehnt ein Wallpaper mit mehr Ebenen ab.
+
 ### Die Noten neu mischen
 
 Der **Seed** unten im Inspektor entscheidet, welche Note welches Symbol zeigt und wie versetzt die Noten schweben und schaukeln. Bei **Linear** bestimmt er außerdem, wo die einzelnen Noten fliegen; auf einem Pfad bleiben die Abstände gleichmäßig. Der Würfel daneben mischt neu ([Details](EDITOR.de.md#seed-und-würfel)). Bei einem einzelnen Symbol erscheint das Feld nur mit eingeschaltetem Schweben oder Schaukeln, weil der Seed dort nur den Startpunkt dieser Bewegung verschiebt. **Auf Standardwerte zurücksetzen** setzt auch den Seed zurück.

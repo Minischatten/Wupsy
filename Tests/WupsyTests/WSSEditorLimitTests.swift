@@ -73,15 +73,15 @@ import XCTest
     }
 
     func testLayerLimitsOfStarfieldStormAndMusicNotes() async throws {
-        let additions: [(WSSEditorLimitError.Limit, (WSSEditorDocument) throws -> Void)] = [
-            (.starfieldLayers, { try $0.addStarfield() }),
-            (.stormLayers, { try $0.addStorm() }),
-            (.musicNotesLayers, { try $0.addMusicNotes() }),
+        let additions: [(WSSEditorLimitError.Limit, Int, (WSSEditorDocument) throws -> Void)] = [
+            (.starfieldLayers, 8, { try $0.addStarfield() }),
+            (.stormLayers, 8, { try $0.addStorm() }),
+            (.musicNotesLayers, 16, { try $0.addMusicNotes() }),
         ]
-        for (limit, add) in additions {
+        for (limit, count, add) in additions {
             let doc = try await document()
             defer { doc.close() }
-            for _ in 0..<8 { try add(doc) }
+            for _ in 0..<count { try add(doc) }
             // A hidden layer counts.
             try doc.toggleVisibility(try selected(doc))
             await assertRejected(doc, limit) { try add(doc) }
@@ -225,7 +225,7 @@ import XCTest
             .starfieldLayers: ("8", "8", "Starfield", "Sternenfeld"),
             .starfieldStars: ("65,536", "65.536", "Starfield", "Sternenfeld"),
             .stormLayers: ("8", "8", "Storm", "Gewitter"),
-            .musicNotesLayers: ("8", "8", "Music Notes", "Musiknoten"),
+            .musicNotesLayers: ("16", "16", "Music Notes", "Musiknoten"),
             .musicNotes: ("512", "512", "Music Notes", "Musiknoten"),
             .trailParticles: ("4,096", "4.096", "Cursor Trail", "Maustrail"),
             .rippleMasks: ("32 MiB", "32 MiB", "Ripple", "Wellen"),

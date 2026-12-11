@@ -144,7 +144,7 @@ Wupsy limits what a wallpaper may contain so that editing, preview and playback 
 | Masks | the masks of all Ripple, all Clouds, all Rain and all Fog layers each use up to 32 MiB per wallpaper; large image layers have large masks |
 | Starfield | 8 layers and 65,536 stars together |
 | Storm | 8 layers |
-| Music Notes | 8 layers and 512 notes together |
+| Music Notes | 16 layers and 512 notes together |
 | Cursor Trail | 4,096 particles alive together (lifetime × emission rate) |
 | Rain | 8,192 raindrops together, including the margin outside the areas |
 | Slime | 16 Slime layers, 8 Slime Puddles, 64 drops falling at once and 32 flow segments at once in the scene |

@@ -15,7 +15,7 @@ enum WSSMusicNoteSymbol: String, Codable, CaseIterable {
 
 struct WSSMusicNotesLayer: Equatable {
     static let maximumCount = 128
-    static let maximumLayers = 8
+    static let maximumLayers = 16
     static let maximumPerScene = 512
     static let sizeRange: ClosedRange<Float> = 4...512
     static let speedRange: ClosedRange<Float> = 0...256

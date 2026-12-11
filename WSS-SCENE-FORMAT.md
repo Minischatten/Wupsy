@@ -274,7 +274,9 @@ is also defined in the Starfield contract.
 ## Music Notes
 
 The sortable `musicNotes` layer uses built-in symbol artwork and has no scene
-asset dependency. Its `musicNotes.size` accepts 4…512 logical canvas units
+asset dependency. A scene accepts up to sixteen Music Notes layers with 512
+notes together (up to Wupsy 0.9.1: eight layers; earlier readers reject more,
+the format version stays 1). Its `musicNotes.size` accepts 4…512 logical canvas units
 (default 48). The renderer caps the drawn size at 48% of the smaller region
 side without changing the saved value. Stage 2.1 adds an optional layer-level
 `path` field. Omission preserves the original WSS-v1 spelling, and explicit null

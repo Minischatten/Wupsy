@@ -360,6 +360,11 @@ production Release build with Swift 6.4.2 has none, and the manual function chec
 Confirmation with Swift 6.3.3 follows at the next regular VM check. The decision on the
 generator is open.
 
+Music Notes layer limit raised from 8 to 16 (K4): **complete** and manually accepted,
+including practical use with ten layers ([contract](docs/effects/MUSIC-NOTES.md#layer-limit),
+[report](docs/analysis/Musiknoten-Ebenengrenze-K4.md)). Wupsy 0.9.1 and earlier reject
+more than eight. Not yet covered by a VM or CI run.
+
 Context links from the editor into the manual are not ordered
 ([idea](docs/FUTURE-IDEAS.md#context-help-from-the-editor)). A release of 0.10.0 needs a
 complete CI run, the VM compatibility check and the README and website updates of

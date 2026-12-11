@@ -44,13 +44,34 @@ when enlarged, so very large silhouettes can look softer.
 
 All configuration fields except the four motion overrides are required.
 Omitted overrides use the original values above. Unknown fields, nulls and invalid
-parameters are rejected even on hidden layers. A scene permits up to eight
-declared layers and 512 declared notes including hidden layers. A reader
-without support for the layer rejects its type. Earlier readers reject the
+parameters are rejected even on hidden layers. A scene permits up to sixteen
+declared layers and 512 declared notes including hidden layers
+([layer limit](#layer-limit)). A reader without support for the layer rejects its type. Earlier readers reject the
 `trebleClef` ID. It is an opt-in choice and is excluded from new-layer and
 reset defaults. The symbol uses the existing linear and path movement and
 shares color, opacity, hover and rotation with the other choices. Scenes with no Music Notes
 layer use the existing render preparation.
+
+### Layer limit
+
+The limit of sixteen layers is a rule of scene validation
+(`WSSMusicNotesLayer.maximumLayers`). The renderer has no fixed-size array,
+buffer or slot for layers: it prepares resources for the layers a scene
+actually contains and issues their draws one by one, so a scene with fewer
+layers does no additional work. The note budget of 512 is unchanged, an
+average of 32 notes per layer when all sixteen are used.
+
+Per used layer: one instanced note draw, one 2 KiB seed buffer per distinct
+seed, a path table of up to 32,784 bytes and, with a staff, its vertex buffers
+(at most 1,966,080 bytes, plus 983,040 bytes with depth routing) and one R8
+coverage mask of up to the output size. These per-layer bounds are unchanged;
+their sum for sixteen layers with staffs is twice that of eight.
+
+Up to Wupsy 0.9.1 the limit was eight. It was introduced with the effect
+without a documented technical reason. The scene format is unchanged (version
+1, same fields), so older scenes load as before. Wupsy 0.9.1 and earlier reject
+a scene with more than eight Music Notes layers as invalid, also from a backup
+([measurement](../analysis/Musiknoten-Ebenengrenze-K4.md)).
 
 A NOTE stream of the existing SplitMix64 generator produces stable positions,
 symbol selectors and motion phases. Prepared resources share one atlas and

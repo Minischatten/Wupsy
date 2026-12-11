@@ -707,8 +707,8 @@ final class WSSMusicNotesTests: XCTestCase {
         try scene(4).validate()
         XCTAssertThrowsError(try scene(5).validate())
         layer.notes.count = 1
-        try scene(8).validate()
-        XCTAssertThrowsError(try scene(9).validate())
+        try scene(16).validate()
+        XCTAssertThrowsError(try scene(17).validate())
     }
 
     func testGPUSeamPeriodClippingAndStaticSettings() throws {

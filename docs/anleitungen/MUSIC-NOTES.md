@@ -11,6 +11,8 @@ A Music Notes layer lets you float notes across your wallpaper, send them along 
 3. Under **Placement**, choose **Animate along route**. Turn on the symbols you want to use. The choices are **Quarter note**, **Eighth note**, **Double eighth note**, and **Treble clef**. At least one symbol stays selected. The treble clef starts out unchecked on a new layer.
 4. Set **Note count**, **Size**, **Color**, and **Opacity**. An opacity of `1` is fully visible, and `0` is fully transparent. Set the note count to `0` to show the staff lines on their own.
 
+A wallpaper can hold up to 16 Music Notes layers with 512 notes together; hidden layers count. Wupsy 0.9.1 and earlier open at most 8 and reject a wallpaper with more.
+
 ### Shuffle the notes
 
 The **Seed** near the bottom of the inspector decides which note shows which symbol and how the notes’ floating and rocking are offset from each other. In **Linear** mode it also decides where each note flies; on a path the spacing stays even. The dice next to it shuffles them again ([details](EDITOR.md#seed-and-dice)). For a single symbol the field appears only while floating or rocking is on, because there the seed only shifts where that motion starts. **Reset to Defaults** resets the seed too.

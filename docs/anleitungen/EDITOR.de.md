@@ -153,7 +153,7 @@ Wupsy begrenzt, was ein Hintergrundbild enthalten darf, damit Bearbeiten, Vorsch
 | Masken | die Masken aller Wellen-, aller Wolken-, aller Regen- und aller Nebelebenen belegen je Art höchstens 32 MiB je Hintergrundbild; große Bildebenen haben große Masken |
 | Sternenfeld | 8 Ebenen und zusammen 65.536 Sterne |
 | Gewitter | 8 Ebenen |
-| Musiknoten | 8 Ebenen und zusammen 512 Noten |
+| Musiknoten | 16 Ebenen und zusammen 512 Noten |
 | Maustrail | zusammen 4096 gleichzeitige Partikel (Lebenszeit × Ausstoßrate) |
 | Regen | zusammen 8192 Regentropfen, einschließlich des Randbereichs außerhalb der Flächen |
 | Blasen | 8 Ebenen und 512 Blasenplätze zusammen |
