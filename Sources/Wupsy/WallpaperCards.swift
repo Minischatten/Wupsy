@@ -157,9 +157,7 @@ struct WallpaperCard: View {
                         Text(item.title).wupsyFont(size: 11, weight: .medium)
                             .lineLimit(metrics.scale == .standard ? 1 : 2)
                         Text(
-                            isActive
-                                ? ProductText.currentWallpaper.text
-                                : item.url.pathExtension.uppercased()
+                            isActive ? ProductText.currentWallpaper.text : item.displayFormat
                         )
                         .wupsyFont(size: 9).foregroundStyle(
                             isActive ? WupsyTheme.lavender : Color.secondary)

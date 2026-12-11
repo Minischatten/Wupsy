@@ -31,23 +31,29 @@ enum WallpaperFilter: String, CaseIterable, Identifiable {
         }
     }
 }
+extension Wallpaper {
+    var displayFormat: String {
+        if kind == .scene && sceneSource == .nativeWSS { return "WSS" }
+        return url.pathExtension.uppercased()
+    }
+}
 struct MediaDetails {
     var dimensions = ""
     var size = ""
     var format = ""
     static func read(_ item: Wallpaper) async -> MediaDetails {
         var value = MediaDetails()
-        value.format = item.url.pathExtension.uppercased()
+        value.format = item.displayFormat
         if let bytes = await WallpaperLogicalSize.read(item) {
             value.size = ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
         }
         if item.kind == .scene {
             if item.sceneSource == .nativeWSS {
-                value.format = "WSS"
                 if let document = try? WSSSceneDocumentV1.load(
                     entry: item.url, root: URL(fileURLWithPath: item.root))
                 {
-                    value.dimensions = "\(document.canvas.width) × \(document.canvas.height) · WSS"
+                    value.dimensions =
+                        "\(document.canvas.width) × \(document.canvas.height) · \(value.format)"
                 }
                 return value
             }
