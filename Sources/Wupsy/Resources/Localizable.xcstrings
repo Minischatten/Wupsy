@@ -6104,6 +6104,57 @@
         }
       }
     },
+    "editor.musicNotes.staffExtendStart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extend lines to the image edge at path start"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linien am Pfadanfang bis zum Bildrand verlängern"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.staffExtendEnd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extend lines to the image edge at path end"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linien am Pfadende bis zum Bildrand verlängern"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.staffExtendNeedsOpenPath": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the lines of an open path can be extended."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlängern lassen sich nur die Linien eines offenen Pfads."
+          }
+        }
+      }
+    },
     "editor.musicNotes.staffTightTurns": {
       "extractionState": "manual",
       "localizations": {

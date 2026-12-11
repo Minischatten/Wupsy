@@ -96,6 +96,19 @@ Aktiviere unter **Notenlinien** den Schalter **Notenlinien anzeigen**. Bei **Pfa
 - **Linienfarbe** und **Liniendeckkraft** gelten unabhängig von Farbe und Deckkraft der Noten. Per Rechtsklick auf ein Farbfeld kannst du Farben und HEX-Werte kopieren und einfügen ([Details](EDITOR.de.md#farben-kopieren-und-einfügen)).
 - Bei engen Bögen können sich Linien überschneiden. Ziehe die Kurve weiter oder verringere den Linienabstand.
 
+### Linien bis zum Bildrand verlängern
+
+Endet ein Pfad schräg am Bildrand, hören einzelne der fünf Linien schon im Bild auf. Dafür gibt es bei einem **offenen** Pfad zwei Schalter, die du unabhängig voneinander einschalten kannst:
+
+- **Linien am Pfadanfang bis zum Bildrand verlängern**
+- **Linien am Pfadende bis zum Bildrand verlängern**
+
+Die Linien laufen geradeaus in der Richtung weiter, in der der Pfad endet, bis zum Rand des Hintergrundbilds, auch über den Bewegungsrahmen hinaus. Das gilt auch, wenn das Pfadende mitten im Bild liegt. Abstand, Stärke, Farbe und Tiefenwechsel entsprechen dem jeweiligen Pfadende. Verlängert werden nur die Linien: Die Noten bewegen sich weiter genau auf deinem Pfad. „Anfang“ und „Ende“ richten sich nach der Bewegungsrichtung, wie die Markierungen **Start** und **Ende** auf der Arbeitsfläche: Dort, wo die Noten loslaufen, ist der Anfang. Stellst du die Richtung um, bleiben die Schalter, wie sie sind, und die Verlängerung wechselt zum anderen Ende der Kurve.
+
+Liegt ein Pfadende schon außerhalb des Bildes und zeigt wieder hinein, wird dort nichts verlängert. Bei starker **Perspektive** auf einem kurzen Pfad kann am Übergang ein leichter Knick der äußeren Linien sichtbar sein.
+
+Ein Wallpaper mit einem eingeschalteten Schalter lässt sich mit Wupsy 0.9.1 und älter nicht öffnen.
+
 ### Sanftes Schweben und Schaukeln
 
 Unter **Sanfte Bewegung** schiebt **Sanftes Schweben** die Symbole leicht quer zur Bewegung hin und her. Mit **Schwebestärke** bestimmst du, wie weit sie ausschwingen, und mit **Schwebegeschwindigkeit**, wie schnell sich die Bewegung wiederholt.

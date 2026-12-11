@@ -55,8 +55,9 @@ struct WSSMusicNotesLayer: Equatable {
         return notes.isAnimated
     }
 
-    func preparedStaff() throws -> WSSMusicNotesStaff.Geometry? {
-        try staffPreparation.geometry(for: self)
+    /// Without the canvas size the lines end with their path.
+    func preparedStaff(canvas: SIMD2<Double>? = nil) throws -> WSSMusicNotesStaff.Geometry? {
+        try staffPreparation.geometry(for: self, canvas: canvas)
     }
 
     enum MotionParameter: String, CaseIterable {

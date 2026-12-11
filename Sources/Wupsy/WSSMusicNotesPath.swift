@@ -206,6 +206,23 @@ struct WSSMusicNotesPath: Codable, Equatable {
         )
     }
 
+    /// Where an open path points beyond its first and its last anchor: the Bézier
+    /// tangents, in logical units. A handle too short to show a direction is skipped.
+    func outwardTangents(scale: SIMD2<Double>) -> (start: SIMD2<Double>, end: SIMD2<Double>) {
+        func tangent(_ anchor: SIMD2<Double>, from others: [SIMD2<Double>]) -> SIMD2<Double> {
+            let vectors = others.map { (anchor - $0) * scale }
+            return simd_normalize(vectors.first { simd_length($0) >= 0.5 } ?? vectors.last!)
+        }
+        let first = anchors[0]
+        let second = anchors[1]
+        let last = anchors[anchors.count - 1]
+        let previous = anchors[anchors.count - 2]
+        return (
+            tangent(first.position, from: [first.outgoing, second.incoming, second.position]),
+            tangent(last.position, from: [last.incoming, previous.outgoing, previous.position])
+        )
+    }
+
     private func makeTable(scale: SIMD2<Double>) throws -> Table {
         let (origin, vertices, joins) = try flattened(scale: scale)
         let length = vertices[vertices.count - 1].distance

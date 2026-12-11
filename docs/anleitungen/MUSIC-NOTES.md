@@ -94,6 +94,19 @@ Under **Staff**, turn on **Show staff lines**. In **Path** mode, the middle line
 - **Line color** and **Line opacity** are independent of the notes’ color and opacity. Right-click a color field to copy and paste colors or HEX values ([details](EDITOR.md#copying-and-pasting-colors)).
 - The lines can overlap on tight bends. Make the bend wider or reduce the line spacing.
 
+### Extend the lines to the image edge
+
+When a path reaches the image edge at a slant, some of the five lines stop inside the picture. For an **open** path, two switches fix this, and you can turn on either one or both:
+
+- **Extend lines to the image edge at path start**
+- **Extend lines to the image edge at path end**
+
+The lines carry straight on in the direction in which the path ends, up to the edge of the wallpaper image, even beyond the movement frame. This also applies when the path ends in the middle of the picture. Spacing, thickness, color, and depth changes match that end of the path. Only the lines get longer: the notes keep moving exactly along your path. “Start” and “end” follow the direction of travel, like the **Start** and **End** markers on the Edit Canvas: the start is where the notes set off. If you reverse the direction, the switches stay as they are and the extension moves to the other end of the curve.
+
+If a path end is already outside the picture and points back into it, nothing is extended there. With strong **Perspective** on a short path, the outer lines can show a slight bend where the extension begins.
+
+Wupsy 0.9.1 and earlier cannot open a wallpaper with either switch turned on.
+
 ### Make the notes float and rock gently
 
 Under **Gentle motion**, **Gentle float** makes the symbols drift slightly from side to side across their direction of travel. Set how far they drift with **Hover strength** and how often the motion repeats with **Hover frequency**.

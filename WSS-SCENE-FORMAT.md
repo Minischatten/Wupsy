@@ -283,6 +283,10 @@ side without changing the saved value. Stage 2.1 adds an optional layer-level
 is invalid. Stage 3.1
 adds the optional layer-level `staff` object with required `enabled`, `spacing`,
 `width`, `color` and `opacity` fields when present. Omission keeps the staff off.
+Optional Booleans `staff.extendStart` and `staff.extendEnd` extend the lines of
+an open path to the canvas edge
+([contract](docs/effects/MUSIC-NOTES.md#staff-extension-to-the-canvas-edge));
+older readers reject them.
 Explicit null, unknown fields and invalid values are rejected even for hidden
 layers and disabled staff. The object configures five static lines rendered behind the notes. It adds no
 asset references and keeps format version 1.

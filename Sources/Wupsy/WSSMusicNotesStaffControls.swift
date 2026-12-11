@@ -130,7 +130,20 @@ struct WSSMusicNotesStaffControls: View {
                 }
                 .accessibilityIdentifier("wss.musicNotes.staff.opacitySlider")
                 field("staffOpacity", \.opacity, range: 0...1)
-                if (try? value.preparedStaff())?.hasTightTurns == true {
+                let openPath = value.usesActivePath && value.path?.closed == false
+                extensionToggle("staffExtendStart", \.extendStart)
+                    .disabled(!openPath)
+                extensionToggle("staffExtendEnd", \.extendEnd)
+                    .disabled(!openPath)
+                if !openPath {
+                    Text(WSSMusicNotesText.text("staffExtendNeedsOpenPath"))
+                        .wupsyFont(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                let canvas = document.state.workingModel.canvas
+                let size = SIMD2(Double(canvas.width), Double(canvas.height))
+                if (try? value.preparedStaff(canvas: size))?.hasTightTurns == true {
                     Text(WSSMusicNotesText.text("staffTightTurns"))
                         .wupsyFont(.caption)
                         .foregroundStyle(.secondary)
@@ -142,6 +155,19 @@ struct WSSMusicNotesStaffControls: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    private func extensionToggle(
+        _ key: String, _ property: WritableKeyPath<WSSMusicNotesStaff, Bool?>
+    ) -> some View {
+        Toggle(
+            WSSMusicNotesText.text(key),
+            isOn: Binding(
+                get: { staff[keyPath: property] == true },
+                set: { update(key, property, $0 ? true : nil) })
+        )
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityIdentifier("wss.musicNotes.\(key)")
     }
 
     private func field(

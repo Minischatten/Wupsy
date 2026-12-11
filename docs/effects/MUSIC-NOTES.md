@@ -380,7 +380,9 @@ the layer's canvas transform and are not part of this contract.
 
 A Music Notes layer can carry an optional layer-level `staff` object alongside
 `path`. Omit it for a layer with no staff configuration. The object is
-preserved when disabled, and all five fields are required when present.
+preserved when disabled, and these five fields are required when present. The two
+optional extension fields are described under
+[Staff extension to the canvas edge](#staff-extension-to-the-canvas-edge).
 
 | Field | Model default | Bounds |
 |---|---|---|
@@ -487,6 +489,41 @@ Inspector and existing handles, independently of staff geometry.
 The Inspector shows a quiet hint when the current prepared staff flags sharp
 joins or locally folded offsets; it retains the authored spacing.
 
+
+## Staff extension to the canvas edge
+
+Optional Booleans `staff.extendStart` and `staff.extendEnd` continue the five
+lines of an enabled **open** path beyond the start or the end of its travel,
+matching the canvas markers: with `direction` `forward` the start is the first
+anchor and the end the last one, with `reverse` it is the other way round.
+Changing the direction keeps both values. The editor
+stores `true` or omits the field, so a scene without the option keeps its
+encoded form; null and non-Boolean values are invalid. Readers before 0.10.0
+reject a manifest containing either field. Closed paths, Linear movement, a
+disabled staff and single-symbol modes ignore the stored values.
+
+Each of the five lines continues as a straight strip along the Bézier tangent of
+the anchor at that end (a handle shorter than 0.5 units is skipped for the next
+control point). It starts at the flat cross section of the existing mesh and keeps the
+offset, width, perspective factor and depth progress (0 or 1) of that end.
+The strip is clipped to the canvas rectangle, not the movement frame. A line
+whose end lies outside the canvas and points back into it is not extended.
+Path, playback table, note instancing, perspective progress and depth change
+positions are untouched; perspective and depth keep counting along the anchor
+order, whatever the direction of travel.
+
+The strips are added to the existing triangle list, so there is no additional
+draw call or render pass. They add at most 180 vertices (1,440 bytes, plus 720
+bytes of depth progress). The coverage mask covers the enlarged mesh bounds, at
+most one byte per output pixel. With an option on, the geometry key also
+includes the region position and canvas size, so moving the movement frame
+rebuilds the mesh. With both options off the key, mesh and mask are as before.
+
+With perspective, the outer lines of the path converge or diverge towards the
+centre line while the extension keeps the spacing of the end constant. The
+angle between them is about atan(2 × spacing × change of the factor / path
+length) for the outermost lines, which only shows on short paths with a strong
+change.
 
 ## Single-symbol placement
 

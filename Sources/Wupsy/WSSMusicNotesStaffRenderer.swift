@@ -118,15 +118,17 @@ final class WSSMusicNotesStaffRenderer {
         scene: WSSScene, device: MTLDevice, previous: WSSStaticResources? = nil
     ) throws -> [Int: Prepared] {
         var result: [Int: Prepared] = [:]
+        let canvas = SIMD2(Double(scene.width), Double(scene.height))
         for (index, node) in scene.layers.enumerated() {
             guard case .musicNotes(let layer) = node, let staff = layer.staff else { continue }
-            let key = WSSMusicNotesStaff.GeometryKey(layer: layer, staff: staff)
+            let key = WSSMusicNotesStaff.GeometryKey(layer: layer, staff: staff, canvas: canvas)
             let tracksDepth = layer.usesActivePath && layer.depth?.includesStaff == true
             if let existing = previous?.musicNotesStaffs[index], existing.key == key,
                 !tracksDepth || existing.progressBuffer != nil
             {
                 result[index] = existing
-            } else if layer.drawsStaff, staff.opacity > 0, let geometry = try layer.preparedStaff()
+            } else if layer.drawsStaff, staff.opacity > 0,
+                let geometry = try layer.preparedStaff(canvas: canvas)
             {
                 result[index] = try Prepared(
                     geometry, key: key, device: device, tracksDepth: tracksDepth)

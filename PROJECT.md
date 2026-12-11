@@ -365,6 +365,12 @@ including practical use with ten layers ([contract](docs/effects/MUSIC-NOTES.md#
 [report](docs/analysis/Musiknoten-Ebenengrenze-K4.md)). Wupsy 0.9.1 and earlier reject
 more than eight. Not yet covered by a VM or CI run.
 
+Optional extension of the staff lines of open paths to the canvas edge (K5, K5a):
+**complete** and manually accepted. Path start and end follow the travel direction, so
+on a reversed path the start is the last anchor
+([contract](docs/effects/MUSIC-NOTES.md#staff-extension-to-the-canvas-edge)). Wupsy 0.9.1
+and earlier reject a wallpaper that uses it. Not yet covered by a VM or CI run.
+
 Context links from the editor into the manual are not ordered
 ([idea](docs/FUTURE-IDEAS.md#context-help-from-the-editor)). A release of 0.10.0 needs a
 complete CI run, the VM compatibility check and the README and website updates of
