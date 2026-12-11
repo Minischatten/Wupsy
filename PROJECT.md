@@ -210,6 +210,9 @@ folders](BACKUP-FORMAT.md#historical-library-folders), [native JPEG](docs/WSS-JP
 drains and target drops](docs/effects/SLIME.md), [bubbles](docs/effects/BUBBLES.md), [editor
 seeds](docs/effects/COMMON.md#seeds-in-the-editor), and [Music Notes and path
 tools](docs/effects/MUSIC-NOTES.md). K6 image paste is [manually accepted](docs/history/EDITOR-IMAGE-PASTE-K6.md).
+K9 editor preview transfers are manually accepted, including after screen lock and unlock. See the
+[transfer contract](docs/ARCHITECTURE.md#workspace-gestures-and-close) and
+[K9 closeout](docs/analysis/Vorschau-Fenstertransfer-K9d.md).
 
 The last [complete CI run](docs/releases/0.9.1-RECORD.md#github-ci) covered 0.9.1. The latest
 [VM regression run](docs/analysis/Blasen-Abschlusspruefung-B5b.md) was targeted. The complete

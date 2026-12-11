@@ -22,16 +22,20 @@ import XCTest
         try await exerciseTransfer(effect: .slimeRefraction)
     }
 
-    func testStarfieldTransferStillRenewsPlayer() async throws {
+    func testStarfieldTransferKeepsPlayer() async throws {
         try await exerciseTransfer(effect: .starfield)
     }
 
-    func testMusicNotesTransferStillRenewsPlayer() async throws {
+    func testMusicNotesTransferKeepsPlayer() async throws {
         try await exerciseTransfer(effect: .musicNotes)
     }
 
+    func testBubblesTransferKeepsPlayer() async throws {
+        try await exerciseTransfer(effect: .bubbles)
+    }
+
     private enum TransferEffect {
-        case slime, slimeThread, surfaceFlow, slimeRefraction, starfield, musicNotes
+        case slime, slimeThread, surfaceFlow, slimeRefraction, starfield, musicNotes, bubbles
     }
 
     private func exerciseTransfer(effect: TransferEffect) async throws {
@@ -61,6 +65,7 @@ import XCTest
             let id = try XCTUnwrap(doc.selection?.layer)
             try doc.changeStarfield(id, name: "Twinkle") { $0.starfield.twinkleEnabled = true }
         case .musicNotes: try doc.addMusicNotes()
+        case .bubbles: try doc.addBubbles(seed: 1)
         }
         await doc.waitForPreview()
         XCTAssertTrue(doc.previewIsCurrent)
@@ -79,11 +84,7 @@ import XCTest
             host.shutdown()
             window.close()
         }
-        // Starfield and Music Notes transfers require no presentation.
-        let presents =
-            PresentationWindows.isRequired
-            && (effect == .slime || effect == .slimeThread || effect == .surfaceFlow
-                || effect == .slimeRefraction)
+        let presents = PresentationWindows.isRequired
         if presents { await windows.establish(window, "normal preview") }
         for _ in 0..<100 where host.surface.player?.view.isPaused != false {
             try await Task.sleep(for: .milliseconds(10))
@@ -116,35 +117,38 @@ import XCTest
         }
         let resources = original.resources
 
-        func transfer(from previous: WSSStaticPlayer, _ action: () -> Void) throws
-            -> WSSStaticPlayer
-        {
-            let time = previous.elapsed
+        func transfer(_ action: () -> Void) async throws {
+            let oldView = original.view
+            let time = original.elapsed
             let started = ProcessInfo.processInfo.systemUptime
             action()
+            if presents { await windows.establish(host.expandedWindow ?? window, "transfer") }
+            for _ in 0..<120 where original.view === oldView {
+                PresentationWindows.processEvents()
+                try await Task.sleep(for: .milliseconds(20))
+            }
             let next = try XCTUnwrap(host.surface.player)
-            XCTAssertFalse(next === previous)
-            XCTAssertFalse(next.view === previous.view)
+            XCTAssertTrue(next === original)
+            XCTAssertFalse(next.view === oldView)
             XCTAssertTrue(next.resources === resources)
-            XCTAssertNil(previous.view.delegate)
+            XCTAssertNil(oldView.delegate)
+            XCTAssertNil(oldView.superview)
             XCTAssertFalse(next.view.isPaused)
             XCTAssertGreaterThanOrEqual(next.elapsed, time)
             XCTAssertLessThanOrEqual(
                 next.elapsed - time, ProcessInfo.processInfo.systemUptime - started + 0.02)
-            return next
         }
 
-        let expanded = try transfer(from: original) { host.expand() }
-        XCTAssertTrue(expanded.view.window === host.expandedWindow)
-        if slime {
-            await requirePresentation(of: expanded, windows, "after enlarging")
-        }
-        let restored = try transfer(from: expanded) { host.restore() }
-        XCTAssertTrue(restored.view.window === window)
+        try await transfer { host.expand() }
+        XCTAssertTrue(original.view.window === host.expandedWindow)
+        await requirePresentation(of: original, windows, "after enlarging")
+        try await transfer { host.restore() }
+        XCTAssertTrue(original.view.window === window)
         XCTAssertNil(host.expandedWindow)
-        if slime {
-            await requirePresentation(of: restored, windows, "after restoring")
+        await requirePresentation(of: original, windows, "after restoring")
 
+        if slime {
+            let restored = original
             doc.playing = false
             host.update(doc)
             let frozen = restored.elapsed

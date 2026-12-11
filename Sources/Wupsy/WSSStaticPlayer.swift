@@ -187,8 +187,24 @@ import os
         // A reparented paused drawable can complete on the GPU but never present.
         // Recreate only the view; the playhead, contexts and resources stay with this player.
         guard editorFrameStepping, paused, !stopped, let surface = view.superview else { return }
+        replaceEditorMetalView(in: surface)
+        editorFrameRequest = EditorFrameRequest()
+        scheduleEditorDraw()
+    }
+
+    func renewContinuousEditorMetalView() {
+        guard editorFrameStepping, !paused, !stopped, !renderFailed, resources.isAnimated,
+            let surface = view.superview, view.window != nil
+        else { return }
+        replaceEditorMetalView(in: surface)
+        view.enableSetNeedsDisplay = false
+        view.isPaused = false
+    }
+
+    private func replaceEditorMetalView(in surface: NSView) {
         let previous = view
         let fps = previous.preferredFramesPerSecond
+        previous.isPaused = true
         previous.delegate = nil
         (previous as? SceneMetalView)?.geometryChanged = nil
         view = SceneMetalView(frame: previous.frame, device: resources.device)
@@ -196,8 +212,6 @@ import os
         surface.addSubview(view, positioned: .above, relativeTo: previous)
         previous.removeFromSuperview()
         previous.releaseDrawables()
-        editorFrameRequest = EditorFrameRequest()
-        scheduleEditorDraw()
     }
 
     private var canDrawEditorFrame: Bool {

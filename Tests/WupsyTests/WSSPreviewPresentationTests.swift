@@ -143,19 +143,24 @@ import XCTest
         surface.transferPresentation {}
         XCTAssertTrue(surface.player === initial)
 
-        var previous = initial
         for expanded in [true, false] {
-            let time = previous.elapsed
+            let time = initial.elapsed
+            let oldView = initial.view
             let start = ProcessInfo.processInfo.systemUptime
             if expanded { host.expand() } else { host.restore() }
+            for _ in 0..<120 where initial.view === oldView {
+                PresentationWindows.processEvents()
+                try await Task.sleep(for: .milliseconds(20))
+            }
             let player = try XCTUnwrap(surface.player)
             let elapsed = player.elapsed
             XCTAssertTrue(host.surface === surface)
             XCTAssertTrue(surface.window === (expanded ? host.expandedWindow : window))
             XCTAssertTrue(player.view.window === surface.window)
-            XCTAssertFalse(player === previous)
-            XCTAssertNil(previous.view.delegate)
-            XCTAssertNil(previous.view.superview)
+            XCTAssertTrue(player === initial)
+            XCTAssertFalse(player.view === oldView)
+            XCTAssertNil(oldView.delegate)
+            XCTAssertNil(oldView.superview)
             XCTAssertTrue(player.resources === initial.resources)
             XCTAssertGreaterThanOrEqual(elapsed, time)
             XCTAssertLessThanOrEqual(elapsed, time + (ProcessInfo.processInfo.systemUptime - start))
@@ -164,7 +169,6 @@ import XCTest
             try await requireFrames(player)
             host.update(doc)
             XCTAssertTrue(surface.player === player)
-            previous = player
         }
     }
     /// A puddle whose drain moves the surface is the only animated content of these scenes.
@@ -190,22 +194,26 @@ import XCTest
                 XCTAssertGreaterThanOrEqual(metrics.snapshot().frames, target, name)
             }
             try await requireFrames(initial)
-            var previous = initial
             for expanded in [true, false, true, false, true, false] {
-                let time = previous.elapsed
+                let time = initial.elapsed
+                let oldView = initial.view
                 if expanded { host.expand() } else { host.restore() }
+                for _ in 0..<120 where initial.view === oldView {
+                    PresentationWindows.processEvents()
+                    try await Task.sleep(for: .milliseconds(20))
+                }
                 let player = try XCTUnwrap(surface.player)
                 // A running view can stop receiving draw callbacks after the move, so a new
                 // one takes over with the same prepared resources and the same time line.
-                XCTAssertFalse(player === previous, name)
-                XCTAssertNil(previous.view.superview, name)
+                XCTAssertTrue(player === initial, name)
+                XCTAssertFalse(player.view === oldView, name)
+                XCTAssertNil(oldView.superview, name)
                 XCTAssertTrue(player.resources === initial.resources, name)
                 XCTAssertGreaterThanOrEqual(player.elapsed, time, name)
                 XCTAssertFalse(player.view.isPaused, name)
                 try await requireFrames(player)
                 XCTAssertGreaterThan(player.elapsed, time, name)
                 host.update(doc)
-                previous = player
             }
             XCTAssertTrue(surface.window === window)
         }

@@ -336,29 +336,15 @@ struct WSSPreviewFrameControls: Equatable {
                 })
     }
 
-    private func renewsPlayerAfterTransfer(for resources: WSSStaticResources) -> Bool {
-        editorPlayback
-            && (resources.movingDrain
-                || resources.scene.layers.contains {
-                    switch $0 {
-                    case .starfield(let layer): return layer.visible && layer.starfield.isAnimated
-                    case .slime(let layer): return layer.isAnimated
-                    case .musicNotes(let layer): return layer.isAnimated
-                    case .bubbles(let layer): return layer.isAnimated
-                    default: return false
-                    }
-                })
-    }
-    /// `keepingImage` is for replacements within one window.
-    private func replacePlayer(with resources: WSSStaticResources, keepingImage: Bool = true) {
+    private func replacePlayer(with resources: WSSStaticResources) {
+        cancelTransferRenewal()
         let offset = player?.elapsed ?? 0
         if player?.resumeAtEditorStep == true, framePosition == nil {
             framePosition = WSSPreviewFramePosition(anchor: offset)
         }
-        if !keepingImage { removeCoveredView() }
         // A view that is still covering another one has not presented anything
         // itself, so the older image stays and this view goes.
-        if keepingImage, coveredView == nil, let previous = player, window != nil {
+        if coveredView == nil, let previous = player, window != nil {
             previous.stop(keepingImage: true)
             coveredView = previous.view
         } else {
@@ -385,32 +371,75 @@ struct WSSPreviewFrameControls: Equatable {
         if resetsTrailWithPointer { player?.trailContext.reset() }
         pointer = nil
     }
+    private var transferRenewal: (window: ObjectIdentifier, view: ObjectIdentifier)?
+    private var transferRenewalTask: Task<Void, Never>?
+
+    private func cancelTransferRenewal() {
+        transferRenewalTask?.cancel()
+        transferRenewalTask = nil
+        transferRenewal = nil
+    }
+
+    private func renewTransferViewWhenVisible() {
+        guard let request = transferRenewal, let window, let view = player?.view,
+            ObjectIdentifier(window) == request.window, ObjectIdentifier(view) == request.view
+        else {
+            if !movingPresentation { cancelTransferRenewal() }
+            return
+        }
+        guard !movingPresentation, running, wantsPlayback, playbackBlocks.isEmpty,
+            window.isVisible, !window.isMiniaturized, window.occlusionState.contains(.visible),
+            transferRenewalTask == nil
+        else { return }
+        // Leave the visibility notification or transfer/layout stack before starting MetalKit.
+        transferRenewalTask = Task { @MainActor [weak self, weak window, weak view] in
+            guard let self, !Task.isCancelled else { return }
+            transferRenewalTask = nil
+            guard let window, let view, self.window === window, player?.view === view,
+                !movingPresentation, running, wantsPlayback, playbackBlocks.isEmpty,
+                window.isVisible, !window.isMiniaturized, window.occlusionState.contains(.visible)
+            else { return }
+            transferRenewal = nil
+            player?.renewContinuousEditorMetalView()
+        }
+    }
+
     private var movingPresentation = false
     func transferPresentation(_ move: () -> Void) {
         let sourceWindow = window
-        let wasDrawingContinuously = running && player?.view.isPaused == false
+        let transferringPlayer = player
+        let transferringView = transferringPlayer?.view
+        let renewsContinuousView =
+            editorPlayback && running
+            && (transferringView?.isPaused == false || transferRenewal != nil)
         resetPointer()
         removeCoveredView()
         movingPresentation = true
         updateEditorSurfaceAvailability()
         defer {
             movingPresentation = false
-            let changedWindow = sourceWindow != nil && window != nil && sourceWindow !== window
-            if wasDrawingContinuously, changedWindow, let resources = player?.resources,
-                renewsPlayerAfterTransfer(for: resources)
-            {
-                // A running MTKView can stop receiving draw callbacks after reparenting.
-                replacePlayer(with: resources, keepingImage: false)
-            } else {
-                if changedWindow, !wantsPlayback { player?.renewPausedEditorMetalView() }
-                updatePlayback()
+            if sourceWindow != nil, let window, sourceWindow !== window {
+                cancelTransferRenewal()
+                if renewsContinuousView, player === transferringPlayer, let transferringView,
+                    player?.view === transferringView, wantsPlayback, playbackBlocks.isEmpty
+                {
+                    // Hold the old view until the destination can start a fresh continuous view.
+                    transferringView.isPaused = true
+                    transferRenewal = (ObjectIdentifier(window), ObjectIdentifier(transferringView))
+                } else if !wantsPlayback {
+                    player?.renewPausedEditorMetalView()
+                }
             }
+            updatePlayback()
         }
         move()
     }
     private var running = false
     private func updatePlayback() {
-        defer { publishFrameControls() }
+        defer {
+            publishFrameControls()
+            if transferRenewal != nil, !movingPresentation { renewTransferViewWhenVisible() }
+        }
         updateEditorSurfaceAvailability()
         guard !movingPresentation else { return }
         // A hosted preview can receive a non-visible occlusion state even after
@@ -433,7 +462,9 @@ struct WSSPreviewFrameControls: Equatable {
             framePosition = nil
         } else {
             if resetsTrailWithPointer { resetPointer() }
-            pausedAfterAnimatedPlayback = player?.view.isPaused == false
+            pausedAfterAnimatedPlayback =
+                transferRenewal != nil || player?.view.isPaused == false
+            cancelTransferRenewal()
             if let player, player.resumeAtEditorStep {
                 framePosition = WSSPreviewFramePosition(anchor: player.elapsed)
             }
@@ -445,6 +476,7 @@ struct WSSPreviewFrameControls: Equatable {
         observers.removeAll()
     }
     func shutdown() {
+        cancelTransferRenewal()
         presentationTask?.cancel()
         presentationTask = nil
         frameControlsTask?.cancel()

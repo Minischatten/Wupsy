@@ -584,14 +584,17 @@ Releasing the slider commits the final X/Y drift as one document revision and on
 Undo step. If preparation is already pending, the preview worker reconciles the
 committed values with the other edits.
 
-For animated Fog, Storm, Starfield, Slime and Music Notes, the editor renews the player when leaving
-on-demand drawing or resuming after pausing continuous playback. This works
-around a stalled MetalKit draw timer, including when a hidden animated layer is
-shown again. Renewal reuses prepared resources and carries the playhead and
-pause state. The Starfield workaround also applies when transferring a running
-preview between windows, as do Slime and Music Notes. A manually paused
-transfer keeps the player and prepared resources and renews only the MetalKit
-view, so the destination window gets a drawable presentation.
+For selected animated layers, the editor renews the player when leaving
+on-demand drawing or resuming after pausing continuous playback. Renewal reuses prepared resources and carries the playhead.
+
+An actual editor window transfer during continuous playback keeps the player,
+clock, prepared resources and render contexts. The destination gets a fresh
+MetalKit view after visibility is confirmed and the window event has returned.
+The old view loses its delegate and releases its drawables. Eligibility follows
+the playback mode for all effects. A transfer within one window keeps the
+current view, and static scenes remain on demand. A deliberately paused transfer
+uses the existing paused-view renewal so the destination can present a still
+frame and support frame stepping.
 
 Paused frame stepping moves the scene clock by one interval of the editor's
 target frame rate. Every click counts although rendering may skip targets, and
