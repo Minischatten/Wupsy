@@ -1,11 +1,6 @@
 # JPEG-Bildressourcen in WSS-Projekten (0.10.0, Aufträge J3 bis J5)
 
-Dieses Dokument beschreibt das Lesen und Darstellen von JPEG-Ressourcen in WSS-Projekten (J3),
-den nativen JPEG-Import im Editor (J4, Abschnitt weiter unten) und die Gesamtprüfung (J5). Der
-erste Abschnitt „Verhalten“ gilt für das **Lesen und Darstellen** von JPEG-Ressourcen, die
-bereits in einem Projekt liegen. Grundlagen: [J1](analysis/JPEG-Originale-in-WSS-Analyse.md),
-[J2](analysis/JPEG-Originale-in-WSS-Analyse-J2.md). Der Editor-Import speichert geeignete JPEG-Dateien
-seit J4 nativ, alle anderen Quellen weiterhin als PNG.
+JPEG-Ressourcen in bestehenden WSS-Projekten und nativer JPEG-Import im Editor.
 
 ## Verhalten
 

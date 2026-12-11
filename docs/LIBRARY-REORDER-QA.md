@@ -1,31 +1,4 @@
-# Library reorder and accessibility acceptance
-
-## Final acceptance, 2026-11-14
-
-The maintainer confirmed completion of library drag-and-drop ordering and the
-VoiceOver/accessibility corrections on the current development build.
-
-| Check | macOS 26.6.2 (VM) | macOS 27.2.1 (Mac Studio) |
-| --- | --- | --- |
-| Native library drag and drop, manual | Passed | Passed |
-| Arranged order survives app restart, manual | Passed | Passed |
-| VoiceOver navigation and announcements, manual | Passed | Passed |
-| Backup/restore including arranged order, manual | Not separately confirmed | Passed |
-| Complete test suite, total tests | 1,220 | 1,220 |
-| Complete test suite, failures | 0 | 0 |
-| Complete test suite, skips | 11 | 11 |
-
-The final full-suite results were reported by the maintainer after the
-accessibility-test correction. The earlier failing diagnostic runs described
-during development are superseded by these results. No additional complete-suite
-run is required for this documentation/commit step. Manual backup/restore
-acceptance is confirmed for macOS 27.2.1 only; no equivalent manual result is
-claimed for macOS 26.6.2.
-
-Manual VoiceOver acceptance is separate evidence from in-process accessibility
-unit tests. Successful unit tests alone do not establish complete VoiceOver
-navigation. This acceptance records a development checkpoint, not a publication
-or release; version/build metadata remains unchanged.
+# Library reorder regression checks
 
 ## Regression checklist
 
@@ -33,8 +6,7 @@ For future changes, run the same development build on both supported test system
 Use synthetic media in a separate test macOS account, as described in
 [the restore acceptance contract](../RESTORE-TRANSACTION.md#safe-manual-acceptance).
 The app has no general isolated-root launch option. Do not use the production
-library or preferences. The checklist guides future regression coverage; the
-confirmed results above do not imply separate execution of every edge case below.
+library or preferences.
 
 - Open an existing test library: its initial order matches the former Newest view;
   no sort picker remains. A valid saved selection survives. Missing/stale selection
@@ -83,9 +55,7 @@ Regression coverage includes global and filtered order, invalid/stale drag
 contexts, concurrent edits, persistence failures, restart selection and backup
 round trips without format changes. Native integration tests cover type
 registration, NSItemProvider/Transferable handoff, accepted AppKit drops and
-persisted library.json. Temporary probes and diagnostic logging are not part of
-the product. Earlier unsuccessful automated GUI drag attempts are superseded by
-the maintainer's successful manual drag-and-drop acceptance on both systems.
+persisted library.json.
 
 ## Editor focus and accessibility coverage
 

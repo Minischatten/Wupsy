@@ -59,12 +59,10 @@ spiral generator for spatial Bézier paths is the planned order after the air an
 soap bubbles ([release plan](../PROJECT.md#release-plan)); the other points stay
 open.
 
-### Mask-based slime drain
+### Extended slime drain
 
-Requested 2026-12-08, analysed in G1 ([analysis](analysis/Maskenabfluss-Analyse-G1.md)) and
-integrated in G3 as a drain mask of painted slime areas ([contract](effects/SLIME.md#puddle-drain)).
-It is a separate use case beside the path-based drain `drain`. The costlier variant D of the
-analysis stays deferred.
+Painted puddles support a [drain mask](effects/SLIME.md#puddle-drain). More costly
+variants of the drain geometry remain deferred.
 
 ### Brightness control per wallpaper
 
@@ -85,7 +83,6 @@ an idea without an order; the manual's manifest prepares it.
 
 Idea from the 0.9.1 release check (2026-12-06), no commitment. `MTKView` delivers the
 display refresh rate divided by a whole number, so the FPS setting 24 gives 20 FPS on
-a 60 Hz display (measured, [release record](releases/0.9.1-RECORD.md)). The behavior is
-older than 0.9.1. A later investigation could examine an own render clock that
+a 60 Hz display. A later investigation could examine an own render clock that
 decouples the scene time and the submitted frames from the display link, and whether
 that is worth its cost in power use and complexity. Not examined so far.

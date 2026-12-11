@@ -22,3 +22,27 @@ __pycache__/
 *.ips
 xcuserdata/
 *.xcuserstate
+
+# Local development records and retired experiments
+/docs/analysis/
+/docs/history/
+/docs/releases/*-DRAFT.md
+/docs/releases/*-CHECKLIST.md
+/docs/releases/*-RECORD.md
+/docs/DIAGNOSTICS-PERFORMANCE.md
+/docs/GIF-MEMORY.md
+/docs/GIF-VALIDATION.md
+/docs/LIBRARY-PREVIEW-MEMORY.md
+/docs/SLIME-PERFORMANCE.md
+/docs/STATIC-WALLPAPER-MEMORY.md
+/dist-diagnostics/
+/scripts/bubble-preview/
+/scripts/drain-preview/
+/scripts/rotation-preview/
+/scripts/build-bubble-preview.sh
+/scripts/build-drain-preview.sh
+/scripts/build-rotation-preview.sh
+/scripts/measure-bubbles.py
+/scripts/make-image-rotation-effect-library.py
+/.github/workflows/slider-ax-experiment.yml
+/Tests/WupsyTests/WSSSliderAccessibilityExperimentTests.swift

@@ -16,8 +16,10 @@ Binding for all contributors and agents:
 - User guides, technical contracts and historical records stay separate, in all documents. User guides
   contain no historical test statistics.
 - Completed work is not appended here as a development history.
-- Keep historical test results, build paths and diagnosis traces out of this guide. Keep new internal
-  analyses, interim reports, measurement logs and temporary test-app guides local.
+- Keep internal analyses, progress and acceptance records, temporary guides and measurement
+  data in the ignored local directories `docs/analysis/`, `docs/history/` or `dist/`.
+  Share them for review when needed. Track lasting technical documentation, required
+  resources and reusable development and test tools.
 - Update or replace existing status information instead of adding historical paragraphs.
 - Remove completed tasks from the open work.
 - No redundant technical descriptions in several places.
@@ -34,8 +36,7 @@ Orientation for size: about 150 to 250 lines. Completeness of binding rules come
 Nur die für den aktuellen Auftrag erforderlichen Dokumente lesen. Zusätzliche Dokumentation ausschließlich
 bei konkretem Bedarf. Nicht vorsorglich alle Effektverträge laden. For an effect task, use the index, then
 open only the relevant effect contract and, if needed, its shared or specialist links. Codex does not load
-this guide automatically. Documents under `docs/history/`, `docs/analysis/` and release records are
-historical, not current technical rules. The repository map is in
+this guide automatically. The repository map is in
 [contributing](CONTRIBUTING.md#code-and-documentation-map).
 
 ## User files, resources and safety
@@ -68,14 +69,10 @@ historical, not current technical rules. The repository map is in
 - [Architecture](docs/ARCHITECTURE.md), [editor temporary files](docs/EDITOR-TEMPORARY-FILES.md), [backup
   format](BACKUP-FORMAT.md), [restore transaction](RESTORE-TRANSACTION.md), [security](SECURITY.md).
 - [Development, tests and VM](CONTRIBUTING.md), [reorder QA](docs/LIBRARY-REORDER-QA.md),
-  [benchmarks](docs/BENCHMARKS.md), [Slime performance](docs/SLIME-PERFORMANCE.md), [static wallpaper
-  memory](docs/STATIC-WALLPAPER-MEMORY.md), [diagnostics overhead](docs/DIAGNOSTICS-PERFORMANCE.md), [GIF
-  playback](docs/GIF-PLAYBACK.md), [Metal presentation](docs/METAL-PRESENTATION.md).
-- [Distribution](DISTRIBUTION.md), [release records](docs/releases), [third-party
-  notices](THIRD-PARTY-NOTICES.md), branding ([Deutsch](BRANDING.md), [English](BRANDING.en.md)), [future
-  ideas](docs/FUTURE-IDEAS.md).
-- [Historical analyses](docs/analysis), [development history](docs/history), and [acceptance records since
-  0.8.0](docs/history/UNRELEASED-ACCEPTANCE.md) and [for 0.9.1](docs/history/0.9.1-ACCEPTANCE.md).
+  [benchmarks](docs/BENCHMARKS.md), [GIF playback](docs/GIF-PLAYBACK.md) and
+  [Metal presentation](docs/METAL-PRESENTATION.md).
+- [Distribution](DISTRIBUTION.md), [third-party notices](THIRD-PARTY-NOTICES.md), branding
+  ([Deutsch](BRANDING.md), [English](BRANDING.en.md)) and [future ideas](docs/FUTURE-IDEAS.md).
 
 ## Key architecture decisions
 
@@ -158,10 +155,7 @@ only where a release changes stated facts, such as the number of effects, and pr
 GitHub in the release notes. After the FTP upload, have the project maintainer verify the public site in both
 languages before closing the release.
 
-A complete GitHub CI run is mandatory before every release. The release procedure is in
-[distribution](DISTRIBUTION.md#github-releases); the checklist and record of the last release are
-[docs/releases/0.9.1-CHECKLIST.md](docs/releases/0.9.1-CHECKLIST.md) and
-[docs/releases/0.9.1-RECORD.md](docs/releases/0.9.1-RECORD.md).
+A complete GitHub CI run is mandatory before every release. See the [distribution procedure](DISTRIBUTION.md#github-releases).
 
 ## Testing and GitHub CI
 
@@ -205,29 +199,24 @@ Binding for all agents and contributors:
 ## Current state
 
 Latest release: [Wupsy 0.9.1 (Build 6)](https://github.com/Minischatten/Wupsy/releases/tag/v0.9.1). Version
-0.10.0 is in development on `main`. See the [0.9.1 release record](docs/releases/0.9.1-RECORD.md). Accepted
+0.10.0 is in development on `main`. Accepted
 work is documented in its owning contracts: the [built-in manual](docs/MANUAL.md), [historical library
 folders](BACKUP-FORMAT.md#historical-library-folders), [native JPEG](docs/WSS-JPEG-RESOURCES.md), [Slime
 drains and target drops](docs/effects/SLIME.md), [bubbles](docs/effects/BUBBLES.md), [editor
 seeds](docs/effects/COMMON.md#seeds-in-the-editor), and [Music Notes and path
-tools](docs/effects/MUSIC-NOTES.md). K6 image paste is [manually accepted](docs/history/EDITOR-IMAGE-PASTE-K6.md).
+tools](docs/effects/MUSIC-NOTES.md). [Editor image paste](docs/ARCHITECTURE.md#editor-image-clipboard) is manually accepted.
 K9 editor preview transfers are manually accepted, including after screen lock and unlock. See the
-[transfer contract](docs/ARCHITECTURE.md#workspace-gestures-and-close) and
-[K9 closeout](docs/analysis/Vorschau-Fenstertransfer-K9d.md).
+[transfer contract](docs/ARCHITECTURE.md#workspace-gestures-and-close).
 Image-layer rotation is accepted for playback, editing and storage. See the [WSS format](WSS-SCENE-FORMAT.md#image-rotation).
 
-The last [complete CI run](docs/releases/0.9.1-RECORD.md#github-ci) covered 0.9.1. The latest
-[VM regression run](docs/analysis/Blasen-Abschlusspruefung-B5b.md) was targeted. The complete
-[compatibility check](CONTRIBUTING.md#compiler-compatibility-check) is due before the next complete CI run.
+The last complete CI run covered 0.9.1. The [compatibility check](CONTRIBUTING.md#compiler-compatibility-check)
+is due before the next complete CI run.
 The CI runner and test VM cannot confirm on-screen Metal presentation. Report these coverage gaps,
 including the absence of practical verification on macOS 14 and 15.
 
 ## Release plan
 
 Open and planned work needs a separate work order and explicit approval of the project maintainer.
-Historical report labels retain their original meaning, including A1–D8 of the 2026-12-02 consolidation
-report and A–D of the [independent analysis of `7943738`](docs/analysis/Wupsy-Analysebericht-0.8.0.md)
-with its [follow-up](docs/analysis/Wupsy-Analysebericht-0.8.0-Nachtrag.md).
 
 - Confirm the K3 product compiler warning fixes with Swift 6.3.3 at the next regular VM check.
   VM and CI coverage is also pending for the accepted path tools (P1–P2e.2), the raised Music Notes
@@ -249,12 +238,11 @@ investigation; none is marked as fixed.
   (25f). Details: [look-ahead](docs/ARCHITECTURE.md#playlist-video-look-ahead), [video
   cache](docs/ARCHITECTURE.md#video-cache-exports).
 - Test incidents never investigated: one Starfield authoring failure and two window miniaturize timeouts in
-  large runs ([record](docs/history/EDITOR-INPUT-VALIDATION.md)).
+  large runs.
 - A library window once not visible after wake; a one-time return to the previous Space after **Open
   Editors** ([windows](docs/ARCHITECTURE.md#windows-and-activation)).
-- GIF: asynchronous file check and reuse of the opened source are not approved ([GIF
-  validation](docs/GIF-VALIDATION.md#untersuchte-varianten)); remaining observations in [GIF
-  memory](docs/GIF-MEMORY.md#offene-beobachtungen).
+- GIF: asynchronous apply validation and source reuse are deferred. See
+  [GIF playback limits](docs/GIF-PLAYBACK.md#verbleibende-einschränkungen).
 
 Deferred means neither fixed, discarded nor forgotten, and implies no promise for any version. Any inclusion
 needs new approval.
@@ -262,10 +250,9 @@ needs new approval.
 - Compiler warnings in test code beyond the accepted one, seen in K3 and not investigated:
   `ManualAccessibilityTests`, `ManualDataTests`, `WSSEditorInvalidInputTests`, `WSSSlimePuddleDrainTests`,
   `WSSSlimeTargetPuddleTests`.
-- General memory work ([open points](docs/SLIME-PERFORMANCE.md#offene-punkte)), further Slime examinations
-  ([points](docs/SLIME-PERFORMANCE.md#mögliche-spätere-untersuchungspunkte)) and hardening of temporary
-  editor files ([options](docs/EDITOR-TEMPORARY-FILES.md#deferred-hardening-options)).
-- Widget timer rate and frequent window observers (findings B5 and B6 of the analysis report), automatic
+- General memory work, further Slime measurements and hardening of temporary editor files
+  ([options](docs/EDITOR-TEMPORARY-FILES.md#deferred-hardening-options)).
+- Widget timer rate and frequent window observers, automatic
   fullscreen pause, GIF decoding stage 2.
 - Other ideas are in [future ideas](docs/FUTURE-IDEAS.md). Developer ID and notarization are a separate
   business decision.
@@ -283,10 +270,8 @@ needs new approval.
   resume (intended).
 - Editor sessions or drafts kept open for days can lose temporary files; unsaved work can become unsaveable
   ([risk](docs/EDITOR-TEMPORARY-FILES.md#remaining-risk)).
-- Applying very large GIFs blocks the main thread for up to about 140 ms ([GIF
-  validation](docs/GIF-VALIDATION.md)); very large GIFs can need much memory, especially in the Original
-  profile ([GIF memory](docs/GIF-MEMORY.md), [GIF
-  playback](docs/GIF-PLAYBACK.md#verbleibende-einschränkungen)).
+- Applying very large GIFs can briefly block the main thread. They can also use substantial memory
+  in the Original profile ([GIF playback limits](docs/GIF-PLAYBACK.md#verbleibende-einschränkungen)).
 - The macOS color panel can intermittently fail to deliver a new [Starfield
   color](docs/effects/STARFIELD.md#known-limitation-color-picker-delivery).
 - Single frames at scene time zero can show nothing for a Slime spawn rectangle

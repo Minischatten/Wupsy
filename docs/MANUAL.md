@@ -1,8 +1,6 @@
 # Built-in manual: data layer and build integration
 
-Technical contract of the manual's data layer (order H2 of 0.10.0). The window, sidebar
-and search are not part of it and follow in H3 to H5. The decision basis is the
-[feasibility report](analysis/Handbuch-Machbarkeit-0.10.md).
+Technical contract for the manual’s data layer and build integration.
 
 ## Decisions
 

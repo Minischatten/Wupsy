@@ -70,8 +70,7 @@ their sum for sixteen layers with staffs is twice that of eight.
 Up to Wupsy 0.9.1 the limit was eight. It was introduced with the effect
 without a documented technical reason. The scene format is unchanged (version
 1, same fields), so older scenes load as before. Wupsy 0.9.1 and earlier reject
-a scene with more than eight Music Notes layers as invalid, also from a backup
-([measurement](../analysis/Musiknoten-Ebenengrenze-K4.md)).
+a scene with more than eight Music Notes layers as invalid, also from a backup.
 
 A NOTE stream of the existing SplitMix64 generator produces stable positions,
 symbol selectors and motion phases. Prepared resources share one atlas and

@@ -62,7 +62,9 @@ Local `swift test` and `swift build` stay unoptimized (nothing is set in
   No assertion fails on purpose. Do not set optimization flags per module.
 - **`-assert-config` is not a guaranteed compiler interface** (hidden option).
   After every toolchain change repeat the guard tests and the safety counter-checks
-  from the [analysis](docs/analysis/CI-Analyse-0c86ac3.md#phase-33-c-dauerhafte-integration).
+  in an isolated checkout. The product and test-module guards must pass with the regular debug
+  configuration and with `-O -assert-config Debug`. Plain `-O` must fail both guards. Optimizing only
+  the product with plain `-O` must fail the product guard while the test-module guard passes.
 - The first full CI run with this build took about 37 instead of 69 minutes (a single
   run, not a guaranteed run time).
 
@@ -148,7 +150,7 @@ since the last successful check, run both in the VM:
 - `swift build --build-tests --build-system swiftbuild`
 
 A newer Swift on the host and a debug build do not prove that the code compiles
-with the VM's Swift version ([analysis](docs/analysis/CI-Analyse-c75e159.md)).
+with the VM's Swift version.
 The check is not needed after every development phase or small change, and not
 for documentation-only changes. The project maintainer decides when to run it and
 starts the VM when needed.

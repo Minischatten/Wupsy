@@ -153,19 +153,10 @@ streuen stärker als die Referenzmessung: Schon dort waren Unterschiede unter et
 (3 × 30 s). Ein auffälliger Unterschied sollte vor jeder Schlussfolgerung gezielt
 mit `--scenes` wiederholt werden.
 
-## Stand der Prüfung
-
-Das Grundverfahren wurde am 28.11.2026 abgenommen, die Erweiterung für Phase
-4.6 (Szenen G, Blöcke, neue Profile) am 30.11.2026. Das Profil `full` lief dabei
-einmal vollständig in 22,8 min, Ergebnisse in
-[SLIME-PERFORMANCE.md](SLIME-PERFORMANCE.md#abschlussmessung-phase-46). `quick`
-und `compare` liefen noch nicht vollständig, ihre Dauern sind Schätzungen.
-
 ## Grenzen
 
 Desktop-Messungen laufen mit Balanced und 30 FPS. GPU-Zeit je Frame ist nicht
 die Auslastung der GPU. Draw Calls und Formen sind aus den Produktfunktionen
 berechnet, nicht in der GPU gezählt. Nicht erfasst werden WindowServer, Energie,
 der vollständige Editorprozess, Langzeitverhalten über wenige Minuten hinaus und
-Speicherlecks. Offscreen- und Flächenvergleiche der
-[Referenzmessung](SLIME-PERFORMANCE.md) aus Phase 3.4 sind nicht Teil davon.
+Speicherlecks.

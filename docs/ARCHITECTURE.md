@@ -313,10 +313,6 @@ look-ahead is released; two very large protected copies can exceed the limit unt
 then, as the shown and the incoming copy already could. Valid copies are not
 deleted because the list changed.
 
-Measured on the development Mac (M4 Max, 36 GB, one 3840 × 2160 display,
-Balanced, synthetic 3840 × 2160 videos of 2 minutes, test process, one run each):
-[values](history/SEAMLESS-MEDIA-SWITCHES.md#umsetzung-von-b-25g).
-
 ### Delays when changing media
 
 No general guarantee of delay-free media changes exists. The old wallpaper always
@@ -921,8 +917,7 @@ scenes and in the editor keep their [own limits](#editor-resource-limits).
 Diagnostics follow the stage that refuses a picture. A refusal by the header
 check reports its media reason; a file that passes it but gets no picture from
 the decoder reports the general image decode diagnostic. A cancelled load reports
-cancellation only, even if a decoder result arrives afterwards
-([test record](history/IMAGE-DECODE-TEST.md)).
+cancellation only, even if a decoder result arrives afterwards.
 
 Stored library entries beyond a limit stay unchanged. Their preview shows a
 warning symbol with the reason, and Apply reports it before the running wallpaper
@@ -945,6 +940,13 @@ Other formats are not judged. macOS itself provides no size and no picture for
 some large GIFs with implausibly little data, for example a single color
 5120 × 2880 file of about 10 KB; Wupsy reports these as not decodable. Playback
 speed of large GIFs remains limited ([GIF playback](GIF-PLAYBACK.md)).
+
+### Static scene resources
+
+Static desktop scenes draw on demand. Resume uses one explicit draw, with AppKit
+invalidation as a fallback if a drawable is unavailable. Image conversion and
+readback use separately owned buffers. Stopping releases the player and its
+drawables. Closing the library window releases the live library preview.
 
 ## Windows and activation
 
@@ -1036,8 +1038,7 @@ awaiting persistence. Native SwiftUI dragging handles click/drag thresholds; rea
 button/double-click/context-menu interaction remains a macOS GUI acceptance check.
 A noninteractive AppKit bridge scrolls the existing clip view near its edges during
 a hovered library drag, using common/event-tracking run-loop modes.
-See [library reorder and accessibility acceptance](LIBRARY-REORDER-QA.md) for the
-confirmed macOS 26.6.2/27.2.1 results and future regression checklist.
+See [library reorder regression checks](LIBRARY-REORDER-QA.md).
 
 ## Named playlists
 
@@ -1220,9 +1221,7 @@ Limits of the verification, accepted on 2026-12-04:
   visible input latency.
 - Accessibility operation was checked through the corresponding objects in the
   test process. The manual check with VoiceOver actually enabled was done for both
-  speed sliders (Music Notes and Fog) under macOS 26 and 27 and accepted for 0.9.1, see the
-  [0.9.1 record](releases/0.9.1-RECORD.md#manual-checks-before-ci-r4) and its R3c/R3d
-  section. It is repeated after relevant changes or concrete regression hints, not
+  speed sliders (Music Notes and Fog) under macOS 26 and 27 and accepted for 0.9.1. The manual check is repeated after relevant changes or concrete regression hints, not
   merely for a new version number.
 - The automated arrow key test is skipped without an active test window.
 - Behavior on older macOS versions has not been measured.
@@ -1423,9 +1422,8 @@ Closing a view cancels the diagnosis sampling task, removes the desktop
 screen-change observation or editor player callback, and detaches the
 collector. In the off render path the optional collector stays absent, so no
 diagnostic clock reads, presentation handlers, GPU timestamp aggregation or
-resource queries are scheduled. The measured CPU and memory overhead of active
-diagnostics was accepted without further optimization; see the
-[resource comparison](DIAGNOSTICS-PERFORMANCE.md).
+resource queries are scheduled. Active diagnosis adds sampling work and should be
+kept consistent between benchmark conditions.
 
 ### CLI benchmark output
 

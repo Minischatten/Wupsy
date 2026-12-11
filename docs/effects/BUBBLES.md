@@ -2,9 +2,7 @@
 
 `bubbles` is a native layer type (additive WSS v1 extension) for air bubbles in water and soap
 bubbles. It has no textures of its own: the material is procedural and every bubble is a pure
-function of the settings, the seed and the scene time. Analysis and decisions:
-[B1](../analysis/Blasen-Analyse-B1.md), measurements:
-[B2e](../analysis/Blasen-Messung-B2e.md), productive check: [B3](../analysis/Blasen-Integration-B3.md).
+function of the settings, the seed and the scene time.
 The editor integration is described in [Editor](#editor); the user guides are
 [Bubbles](../anleitungen/BUBBLES.md) and [Blasen](../anleitungen/BLASEN.md).
 
@@ -116,12 +114,8 @@ other layer).
 ## Limits
 
 Hard limits per scene: at most 8 bubble layers and 512 `slots` in total. Nothing removes
-visible bubbles dynamically. GPU cost follows the covered quad area, not the count (B2e: about
-0.02 ms per Mpx without and 0.05 ms per Mpx with film F2 at 2560×1440). The quad area of a frame
-is available as `WSSBubblesModel.Frame.quadArea`.
-The productive check [B5a](../analysis/Blasen-Leistung-B5a.md) measured at most 2.8 ms GPU per
-frame in its extreme cases (up to 3840×2160). There is no area budget. The final compatibility
-check is [B5b](../analysis/Blasen-Abschlusspruefung-B5b.md).
+visible bubbles dynamically. GPU cost follows the covered quad area. The area
+of a frame is available as `WSSBubblesModel.Frame.quadArea`.
 
 ## Static editor canvas
 
@@ -156,14 +150,13 @@ Playback, desktop, thumbnails and Live Preview are unchanged.
   preset; editing values changes neither the type nor anything else.
 - **Number of bubbles** (`slots`): field and slider below the type; the slider stops at what the
   scene budget leaves. Fewer bubbles are visible than there are slots: each slot pauses between
-  its events and bubbles leave the picture (about 40 % visible with the defaults,
-  [numbers](../analysis/Blasen-Editor-B4b.md#plätze-und-sichtbare-blasen)).
+  its events and bubbles leave the picture.
 - **Material presets** overwrite only these parameters: `bodyOpacity`, `rimStrength`, `rimPower`,
   `glow`, `red`, `green`, `blue`, `tintAmount`, `spatial`, `keyLight`, `fillLight`, `counterLight`,
   `highlightSize`, `darkRing`, `darkRingWidth`, `wobble`, `flatten`, `wobbleFrequency`, `film`,
   `filmGain`, `filmThickness`, `filmSpeed`, `filmGradient`, `refractionStrength`, `lens`. Every
   other parameter, including the refraction mode and image, opacity, source, motion, lifetime,
-  end and seed, is kept. Values: see [B4 report](../analysis/Blasen-Editor-B4.md).
+  end and seed, is kept.
 - **Mask:** the source Mask uses the common mask tools (create, import, paint, Option-erase,
   brush size in scene pixels, opacity, clear, fill, remove; one Undo step per stroke) with the
   brush active directly, as for rain. Imported pictures larger than 512 texels are averaged down.

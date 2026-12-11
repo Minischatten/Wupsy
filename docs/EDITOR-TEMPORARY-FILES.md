@@ -1,25 +1,7 @@
 # Temporary editor files
 
-What the editor keeps in the user's temporary directory, what happens when such a
-file disappears, and what is known about macOS removing it. Investigated for work
-order 27 on base commit `49fd5bf` (macOS 27.2.1, 2026-12-05); no product code
-changed.
-
-## Decision
-
-Wupsy 0.9.1 keeps the existing implementation. No follow-up order exists.
-
-- The descriptor fix of 0.9.0 remains effective.
-- Missing or manipulated work files are reliably detected.
-- In the loss probes the last successfully saved scene stayed intact.
-- No age-based loss during a running editor session has been observed.
-- The cleanup rule that the smallest safeguard would rely on is not publicly
-  guaranteed by macOS.
-
-A user's habit of shutting the Mac down daily lowers their own risk, but Wupsy
-does not require or assume it.
-
-Reopen the investigation if users report lost temporary editor files.
+The editor stages draft files and resource generations in the user temporary
+directory. It detects missing or altered resources and preserves the saved scene.
 
 ## Lifecycle
 
@@ -130,42 +112,16 @@ The messages of Fog, Clouds and Flow stay until the next successful addition; th
 budgets of 128 and 512 MiB still count what Undo and Redo hold; nothing is restored
 automatically. The tests cover model and logic only, with no automated GUI check. The add menu and its
 explanation of disabled entries were checked manually with VoiceOver for 0.9.1; the missing
-automatic announcement of the reason on each disabled entry is accepted behavior, see the
-[0.9.1 record](releases/0.9.1-RECORD.md#manual-checks-before-ci-r4). Evidence: `EditorResourceMessagesTests`. The draft-files case and the session budgets
-are verified only by automated tests; the manual guide of order 30 covers the rest.
-
-## Note for order 31
-
-The user guides do not describe this yet. Candidates: the disabled-effect caption,
-the four save outcomes of the table above, the two session budgets and the rule
-that Undo does not free them, and the advice to save, close and reopen.
+automatic announcement of the reason on each disabled entry is an accepted
+VoiceOver limitation. `EditorResourceMessagesTests` checks the message and model
+behavior separately.
 
 ## Cleanup by macOS
 
-The statements below differ in their basis. **Documented** ones come from the
-public macOS manual pages. **Read from the system** ones were taken from the
-configuration and program code of one installed system (macOS 27.2.1), and some
-are further **derived** from that code; neither is guaranteed macOS behavior, both
-can change with any update and were not examined on macOS 14, 15 or 26.
-**Measured** ones are observations on the same system.
-
-- Documented (`man 3 confstr`): files in the user temporary directory may be
-  removed if they have not been accessed for 3 days. See also
-  [Apple Developer Forums, thread 71382](https://developer.apple.com/forums/thread/71382).
-- Documented (`man 5 launchd.plist`): a missed calendar time is caught up after
-  sleep. The page promises nothing for a Mac that was switched off.
-- Read from the system: at machine start `launchd` runs `dirhelper -machineBoot`.
-  This path empties the user temporary directory regardless of file age. The
-  directory contents observed after one regular start agree with it.
-- Read from the system: `dirhelper` also has a daily calendar time (03:35) with a
-  limit of 3 days. In this age mode a regular file is removed only if both its
-  creation and its access time are older; directories stay.
-- Derived from the code and `launchd` behavior, not observed: the age mode runs
-  only when `dirhelper` is newly started without a waiting request. A process
-  still running at the calendar time performs no cleanup. How often the age mode
-  actually runs is unknown.
-- Measured: reading a file does not keep its access time current on APFS once the
-  access time is newer than the modification time.
+macOS may clean the user temporary directory. Cleanup behavior and timing can
+vary by version. Editor sessions must treat loss of a draft or staging resource
+as recoverable through the normal error handling, without overwriting the last
+saved scene.
 
 ## Remaining risk
 
@@ -173,15 +129,6 @@ A session that holds new resources or an unpublished draft for more than three
 days without a restart of the Mac can lose them if the age mode runs. Manual
 deletion and third-party cleaning tools can remove the files at any time. In all
 cases the loss is detected; the saved scene is not replaced silently.
-
-## Descriptor regression results
-
-On `49fd5bf`, unoptimized build, soft limit 256:
-
-- `WSSEditorDescriptorTests`: 8 of 8 passed.
-- Open descriptors over 563 mask generations: 11 before, during and after
-  closing, peak 17.
-- 600 held generations of all kinds: 7 descriptors before and after.
 
 ## Deferred hardening options
 
@@ -196,18 +143,3 @@ Not scheduled for any version.
 A cache directory is unsuitable, since apps must not rely on cache files. Keeping
 descriptors permanently open or holding a full second copy of the editor data is
 not proposed.
-
-## Limits of verification
-
-- The age mode was never observed running, and no editor session was left open
-  over several days.
-- Sleep, low disk space, missing permissions, replacement of the whole temporary
-  directory and third-party cleaners were not tried.
-- Memory use was not measured again; no complete test suite and no CI run.
-- Start probe (2026-12-06): synthetic test files with differing creation and
-  access times, including one with a future access time and an empty
-  subdirectory, were placed in the temporary directory on 2026-12-05. After the
-  next regular machine start the whole test directory was gone, and no entry of
-  the temporary directory was older than that start. This agrees with the start
-  path described above, which ignores file age. It says nothing about the age
-  mode.

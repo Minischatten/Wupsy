@@ -24,7 +24,7 @@ All editable seeds are UInt32 and use `WSSSeedField`: exact numeric entry plus a
 | Slime `variationSeed`, puddle `seed` | variation | Slime only while used |
 | Bubbles `seed` | bubble attributes | always |
 
-Fog uses a fixed internal seed ([analysis](../analysis/Nebel-Seed-Analyse-K1a.md)).
+Fog uses a fixed internal seed.
 
 Adding a layer, a Ripple or a Clouds effect through the "+" menu draws random seeds (`addLayerFromMenu`, `addEffectFromMenu`; Bubbles in `addBubbles`); a new CursorTrail keeps the default. Model defaults, decoders, renderers, duplication, Undo/Redo and presets never draw one. Reset to Defaults of Music Notes also resets its seed.
 

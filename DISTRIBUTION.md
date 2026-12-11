@@ -53,6 +53,13 @@ Do not commit certificates, private keys, provisioning files, Keychain databases
 
 The `macOS` workflow in `.github/workflows/ci.yml` runs only through `workflow_dispatch`; pushes and pull requests do not start it. The project maintainer triggers runs; development agents never start, query, monitor or wait for them ([binding rules](PROJECT.md#testing-and-github-ci)). A complete run is mandatory before every release.
 
+Before the final CI run, complete the [compiler and formatter compatibility
+checks](CONTRIBUTING.md#compiler-compatibility-check) on the compatible toolchain
+and the [physical Mac presentation checks](docs/METAL-PRESENTATION.md#tests-that-require-presentation).
+Repeat relevant accessibility checks with VoiceOver enabled when controls change.
+Release notes describe verified compatibility, signing and user-visible limits.
+Published release notes are kept with the [GitHub releases](https://github.com/Minischatten/Wupsy/releases).
+
 The single `verify` job runs on `macos-26` with a 90-minute time limit; a newer run on the same ref cancels the one in progress. Its steps, in this order:
 
 1. Check out the commit and print the Swift and swift-format versions.
@@ -91,7 +98,7 @@ scripts/verify-release-vm.sh --artifact /path/to/Wupsy-0.9.1.dmg \
 Options: `--sha256 <hex>` instead of or beside `--sha256-datei` (two values must
 agree); `--layout-python` names a Python with the packages of
 `scripts/requirements-dmg.txt`. Commit SHA, version and build are all required. The
-expected checksum should come from the release record or the CI run, not from a file
+expected checksum should come from the published release or the CI run, not from a file
 next to the DMG alone.
 
 The checks, in order: inputs (regular file, name `Wupsy-<version>.dmg`, well-formed
@@ -140,7 +147,7 @@ unchanged.
 
 What it does not prove: the artifact contains no commit information. The source state
 rests on the SHA given by the caller, the matching checkout, version, build and notice
-files, and the checksum from the release record. It does not replace the complete CI
+files, and the verified release checksum. It does not replace the complete CI
 test run, a check on physical Apple silicon, the manual acceptance, the update test or
 the VoiceOver checks, and a pass is not a release acceptance.
 

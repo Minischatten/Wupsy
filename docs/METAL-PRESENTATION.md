@@ -1,9 +1,5 @@
 # Metal presentation and presentation tests
 
-Current rules. The investigation of the missing confirmations is closed and
-accepted (2026-11-30). Measurements and history:
-[analysis (German)](analysis/Metal-Praesentationsanalyse.md).
-
 ## System behavior
 
 A presentation is confirmed when the presented handler of a drawable reports

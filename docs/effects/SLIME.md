@@ -7,130 +7,9 @@ one drop from the same kind of anchor without forming a long filament.
 Preview and desktop playback use the same analytic Metal renderers. The scene clock supplies time, so evaluating
 a frame does not depend on earlier frames or on the display refresh rate.
 
-## Plan and status
-
-Slime is planned as a sortable native WSS layer with its own Metal draw path.
-The approved sequence is:
-
-1. Prototype a hanging filament, pinch-off, retraction and bounded fall.
-2. Integrate the hanging mode into WSS and the editor.
-3. Add independent drops and source regions.
-4. Add surface flow guided by an open Bézier path, in the steps below.
-5. Reactive slime puddles: an optional placed puddle or catch surface with
-   temporary impact deformation, slowly decaying waves, optional small splashes
-   and bounded transient spreading. Material accumulation must stay bounded.
-   Evaluate whether existing Ripple techniques fit. Done in the
-   [puddle steps](#puddle-steps).
-6. Final targeted performance measurement of Slime (step 4.6 below). Done.
-
-Optional later extensions, deferred and not required for the first complete
-Slime version: scalar masks for surface flow. Local background distortion
-(light refraction) was taken up again in phase 6 (6.1 analysis, 6.2 visual
-prototype, 6.3 integration) and is described in [Light refraction](#light-refraction).
-
-Phases 1 to 3.4.1, the phase 4 steps 4.1 to 4.6 and the steps 5.1 to 5.5 are
-complete and accepted. **The planned Slime development is provisionally
-complete.** The final measurement (4.6, accepted on 2026-11-30) found no need
-for optimization. Separate and not part of this effect's open work: the
-sporadically unconfirmed Metal presentations, see
-[Metal presentation](../METAL-PRESENTATION.md).
-
-Later extension ideas stay deferred. The
-[Slime performance report](../SLIME-PERFORMANCE.md) holds the reference of phase
-3.4 and the final measurement of 4.6, with the possible later points of
-examination. Earlier reports are in the
-[development history](../history/SLIME-DEVELOPMENT.md).
-
-### Phase 4 steps
-
-1. 4.1 Visual prototype in the debug preview, with the material correction
-   4.1.1. Complete and accepted.
-2. 4.2 [Shared path editing](MUSIC-NOTES.md#shared-path-editing) with Music
-   Notes, without a visible change. Complete and accepted.
-3. 4.3 Integration into WSS, inspector, Live Preview and desktop, one segment
-   at a time. Complete and accepted.
-4. 4.4 Several segments, emission interval, variations, seed and limits, with the
-   organically merged overlaps of 4.4.1. Complete and accepted.
-5. 4.5 [Optional falling drop](#drip-at-the-path-end) at the path end, with the
-   timing label "Emission Interval" (4.5.1). Complete and accepted.
-6. 4.5.2 [Perspective](#perspective) for surface flow, with its visual
-   prototype (A), integration (B), path keyboard hints (B.1) and the
-   [open arc template](#editing) (B.2). Complete and accepted.
-7. 4.5.3 A Depth control, visual prototype: pixel exact split of continuous
-   segments, behind and in front as in
-   [Music Notes](MUSIC-NOTES.md#depth-changes), continuous transitions, self
-   crossings and merging, with a comparison of merging across depth sides,
-   perspective, and drops that keep the depth side of the actual exit anchor.
-   Complete and accepted; each side merges for itself.
-8. 4.5.3 B Regular [depth control](#depth-control) with image selection and
-   controls shared with Music Notes. Complete and accepted.
-9. 4.6 A measurement plan and 4.6 B
-   [final measurement](../SLIME-PERFORMANCE.md#abschlussmessung-phase-46) of
-   representative scenes after the puddles of phase 5. Complete and accepted.
-   Single costs such as the split per pixel or skipping tiles of one depth side
-   were not isolated.
-
-### Puddle steps
-
-The puddle is its own WSS layer type with a generated or an individually painted
-shape. Both use one mask based surface: a raster mask, the
-distance field and height profile derived from it, and the Slime material.
-
-- 5.1 A Material prototype in the debug preview. Complete and manually
-  accepted.
-- 5.1 B Reactive prototype in the debug preview with direct drops: hits,
-  sinking, reactions and provisional budgets. Complete and manually accepted.
-- 5.1 B.1 Wave perspective and drops over budget in the prototype. Complete
-  and manually accepted.
-- 5.2 Regular [Slime Puddle layer](#slime-puddle) with the generated shape,
-  with the German name correction 5.2.1. Complete and manually accepted,
-  including the approximated display while a shape is being prepared. The
-  technical limits and resource budgets stay until the final measurement.
-- 5.3 Automatic drop detection and impact reactions for all three Slime
-  sources, in three steps:
-  - 5.3 A Shared [falling drop events](#falling-drop-events) of all three
-    source modes. Complete and accepted.
-  - 5.3 B Automatic [hits and taking up drops](#hits-and-taking-drops), with the
-    layer order and depth rules and regular and short absorption. Complete and
-    manually accepted.
-  - 5.3 B.1 Correction of the shared [transform handles](#transform-handles).
-    Complete and manually accepted.
-  - 5.3 C [Impact reactions](#impact-reactions), inspector and integration, with
-    the label correction 5.3 C.1. Complete and manually accepted.
-- 5.4 [Custom shape](#custom-shape): brush editing with the existing mask
-  tools, with an extendable paint area; 5.4 A the empty initial shape, 5.4 B
-  handles beside the brush while the area is empty. Complete and manually
-  accepted.
-- 5.4.1 [Show Anchor](#show-anchor): the material at the anchor of the hanging
-  filament can be hidden. Complete and manually accepted, including its
-  visual limits.
-- 5.4.2 [Independent formations](#independent-formations) within one source
-  rectangle, “Number of Drip Sources” in the interface: analysis (A) and
-  implementation (B) complete and manually accepted.
-- 5.5 Optional [splashes](#splashes): 5.5 A, the visual prototype in the debug
-  preview, and 5.5 B, the regular integration, are complete and manually
-  accepted. The prototype view was removed.
-
-Not binding and no condition for the first complete Slime version: a separate
-floor or catch mask that takes drops landing beside a puddle, lets them spread
-briefly and fade, without a lasting puddle or regular impact waves. Neither
-analyzed nor implemented.
-
-Accepted decisions from the prototypes:
-
-- One mask based surface for generated and painted puddles; the inflated
-  height. The unsmoothed distance is no option.
-- A hit lies in the first large enough stretch of material. Drops over budget
-  are absorbed instead of falling through; no inspector warning is needed.
-- All three reactions, soft being the default, heavy for very viscous material
-  and ringing deliberately reminding of thinner liquid or water. Wave
-  perspective 25 to 100 %, default 100 %. The reaction budgets stay for now.
-  Reaction strength is to be adjustable. These settings appear with 5.3, when
-  they have an effect.
-- Accepted limits: waves run straight past holes and bays, reactions are weak in
-  very narrow parts, a very flat perspective makes the dent slit like, absorbed
-  drops sink in a simple way and reactions are faint on dark or translucent
-  material. No further liquid simulation.
+The implemented modes share the scene clock. Surface flow uses open paths and
+does not support a scalar mask. Puddles keep bounded transient state derived from
+their surface and prepared source plans.
 
 ### Slime Puddle
 
@@ -254,10 +133,7 @@ Resources of a custom shape: one grayscale PNG per saved mask state; at most
 4 MB of mask bytes while a surface is prepared or painted, plus the brush
 transaction's buffers during a stroke (about five bytes per mask texel). The
 prepared surface costs the same as for a generated shape and counts towards the
-128 MB image budget; an empty shape has a 3 × 3 surface. Single Release timings
-are in the [history](../history/SLIME-DEVELOPMENT.md#phase-54-custom-puddle-shapes).
-The [final measurement](../SLIME-PERFORMANCE.md#abschlussmessung-phase-46) led to
-no change of resolution or budgets.
+128 MB image budget; an empty shape has a 3 × 3 surface.
 
 Test wallpaper: `Test-Wallpaper/WSS-Slime-Puddle-Custom-v1`.
 
@@ -282,8 +158,7 @@ File format, strict, in the `slimePuddle` layer (WSS stays version 1):
   key is rejected. Unknown keys and `null` are rejected.
 - Wupsy 0.9.1 and earlier reject a layer with `drainMask` or `drain`.
 
-Meaning: the settings of the G2/G2a analysis ([G2](../analysis/Maskenabfluss-Prototyp-G2.md))
-are the technical basis. `motion` `none` only switches the movement off, the
+`motion` `none` only switches the movement off, the
 lowering towards the opening stays; `waves` moves fronts towards the opening,
 `detail` adds a moving surface structure (strength `detail`). `direct` follows
 the shortest way to the opening (geodesic distance, 2 bytes per texel),
@@ -369,10 +244,7 @@ texture and no readback. The textures count towards the 128 MB image budget.
 
 Per puddle of W × H texels (size plus 10 px padding per side): 8 bytes texture
 and 4 bytes retained distance per texel; 480 × 240 px about 1 MB and 0.5 MB, the
-maximum about 8.4 MB and 4.2 MB. The
-[final measurement](../SLIME-PERFORMANCE.md#abschlussmessung-phase-46) led to no
-change of resolution, memory or number of puddles. It timed preparation in
-Release only.
+maximum about 8.4 MB and 4.2 MB.
 
 ### Falling drop events
 
@@ -531,8 +403,7 @@ to be drawn after the source and would change the drawing order for every wallpa
 So a source below its target keeps the link but the link is marked and takes no
 effect; nothing is reordered automatically.
 
-Planning (`WSSSlimeTargetPlanner`, the accepted V2 selection of the prototype
-stages, kept in the technical analyses `docs/analysis/Zieltropfen-*`):
+Planning (`WSSSlimeTargetPlanner`):
 
 - The impact point is chosen over the reachable area first and the start follows
   from it: a cross section table over the fall lines (at most 512 cells, about
@@ -575,7 +446,6 @@ regression of the wave shader), the backup and restore check
 `LibraryRestoreTests.testTargetPuddleProjectsSurviveBackupAndRestoreByteForByte` (several sources on
 named puddles, both modes, perspective on and off, manual values, both masks, budget case; files
 byte for byte, links valid, planning intact afterwards). Test wallpaper: `Test-Wallpaper/WSS-Slime-Target-v1`.
-Measurement and lifecycle: [Slime performance](../SLIME-PERFORMANCE.md#abschlussprüfung-zielpfütze-auftrag-t4).
 
 ### Impact reactions
 
@@ -618,9 +488,7 @@ Bounds and resources: with reactions the events of the last 2.5 s are looked at
 candidates, at most about 19 per source and 300 per scene. At most 12 waves per
 puddle go to the shader in 384 bytes; taken drops in a small buffer. Per puddle
 the prepared surface adds a label texture and labels of 1 byte per texel each.
-Nothing is cached between frames. The
-[final measurement](../SLIME-PERFORMANCE.md#abschlussmessung-phase-46) covers
-several reacting puddles and the high load; pixel cost was not isolated.
+Nothing is cached between frames.
 
 Removed after integration: the reaction prototype of the debug preview with its
 own hit and drawing code and comparison switches (drop sizes, impact point, fade
@@ -669,9 +537,7 @@ default). The values are kept while splashes or reactions are off. Keys in
   they lie above their own puddle and every later layer covers them as it covers
   the puddle. No extra pass or texture. At most one instanced draw per splashing
   puddle, 144 bytes per impact (at most 576 per puddle) as inline constants.
-  All these numbers are calculated upper bounds, not measurements; the
-  [final measurement](../SLIME-PERFORMANCE.md#abschlussmessung-phase-46) shows
-  the cost of representative loads.
+  These numbers are calculated upper bounds.
 - Live Preview and desktop show them; the static canvas and Library thumbnails
   show the resting puddle.
 
@@ -716,7 +582,6 @@ Product decisions that apply beyond the sections below:
   persisted layer seed and the event index. Later attributes reuse this.
 - Published WSS effects keep their format and semantics. Unpublished internal
   Slime scenes get no migration or legacy mode.
-- The Phase 3.4 results were accepted without Slime optimization.
 
 Accepted known limitation: single frames at scene time zero (thumbnails, static
 frames) can show nothing for a rectangle source.
@@ -1255,9 +1120,7 @@ Bounds per layer at 4 formations: 4 forming or retracting shapes, 4 fading pads,
 8 reserved falling drops, at most 16 draws (10 at 1); per scene at most 64
 forming shapes and 64 fading pads. CPU frame evaluation and drop events grow
 linearly with the number. No textures, passes, readback or event history are
-added. These are calculated bounds; the
-[final measurement](../SLIME-PERFORMANCE.md#abschlussmessung-phase-46) shows the
-cost of representative loads.
+added. These are calculated bounds.
 
 Test wallpaper: `Test-Wallpaper/WSS-Slime-Formations-v1`.
 
@@ -1613,9 +1476,7 @@ the area of the layer plus the largest offset is copied into the same pixels of
 a second leased texture, and the layer is drawn again over its own copy with the
 refracting pipelines. The area copy is a small render pass of its own
 (`WSSSlimeRefractionKit.encodeCopy`, scissor on the area, load and store, exact
-pixel reads), not a blit: a blit gives the same pixels but holds about 136 MiB
-more graphics memory while the scene plays
-([measurement](../SLIME-PERFORMANCE.md#grafikregionen-im-laufenden-rendern-091));
+pixel reads). This render pass avoids the extra graphics regions used by a blit;
 without the copy pipeline the Slime is drawn unrefracted. The refracting
 pipelines read the copy and the target (framebuffer fetch): the result is
 `shaded + (target + shifted − straight) × (1 − alpha)`, so that overlapping parts
@@ -1637,8 +1498,7 @@ refraction.
 Memory. While a refracting scene plays, the two textures are leased per frame in
 output size. The area copy adds no blit work and therefore no further graphics
 regions. The surface flow with several segments keeps no per-pixel body list
-for the same reason. Causes, figures and open points are in the
-[performance report](../SLIME-PERFORMANCE.md#grafikregionen-im-laufenden-rendern-091).
+for the same reason.
 
 Limits. Refraction needs a translucent material to show; splashes and the
 shadow lift of the Storm lighting are not bent; thin threads bend less by the
