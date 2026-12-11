@@ -38,6 +38,9 @@ werden im Canvas gezogen. Dabei bleiben ihre Koordinaten Szenenwerte.
 | Breite / Width<br>Höhe / Height | >0…8192 | S Grundgröße (vor Achsenskalierung) | B Grundgröße kennzeichnen oder wirksame Größe mit Faktor umrechnen |
 | Skalierung X / Scale X<br>Skalierung Y / Scale Y | >0…100 | F Achsenskalierung, beeinflusst angehängte Effekte | B Prozent |
 | Drehung (Grad) / Rotation (degrees) | ±57.295.776° | S Winkel, gespeichert in Radiant | A Grad beibehalten |
+| Zyklusdauer (s) / Cycle duration (s) | 0,25…300 s | F Dauer eines vollständigen Rotations- oder Pendelzyklus | A Sekunden |
+| Startwinkel (°) / Start angle (°) | −180…180° | L Startpose bzw. Pendelmittellage, gespeichert in Grad | A Grad |
+| Pendelhalbspanne (°) / Pendulum half range (°) | 1…180° | L Ausschlag je Seite der Mittellage, gespeichert in Grad | A Grad |
 | Deckkraft / Opacity | UI 0…100 % in ganzen Schritten, intern 0…1 | F Bildalpha | A vorhandene Prozentumrechnung beibehalten |
 | Größe / Size | 1…2 × längste Seite des Ziels | L Pinseldurchmesser in Maskentexeln bzw. lokalen Bildeinheiten beim Richtungsmalen; Zoom ändert Projektion | A Bezugsraum je Werkzeug kennzeichnen |
 | Bewegungsstärke / Movement strength | UI 0…100 %, intern 0…1 | F Länge des gemalten Richtungsvektors | A Prozent beibehalten |

@@ -78,12 +78,46 @@ Existing image entries without `type` retain exactly their former meaning.
 - `visible`: optional boolean, default true.
 - `composition`: optional `sourceOver` (default) or `replace`. These retain the
   renderer's existing premultiplied-alpha/source-over and replacement contracts.
+- `animation`: optional image rotation block, omitted when disabled. See [Image rotation](#image-rotation).
 - `effects`: optional array, default empty; ordered Flow/Ripple/Clouds stages, including mixtures and repeats, subject to the [shared effect budgets](docs/effects/COMMON.md#ordered-stacks).
 
 All numbers must be finite. Center/rotation magnitudes and resulting transform
 components are limited to 1,000,000. PNG origin/UV is top-left; the existing image
 vertex mapping relates it to canvas coordinates. Raster density does not change
 logical geometry or animation speed.
+
+## Image rotation
+
+The optional image-layer `animation` object accepts the following keys.
+
+| Key | Value |
+| --- | --- |
+| `axis` | `x`, `y`, or `z`. |
+| `mode` | `continuous` or `pendulum`. |
+| `periodSeconds` | 0.25…300 seconds for a full cycle. |
+| `direction` | `positive` or `negative`. Positive Z rotation is counterclockwise in scene coordinates. |
+| `startAngleDegrees` | −180…180 degrees. For pendulum motion this is the midpoint. |
+| `halfRangeDegrees` | 1…180 degrees. Required for `pendulum`, omitted for `continuous`. |
+
+The first five keys are required when the block is present. Unknown keys, nulls and
+out-of-range values are rejected even on hidden layers. The editor enables rotation
+with Y, continuous motion, 8 s, positive direction and 0° start angle. Switching to
+pendulum sets the half range to 35°. Disabling rotation removes the block.
+Enabling it again uses the editor defaults. Undo restores the previous block.
+Layer duplication and image replacement retain the block.
+
+The playback pose is evaluated from scene time. Continuous motion adds a full
+signed turn per cycle. Pendulum motion adds a signed sinusoidal offset to the
+start angle. Orthographic X and Y rotations scale one projected axis by the
+signed cosine, naturally mirroring the back face. An exactly edge-on image
+contributes no draw. Z rotates both axes around the texture center. The Edit
+Canvas and image-effect sizing use the stored base transform. During playback,
+image-based bubble refraction samples its original source texture through the
+same projected pose as the image draw. See the [Bubbles contract](docs/effects/BUBBLES.md#rendering).
+
+WSS stays at version 1. Existing wallpapers require no migration. Earlier Wupsy
+decoders without image rotation reject the new field under strict validation.
+An otherwise supported scene without the field remains readable in those versions.
 
 ## Validation diagnostics
 

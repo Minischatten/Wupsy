@@ -88,54 +88,75 @@ import os
     func testSpatialSlimeStepsPresentInBothWindowsAndFirstResumeFrameUsesSelectedTime()
         async throws
     {
-        try await exerciseSlimePresentation(
+        try await exercisePresentation(
             "WSS-Slime-Spatial-v1", release: WSSSlimePrototype.release)
     }
 
     func testDirectDropStepsPresentInBothWindowsAndResumeAtSelectedTime() async throws {
-        try await exerciseSlimePresentation(
+        try await exercisePresentation(
             "WSS-Slime-Direct-Drop-v1", release: WSSSlimePrototype.directRelease)
     }
 
     func testSurfaceFlowStepsPresentInBothWindowsAndResumeAtSelectedTime() async throws {
-        try await exerciseSlimePresentation("WSS-Slime-Surface-Flow-v1", release: 3.1)
+        try await exercisePresentation("WSS-Slime-Surface-Flow-v1", release: 3.1)
     }
 
     func testSeveralFlowSegmentsStepPresentInBothWindowsAndResume() async throws {
-        try await exerciseSlimePresentation("WSS-Slime-Surface-Flow-Multi-v1", release: 20)
+        try await exercisePresentation("WSS-Slime-Surface-Flow-Multi-v1", release: 20)
     }
 
     func testFlowDepthStepsPresentInBothWindowsAndResume() async throws {
-        try await exerciseSlimePresentation("WSS-Slime-Surface-Flow-Depth-v1", release: 6)
+        try await exercisePresentation("WSS-Slime-Surface-Flow-Depth-v1", release: 6)
     }
 
     func testFlowPerspectiveStepsPresentInBothWindowsAndResume() async throws {
-        try await exerciseSlimePresentation("WSS-Slime-Surface-Flow-Perspective-v1", release: 6)
+        try await exercisePresentation("WSS-Slime-Surface-Flow-Perspective-v1", release: 6)
     }
 
     func testFlowDripStepsPresentInBothWindowsAndResume() async throws {
-        try await exerciseSlimePresentation("WSS-Slime-Surface-Flow-Drip-v1", release: 12)
+        try await exercisePresentation("WSS-Slime-Surface-Flow-Drip-v1", release: 12)
     }
 
     func testOverlappingDropsPresentAcrossTransferAndResume() async throws {
-        try await exerciseSlimePresentation("WSS-Slime-Overlapping-Drops-v1", release: 2.7)
+        try await exercisePresentation("WSS-Slime-Overlapping-Drops-v1", release: 2.7)
     }
 
     func testSizeVariationStepsPresentInBothWindowsAndResumeAtSelectedTime() async throws {
-        try await exerciseSlimePresentation("WSS-Slime-Size-Variation-v1", release: 2.7)
+        try await exercisePresentation("WSS-Slime-Size-Variation-v1", release: 2.7)
     }
 
     func testSpawnRegionStepsPresentInBothWindowsAndResumeAtSelectedTime() async throws {
-        try await exerciseSlimePresentation("WSS-Slime-Spawn-Region-v1", release: 2.7)
+        try await exercisePresentation("WSS-Slime-Spawn-Region-v1", release: 2.7)
     }
 
     func testHangingRegionStepsPresentInBothWindowsAndResumeAtSelectedTime() async throws {
-        try await exerciseSlimePresentation(
+        try await exercisePresentation(
             "WSS-Slime-Hanging-Region-v1", release: WSSSlimePrototype.release)
     }
 
-    private func exerciseSlimePresentation(_ name: String, release: Double) async throws {
-        let document = WSSEditorDocument(project: try await fixture.project(name))
+    func testRotatingImageStepsInBothWindowsAndResumesAtSelectedTime() async throws {
+        try await exercisePresentation("WSS-Ripple-v1", release: 1.25, rotation: true)
+    }
+
+    private func exercisePresentation(
+        _ name: String, release: Double, rotation: Bool = false
+    ) async throws {
+        var project = try await fixture.project(name)
+        if rotation {
+            let fixtureDocument = WSSEditorDocument(project: project)
+            defer { fixtureDocument.close() }
+            let image = fixtureDocument.identity.layers[0]
+            let effect = try XCTUnwrap(image.effects.first)
+            fixtureDocument.select(.effect(image.id, effect))
+            try fixtureDocument.deleteEffect(.effect(image.id, effect))
+            try fixtureDocument.editImageRotation(image.id, name: .imageRotationEnabled) {
+                $0 = WSSImageRotation()
+            }
+            try fixtureDocument.state.workingModel.encoded().write(to: project.handle.entry)
+            project = try await WSSEditorProjectLoader().load(project.handle.wallpaper)
+            XCTAssertTrue(project.resources.scene.imageLayers[0].effects.isEmpty)
+        }
+        let document = WSSEditorDocument(project: project)
         let anchor = release - 1.0 / 60
         let (host, window) = open(document, time: anchor)
         defer {

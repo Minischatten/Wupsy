@@ -34,8 +34,13 @@ import XCTest
         try await exerciseTransfer(effect: .bubbles)
     }
 
+    func testImageRotationTransferKeepsPlayer() async throws {
+        try await exerciseTransfer(effect: .rotation)
+    }
+
     private enum TransferEffect {
-        case slime, slimeThread, surfaceFlow, slimeRefraction, starfield, musicNotes, bubbles
+        case slime, slimeThread, surfaceFlow, slimeRefraction, starfield, musicNotes, bubbles,
+            rotation
     }
 
     private func exerciseTransfer(effect: TransferEffect) async throws {
@@ -66,6 +71,15 @@ import XCTest
             try doc.changeStarfield(id, name: "Twinkle") { $0.starfield.twinkleEnabled = true }
         case .musicNotes: try doc.addMusicNotes()
         case .bubbles: try doc.addBubbles(seed: 1)
+        case .rotation:
+            let index = try XCTUnwrap(
+                doc.state.workingModel.layers.firstIndex {
+                    if case .image = $0.content { return true }
+                    return false
+                })
+            try doc.editImageRotation(doc.identity.layers[index].id, name: .imageRotationEnabled) {
+                $0 = WSSImageRotation()
+            }
         }
         await doc.waitForPreview()
         XCTAssertTrue(doc.previewIsCurrent)

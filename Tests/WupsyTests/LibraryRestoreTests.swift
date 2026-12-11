@@ -109,6 +109,50 @@ final class LibraryRestoreTests: XCTestCase {
         XCTAssertEqual(prepared.plan.manifest.wssSceneSchemaVersion, 1)
     }
 
+    func testRotatingImageProjectSurvivesBackupAndRestoreByteForByte() async throws {
+        let item = try fixture.native("Wallpapers/WSS/Rotation")
+        let root = URL(fileURLWithPath: item.root)
+        var manifest = WSSNativeSceneTests().document(clouds: true, mask: true)
+        var layers = try XCTUnwrap(manifest["layers"] as? [[String: Any]])
+        var rotation = WSSImageRotation()
+        rotation.axis = .x
+        rotation.mode = .pendulum
+        rotation.direction = .negative
+        rotation.periodSeconds = 12.5
+        rotation.startAngleDegrees = -25
+        rotation.halfRangeDegrees = 47
+        layers[0]["animation"] = try JSONSerialization.jsonObject(
+            with: JSONEncoder().encode(rotation))
+        manifest["layers"] = layers
+        let paths = ["scene.wss.json", "assets/base.png", "assets/mask.png"]
+        try JSONSerialization.data(withJSONObject: manifest).write(
+            to: root.appendingPathComponent(paths[0]))
+        try fixture.save([item])
+        let prepared = try await prepare(backup())
+        defer { try? prepared.discard() }
+        try prepared.validate()
+        let domain = "a4a-restore." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let receipt = try LibraryRestoreTransaction(root: target, preferenceDomain: domain)
+            .publish(prepared, quiescence: .init(callerGuaranteesQuiescentRuntime: true))
+        XCTAssertFalse(receipt.cleanupPending)
+        let restored = try XCTUnwrap(
+            try ManagedWallpaperStore(
+                storage: target.appendingPathComponent("library.json")
+            ).load().first)
+        XCTAssertEqual(restored.id, item.id)
+        let copy = URL(fileURLWithPath: restored.root)
+        for path in paths {
+            XCTAssertEqual(
+                try Data(contentsOf: root.appendingPathComponent(path)),
+                try Data(contentsOf: copy.appendingPathComponent(path)), path)
+        }
+        let project = try await WSSEditorProjectLoader().load(restored)
+        XCTAssertEqual(project.resources.scene.imageLayers.first?.animation, rotation)
+        XCTAssertEqual(prepared.plan.manifest.wssSceneSchemaVersion, 1)
+    }
+
     func testBubbleMaskProjectSurvivesBackupAndRestoreByteForByte() async throws {
         // B4c: bubbles born from a painted mask.
         let item = try fixture.native("Wallpapers/WSS/BubbleMask")

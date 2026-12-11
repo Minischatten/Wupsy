@@ -85,13 +85,27 @@ fragment shader, no external textures.
 | Refraction | Extra textures | Extra passes | Notes |
 |---|---|---|---|
 | R0 | none | none | plain premultiplied blend |
-| R1 | none | none | looks up the picture of the image layer named by `refractionImage` through the layer's transform; draws like R0 when the layer cannot be found at run time |
+| R1 | none | none | looks up the picture of the image layer named by `refractionImage` through the layer's current playback pose; draws like R0 without a usable source |
 | R2 | shared | shared | uses the scene texture, the area copy and the leases of Slime refraction; only the area the bubbles can reach is copied |
 
 A file whose R1 `refractionImage` names no image layer of the scene is rejected on loading. At
 run time (an image layer that was removed or an unavailable pipeline) the layer draws without
 refraction. Several refracting layers, also together with refracting Slime layers, use one
 scene copy (`hasSceneRefraction`).
+
+R1 resolves the first image layer in painter order whose asset path matches. Hidden layers
+and layers with zero layer opacity remain eligible. The lookup samples the raw, uploaded
+image with its existing alpha representation, independently of layer opacity, effects and
+later copies of the asset. A visible, effective Bubbles layer already requires scene ticks,
+including when its selected image would otherwise be dormant.
+
+The image draw and R1 use one evaluated pose per animated source and frame. The signed
+basis preserves mirrored UVs on the back face. For an animated image the R1 contribution
+fades by smoothstep between 1/64 and 1/8 of its original area, which works independently
+of authored scale and output resolution. At or below the lower limit, including exactly
+edge-on, the layer uses R0 and skips inversion. A non-finite or numerically degenerate basis
+also uses R0. This only changes the lens contribution. The existing instances, material,
+movement and draw order are retained.
 
 Inactive paths cost nothing: a scene without an effective bubble layer has no renderer; the
 shader library and each pipeline are built when first drawn; the droplet pipeline and its

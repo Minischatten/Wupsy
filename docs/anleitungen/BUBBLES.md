@@ -81,6 +81,7 @@ A new Bubbles layer gets a random seed. The **Seed** field takes any whole numbe
 ## Light refraction
 
 - **Background image** bends the picture of one image layer behind the bubbles. Choose the image layer in the list. It needs an image layer in the scene. If you delete that image layer, the bubbles stop refracting; Undo brings both back. Replacing the picture of that layer keeps the choice.
+  When the source image rotates, the lens follows its projected pose. The refraction fades out and back in as the image turns through its edge.
 - **Scene underneath** bends everything drawn below the bubble layer, including other effects. It needs additional graphics memory and processing time; use it where you want the effect.
 
 ## Limits and good to know

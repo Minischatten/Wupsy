@@ -432,6 +432,10 @@ struct WSSEditorView: View {
                                 ) { try document.setImage(property, value: $0, layer: id) }
                             }
                         }
+                        WSSImageRotationControls(
+                            document: document, layer: id, animation: image.animation
+                        )
+                        .id(id)
                     }
                 }
                 if document.effectAddress == nil, let id = document.selection?.layer,

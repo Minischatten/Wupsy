@@ -13,7 +13,8 @@ final class WSSBubblesRenderer: @unchecked Sendable {
         case none
         /// The image behind the layer, looked up directly: the texture, its transform and UV
         /// scale. Needs no copy and no pass.
-        case image(texture: MTLTexture, transform: WSSImageTransform, uvScale: SIMD2<Float>)
+        case image(
+            texture: MTLTexture, transform: WSSImageTransform, uvScale: SIMD2<Float>, weight: Float)
         /// The copy of the scene that the caller bound at fragment texture 12.
         case scene
     }
@@ -27,7 +28,8 @@ final class WSSBubblesRenderer: @unchecked Sendable {
         var m1 = SIMD4<Float>()  // tint rgb, tint amount
         var m2 = SIMD4<Float>()  // key light, fill light, highlight size, counter light
         var m3 = SIMD4<Float>()  // film, film gain, film thickness, film gradient
-        var m4 = SIMD4<Float>()  // refraction strength × sign, —, spatial, dark ring
+        // Signed refraction strength, image lens weight, spatial, dark ring.
+        var m4 = SIMD4<Float>()
         var m5 = SIMD4<Float>()  // dark ring width
         var image0 = SIMD4<Float>()  // image center, axis x
         var image1 = SIMD4<Float>()  // image axis y, UV scale
@@ -108,6 +110,30 @@ final class WSSBubblesRenderer: @unchecked Sendable {
         }
     }
 
+    /// Avoid inversion for degenerate bases. Fade a moving lens by projected area, so
+    /// the threshold is independent of the authored image size, crop and display resolution.
+    static func imageRefractionWeight(
+        pose: WSSImageTransform, base: WSSImageTransform?
+    ) -> Float? {
+        func area(_ transform: WSSImageTransform) -> Float {
+            abs(simd_determinant(simd_float2x2(columns: (transform.axisX, transform.axisY))))
+        }
+        let projected = area(pose)
+        let axisProduct = simd_length(pose.axisX) * simd_length(pose.axisY)
+        guard projected.isFinite, axisProduct.isFinite,
+            projected > max(1e-12, axisProduct * 1e-4)
+        else { return nil }
+        guard let base else { return 1 }
+        let baseArea = area(base)
+        guard baseArea.isFinite, baseArea > 0 else { return nil }
+        let ratio = projected / baseArea
+        let lower: Float = 1.0 / 64
+        let upper: Float = 1.0 / 8
+        guard ratio.isFinite, ratio > lower else { return nil }
+        let progress = min(1, (ratio - lower) / (upper - lower))
+        return progress * progress * (3 - 2 * progress)
+    }
+
     /// The area of the output that a frame of the layer reaches, for the copy of the scene.
     static func area(
         _ frame: WSSBubblesModel.Frame, canvas: SIMD2<Float>, crop: SIMD2<Float>,
@@ -144,9 +170,10 @@ final class WSSBubblesRenderer: @unchecked Sendable {
         var imageTexture: MTLTexture?
         switch refraction {
         case .none: break
-        case .image(let texture, let t, let uvScale):
+        case .image(let texture, let t, let uvScale, let weight):
             kind = .image
             imageTexture = texture
+            constants.m4.y = weight
             constants.image0 = SIMD4(t.center.x, t.center.y, t.axisX.x, t.axisX.y)
             constants.image1 = SIMD4(t.axisY.x, t.axisY.y, uvScale.x, uvScale.y)
         case .scene: kind = .scene
@@ -434,7 +461,7 @@ final class WSSBubblesRenderer: @unchecked Sendable {
             float2 shiftedPoint = v.canvas + float2(s.offset.x, -s.offset.y);
             float2 straightUV = imageUV(v.canvas, f);
             float2 shiftedUV = imageUV(shiftedPoint, f);
-            float lens = s.lens * min(edgeFactor(straightUV), edgeFactor(shiftedUV));
+            float lens = s.lens * min(edgeFactor(straightUV), edgeFactor(shiftedUV)) * f.m4.y;
             float2 scale = f.image1.zw;
             float3 shifted = image.sample(linearClamp, shiftedUV * scale).rgb;
             float3 straight = image.sample(linearClamp, straightUV * scale).rgb;

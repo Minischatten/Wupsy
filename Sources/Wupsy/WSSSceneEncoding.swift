@@ -168,6 +168,7 @@ extension WSSSceneDocumentV1.Layer {
             try c.encode(image.composition, forKey: .composition)
             try c.encode(image.effects, forKey: .effects)
             try c.encodeIfPresent(image.depthID, forKey: .depthID)
+            try c.encodeIfPresent(image.animation, forKey: .animation)
         case .musicNotes(let layer):
             try c.encode("musicNotes", forKey: .type)
             if !layer.visible { try c.encode(false, forKey: .visible) }

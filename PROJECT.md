@@ -16,7 +16,8 @@ Binding for all contributors and agents:
 - User guides, technical contracts and historical records stay separate, in all documents. User guides
   contain no historical test statistics.
 - Completed work is not appended here as a development history.
-- Historical test results, build paths, checksums, diagnosis traces and interim reports do not belong here.
+- Keep historical test results, build paths and diagnosis traces out of this guide. Keep new internal
+  analyses, interim reports, measurement logs and temporary test-app guides local.
 - Update or replace existing status information instead of adding historical paragraphs.
 - Remove completed tasks from the open work.
 - No redundant technical descriptions in several places.
@@ -213,6 +214,7 @@ tools](docs/effects/MUSIC-NOTES.md). K6 image paste is [manually accepted](docs/
 K9 editor preview transfers are manually accepted, including after screen lock and unlock. See the
 [transfer contract](docs/ARCHITECTURE.md#workspace-gestures-and-close) and
 [K9 closeout](docs/analysis/Vorschau-Fenstertransfer-K9d.md).
+Image-layer rotation is accepted for playback, editing and storage. See the [WSS format](WSS-SCENE-FORMAT.md#image-rotation).
 
 The last [complete CI run](docs/releases/0.9.1-RECORD.md#github-ci) covered 0.9.1. The latest
 [VM regression run](docs/analysis/Blasen-Abschlusspruefung-B5b.md) was targeted. The complete
@@ -233,7 +235,8 @@ with its [follow-up](docs/analysis/Wupsy-Analysebericht-0.8.0-Nachtrag.md).
 - A [parametric spiral generator](docs/FUTURE-IDEAS.md#easier-bézier-path-editing) remains a maintainer
   decision. [Context help](docs/FUTURE-IDEAS.md#context-help-from-the-editor) is unordered. Further path
   tools need their own order.
-- Before a 0.10.0 release, complete the VM compatibility check, full CI, README and website updates. Classify
+- Before 0.10.0, complete the VM compiler and formatter compatibility check, full CI, README and website
+  updates. Verify image-layer rotation on macOS 14 and 15 and with the release Swift toolchain. Classify
   the SwiftUI publishing warning seen in `WSSEditorLayerListPresentationTests` as a test or product issue.
 
 ### Open observations and deferred work

@@ -18,7 +18,9 @@ import XCTest
     }
 }
 @MainActor final class WSSSaveAsLibraryTests: XCTestCase {
-    func scenario(activeA: Bool, previewFailure: Bool = false) async throws {
+    func scenario(
+        activeA: Bool, previewFailure: Bool = false, rotation: WSSImageRotation? = nil
+    ) async throws {
         let helper = WSSEditorWorkspaceTests()
         try await helper.setUp()
         defer { try? helper.helper.tearDownWithError() }
@@ -80,6 +82,11 @@ import XCTest
             WSSImageImportTests().image(), extension: "png")
         try await doc.installImage(generation)
         try doc.setImage(.centerX, value: 19, layer: doc.identity.layers[0].id)
+        if let rotation {
+            try doc.editImageRotation(doc.identity.layers[0].id, name: .imageRotationEnabled) {
+                $0 = rotation
+            }
+        }
         let snapshot = try WSSSaveAsSnapshot(
             document: doc.state.workingModel, state: doc.state,
             source: doc.project.handle, name: "Library Copy")
@@ -90,6 +97,12 @@ import XCTest
             receipt = try await library.saveWSSAs(snapshot)
         }
         let b = receipt.project.handle.wallpaper
+        if let rotation {
+            let reopened = try await WSSEditorProjectLoader().load(b)
+            XCTAssertNotEqual(a.id, b.id)
+            XCTAssertNotEqual(a.root, b.root)
+            XCTAssertEqual(reopened.resources.scene.imageLayers[0].animation, rotation)
+        }
         XCTAssertTrue(library.items.contains { $0.id == b.id })
         XCTAssertTrue(library.items.contains { $0.id == a.id })
         XCTAssertEqual(library.selected, b.id)
@@ -122,6 +135,34 @@ import XCTest
         XCTAssertEqual(clock.alarm, timer)
         XCTAssertEqual(clock.count, timers)
         XCTAssertEqual(shuffles, bags)
+        if let rotation, activeA {
+            let activeDoc = WSSEditorDocument(
+                project: try await WSSEditorProjectLoader().load(a),
+                save: { try await library.saveWSSManifest($0) })
+            defer { activeDoc.close() }
+            XCTAssertEqual(library.active?.id, a.id)
+            let image = activeDoc.identity.layers[0]
+            let layer = image.id
+            for effect in image.effects {
+                activeDoc.select(.effect(layer, effect))
+                try activeDoc.deleteEffect(.effect(layer, effect))
+            }
+            try activeDoc.editImageRotation(layer, name: .imageRotationEnabled) { $0 = rotation }
+            let enabled = await activeDoc.save()
+            XCTAssertTrue(enabled)
+            let rotating = try XCTUnwrap(library.renderers.first?.scene as? WSSStaticPlayer)
+            XCTAssertFalse(rotating === player)
+            XCTAssertEqual(rotating.resources.scene.imageLayers[0].animation, rotation)
+            XCTAssertFalse(rotating.view.isPaused)
+            try activeDoc.editImageRotation(layer, name: .imageRotationEnabled) { $0 = nil }
+            let disabled = await activeDoc.save()
+            XCTAssertTrue(disabled)
+            let still = try XCTUnwrap(library.renderers.first?.scene as? WSSStaticPlayer)
+            XCTAssertNil(still.resources.scene.imageLayers[0].animation)
+            XCTAssertFalse(still.resources.isAnimated)
+            XCTAssertTrue(still.view.isPaused)
+            XCTAssertTrue(still.view.enableSetNeedsDisplay)
+        }
     }
     func testActiveARemainsDesktopAndPlaylistMemberAfterCopyAndNormalBSave() async throws {
         try await scenario(activeA: true)
@@ -129,6 +170,15 @@ import XCTest
     func testOtherDesktopRemainsUnchangedAfterCopyAndNormalBSave() async throws {
         try await scenario(activeA: false)
     }
+    func testCopyPreservesRotationAndLeavesActiveOriginalUntouched() async throws {
+        var rotation = WSSImageRotation()
+        rotation.axis = .z
+        rotation.periodSeconds = 3
+        rotation.startAngleDegrees = 25
+        rotation.direction = .negative
+        try await scenario(activeA: true, rotation: rotation)
+    }
+
     func testPreviewFailureAfterCommitRetainsBAndCanReloadPreview() async throws {
         try await scenario(activeA: true, previewFailure: true)
     }

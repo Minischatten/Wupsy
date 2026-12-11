@@ -30,6 +30,9 @@ struct WSSImageLayer {
     var composition: Composition = .sourceOver
     var effects: [WSSImageEffect] = []
     var depthID: UUID?
+    var animation: WSSImageRotation?
+
+    var rotates: Bool { visible && opacity > 0 && animation != nil }
 }
 enum WSSSceneLayer {
     case image(WSSImageLayer)
@@ -102,14 +105,15 @@ struct WSSScene {
             switch $0 {
             case .image(let l):
                 return l.visible
-                    && l.effects.contains {
-                        switch $0 {
-                        case .clouds: return true
-                        case .flow(let e): return e.speed > 0 && e.strength > 0
-                        case .ripple(let e):
-                            return e.amplitude > 0 && (e.travelSpeed > 0 || e.evolutionRate > 0)
-                        }
-                    }
+                    && (l.rotates
+                        || l.effects.contains {
+                            switch $0 {
+                            case .clouds: return true
+                            case .flow(let e): return e.speed > 0 && e.strength > 0
+                            case .ripple(let e):
+                                return e.amplitude > 0 && (e.travelSpeed > 0 || e.evolutionRate > 0)
+                            }
+                        })
             case .trail(let l): return l.visible
             case .starfield(let l): return l.visible && l.starfield.isAnimated
             case .slime(let l): return l.isAnimated
@@ -282,6 +286,7 @@ struct WSSScene {
                 case .ripple(let ripple): try ripple.validate()
                 }
             }
+            try layer.animation?.validate()
             let t = layer.transform
             guard t.localSize.x.isFinite, t.localSize.y.isFinite, t.localSize.x > 0,
                 t.localSize.y > 0,

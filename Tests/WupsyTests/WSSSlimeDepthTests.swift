@@ -55,13 +55,15 @@ import simd
 
     /// The image covers the whole scene with this color and alpha.
     private func resources(
-        _ slime: WSSSlimeLayer, alpha: UInt8, imageVisible: Bool = true
+        _ slime: WSSSlimeLayer, alpha: UInt8, imageVisible: Bool = true,
+        rotation: WSSImageRotation? = nil
     ) throws -> WSSStaticResources {
         var image = WSSImageLayer(
             asset: Self.asset,
             transform: .init(center: SIMD2(256, 128), size: SIMD2(512, 256)),
             depthID: Self.target)
         image.visible = imageVisible
+        image.animation = rotation
         return try WSSStaticResources(
             scene: WSSScene(width: 512, height: 256, layers: [.image(image), .slime(slime)]),
             assets: WSSStaticTests.Assets(values: [
@@ -253,6 +255,26 @@ import simd
         let reversed = try render(try resources(value, alpha: 255), 0)
         XCTAssertEqual(green(reversed, 256), 0)
         XCTAssertGreaterThan(green(reversed, 70), 40)
+    }
+
+    func testRotatingHalfAlphaTargetKeepsTheFlowAndDepthSectionsInSceneSpace() throws {
+        let value = layer(depth: depth([(40, .behind), (60, .inFront)])) {
+            $0.segmentLength = 1000
+            $0.flowSpeed = 0
+            $0.opacity = 1
+        }
+        var config = WSSImageRotation()
+        config.axis = .x
+        let moving = try resources(value, alpha: 128, rotation: config)
+        let staticHalf = try resources(value, alpha: 128)
+        let clear = try resources(value, alpha: 0)
+        XCTAssertEqual(try render(moving, 0), try render(staticHalf, 0))
+        for time in [2.0, 6] {
+            XCTAssertEqual(try render(moving, time), try render(clear, time))
+        }
+        let back = try render(moving, 4)
+        XCTAssertEqual(back, try render(staticHalf, 4))
+        XCTAssertNotEqual(back, try render(clear, 4))
     }
 
     func testSidesMergeForThemselvesWhereTheyCross() throws {

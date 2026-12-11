@@ -306,6 +306,14 @@ import XCTest
     }
 
     func testScenePresentationWithDesktopWindowCover() async throws {
+        try await checkScenePresentationWithDesktopWindowCover(rotationOnly: false)
+    }
+
+    func testRotationPresentationWithDesktopWindowCover() async throws {
+        try await checkScenePresentationWithDesktopWindowCover(rotationOnly: true)
+    }
+
+    private func checkScenePresentationWithDesktopWindowCover(rotationOnly: Bool) async throws {
         _ = NSApplication.shared
         guard let screen = NSScreen.main else {
             return XCTFail("WUPSY_METAL_PROBE result=failed attempts=0 reason=no usable display")
@@ -327,8 +335,15 @@ import XCTest
         }
         let fixture = try imageFixture(screen: screen)
         defer { try? fixture.helper.tearDownWithError() }
-        for animated in [false, true] {
-            let folder = try fixture.helper.fixture(fixture.helper.document(clouds: animated))
+        for animated in (rotationOnly ? [true] : [false, true]) {
+            var document = fixture.helper.document(clouds: animated && !rotationOnly)
+            if rotationOnly {
+                var layers = try XCTUnwrap(document["layers"] as? [[String: Any]])
+                layers[0]["animation"] = try JSONSerialization.jsonObject(
+                    with: JSONEncoder().encode(WSSImageRotation()))
+                document["layers"] = layers
+            }
+            let folder = try fixture.helper.fixture(document)
             let item = try WallpaperImporter.resolve(folder)
             let prepared = try await ScenePlayback.prepare(for: item)
             let cover = Renderer(
@@ -392,6 +407,24 @@ import XCTest
                     + "GPU ms=\(String(describing: frameWindow.averageGPUMilliseconds)) "
                     + "(n=\(frameWindow.gpu.gpuSamples))"
             )
+            if rotationOnly {
+                let native = try XCTUnwrap(player as? WSSStaticPlayer)
+                let resources = native.resources
+                for profile in QualityProfile.allCases {
+                    for resolution in SceneRenderResolution.allCases {
+                        renderer.changeSettings(
+                            .init(profile: profile, sceneFPS: 60, sceneRenderResolution: resolution)
+                        )
+                        XCTAssertTrue(renderer.scene === native)
+                        XCTAssertTrue(native.resources === resources)
+                        XCTAssertEqual(native.resolution, resolution)
+                        XCTAssertEqual(
+                            native.view.preferredFramesPerSecond,
+                            profile == .original ? 60 : min(60, Int(profile.fps)))
+                        XCTAssertFalse(native.view.isPaused)
+                    }
+                }
+            }
             await renderer.stopAndDrainForMaintenance()
             XCTAssertEqual(results, [.ready])
             XCTAssertNil(player.view.delegate)

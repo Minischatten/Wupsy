@@ -52,6 +52,21 @@ inspector displays the current percentage, and the Live Preview updates as you
 drag. A continuous drag is one Undo step. The setting affects both Live Preview
 sizes and the saved desktop wallpaper.
 
+## Rotate image layers
+
+Select an image layer and open **Animation** in the Inspector. Turn on **Enable
+rotation**, then choose X, Y, or Z and **Continuous** or **Pendulum**. The cycle
+duration covers a complete turn or a full swing. In Pendulum mode, the start angle
+sets the midpoint and the half range sets the travel to either side. X and Y
+show a mirrored back face. With a 0° start angle, both directions can look
+identical.
+
+Live Preview shows the motion. Use the Edit Canvas to edit the base pose. Save
+the wallpaper to retain the animation. Turning it off removes the animation
+on the next save. Turning it on again uses the defaults. Undo restores the
+previous values. Earlier Wupsy versions cannot open wallpapers with saved
+rotation.
+
 ## Effects at a glance
 
 Wupsy has twelve native effects. Three act on an image layer; the others are layers of their own. To add an image effect, select an image layer, click **+** next to **Layers / Effects** and choose **Ripple**, **Clouds** or **Flow**. The other effects are in the same menu and need no selection. Effect layers can be hidden, renamed, reordered, duplicated, undone and saved like any other layer. Live Preview shows the motion; the Edit Canvas shows only the arrangement. Each effect has its own guide:

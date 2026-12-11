@@ -255,6 +255,33 @@ import simd
         }
     }
 
+    func testRotatingImagesDoNotChangeLinkedDropsThreadsOrPuddleTaking() throws {
+        let (original, root) = try WSSSlimeTargetFixtures.loadWhole()
+        let assets = try original.assetSource(root: root)
+        let device = try WSSStaticTests().device()
+        let base = try WSSStaticResources(scene: original.scene(), assets: assets, device: device)
+        var scene = try original.scene()
+        var changed = false
+        for index in scene.layers.indices {
+            if case .image(var image) = scene.layers[index] {
+                image.animation = WSSImageRotation()
+                scene.layers[index] = .image(image)
+                changed = true
+            }
+        }
+        XCTAssertTrue(changed)
+        let rotated = try WSSStaticResources(scene: scene, assets: assets, device: device)
+        XCTAssertEqual(rotated.targetStates, base.targetStates)
+        XCTAssertGreaterThanOrEqual(base.targetStates.values.compactMap(\.report).count, 2)
+        let normal = try XCTUnwrap(base.puddleInteraction)
+        let turning = try XCTUnwrap(rotated.puddleInteraction)
+        let (_, hit) = try firstHit(normal)
+        for time in [2, 4, 6, hit.handover, hit.contactTime, hit.contactTime + 0.1] {
+            XCTAssertEqual(normal.frame(at: time), turning.frame(at: time))
+        }
+        XCTAssertFalse(normal.frame(at: hit.contactTime + 0.1).takes.isEmpty)
+    }
+
     // MARK: Metal
 
     private struct Image: Equatable {

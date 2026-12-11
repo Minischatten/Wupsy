@@ -673,9 +673,11 @@ final class WSSStaticResources: @unchecked Sendable {
                 }
                 native.transform = try new.transform.native()
                 native.opacity = new.opacity
+                native.animation = new.animation
                 updated.layers[index] = .image(native)
                 new.transform = old.transform
                 new.opacity = old.opacity
+                new.animation = old.animation
                 normalized.layers[index].content = .image(new)
             }
         }
@@ -1201,6 +1203,21 @@ final class WSSStaticResources: @unchecked Sendable {
                     time: time, encoder: encoder, depthSide: side)
             }
         }
+        // A nil value stored in this frame's cache marks an exactly edge-on image.
+        var imagePoses: [Int: WSSImageTransform?] = [:]
+        func imagePose(_ layer: WSSImageLayer, at index: Int) -> WSSImageTransform? {
+            guard let animation = layer.animation else { return layer.transform }
+            if let cached = imagePoses[index] { return cached }
+            let pose = animation.projectedAxes(of: layer.transform, at: time).map { axes in
+                var transform = layer.transform
+                transform.axisX = axes.x
+                transform.axisY = axes.y
+                return transform
+            }
+            imagePoses.updateValue(pose, forKey: index)
+            return pose
+        }
+
         for (index, node) in scene.layers.enumerated() where node.visible {
             if case .musicNotes(let layer) = node {
                 if let mask = staffMasks[index], let staff = layer.staff,
@@ -1329,16 +1346,20 @@ final class WSSStaticResources: @unchecked Sendable {
                     switch configuration.refraction {
                     case .none: break
                     case .image:
-                        // Without the image layer or the pipeline the layer draws plain.
-                        if let asset = configuration.refractionImage,
+                        // Selection is by the first matching asset, even if its layer is hidden
+                        // or transparent. The texture is sampled before its layer opacity/effects.
+                        if configuration.refractionStrength > 0,
+                            let asset = configuration.refractionImage,
                             let image = images[WSSAssetID(value: asset)],
-                            let placed = scene.imageLayers.first(where: { $0.asset.value == asset }
-                            ),
-                            configuration.refractionStrength > 0, bubbles.supports(.image)
+                            let (sourceIndex, placed) = imageRefractionSource(asset),
+                            let pose = imagePose(placed, at: sourceIndex),
+                            let weight = WSSBubblesRenderer.imageRefractionWeight(
+                                pose: pose, base: placed.animation == nil ? nil : placed.transform),
+                            bubbles.supports(.image)
                         {
                             refraction = .image(
-                                texture: image.texture, transform: placed.transform,
-                                uvScale: image.uvScale)
+                                texture: image.texture, transform: pose, uvScale: image.uvScale,
+                                weight: weight)
                         }
                     case .scene:
                         if configuration.refractsScene, bubbles.supports(.scene),
@@ -1448,9 +1469,13 @@ final class WSSStaticResources: @unchecked Sendable {
                 if let sources = musicNotesDepthPlan[index] {
                     try drawDepthSources(sources, side: .behind)
                 }
-                try encodeImageStage(
-                    plan.activeStages.last, input: input, layer: layer,
-                    mode: .composition(crop: crop), time: time, encoder: encoder)
+                if layer.animation == nil || layer.opacity > 0,
+                    let pose = imagePose(layer, at: index)
+                {
+                    try encodeImageStage(
+                        plan.activeStages.last, input: input, layer: layer,
+                        mode: .composition(crop: crop, pose: pose), time: time, encoder: encoder)
+                }
                 if let sources = musicNotesDepthPlan[index] {
                     try drawDepthSources(sources, side: .inFront)
                 }
@@ -1481,10 +1506,17 @@ final class WSSStaticResources: @unchecked Sendable {
         attachment.destinationAlphaBlendFactor = attachment.destinationRGBBlendFactor
     }
 
+    private func imageRefractionSource(_ asset: String) -> (Int, WSSImageLayer)? {
+        for (index, node) in scene.layers.enumerated() {
+            if case .image(let layer) = node, layer.asset.value == asset { return (index, layer) }
+        }
+        return nil
+    }
+
     enum ImageOutputMode {
         // Preserve the frozen neutral output: opacity one, transparent clear + over.
         case intermediate
-        case composition(crop: SIMD2<Float>)
+        case composition(crop: SIMD2<Float>, pose: WSSImageTransform? = nil)
     }
 
     // One outer contract for every active effect; the caller explicitly supplies
@@ -1502,11 +1534,16 @@ final class WSSStaticResources: @unchecked Sendable {
             u = Uniforms(
                 horizontal: SIMD4(2, 0, 0, 2), vertical: SIMD4(0, 2, 0, 2),
                 sampling: SIMD4(input.uvScale.x, input.uvScale.y, 1, 0))
-        case .composition(let crop):
+        case .composition(let crop, let pose):
+            let geometry = pose ?? t
             composition = layer.composition
             u = Uniforms(
-                horizontal: SIMD4(t.axisX.x, t.axisY.x, t.center.x, Float(scene.width) * crop.x),
-                vertical: SIMD4(t.axisX.y, t.axisY.y, t.center.y, Float(scene.height) * crop.y),
+                horizontal: SIMD4(
+                    geometry.axisX.x, geometry.axisY.x, geometry.center.x,
+                    Float(scene.width) * crop.x),
+                vertical: SIMD4(
+                    geometry.axisX.y, geometry.axisY.y, geometry.center.y,
+                    Float(scene.height) * crop.y),
                 sampling: SIMD4(
                     input.uvScale.x, input.uvScale.y, layer.opacity,
                     composition == .replace ? 1 : 0))

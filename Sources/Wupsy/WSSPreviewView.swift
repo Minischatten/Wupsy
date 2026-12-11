@@ -324,6 +324,7 @@ struct WSSPreviewFrameControls: Equatable {
             && (resources.movingDrain
                 || resources.scene.layers.contains {
                     switch $0 {
+                    case .image(let layer): return layer.rotates
                     case .starfield(let layer): return layer.visible && layer.starfield.isAnimated
                     case .slime(let layer): return layer.isAnimated
                     case .fog(let layer):

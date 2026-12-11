@@ -328,10 +328,34 @@ import XCTest
     }
 
     func testManagedMusicNotesHeroAdvancesFramesAndResumes() async throws {
+        try await checkManagedHeroAdvancesFramesAndResumes(rotation: nil)
+    }
+
+    func testManagedRotatingImageHeroAdvancesFramesAndResumes() async throws {
+        var rotation = WSSImageRotation()
+        rotation.axis = .z
+        rotation.direction = .negative
+        rotation.startAngleDegrees = 23
+        try await checkManagedHeroAdvancesFramesAndResumes(rotation: rotation)
+    }
+
+    private func checkManagedHeroAdvancesFramesAndResumes(rotation: WSSImageRotation?) async throws
+    {
         let fixtures = WSSEditorLivePreviewTests()
         try await fixtures.setUp()
         addTeardownBlock { @MainActor in try await fixtures.tearDown() }
-        let project = try await fixtures.project("WSS-Music-Notes-Paths")
+        let project = try await fixtures.project(
+            rotation == nil ? "WSS-Music-Notes-Paths" : "WSS-Ripple-v1")
+        if let rotation {
+            let doc = WSSEditorDocument(project: project)
+            defer { doc.close() }
+            let image = doc.identity.layers[0]
+            let effect = try XCTUnwrap(image.effects.first)
+            doc.select(.effect(image.id, effect))
+            try doc.deleteEffect(.effect(image.id, effect))
+            try doc.editImageRotation(image.id, name: .imageRotationEnabled) { $0 = rotation }
+            try doc.state.workingModel.encoded().write(to: project.handle.entry)
+        }
         let owner = WSSLibraryPreviewOwner()
         let preview = WSSLibraryLivePreview(
             item: project.handle.wallpaper, fit: true,
@@ -353,11 +377,17 @@ import XCTest
         XCTAssertEqual(owner.state, .live)
         let player = try XCTUnwrap(owner.surface?.player)
         let metrics = try XCTUnwrap(player.metrics)
-        for index in project.document.layers.indices {
-            guard case .musicNotes(let expected) = project.document.layers[index].content,
-                case .musicNotes(let displayed) = player.resources.scene.layers[index]
-            else { return XCTFail("Missing preview Music Notes layer") }
-            XCTAssertEqual(displayed, expected)
+        if let rotation {
+            let layer = try XCTUnwrap(player.resources.scene.imageLayers.first)
+            XCTAssertTrue(layer.effects.isEmpty)
+            XCTAssertEqual(layer.animation, rotation)
+        } else {
+            for index in project.document.layers.indices {
+                guard case .musicNotes(let expected) = project.document.layers[index].content,
+                    case .musicNotes(let displayed) = player.resources.scene.layers[index]
+                else { return XCTFail("Missing preview Music Notes layer") }
+                XCTAssertEqual(displayed, expected)
+            }
         }
         XCTAssertGreaterThanOrEqual(metrics.snapshot().frames, 3)
         XCTAssertGreaterThan(player.elapsed, 0)

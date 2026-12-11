@@ -57,6 +57,23 @@ folgt beim Ziehen. Ein durchgehendes Ziehen ist ein Undo-Schritt. Die
 Einstellung wirkt in beiden Größen der Live-Vorschau und im gesicherten
 Desktop-Hintergrundbild.
 
+## Bildebenen drehen
+
+Wähle eine Bildebene und öffne **Animation** im Inspektor. Schalte **Rotation
+aktivieren** ein und wähle X, Y oder Z sowie **Kontinuierlich** oder **Pendelnd**.
+Die Zyklusdauer gilt für eine volle Umdrehung oder eine vollständige
+Pendelbewegung. Beim Pendeln ist der Startwinkel die Mittellage. Die
+Pendelhalbspanne gibt den Ausschlag zu jeder Seite an. Bei X und Y erscheint die
+Rückseite gespiegelt. Bei Startwinkel 0° können beide Drehrichtungen gleich
+aussehen.
+
+Die Live-Vorschau zeigt die Bewegung. Auf der Arbeitsfläche bearbeitest du die
+Grundstellung der Ebene. Sichere das Wallpaper, um die Animation zu behalten.
+Beim Ausschalten wird sie mit dem nächsten Speichern entfernt. Erneutes
+Einschalten verwendet die Startwerte. Rückgängig stellt die vorherigen Werte
+wieder her. Ältere Wupsy-Versionen können ein Wallpaper mit gespeicherter
+Rotation nicht öffnen.
+
 ## Effekte im Überblick
 
 Wupsy hat zwölf native Effekte. Drei wirken auf eine Bildebene; die übrigen sind eigene Ebenen. Um einen Bildeffekt hinzuzufügen, wähle eine Bildebene, klicke neben **Ebenen / Effekte** auf **+** und wähle **Wellen**, **Wolken** oder **Strömung**. Die anderen Effekte stehen im selben Menü und brauchen keine Auswahl. Effektebenen lassen sich wie jede andere Ebene ausblenden, umbenennen, umordnen, duplizieren, rückgängig machen und sichern. Die Live-Vorschau zeigt die Bewegung; die Arbeitsfläche zeigt nur die Anordnung. Jeder Effekt hat eine eigene Anleitung:

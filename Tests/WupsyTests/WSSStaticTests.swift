@@ -42,7 +42,9 @@ final class WSSStaticTests: XCTestCase {
         }
     }
     func json(_ value: Any) throws -> Data { try JSONSerialization.data(withJSONObject: value) }
-    func render(_ resources: WSSStaticResources, width: Int = 8, height: Int = 8) throws -> Data {
+    func render(
+        _ resources: WSSStaticResources, width: Int = 8, height: Int = 8, time: Double = 0
+    ) throws -> Data {
         let target = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
         target.storageMode = .shared
@@ -57,7 +59,8 @@ final class WSSStaticTests: XCTestCase {
             Double(c.x), Double(c.y), Double(c.z), 1)
         let command = try XCTUnwrap(resources.queue.makeCommandBuffer())
         try resources.encode(
-            command: command, descriptor: pass, size: CGSize(width: width, height: height))
+            command: command, descriptor: pass, size: CGSize(width: width, height: height),
+            time: time)
         command.commit()
         command.waitUntilCompleted()
         XCTAssertEqual(command.status, .completed)

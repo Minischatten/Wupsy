@@ -470,6 +470,41 @@ final class WSSMusicNotesStaffExtensionTests: XCTestCase {
         XCTAssertEqual(red(unrouted, 390, 150), 0)
     }
 
+    func testRotatingAlphaTargetWithNotesAndExtendedStaff() throws {
+        let id = UUID()
+        let asset = WSSAssetID(value: "rotating")
+        var notes = layer(from: Point(0.3, 0.5), to: Point(0.7, 0.5), start: true, end: true)
+        notes.notes.count = 4
+        notes.notes.speed = 0
+        var depth = WSSMusicNotesDepth(target: id)
+        depth.start = .behind
+        depth.changes = [.init(position: 50, side: .inFront)]
+        depth.includesStaff = true
+        notes.depth = depth
+        var image = WSSImageLayer(
+            asset: asset, transform: .init(center: [200, 150], size: [400, 300]), depthID: id)
+        let assets = [
+            asset: WSSImageAsset(
+                width: 2, height: 1, payload: .rgba8(Data([0, 0, 50, 128, 0, 0, 0, 0])),
+                filter: .nearest)
+        ]
+        let transparent = [asset: WSSStaticTests().solid([0, 0, 0, 0])]
+        let clean = try render(resources([.musicNotes(notes), .image(image)], assets: transparent))
+        image.animation = WSSImageRotation()
+        let rotated = try resources([.musicNotes(notes), .image(image)], assets: assets)
+        let normal = try render(rotated)
+        let narrow = try render(rotated, time: 4.0 / 3)
+        let back = try render(rotated, time: 4)
+        XCTAssertLessThan(red(normal, 10, 150), red(clean, 10, 150))
+        XCTAssertEqual(red(narrow, 10, 150), red(clean, 10, 150))
+        XCTAssertLessThan(red(narrow, 150, 150), red(clean, 150, 150))
+        XCTAssertEqual(red(back, 10, 150), red(clean, 10, 150))
+        XCTAssertEqual(red(back, 390, 150), red(clean, 390, 150))
+        for time in [2.0, 6] {
+            XCTAssertEqual(try render(rotated, time: time), clean)
+        }
+    }
+
     func testEditorUpdatesReuseOrRebuildTheStaffMesh() throws {
         var notes = layer(from: Point(0.3, 0.5), to: Point(0.7, 0.5))
         let initial = try document(notes)

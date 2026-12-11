@@ -37,6 +37,7 @@ enum WSSStaticComposition {
             }
             guard case .image(var image) = layer.content else { return nil }
             image.effects = []
+            image.animation = nil
             var node = layer
             node.content = .image(image)
             return node

@@ -577,6 +577,15 @@ The static canvas draws on demand, without a player/display link, capped at 2560
 
 Image transform and opacity updates can reuse prepared textures when the rest of the model matches. Fog and Storm parameter updates at unchanged layer slots can reuse immutable prepared resources. A fog mask descriptor change requires fresh preparation. Storm cache keys invalidate changed geometry. Edits incompatible with prepared resources require full preparation. Compatible updates keep player/clock/context ownership. Preview uses a separate coalescing worker with session/revision stale-result checks and keeps the last valid preview until replacement. Full resource replacement preserves elapsed time and pause/visibility but resets pointer/Trail history. Direction-field input unlocks after validated model/Undo adoption, without waiting for preview; authoring feedback also remains independent of preview currency. Active preview jobs pin only their referenced generation handles and coalesce pending revisions. Save does not wait for preview. Enlarging preview transfers the same surface. Presentation is session-only.
 
+[Image rotation](../WSS-SCENE-FORMAT.md#image-rotation) evaluates a projected
+basis from scene time and can share prepared image and effect resources across
+parameter edits. Rotation adds no prepared textures, render passes or permanent
+GPU buffers. A visible rotating layer with positive opacity can change a still
+scene to continuous drawing, which uses the regular drawable and frame pipeline.
+Removing the last effective animation returns the scene to on-demand drawing.
+Image-based bubble refraction can use the pose of a hidden or zero-opacity
+source while the visible effect keeps the scene ticking.
+
 Fog speed dragging keeps the thumb and readout in local SwiftUI state. The native
 preview draws the latest transient drift with the prepared renderer and texture
 when the preview revision is current. Paused and on-demand views coalesce redraws.

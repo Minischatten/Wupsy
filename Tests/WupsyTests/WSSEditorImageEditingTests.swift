@@ -281,6 +281,87 @@ import XCTest
         await doc.waitForPreview()
         XCTAssertTrue(doc.previewIsCurrent)
     }
+    func testImageRotationPreviewReuseUndoDuplicateReplaceAndReopen() async throws {
+        let id = doc.identity.layers[0].id
+        let effect = try XCTUnwrap(doc.identity.layers[0].effects.first)
+        doc.select(.effect(id, effect))
+        try doc.deleteEffect(.effect(id, effect))
+        await doc.waitForPreview()
+        let staticResources = doc.previewResources
+        XCTAssertFalse(staticResources.isAnimated)
+
+        let surface = WSSPreviewSurface(
+            resources: staticResources, playing: true, offset: 1.5, editorPlayback: true
+        ) { XCTFail($0) }
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 360, height: 260),
+            styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = surface
+        window.orderFrontRegardless()
+        defer {
+            surface.shutdown()
+            window.close()
+        }
+        surface.update(resources: staticResources, playing: true)
+        XCTAssertTrue(try XCTUnwrap(surface.player).view.isPaused)
+        let base = doc.state.workingModel.layers[0].imageTransform
+        try doc.editImageRotation(id, name: .imageRotationEnabled) { $0 = WSSImageRotation() }
+        await doc.waitForPreview()
+        XCTAssertTrue(doc.previewResources.isAnimated)
+        surface.update(resources: doc.previewResources, playing: true)
+        let activePlayer = try XCTUnwrap(surface.player)
+        XCTAssertFalse(activePlayer.view.isPaused)
+        XCTAssertGreaterThanOrEqual(activePlayer.elapsed, 1.5)
+        XCTAssertTrue(doc.previewResources.sharesPreparedResources(with: staticResources))
+        XCTAssertNil(try WSSStaticComposition.scene(doc.canvasModel).imageLayers[0].animation)
+        XCTAssertEqual(doc.canvasModel.layers[0].imageTransform, base)
+
+        try doc.editImageRotation(id, name: .imageRotationAxis) { $0?.axis = .x }
+        try doc.editImageRotation(id, name: .imageRotationMode) {
+            $0?.mode = .pendulum
+            $0?.halfRangeDegrees = 40
+        }
+        let stored = try doc.state.workingModel.scene().imageLayers[0].animation
+        await doc.waitForPreview()
+        XCTAssertEqual(doc.previewResources.scene.imageLayers[0].animation, stored)
+        surface.update(resources: doc.previewResources, playing: true)
+        XCTAssertTrue(surface.player === activePlayer)
+        XCTAssertEqual(activePlayer.resources.scene.imageLayers[0].animation, stored)
+
+        surface.setPlaying(false)
+        let pausedTime = activePlayer.elapsed
+        try doc.editImageRotation(id, name: .imageRotationPeriod) { $0?.periodSeconds = 12 }
+        await doc.waitForPreview()
+        surface.update(resources: doc.previewResources, playing: false)
+        XCTAssertTrue(surface.player === activePlayer)
+        XCTAssertTrue(activePlayer.view.isPaused)
+        XCTAssertEqual(activePlayer.elapsed, pausedTime)
+        XCTAssertEqual(activePlayer.resources.scene.imageLayers[0].animation?.periodSeconds, 12)
+        doc.undoManager.undo()
+        try doc.editImageRotation(id, name: .imageRotationEnabled) { $0 = nil }
+        await doc.waitForPreview()
+        XCTAssertFalse(doc.previewResources.isAnimated)
+        surface.update(resources: doc.previewResources, playing: true)
+        XCTAssertTrue(try XCTUnwrap(surface.player).view.isPaused)
+        doc.undoManager.undo()
+        XCTAssertEqual(try doc.state.workingModel.scene().imageLayers[0].animation, stored)
+        doc.undoManager.redo()
+        XCTAssertNil(try doc.state.workingModel.scene().imageLayers[0].animation)
+        doc.undoManager.undo()
+
+        try await doc.duplicateLayer(id)
+        let animated = try doc.state.workingModel.scene().imageLayers.compactMap(\.animation)
+        XCTAssertEqual(animated, [stored, stored].compactMap { $0 })
+        try await doc.installImage(generation(), replacing: id)
+        XCTAssertEqual(
+            try doc.state.workingModel.scene().imageLayers.compactMap(\.animation), animated)
+        let saved = await doc.save()
+        XCTAssertTrue(saved)
+        let reopened = try await WSSEditorProjectLoader().load(helper.item)
+        XCTAssertEqual(try reopened.document.scene().imageLayers.compactMap(\.animation), animated)
+    }
+
     func testSnapshotIncludesExactlyReferencedSessionGenerations() async throws {
         let a = try await generation()
         let b = try await generation(13, 9)

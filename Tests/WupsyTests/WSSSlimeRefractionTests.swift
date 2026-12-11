@@ -104,6 +104,32 @@ final class WSSSlimeRefractionTests: XCTestCase {
 
     // MARK: File and defaults
 
+    func testRefractionReadsTheRotatedSceneAndKeepsItsOwnGeometry() throws {
+        let background = image("base", center: [80, 60], size: [160, 120])
+        guard case .image(var rotating) = background else { return XCTFail("Missing background") }
+        var animation = WSSImageRotation()
+        animation.axis = .z
+        animation.startAngleDegrees = 31
+        rotating.animation = animation
+        let time = 3.0
+        var frozen = rotating
+        let axes = try XCTUnwrap(animation.projectedAxes(of: frozen.transform, at: time))
+        frozen.transform.axisX = axes.x
+        frozen.transform.axisY = axes.y
+        frozen.animation = nil
+        for overlay in [
+            flowing(refraction: true), dropping(refraction: true),
+            puddle {
+                $0.refraction = true
+                $0.refractionStrength = 1
+            },
+        ] {
+            let animated = try render(resources([.image(rotating), overlay]), time: time)
+            XCTAssertEqual(animated, try render(resources([.image(frozen), overlay]), time: time))
+            XCTAssertNotEqual(animated, try render(resources([background, overlay]), time: time))
+        }
+    }
+
     func testRefractionIsOffByDefaultAndSavedOnlyWhenUsed() throws {
         let defaults = WSSSlimeConfiguration()
         XCTAssertFalse(defaults.refraction)

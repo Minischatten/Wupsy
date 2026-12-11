@@ -416,6 +416,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
         var composition: String
         var effects: [Effect]
         var depthID: UUID?
+        var animation: WSSImageRotation?
     }
     struct RainLayer: Equatable {
         var region: Region
@@ -491,7 +492,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 placement,
                 freeSymbol, anchoredSymbol, freePosition,
                 anchorPosition, alignToPath, depth, depthID, perspective, puddle, shape,
-                drainMask, drain, puddleID
+                drainMask, drain, puddleID, animation
         }
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -650,7 +651,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             } else if type == "image" {
                 try decoder.fields([
                     "type", "name", "image", "transform", "opacity", "visible", "composition",
-                    "effects", "depthID",
+                    "effects", "depthID", "animation",
                 ])
                 let asset: String
                 let definition: WSSNativeImageDefinition?
@@ -676,7 +677,9 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                         visible: try c.decodeIfPresent(Bool.self, forKey: .visible) ?? true,
                         composition: composition,
                         effects: try c.decodeIfPresent([Effect].self, forKey: .effects) ?? [],
-                        depthID: try c.decodeIfPresent(UUID.self, forKey: .depthID)))
+                        depthID: try c.decodeIfPresent(UUID.self, forKey: .depthID),
+                        animation: try c.contains(.animation)
+                            ? c.decode(WSSImageRotation.self, forKey: .animation) : nil))
                 _ = try makeNative()
             } else {
                 throw WSSDocumentError.unknownLayer(type, path: decoder.wssObjectPath)
@@ -692,7 +695,8 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                         transform: try image.transform.native(), opacity: image.opacity,
                         visible: image.visible,
                         composition: image.composition == "replace" ? .replace : .sourceOver,
-                        effects: image.effects.map(\.native), depthID: image.depthID))
+                        effects: image.effects.map(\.native), depthID: image.depthID,
+                        animation: image.animation))
             case .rain(let layer):
                 let r = layer.region
                 return .rain(

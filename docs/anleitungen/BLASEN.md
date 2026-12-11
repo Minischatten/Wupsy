@@ -81,6 +81,7 @@ Eine neue Blasenebene bekommt einen zufälligen Seed. Das Feld **Seed** nimmt je
 ## Lichtbrechung
 
 - **Hintergrundbild** verzerrt das Bild einer Bildebene hinter den Blasen. Wähle die Bildebene in der Liste. Die Szene braucht dafür eine Bildebene. Löschst du diese Bildebene, brechen die Blasen kein Licht mehr; Rückgängig bringt beides zurück. Ersetzt du das Bild dieser Ebene, bleibt die Wahl erhalten.
+  Dreht sich das Quellbild, folgt die Linse seiner dargestellten Lage. Beim Durchgang durch die Kantenstellung blendet die Brechung aus und wieder ein.
 - **Darunterliegende Szene** verzerrt alles, was unter der Blasenebene gezeichnet wird, auch andere Effekte. Das braucht zusätzlichen Grafikspeicher und Rechenzeit; nutze es dort, wo du den Effekt willst.
 
 ## Grenzen und Gutes zu wissen
