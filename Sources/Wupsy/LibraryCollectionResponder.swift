@@ -15,7 +15,7 @@ import SwiftUI
 struct LibraryCollectionResponder: NSViewRepresentable {
     let focus: LibraryCollectionFocus
     let remove: () -> Void
-    let rename: () -> Void
+    var rename: () -> Void = {}
     var navigate: (LibraryGridDirection) -> Void = { _ in }
     func makeNSView(context: Context) -> LibraryCollectionKeyView {
         let view = LibraryCollectionKeyView()

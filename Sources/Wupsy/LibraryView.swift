@@ -36,6 +36,8 @@ struct LibraryView: View {
         LibraryGridLayout.columnCount(width: gridWidth, minimum: gridMinimum)
     }
     @StateObject private var collectionFocus = LibraryCollectionFocus()
+    @StateObject private var playlistSidebarFocus = LibraryCollectionFocus()
+    @State private var sidebarPlaylistID: UUID?
     private var filtered: [Wallpaper] {
         let list = library.items.filter { item in
             filter.accepts(item) && (!favoritesOnly || library.favorites.contains(item.id))
@@ -512,7 +514,13 @@ struct LibraryView: View {
                                     .foregroundStyle(.secondary)
                                     .wupsyPadding(.vertical, 8)
                             }
-                        }.wupsyPadding(.top, 6)
+                        }
+                        .wupsyPadding(.top, 6)
+                        .background(
+                            LibraryCollectionResponder(
+                                focus: playlistSidebarFocus, remove: requestFocusedPlaylistDeletion
+                            ).allowsHitTesting(false)
+                        )
                     } label: {
                         Label(ProductText.playlists.text, systemImage: "list.number").wupsyFont(
                             size: 11, weight: .medium)
@@ -639,10 +647,28 @@ struct LibraryView: View {
             ForEach(QualityProfile.allCases) { Text($0.title).tag($0) }
         }
     }
+    private func requestPlaylistDeletion(_ id: UUID) {
+        guard deletingPlaylist == nil, playlist.canDelete(id) else { return }
+        deletingPlaylist = playlist.definition(id)
+    }
+
+    private func requestFocusedPlaylistDeletion() {
+        guard let id = sidebarPlaylistID else { return }
+        requestSelectedPlaylistDeletion(id)
+    }
+
+    private func requestSelectedPlaylistDeletion(_ id: UUID) {
+        guard page == .playlist, playlistsExpanded, playlist.selectedPlaylistID == id else {
+            return
+        }
+        requestPlaylistDeletion(id)
+    }
+
     private func playlistNavigationRow(_ definition: PlaylistDefinition) -> some View {
         Button {
             playlist.select(definition.id)
             page = .playlist
+            sidebarPlaylistID = playlistSidebarFocus.focus() ? definition.id : nil
         } label: {
             HStack(spacing: 9) {
                 Text(definition.name).lineLimit(1)
@@ -665,6 +691,12 @@ struct LibraryView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onKeyPress(keys: [.delete, .deleteForward]) { press in
+            guard press.modifiers.intersection([.command, .control, .option, .shift]).isEmpty
+            else { return .ignored }
+            requestSelectedPlaylistDeletion(definition.id)
+            return .handled
+        }
         .simultaneousGesture(
             TapGesture(count: 2).onEnded {
                 playlist.select(definition.id)
@@ -683,7 +715,7 @@ struct LibraryView: View {
             }
             .disabled(!playlist.canEdit)
             Button(ProductText.deleteAction.text, role: .destructive) {
-                deletingPlaylist = definition
+                requestPlaylistDeletion(definition.id)
             }
             .disabled(!playlist.canDelete(definition.id))
         }

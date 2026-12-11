@@ -42,6 +42,8 @@ A combination such as ⇧⌘P means: hold Shift and Command, then press P.
 | ← → ↑ ↓ | Moves the selection between wallpaper cards; the preview follows | The wallpaper grid has focus |
 | ↵ | Renames the selected wallpaper | The wallpaper grid has focus |
 | ⌫ or ⌦ | Removes the selected wallpaper from the library, like **Remove Wallpaper from Library** in its context menu | The wallpaper grid has focus; your original files stay |
+| ⌫ or ⌦ | Opens the confirmation to delete the selected playlist | The selected playlist in the sidebar has focus; its wallpapers stay in the library |
+| ⌫ or ⌦ | Removes the marked wallpaper from the playlist | The marked entry has focus in the playlist order; the wallpaper stays in the library and other playlists |
 | Esc | Cancels a card that is being dragged to a new position | During the drag |
 
 There are no shortcuts for **Stop** and for **Revert to Saved**; use the buttons and menus. See [Organize](GUIDE.md#organize) and [Apply, pause, stop](GUIDE.md#apply-pause-stop).

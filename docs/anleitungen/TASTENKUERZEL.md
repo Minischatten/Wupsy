@@ -42,6 +42,8 @@ Eine Kombination wie ⇧⌘P bedeutet: Umschalt und Befehl halten und P drücken
 | ← → ↑ ↓ | Bewegt die Auswahl zwischen den Karten; die Vorschau folgt | Das Raster der Hintergrundbilder hat den Fokus |
 | ↵ | Benennt das gewählte Hintergrundbild um | Das Raster hat den Fokus |
 | ⌫ oder ⌦ | Entfernt das gewählte Hintergrundbild aus der Mediathek, wie **Wallpaper aus der Mediathek entfernen** im Kontextmenü | Das Raster hat den Fokus; deine Originaldateien bleiben |
+| ⌫ oder ⌦ | Öffnet die Bestätigung zum Löschen der gewählten Playlist | Die gewählte Playlist in der Seitenleiste hat den Fokus; ihre Hintergrundbilder bleiben in der Mediathek |
+| ⌫ oder ⌦ | Entfernt das markierte Hintergrundbild aus der Playlist | Der markierte Eintrag in der Playlist-Reihenfolge hat den Fokus; das Hintergrundbild bleibt in der Mediathek und in anderen Playlists |
 | Esc | Bricht das Verschieben einer Karte ab | Während des Ziehens |
 
 Für **Stoppen** und **Zurück zur gesicherten Version** gibt es keine Kurzbefehle; nutze die Tasten und Menüs. Siehe [Verwalten](ANLEITUNG.md#verwalten) und [Anwenden, pausieren, stoppen](ANLEITUNG.md#anwenden-pausieren-stoppen).

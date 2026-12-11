@@ -12,6 +12,8 @@ struct WallpaperPlaylistView: View {
     @Environment(\.controlActiveState) private var controlActiveState
     /// The highlighted row. It is only a mark: it starts nothing and is not saved.
     @State private var selection: UUID?
+    @StateObject private var entryFocus = LibraryCollectionFocus()
+    @State private var keyboardEntryID: UUID?
     @State private var dropTargetID: UUID?
     @State private var dropAtEnd = false
 
@@ -124,7 +126,12 @@ struct WallpaperPlaylistView: View {
                             }
                         }
                     }.frame(maxWidth: .infinity, maxHeight: .infinity)
-                }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(
+                    LibraryCollectionResponder(focus: entryFocus, remove: removeFocusedEntry)
+                        .allowsHitTesting(false)
+                )
                 GroupBox(ProductText.playlistFromLibrary.text) {
                     Group {
                         if library.items.isEmpty {
@@ -194,6 +201,7 @@ struct WallpaperPlaylistView: View {
         }
         .onChange(of: playlistID) { _, _ in
             selection = nil
+            keyboardEntryID = nil
             dropTargetID = nil
             dropAtEnd = false
         }
@@ -247,6 +255,23 @@ struct WallpaperPlaylistView: View {
             let current = playlist.state.playback?.currentWallpaperID, library.active?.id == current
         else { return nil }
         return current
+    }
+
+    private func selectEntry(_ id: UUID) {
+        selection = id
+        keyboardEntryID = entryFocus.focus() ? id : nil
+    }
+
+    private func removeFocusedEntry() {
+        guard let id = keyboardEntryID, selection == id,
+            playlist.selectedPlaylistID == playlistID,
+            definition.wallpaperIDs.contains(id), playlist.canEditDefinition(playlistID)
+        else { return }
+        removeEntry(id)
+    }
+
+    private func removeEntry(_ id: UUID) {
+        playlist.perform { try playlist.remove(id, from: playlistID) }
     }
 
     private func play(_ id: UUID) {
@@ -306,11 +331,11 @@ struct WallpaperPlaylistView: View {
             }
             .disabled(!playlist.canEditDefinition(playlistID))
             // Outside the lock on editing: a locked entry can still be marked and played.
-            .simultaneousGesture(TapGesture().onEnded { selection = item.id })
+            .simultaneousGesture(TapGesture().onEnded { selectEntry(item.id) })
             .simultaneousGesture(TapGesture(count: 2).onEnded { play(item.id) })
             .help(ProductText.playlistEntryHelp.text)
             Button {
-                playlist.perform { try playlist.remove(item.id, from: playlistID) }
+                removeEntry(item.id)
             } label: {
                 PlaylistEntryButtonLabel(systemName: "xmark.circle")
             }
