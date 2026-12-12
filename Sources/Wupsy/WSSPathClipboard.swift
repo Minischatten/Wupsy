@@ -1,13 +1,21 @@
 import AppKit
 import simd
 
+extension CodingUserInfoKey {
+    fileprivate static let pathVersion = CodingUserInfoKey(rawValue: "pathVersion")!
+}
+
 /// A path shape as text on the clipboard: the curve and the proportions of its
 /// movement rectangle, nothing else of the effect. The format is versioned on its
 /// own and documented in docs/formats/WSS-PATH-CLIPBOARD.md. Pasted text is
 /// untrusted and passes the same checks as a scene.
 struct WSSPathClipboard: Equatable {
     static let type = "wupsy.path"
-    static let version = 1
+    static let positionedType = NSPasteboard.PasteboardType("com.wirdschonsoftware.wupsy.path-v2")
+    var perspective: WSSPathPerspective?
+    var depth: WSSMusicNotesDepth?
+    var originalRegion: WSSSceneDocumentV1.Region?
+    var canvas: WSSSceneDocumentV1.Canvas?
     /// Far more than the 16 anchors of the largest path need.
     static let maximumBytes = 64 * 1024
 
@@ -27,32 +35,50 @@ struct WSSPathClipboard: Equatable {
     }
 
     private struct Size: Decodable {
+        var origin: SIMD2<Double>?
         var width: Double
         var height: Double
 
-        enum CodingKeys: String, CodingKey, CaseIterable { case width, height }
+        enum CodingKeys: String, CodingKey, CaseIterable { case x, y, width, height }
 
         init(from decoder: Decoder) throws {
-            try decoder.fields(CodingKeys.allCases.map(\.rawValue))
+            let positioned = decoder.userInfo[.pathVersion] as? Int == 2
+            try decoder.fields(positioned ? ["x", "y", "width", "height"] : ["width", "height"])
             let c = try decoder.container(keyedBy: CodingKeys.self)
+            if positioned {
+                origin = try SIMD2(
+                    c.decode(Double.self, forKey: .x), c.decode(Double.self, forKey: .y))
+            }
             width = try c.decode(Double.self, forKey: .width)
             height = try c.decode(Double.self, forKey: .height)
         }
     }
 
     private struct Body: Decodable {
+        var canvas: WSSSceneDocumentV1.Canvas?
+        var perspective: WSSPathPerspective?
+        var depth: WSSMusicNotesDepth?
         var frame: Size
         var closed: Bool
         var direction: WSSMusicNotesPath.Direction
         var anchors: [WSSMusicNotesPath.Anchor]
 
         enum CodingKeys: String, CodingKey, CaseIterable {
-            case type, version, frame, closed, direction, anchors
+            case type, version, frame, closed, direction, anchors, canvas, perspective, depth
         }
 
         init(from decoder: Decoder) throws {
-            try decoder.fields(CodingKeys.allCases.map(\.rawValue))
+            let positioned = decoder.userInfo[.pathVersion] as? Int == 2
+            try decoder.fields(
+                CodingKeys.allCases.filter {
+                    positioned || ![.canvas, .perspective, .depth].contains($0)
+                }.map(\.rawValue))
             let c = try decoder.container(keyedBy: CodingKeys.self)
+            perspective = try c.decodeIfPresent(WSSPathPerspective.self, forKey: .perspective)
+            depth = try c.decodeIfPresent(WSSMusicNotesDepth.self, forKey: .depth)
+            if c.contains(.canvas) {
+                canvas = try c.decode(WSSSceneDocumentV1.Canvas.self, forKey: .canvas)
+            }
             frame = try c.decode(Size.self, forKey: .frame)
             closed = try c.decode(Bool.self, forKey: .closed)
             direction = try c.decode(WSSMusicNotesPath.Direction.self, forKey: .direction)
@@ -70,25 +96,48 @@ struct WSSPathClipboard: Equatable {
             let header = try? JSONDecoder().decode(Header.self, from: data),
             header.type == Self.type
         else { throw WSSPathClipboardError.notPathData }
-        guard header.version == Self.version else { throw WSSPathClipboardError.version }
+        guard let version = header.version, version == 1 || version == 2 else {
+            throw WSSPathClipboardError.version
+        }
 
         let body: Body
         do {
-            body = try JSONDecoder().decode(Body.self, from: data)
+            let decoder = JSONDecoder()
+            decoder.userInfo[.pathVersion] = version
+            body = try decoder.decode(Body.self, from: data)
         } catch let error as DecodingError {
             throw WSSPathClipboardError.field(Self.name(of: error))
         } catch WSSDocumentError.unknownFields(let fields, _) {
             throw WSSPathClipboardError.unknownField(fields.joined(separator: ", "))
+        } catch WSSSceneError.invalid(let detail) {
+            throw WSSPathClipboardError.field(detail)
         } catch WSSDocumentError.invalid(let detail) {
             throw WSSPathClipboardError.field(detail)
         }
 
+        perspective = body.perspective
+        depth = body.depth
         frame = SIMD2(body.frame.width, body.frame.height)
+        let origin = body.frame.origin ?? .zero
+        if version == 2 {
+            guard abs(origin.x) <= 1_000_000, abs(origin.y) <= 1_000_000,
+                (1...8192).contains(frame.x), (1...8192).contains(frame.y),
+                frame.x * frame.y <= 33_554_432,
+                [origin.x, origin.y].allSatisfy({ $0 == 0 || Float($0) != 0 })
+            else { throw WSSPathClipboardError.frame }
+            if let size = body.canvas {
+                guard size.width > 0, size.height > 0 else {
+                    throw WSSPathClipboardError.field("canvas")
+                }
+                canvas = size
+            }
+        }
         let region = WSSSceneDocumentV1.Region(
-            x: 0, y: 0, width: Float(frame.x), height: Float(frame.y))
+            x: Float(origin.x), y: Float(origin.y), width: Float(frame.x), height: Float(frame.y))
         guard (try? WSSMusicNotesLayer.validateRegion(region)) != nil else {
             throw WSSPathClipboardError.frame
         }
+        if version == 2 { originalRegion = region }
         let count = body.anchors.count
         guard
             (WSSMusicNotesPath.minimumAnchors...WSSMusicNotesPath.maximumAnchors).contains(count)
@@ -146,11 +195,20 @@ struct WSSPathClipboard: Equatable {
             "    {\"position\": \(point($0.position)), \"incoming\": \(point($0.incoming)), "
                 + "\"outgoing\": \(point($0.outgoing))}"
         }.joined(separator: ",\n")
+        let origin = originalRegion.map { "\"x\": \(Double($0.x)), \"y\": \(Double($0.y)), " } ?? ""
+        func field<T: Encodable>(_ key: String, _ value: T?) -> String {
+            guard originalRegion != nil, let value, let data = try? JSONEncoder().encode(value)
+            else { return "" }
+            return "\"\(key)\": \(String(decoding: data, as: UTF8.self)), "
+        }
+        let extras = field("perspective", perspective) + field("depth", depth)
+        let hint =
+            canvas.map { "\"canvas\": {\"width\": \($0.width), \"height\": \($0.height)}, " } ?? ""
         return """
             {
               "type": "\(Self.type)",
-              "version": \(Self.version),
-              "frame": {"width": \(number(frame.x)), "height": \(number(frame.y))},
+              "version": \(originalRegion == nil ? 1 : 2),
+              \(extras)\(hint)"frame": {\(origin)"width": \(number(frame.x)), "height": \(number(frame.y))},
               "closed": \(path.closed),
               "direction": "\(path.direction.rawValue)",
               "anchors": [
@@ -186,6 +244,8 @@ struct WSSPathClipboard: Equatable {
 enum WSSPathClipboardError: Error, Equatable {
     case empty, tooLarge, notJSON, notPathData, version, frame, anchorCount, coordinates
     case tooClose, tooComplex, closed
+    case changed, image
+    case missingOrigin
     case field(String)
     case unknownField(String)
 
@@ -194,6 +254,9 @@ enum WSSPathClipboardError: Error, Equatable {
             WSSPathClipboardText.text("error." + key, language: language)
         }
         switch self {
+        case .changed: return text("changed")
+        case .image: return text("image")
+        case .missingOrigin: return text("missingOrigin")
         case .empty: return text("empty")
         case .tooLarge: return text("tooLarge")
         case .notJSON: return text("notJSON")
@@ -224,36 +287,112 @@ extension WSSEditorDocument {
     func copyPath(_ id: WSSLayerID) {
         guard canCopyPath(id), let layer = pathLayer(id), let path = layer.path else { return }
         let size = SIMD2(Double(layer.region.width), Double(layer.region.height))
+        var value = WSSPathClipboard(frame: size, path: path)
+        let item = NSPasteboardItem()
+        item.setString(value.text, forType: .string)
+        value.originalRegion = layer.region
+        value.canvas = state.workingModel.canvas
+        value.perspective = layer.perspective
+        value.depth = layer.depth
+        if case .musicNotes = layer.content, value.depth?.includesStaff == nil {
+            value.depth?.includesStaff = false
+        }
+        item.setData(Data(value.text.utf8), forType: WSSPathClipboard.positionedType)
         pathPasteboard.clearContents()
-        pathPasteboard.setString(
-            WSSPathClipboard(frame: size, path: path).text, forType: .string)
+        pathCopyOrigin = nil
+        if pathPasteboard.writeObjects([item]), let route = value.depth,
+            let option = depthTargetOptions.first(where: {
+                $0.depthID == route.target && $0.visible
+            }),
+            let asset = pathImageAsset(option.id)
+        {
+            pathCopyOrigin = WSSPathCopyOrigin(
+                board: pathPasteboard, count: pathPasteboard.changeCount,
+                session: state.sessionID, wallpaper: project.handle.wallpaper.id, image: option.id,
+                asset: asset, value: value
+            )
+        }
     }
 
-    /// Replaces the curve of the layer with the one on the clipboard, inside the
-    /// layer's own movement rectangle, as one Undo step. Like a path template it
-    /// changes no other setting. Anything invalid changes nothing.
-    func pastePath(_ id: WSSLayerID) throws {
+    /// Keep the public text path independent of the additional positioned representation.
+    func readPath(original: Bool) throws -> WSSPathClipboard {
+        if original, let item = pathPasteboard.pasteboardItems?.first,
+            item.types.contains(WSSPathClipboard.positionedType)
+        {
+            guard let data = item.data(forType: WSSPathClipboard.positionedType) else {
+                throw WSSPathClipboardError.empty
+            }
+            guard data.count <= WSSPathClipboard.maximumBytes else {
+                throw WSSPathClipboardError.tooLarge
+            }
+            guard
+                let text = String(data: data, encoding: .utf8)
+            else { throw WSSPathClipboardError.notJSON }
+            return try WSSPathClipboard(text: text)
+        }
+        guard let text = pathPasteboard.string(forType: .string), !text.isEmpty else {
+            throw WSSPathClipboardError.empty
+        }
+        return try WSSPathClipboard(text: text)
+    }
+
+    func pastePath(
+        _ id: WSSLayerID, original: Bool = false,
+        settings: WSSPathPasteSettings? = nil,
+        confirm: ([String]) -> Bool = { _ in false }
+    ) throws {
         guard canPastePath(id), finishEditing(),
             let index = identity.layers.firstIndex(where: { $0.id == id }),
             let layer = pathLayer(id)
         else { return }
-        guard let text = pathPasteboard.string(forType: .string), !text.isEmpty else {
-            throw WSSPathClipboardError.empty
+        let pasted = try settings?.value ?? readPath(original: original)
+        try settings?.check(self, id)
+
+        if original || settings != nil, case .musicNotes(let notes) = layer.content,
+            notes.placementMode == .freeSingle
+        {
+            throw WSSPathClipboardError.field("placement")
         }
-        let pasted = try WSSPathClipboard(text: text)
         guard layer.allowsClosedPath || !pasted.path.closed else {
             throw WSSPathClipboardError.closed
         }
-        let region = layer.region
-        let path = pasted.placed(in: SIMD2(Double(region.width), Double(region.height)))
+        let region: WSSSceneDocumentV1.Region
+        let path: WSSMusicNotesPath
+        if original {
+            guard let source = pasted.originalRegion else {
+                throw WSSPathClipboardError.missingOrigin
+            }
+            region = source
+            path = pasted.path
+        } else {
+            region = layer.region
+            path = pasted.placed(in: SIMD2(Double(region.width), Double(region.height)))
+        }
         try WSSPathClipboard.check(path, in: region)
 
         finishMusicNotesPathGesture()
         endCanvasTransform()
-        var model = state.workingModel
+        let before = state.workingModel
+        var model = before
         model.layers[index].content = try model.layers[index].content.replacingPath(
             path, region: region, stretched: false)
-        try mutate(model, name: WSSPathClipboardText.text("pasteUndo"))
+        if let settings {
+            try settings.apply(to: &model, index: index, document: self)
+        }
+        if original {
+            let warnings = pasted.warnings(in: model.canvas)
+            if !warnings.isEmpty {
+                _ = try model.explainingLimits { try model.scene() }
+                guard confirm(warnings), canPastePath(id), state.workingModel == before,
+                    identity.layers[index].id == id
+                else { return }
+            }
+        }
+        try settings?.check(self, id)
+        try mutate(
+            model,
+            name: WSSPathClipboardText.text(
+                settings != nil ? "settings" : original ? "original" : "pasteUndo"))
         if musicNotesPathEditLayer == id { musicNotesPathAnchor = nil }
     }
 
@@ -268,5 +407,37 @@ enum WSSPathClipboardText {
         let full = "editor.path.clipboard." + key
         if let language { return Localization.string(key: full, language: language) }
         return Localization.string(key: full)
+    }
+}
+
+extension WSSPathClipboard {
+    func warnings(in target: WSSSceneDocumentV1.Canvas) -> [String] {
+        guard let region = originalRegion else { return [] }
+        var messages: [String] = []
+        if let canvas, canvas != target { messages.append("resolution") }
+        let bounds = CGRect(x: 0, y: 0, width: target.width, height: target.height)
+        let curve = CGMutablePath()
+        func point(_ p: SIMD2<Double>) -> CGPoint {
+            CGPoint(
+                x: Double(region.x) + p.x * Double(region.width),
+                y: Double(region.y) + p.y * Double(region.height))
+        }
+        let anchors = path.anchors
+        curve.move(to: point(anchors[0].position))
+        for i in 0..<(path.closed ? anchors.count : anchors.count - 1) {
+            let next = anchors[(i + 1) % anchors.count]
+            curve.addCurve(
+                to: point(next.position), control1: point(anchors[i].outgoing),
+                control2: point(next.incoming))
+        }
+        let box = curve.boundingBoxOfPath
+        if box.minX < 0 || box.minY < 0 || box.maxX > bounds.maxX || box.maxY > bounds.maxY {
+            // Intersections with the four edges, including curves with both endpoints outside.
+            let boundary = CGPath(rect: bounds, transform: nil)
+            let first = point(anchors[0].position)
+            let enters = bounds.contains(first) || !curve.lineIntersection(boundary).isEmpty
+            messages.append(enters ? "partial" : "outside")
+        }
+        return messages
     }
 }

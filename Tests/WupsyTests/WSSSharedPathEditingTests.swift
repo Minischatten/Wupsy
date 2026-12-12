@@ -10,6 +10,8 @@ import simd
 
     /// A layer that only supports open paths, as surface flow will.
     private struct OpenOnly: WSSPathLayer {
+        var perspective: WSSPathPerspective?
+        var depth: WSSMusicNotesDepth?
         var path: Path? = .editorDefault
         var region = WSSSceneDocumentV1.Region(x: 0, y: 0, width: 640, height: 360)
         var visible = true

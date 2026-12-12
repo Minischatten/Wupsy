@@ -33,6 +33,7 @@ import SwiftUI
     @Published var pathTransformInput = WSSPathTransformInput()
     /// Where paths are copied to and pasted from. Tests inject a private one.
     var pathPasteboard = NSPasteboard.general
+    var pathCopyOrigin: WSSPathCopyOrigin?
     @Published var pathDrawing: WSSPathDrawing?
     var focusCanvas: (() -> Void)?
     var musicNotesPathPreviewTask: Task<Void, Never>?

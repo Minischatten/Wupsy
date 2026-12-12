@@ -100,7 +100,7 @@ by clicking anywhere on their headers.
   [drawing and transform tools](MUSIC-NOTES.md#draw-your-own-bézier-path).
   **Copy Path** and **Paste Path** fit the shape proportionally into the target
   Bézier frame. Shapes can travel between Particles, Music Notes and Slime surface
-  flow. Slime requires an open path. Layer settings stay with their own layer.
+  flow. Slime requires an open path. Layer settings stay with their own layer. Use **Paste at Original Position** from the arrow beside **Paste Path** to copy the source frame position and size as well. **Paste with Settings…** lets you choose placement, perspective and depth changes separately.
 - **Distribution** controls particle count, even or random spacing and spread.
   On a line or curve, **Particle Spread Width** controls the cross-path area.
   The seed is a whole number from 0 to 4,294,967,295. Adding a layer and pressing

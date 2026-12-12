@@ -5,6 +5,8 @@ import Foundation
 /// gestures, undo and the inspector controls work on this alone. The path type
 /// and several editor members keep their Music Notes names.
 protocol WSSPathLayer {
+    var perspective: WSSPathPerspective? { get set }
+    var depth: WSSMusicNotesDepth? { get set }
     var path: WSSMusicNotesPath? { get set }
     var region: WSSSceneDocumentV1.Region { get }
     var visible: Bool { get }

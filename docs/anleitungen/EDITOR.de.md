@@ -108,7 +108,7 @@ Ein Klick auf die gesamte Gruppenüberschrift öffnet oder schließt ihre Einste
   **Pfad kopieren** und **Pfad einfügen** passen die Form proportional in den
   Bézierrahmen des Ziels ein. Partikel, Musiknoten und Schleim-Oberflächenfluss
   können Pfade austauschen. Schleim benötigt einen offenen Pfad. Die Einstellungen
-  der Effekte bleiben bei ihrer jeweiligen Ebene.
+  der Effekte bleiben bei ihrer jeweiligen Ebene. Über den Pfeil neben **Pfad einfügen** übernimmt **An Originalposition einsetzen** auch Position und Größe des Quellrahmens. Über **Mit Einstellungen einsetzen …** wählst du Platzierung, Perspektive und Tiefenwechsel getrennt.
 - **Verteilung** bietet Anzahl, gleichmäßige oder zufällige Verteilung und
   Streuung. Auf Linien und Kurven bestimmt die **Partikelbandbreite** die
   Querstreuung. Der Seed ist eine ganze Zahl von 0 bis 4.294.967.295. Eine neue

@@ -148,7 +148,7 @@ Slime paths stay open. A longer path may need a longer emission interval; the ba
 
 ### Copy and paste a path
 
-**Copy Path** and **Paste Path** carry a path shape between Slime surface flow, Music Notes and Particles Bézier layers, also between wallpapers. The path is fitted into your movement rectangle without distortion; all Slime settings stay. Slime does not support closed paths, and a much longer path may need a longer emission interval. Wupsy then pastes nothing and says why. More in the [Music Notes guide](MUSIC-NOTES.md#copy-and-paste-a-path).
+**Copy Path** and **Paste Path** carry a path shape between Slime surface flow, Music Notes and Particles Bézier layers, also between wallpapers. The path is fitted into your movement rectangle without distortion; all Slime settings stay. Slime does not support closed paths, and a much longer path may need a longer emission interval. Wupsy then pastes nothing and says why. More in the [Music Notes guide](MUSIC-NOTES.md#copy-and-paste-a-path). Use **Paste at Original Position** from the arrow beside **Paste Path** to copy the source frame position and size as well. **Paste with Settings…** lets you choose placement, perspective and depth changes separately.
 
 ### Transform the whole path
 

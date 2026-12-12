@@ -200,7 +200,7 @@ Binding for all agents and contributors:
 
 Latest release: [Wupsy 0.9.1 (Build 6)](https://github.com/Minischatten/Wupsy/releases/tag/v0.9.1). Version
 0.10.0 is feature complete on `main`. Remaining work focuses on fixes, stability, compatibility,
-necessary usability corrections and release preparation. Accepted
+and release preparation. Accepted
 work is documented in its owning contracts: the [built-in manual](docs/MANUAL.md), [historical library
 folders](BACKUP-FORMAT.md#historical-library-folders), [native JPEG](docs/WSS-JPEG-RESOURCES.md), [Slime
 drains and target drops](docs/effects/SLIME.md), [bubbles](docs/effects/BUBBLES.md), [editor
@@ -215,6 +215,13 @@ checks on physical Apple silicon. The [resource limits](docs/effects/PARTICLES.m
 remain in effect. Accepted rendering limits include [local band correction at tight turns and
 retraces](docs/effects/PARTICLES.md#light-band) and minor pixel differences with perspective and
 [depth compositing](docs/effects/PARTICLES.md#depth-changes).
+
+[Path transfer](docs/formats/WSS-PATH-CLIPBOARD.md) passed manual testing on a real wallpaper.
+Proportional fitting remains available. Exact placement copies the full geometry, including frame
+origin and size. Perspective and depth changes transfer independently, with verified image identity
+or explicit target selection. Effects stay independent. Persistent links are deferred to a later version.
+WSS and backup formats, rendering and cache architecture are unchanged. Path transfer adds no
+persistent render resources or background tasks.
 
 The last complete CI run covered 0.9.1. The [compatibility check](CONTRIBUTING.md#compiler-compatibility-check)
 is due before the next complete CI run.

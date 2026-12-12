@@ -1,13 +1,74 @@
-# Wupsy path clipboard format, version 1
+# Wupsy path clipboard format, versions 1 and 2
 
 A Bézier path shape as plain JSON text on the clipboard. In the Wupsy editor,
 **Copy Path** writes it and **Paste Path** reads it. Any other tool can write it
 too: put the text on the clipboard and paste. The version of this format has
 nothing to do with the version of the [WSS scene format](../../WSS-SCENE-FORMAT.md).
 
-It carries the **shape only**: anchors, curve grips, open or closed, direction and
-the proportions of the movement rectangle. It carries no position on the
-wallpaper and no effect setting.
+**Copy Path** writes one pasteboard item with two representations. Plain text
+remains version 1. The type `com.wirdschonsoftware.wupsy.path-v2` holds UTF-8
+version 2 JSON. Wupsy also accepts either version as plain text from other tools.
+A text-only round trip through another app may discard the second representation.
+Version 1 transfers geometry only. Neither version carries style, seed or motion settings.
+
+## Version 2 additions
+
+Use the version 1 structure below with `version` set to 2. Replace `frame` with
+`{"x": -12.5, "y": 45.25, "width": 600, "height": 300}` (example values).
+All four numbers are required. The origin is the bottom left of the frame in
+scene pixels from the bottom left of the scene. Both origin components must be
+finite and within ±1,000,000. Frame values use the scene model's Float precision.
+The optional top-level `canvas` object, for example
+`{"width": 1920, "height": 1080}`, must contain precisely two positive integer
+dimensions. Wupsy includes it to flag different scene resolutions. All other
+fields, geometry checks and byte limits are shared. Unknown fields and nulls are rejected.
+
+**Paste at Original Position** uses the dedicated representation when present,
+otherwise v2 text. It replaces the frame and uses the fractions unchanged.
+Missing origins and invalid data never trigger automatic fitting. Different known
+canvas sizes or a partially or fully off-canvas curve prompt for confirmation.
+The coordinates remain absolute even outside the destination. The check concerns
+the curve itself, excluding symbol extent and glow. Free single notes cannot use
+this action. The existing **Paste Path** action fits either text version into
+the destination frame and ignores the original location.
+
+### Optional version 2 settings
+
+Two independent top-level objects are allowed. Older geometry-only v2 data remains valid.
+Readers predating these fields may reject extended v2. The plain v1 representation stays unchanged.
+The size limit applies to each entire representation. All fields below are required within
+their object except `includesStaff`. Unknown fields and nulls are invalid, including in
+unselected settings. Values use scene model precision.
+
+- `perspective` example `{"enabled":true,"start":155,"end":48}`. Boolean `enabled` and
+  finite numeric percentages `start` and `end` in 10…200 inclusive. The first and last
+  anchors define the endpoints regardless of motion direction. Closed paths store
+  the settings without applying them.
+- `depth` example `{"enabled":false,"target":"877BBA29-5C5E-5DD5-B635-5CF281649B66","start":"behind","changes":[{"position":42.5,"side":"inFront"}],"includesStaff":true}`.
+  Boolean `enabled`, image UUID string `target`, initial side `start` and array `changes`
+  with zero to eight entries. Each entry contains a finite numeric `position` strictly
+  between 0 and 100 and a `side`. Positions increase strictly in geometric arc length
+  percent. Both side fields accept only `behind` or `inFront`.
+- Music Notes writes the optional boolean `includesStaff` even when false. Its presence
+  replaces the Music Notes destination's staff choice. Absence preserves that choice.
+  Particles and Slime omit it on copy and discard it on transfer with a notice.
+
+**Paste with Settings…** starts with proportional fit and neither group selected.
+Original placement requires v2. The direct paste actions never apply either group.
+Missing groups are unavailable. Disabled groups retain all values, including the image
+binding. Animated Music Notes, Bézier Particles and Slime surface flow accept both groups.
+Single symbols cannot import these groups. Free single symbols cannot use this dialog.
+Geometry and selected groups, including any new image ID, pass full scene validation
+together and form one undo operation. No automatic adjustment of other settings occurs.
+
+The UUID is a hint, never proof of origin. Only the copying editor can automatically
+resolve it, with the same wallpaper, pasteboard generation and data, editor layer ID,
+unchanged image asset and unique matching visible source-over image. Text, duplicates,
+other editors and lost identity require explicit selection of an eligible image,
+even for disabled depth. The destination uses its own image UUID, allocating one if needed.
+A changed clipboard, selection or working revision invalidates the open dialog.
+
+## Version 1
 
 ## Structure
 
@@ -83,7 +144,7 @@ unchanged, if any rule fails.
 The geometry is checked twice: in the frame of the text and again in the movement
 rectangle of the target layer. The usual checks of the scene apply as well.
 
-## Placement when pasting
+## Placement with Paste Path
 
 The path is pasted into the **movement rectangle of the selected layer**. That
 rectangle keeps its position and size, exactly as when a path template is chosen.
@@ -100,7 +161,7 @@ not change the size of the pasted path. It does matter for the limits above.
 
 ## What the target layer keeps
 
-Pasting replaces the curve, `closed` and `direction`. Everything else of the layer
+Proportional pasting replaces the curve, `closed` and `direction`. Everything else of the layer
 stays: movement rectangle, colors, note size, speed, Slime settings, particle and band settings, perspective,
 depth target, depth sides and the position of a single anchored symbol.
 
@@ -185,7 +246,7 @@ A zigzag of straight segments: all grips are retracted.
 
 ### A closed path
 
-A circle of four anchors in a square frame. Music Notes only.
+A circle of four anchors in a square frame. Music Notes and Bézier Particles.
 
 ```json
 {

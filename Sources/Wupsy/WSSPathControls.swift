@@ -135,12 +135,10 @@ struct WSSPathControls<Hint: View>: View {
                     .disabled(!document.canCopyPath(layer))
                     .accessibilityIdentifier("wss.\(value.pathSubject).copyPath")
             }
-            Button(WSSPathClipboardText.text("paste")) {
-                // Clears an older error line; a refusal opens its own warning.
-                perform { document.pastePathShowingRefusal(layer) }
-            }
-            .disabled(!document.canPastePath(layer))
-            .accessibilityIdentifier("wss.\(value.pathSubject).pastePath")
+            WSSPathPasteButton(document: document, layer: layer, perform: perform)
+                .fixedSize()
+                .disabled(!document.canPastePath(layer))
+                .accessibilityIdentifier("wss.\(value.pathSubject).pastePath")
         }
         .help(WSSPathClipboardText.text("help"))
         if path != nil && value.allowsPathRemoval {
@@ -150,6 +148,102 @@ struct WSSPathControls<Hint: View>: View {
                         layer, name: WSSMusicNotesText.text("deletePath")
                     ) {
                         $0 = nil
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct WSSPathPasteButton: NSViewRepresentable {
+    let document: WSSEditorDocument
+    let layer: WSSLayerID
+    let perform: (() throws -> Void) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeNSView(context: Context) -> NSComboButton {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        menu.delegate = context.coordinator
+        menu.addItem(
+            withTitle: WSSPathClipboardText.text("original"),
+            action: #selector(Coordinator.original), keyEquivalent: ""
+        ).target = context.coordinator
+        let button = NSComboButton(
+            title: WSSPathClipboardText.text("paste"), menu: menu,
+            target: context.coordinator, action: #selector(Coordinator.fit))
+        button.style = .split
+        button.toolTip = WSSPathClipboardText.text("help")
+        return button
+    }
+
+    func updateNSView(_ button: NSComboButton, context: Context) {
+        context.coordinator.control = self
+        button.isEnabled = context.environment.isEnabled && document.canPastePath(layer)
+    }
+
+    @MainActor final class Coordinator: NSObject, NSMenuDelegate {
+        var control: WSSPathPasteButton
+        init(_ control: WSSPathPasteButton) { self.control = control }
+
+        func menuNeedsUpdate(_ menu: NSMenu) {
+            guard let item = menu.items.first else { return }
+            let doc = control.document
+            var reason: String?
+            if case .musicNotes(let notes) = doc.pathLayer(control.layer)?.content,
+                notes.placementMode == .freeSingle
+            {
+                reason = "mode"
+            } else if let value = try? doc.readPath(original: true), value.originalRegion == nil {
+                reason = "error.missingOrigin"
+            }
+            item.title = WSSPathClipboardText.text("original")
+            item.isEnabled = reason == nil && doc.canPastePath(control.layer)
+            while menu.items.count > 1 { menu.removeItem(at: 1) }
+            menu.addItem(
+                withTitle: WSSPathClipboardText.text("settings"), action: #selector(settings),
+                keyEquivalent: ""
+            ).target = self
+            menu.items[1].isEnabled = reason != "mode" && doc.canPastePath(control.layer)
+            if let reason {
+                menu.addItem(
+                    withTitle: WSSPathClipboardText.text(reason), action: nil,
+                    keyEquivalent: ""
+                ).isEnabled = false
+            }
+        }
+
+        @objc func fit() {
+            control.perform { control.document.pastePathShowingRefusal(control.layer) }
+        }
+
+        @objc func original() { paste(withSettings: false) }
+        @objc func settings() { paste(withSettings: true) }
+
+        private func paste(withSettings: Bool) {
+            let doc = control.document
+            control.perform {
+                doc.showingRefusal(WSSPathClipboardText.text("refused")) {
+                    let id = control.layer
+                    var settings: WSSPathPasteSettings?
+                    var original = true
+                    if withSettings {
+                        guard doc.canPastePath(id), doc.finishEditing() else { return }
+                        let dialog = try WSSPathPasteDialog(doc, WSSPathPasteSettings(doc, id))
+                        guard let result = dialog.run() else { return }
+                        settings = result
+                        original = dialog.original.state == .on
+                    }
+                    try doc.pastePath(id, original: original, settings: settings) { warnings in
+                        let alert = NSAlert()
+                        alert.messageText = WSSPathClipboardText.text("original")
+                        alert.informativeText = warnings.map { WSSPathClipboardText.text($0) }
+                            .joined(separator: "\n")
+                        alert.addButton(withTitle: WSSPathClipboardText.text("cancel"))
+                            .keyEquivalent = "\r"
+                        alert.addButton(withTitle: WSSPathClipboardText.text("original"))
+                        return alert.runModal() == .alertSecondButtonReturn
                     }
                 }
             }

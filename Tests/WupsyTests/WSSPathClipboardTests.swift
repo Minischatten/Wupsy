@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import XCTest
 import simd
 
@@ -195,6 +196,11 @@ import simd
         XCTAssertEqual(pasted.activePerspective, old.activePerspective)
         XCTAssertEqual(pasted.anchorPosition, 33)
         XCTAssertEqual(pasted.notes, old.notes)
+        try doc.pastePath(target, original: true)
+        var expected = old
+        expected.region = Self.wide
+        expected.path = doc.musicNotesLayer(source)?.path
+        XCTAssertEqual(doc.musicNotesLayer(target), expected)
     }
 
     func testPathsTravelBetweenWallpapers() async throws {
@@ -331,6 +337,7 @@ import simd
         XCTAssertFalse(doc.canCopyPath(id))
         let model = doc.state.workingModel
         try doc.pastePath(id)
+        try doc.pastePath(id, original: true)
         XCTAssertEqual(doc.state.workingModel, model)
         XCTAssertNotNil(doc.pathDrawing)
     }
@@ -363,7 +370,7 @@ import simd
             ("#FF0000", .notJSON),
             (json(type: "\"wupsy.color\""), .notPathData),
             (json(type: "7"), .notPathData),
-            (json(version: "2"), .version),
+            (json(version: "3"), .version),
             (json(version: "\"1\""), .notPathData),
             ("{\"type\": \"wupsy.path\"}", .version),
             ("{\"type\": \"wupsy.path\", \"version\": 1}", .field("frame")),
@@ -464,8 +471,581 @@ import simd
         }
     }
 
+    func testPositionedClipboardAndUndo() async throws {
+        let region = Region(x: -10.125, y: 37.75, width: 500.5, height: 200.25)
+        let music = try notes(closed: true, direction: .reverse, region: region)
+        try doc.addParticles(seed: 123)
+        let particle = try XCTUnwrap(doc.selection?.layer)
+        try doc.changeParticlesSource(particle, to: .openPath)
+        let target = try notes(region: Self.tall)
+        doc.copyPath(music)
+        XCTAssertEqual(pasteboard.pasteboardItems?.count, 1)
+        XCTAssertNil(try doc.readPath(original: false).originalRegion)
+        let source = try doc.readPath(original: true)
+        XCTAssertEqual(source.originalRegion, region)
+        XCTAssertEqual(source.canvas, doc.state.workingModel.canvas)
+        XCTAssertEqual(try WSSPathClipboard(text: source.text), source)
+        doc.undoManager.removeAllActions()
+        let before = doc.state.workingModel
+        XCTAssertThrowsError(try doc.pastePath(slime, original: true))
+        XCTAssertEqual(before, doc.state.workingModel)
+        XCTAssertFalse(doc.undoManager.canUndo)
+        var expected = try XCTUnwrap(doc.particlesLayer(particle))
+        expected.source = .bezier(region: region, path: source.path)
+        try doc.pastePath(particle, original: true)
+        XCTAssertEqual(doc.particlesLayer(particle), expected)
+        doc.undoManager.undo()
+        XCTAssertEqual(doc.state.workingModel, before)
+        XCTAssertFalse(doc.undoManager.canUndo)
+        doc.undoManager.redo()
+        XCTAssertEqual(doc.particlesLayer(particle), expected)
+        doc.copyPath(particle)
+        try doc.pastePath(target, original: true)
+        XCTAssertEqual(doc.pathLayer(target)?.region, region)
+        XCTAssertEqual(doc.pathLayer(target)?.path, source.path)
+        let saved = await doc.save()
+        XCTAssertTrue(saved)
+        let reopened = try await WSSEditorProjectLoader().load(doc.project.handle.wallpaper)
+        XCTAssertEqual(reopened.document, doc.state.workingModel)
+    }
+
+    func testOpenPathAcrossEffects() throws {
+        let music = try notes()
+        try doc.addParticles(seed: 17)
+        let particle = try XCTUnwrap(doc.selection?.layer)
+        try doc.changeParticlesSource(particle, to: .openPath)
+        doc.copyPath(music)
+        doc.undoManager.removeAllActions()
+        let incompatible = doc.state.workingModel
+        XCTAssertThrowsError(try doc.pastePath(slime, original: true) { _ in true })
+        XCTAssertEqual(doc.state.workingModel, incompatible)
+        XCTAssertFalse(doc.undoManager.canUndo)
+        try doc.changeSlime(slime, name: "Setup") { $0.configuration.dropInterval = 30 }
+        for source in [music, slime, particle] {
+            doc.copyPath(source)
+            let original = try doc.readPath(original: true)
+            for target in [music, slime, particle] {
+                let before = doc.state.workingModel
+                try doc.pastePath(target, original: true) { _ in true }
+                XCTAssertEqual(doc.pathLayer(target)?.region, original.originalRegion)
+                XCTAssertEqual(doc.pathLayer(target)?.path, original.path)
+                if doc.state.workingModel != before { doc.undoManager.undo() }
+                XCTAssertEqual(doc.state.workingModel, before)
+            }
+        }
+    }
+
+    func testExternalPositionAndRefusals() throws {
+        let id = try notes()
+        let before = doc.state.workingModel
+        func text(_ x: String) -> String {
+            json(
+                version: "2", frame: "{\"x\":\(x),\"y\":10,\"width\":400,\"height\":200}",
+                extra: ",\"canvas\":{\"width\":800,\"height\":600}")
+        }
+        for bad in [
+            json(), json(version: "2"), text("null"), text("true"), text("1000001"),
+            text("1e400"), text("0").replacingOccurrences(of: "canvas", with: "unknown"),
+        ] {
+            put(bad)
+            XCTAssertThrowsError(try doc.pastePath(id, original: true))
+            XCTAssertEqual(doc.state.workingModel, before)
+            XCTAssertFalse(doc.undoManager.canUndo)
+        }
+        let mixed = NSPasteboardItem()
+        mixed.setString(json(), forType: .string)
+        mixed.setData(Data(text("null").utf8), forType: WSSPathClipboard.positionedType)
+        pasteboard.clearContents()
+        XCTAssertTrue(pasteboard.writeObjects([mixed]))
+        XCTAssertThrowsError(try doc.pastePath(id, original: true))
+        XCTAssertEqual(doc.state.workingModel, before)
+        XCTAssertFalse(doc.undoManager.canUndo)
+        // The frame reaches onto the canvas but the entire line ends left of it.
+        put(text("-380"))
+        try doc.pastePath(id, original: true) { reasons in
+            XCTAssertEqual(reasons, ["resolution", "outside"])
+            return false
+        }
+        XCTAssertEqual(doc.state.workingModel, before)
+        XCTAssertFalse(doc.undoManager.canUndo)
+        try doc.pastePath(id, original: true) { _ in true }
+        XCTAssertEqual(doc.pathLayer(id)?.region.x, -380)
+        put(text("-100"))
+        XCTAssertEqual(
+            try doc.readPath(original: true).warnings(in: before.canvas), ["resolution", "partial"])
+        put(text("-15"))
+        XCTAssertEqual(try doc.readPath(original: true).warnings(in: before.canvas), ["resolution"])
+    }
+
+    func testNativePasteControl() async throws {
+        let source = try notes()
+        let target = try notes(region: Self.tall)
+        let controls = WSSPathControls(
+            document: doc, layer: target, value: try XCTUnwrap(doc.pathLayer(target)),
+            perform: { action in do { try action() } catch { XCTFail(String(describing: error)) } },
+            hint: { EmptyView() })
+        let host = NSHostingView(rootView: VStack { controls }.frame(width: 360))
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 360, height: 650), styleMask: [.titled],
+            backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentView = host
+        window.orderFrontRegardless()
+        host.layoutSubtreeIfNeeded()
+        try await Task.sleep(for: .milliseconds(150))
+        func find(_ view: NSView) -> NSComboButton? {
+            if let button = view as? NSComboButton { return button }
+            return view.subviews.compactMap(find).first
+        }
+        let button = try XCTUnwrap(find(host))
+        let menu = try XCTUnwrap(button.menu)
+        put(json())
+        menu.delegate?.menuNeedsUpdate?(menu)
+        XCTAssertFalse(menu.items[0].isEnabled)
+        doc.copyPath(source)
+        XCTAssertTrue(button.sendAction(button.action, to: button.target))
+        XCTAssertEqual(doc.pathLayer(target)?.region, Self.tall)
+        try assertSameShape(
+            try XCTUnwrap(doc.pathLayer(source)), try XCTUnwrap(doc.pathLayer(target)))
+        menu.delegate?.menuNeedsUpdate?(menu)
+        XCTAssertTrue(menu.items[0].isEnabled)
+        menu.performActionForItem(at: 0)
+        XCTAssertEqual(doc.pathLayer(target)?.region, Self.wide)
+        XCTAssertEqual(doc.pathLayer(target)?.path, doc.pathLayer(source)?.path)
+        doc.undoManager.undo()
+        let enriched = try spatialSource()
+        doc.undoManager.removeAllActions()
+        let prior = doc.state.workingModel
+        for cancel in [true, false] {
+            menu.delegate?.menuNeedsUpdate?(menu)
+            XCTAssertEqual(menu.items[1].title, WSSPathClipboardText.text("settings"))
+            let timer = Timer(timeInterval: 0.25, repeats: false) { _ in
+                MainActor.assumeIsolated {
+                    func buttons(_ view: NSView) -> [NSButton] {
+                        view.subviews.compactMap { $0 as? NSButton }
+                            + view.subviews.flatMap(buttons)
+                    }
+                    guard let view = NSApp.modalWindow?.contentView else {
+                        XCTFail()
+                        NSApp.abortModal()
+                        return
+                    }
+                    let all = buttons(view)
+                    for key in ["original", "perspective", "depth"] {
+                        guard
+                            let check = all.first(where: {
+                                $0.title == WSSPathClipboardText.text(key)
+                            })
+                        else {
+                            XCTFail(key)
+                            NSApp.abortModal()
+                            return
+                        }
+                        XCTAssertEqual(check.state, .off)
+                        XCTAssertTrue(check.isEnabled)
+                        check.performClick(nil)
+                    }
+                    guard
+                        let action = all.first(where: {
+                            $0.title == WSSPathClipboardText.text(cancel ? "cancel" : "paste")
+                        })
+                    else {
+                        XCTFail()
+                        NSApp.abortModal()
+                        return
+                    }
+                    action.performClick(nil)
+                }
+            }
+            RunLoop.main.add(timer, forMode: .modalPanel)
+            menu.performActionForItem(at: 1)
+            timer.invalidate()
+            if cancel {
+                XCTAssertEqual(doc.state.workingModel, prior)
+                XCTAssertFalse(doc.undoManager.canUndo)
+            }
+        }
+        XCTAssertEqual(doc.musicNotesLayer(target)?.depth, doc.musicNotesLayer(enriched)?.depth)
+        XCTAssertEqual(
+            doc.musicNotesLayer(target)?.perspective, doc.musicNotesLayer(enriched)?.perspective)
+        XCTAssertEqual(doc.pathLayer(target)?.region, Self.wide)
+    }
+
+    func testSyntheticPositionedGPUWhenRequested() async throws {
+        guard let directory = ProcessInfo.processInfo.environment["WUPSY_PATH_SCENES"] else {
+            throw XCTSkip("No local synthetic comparison requested")
+        }
+        let root = URL(fileURLWithPath: directory)
+        for name in ["reference", "gold"] {
+            let folder = root.appendingPathComponent("scenes/" + name)
+            let wallpaper = Wallpaper(
+                title: name, path: folder.appendingPathComponent("scene.wss.json").path,
+                root: folder.path, kind: .scene,
+                managed: .init(directory: "WSS/" + name, entry: "scene.wss.json"),
+                sceneSource: .nativeWSS)
+            let project = try await WSSEditorProjectLoader().load(wallpaper)
+            let editor = WSSEditorDocument(project: project)
+            defer { editor.close() }
+            editor.pathPasteboard = pasteboard
+            let source = editor.identity.layers[0].id
+            let target = try XCTUnwrap(editor.identity.layers.last?.id)
+            let gpu = WSSStaticTests()
+            let before = try gpu.render(
+                editor.previewResources, width: 960, height: 600, time: 1.25)
+            XCTAssertNotEqual(editor.pathLayer(source)?.region, editor.pathLayer(target)?.region)
+            editor.copyPath(source)
+            try editor.pastePath(target, original: true)
+            let a = try XCTUnwrap(editor.pathLayer(source))
+            let b = try XCTUnwrap(editor.pathLayer(target))
+            XCTAssertEqual(a.region, b.region)
+            XCTAssertEqual(a.path, b.path)
+            let table = try XCTUnwrap(a.path).prepare(in: a.region)
+            XCTAssertEqual(table, try XCTUnwrap(b.path).prepare(in: b.region))
+            await editor.waitForPreview()
+            XCTAssertTrue(editor.previewIsCurrent)
+            let after = try gpu.render(editor.previewResources, width: 960, height: 600, time: 1.25)
+            XCTAssertNotEqual(before, after)
+            try before.write(to: root.appendingPathComponent(name + "-before.bgra"))
+            try after.write(to: root.appendingPathComponent(name + "-after.bgra"))
+            print("Matched stations", name, table.samples.count)
+        }
+    }
+
+    private func spatialSource(closed: Bool = false) throws -> WSSLayerID {
+        let source = try notes(closed: closed, direction: .reverse)
+        try doc.setDepthTarget(doc.identity.layers[0].id, for: source)
+        try doc.changeMusicNotesPlacement(source, name: "Setup") {
+            var scale = WSSPathPerspective()
+            scale.start = 159.5
+            scale.end = 57
+            $0.perspective = scale
+            $0.depth?.enabled = false
+            $0.depth?.start = .behind
+            $0.depth?.changes = [.init(position: 23.5, side: .inFront)]
+            $0.depth?.includesStaff = true
+        }
+        doc.copyPath(source)
+        return source
+    }
+
+    func testSettingsMatrix() async throws {
+        let source = try spatialSource()
+        let target = try notes(region: Self.tall)
+        try doc.setDepthTarget(doc.identity.layers[1].id, for: target)
+        let old = try XCTUnwrap(doc.musicNotesLayer(target))
+        let copy = try doc.readPath(original: true)
+        XCTAssertEqual(try WSSPathClipboard(text: copy.text), copy)
+        XCTAssertNil(try doc.readPath(original: false).depth)
+        XCTAssertNil(try doc.readPath(original: false).perspective)
+        XCTAssertEqual(copy.depth?.enabled, false)
+        XCTAssertEqual(copy.perspective?.enabled, false)
+        for original in [false, true] {
+            for mask in 0...3 {
+                var choice = try WSSPathPasteSettings(doc, target)
+                XCTAssertEqual(choice.automatic, doc.identity.layers[0].id)
+                choice.perspective = mask & 1 != 0
+                choice.depth = mask & 2 != 0
+                let before = doc.state.workingModel
+                doc.undoManager.removeAllActions()
+                try doc.pastePath(target, original: original, settings: choice)
+                var expected = old
+                if original { expected.region = Self.wide }
+                expected.path = original ? copy.path : copy.placed(in: SIMD2(240, 600))
+                if choice.perspective { expected.perspective = copy.perspective }
+                if choice.depth { expected.depth = copy.depth }
+                XCTAssertEqual(doc.musicNotesLayer(target), expected)
+                doc.undoManager.undo()
+                XCTAssertFalse(doc.undoManager.canUndo)
+                XCTAssertEqual(doc.state.workingModel, before)
+                doc.undoManager.redo()
+                XCTAssertEqual(doc.musicNotesLayer(target), expected)
+                doc.undoManager.undo()
+            }
+        }
+        var both = try WSSPathPasteSettings(doc, target)
+        both.depth = true
+        both.perspective = true
+        try doc.pastePath(target, original: true, settings: both)
+        XCTAssertEqual(doc.musicNotesLayer(target)?.depth, doc.musicNotesLayer(source)?.depth)
+        let saved = await doc.save()
+        XCTAssertTrue(saved)
+        let reopened = try await WSSEditorProjectLoader().load(doc.project.handle.wallpaper)
+        XCTAssertEqual(reopened.document, doc.state.workingModel)
+    }
+
+    func testSettingsExternalAndIdentity() async throws {
+        _ = try spatialSource()
+        let id = try notes(region: Self.tall)
+        let value = try doc.readPath(original: true)
+        let copy = WSSEditorLivePreviewTests()
+        try await copy.setUp()
+        defer { try? copy.helper.tearDownWithError() }
+        let other = try await WSSEditorDocument(
+            project: copy.project("WSS-Slime-Surface-Flow-Depth-v1"))
+        other.pathPasteboard = pasteboard
+        defer { other.close() }
+        let foreign = try notes(in: other)
+        XCTAssertEqual(other.depthTargetOptions.last?.depthID, value.depth?.target)
+        var choice = try WSSPathPasteSettings(other, foreign)
+        XCTAssertNil(choice.automatic)
+        choice.depth = true
+        XCTAssertThrowsError(try other.pastePath(foreign, settings: choice))
+        XCTAssertFalse(other.undoManager.canUndo)
+        choice.chosen = other.identity.layers[1].id
+        try other.pastePath(foreign, settings: choice)
+        XCTAssertEqual(
+            other.musicNotesLayer(foreign)?.depth?.target,
+            Array(other.depthTargetOptions.reversed())[1].depthID)
+        let image = doc.identity.layers[0].id
+        let stale = try WSSPathPasteSettings(doc, id)
+        try doc.setVisibility(false, layer: image)
+        XCTAssertThrowsError(try doc.pastePath(id, settings: stale))
+        var hidden = try WSSPathPasteSettings(doc, id)
+        XCTAssertNil(hidden.automatic)
+        hidden.depth = true
+        hidden.chosen = image
+        XCTAssertThrowsError(try doc.pastePath(id, settings: hidden))
+        doc.undoManager.undo()
+        var model = doc.state.workingModel
+        guard case .image(var replacement) = model.layers[0].content else { return XCTFail() }
+        replacement.asset = "assets/leaf.png"
+        model.layers[0].content = .image(replacement)
+        try doc.mutate(model, name: "Replace")
+        XCTAssertNil(try WSSPathPasteSettings(doc, id).automatic)
+        doc.undoManager.undo()
+        doc.select(.layer(image))
+        try doc.deleteLayer(image)
+        XCTAssertNil(doc.pathImageAsset(image))
+        XCTAssertNil(try WSSPathPasteSettings(doc, id).automatic)
+        doc.undoManager.undo()
+        let current = try WSSPathPasteSettings(doc, id)
+        put(value.text)
+        XCTAssertThrowsError(try doc.pastePath(id, settings: current))
+        var external = try WSSPathPasteSettings(doc, id)
+        XCTAssertNil(external.automatic)
+        external.depth = true
+        let dialog = WSSPathPasteDialog(doc, external)
+        dialog.depth.performClick(nil)
+        XCTAssertFalse(dialog.alert.buttons[0].isEnabled)
+        dialog.images.selectItem(at: 1)
+        dialog.update()
+        XCTAssertTrue(dialog.alert.buttons[0].isEnabled)
+        dialog.depth.performClick(nil)
+        XCTAssertFalse(dialog.images.isEnabled)
+        external.chosen = image
+        try doc.pastePath(id, settings: external)
+        XCTAssertEqual(doc.musicNotesLayer(id)?.depth, value.depth)
+    }
+
+    func testSettingsImageIDAndIneligibleImage() throws {
+        _ = try spatialSource()
+        let id = try notes(region: Self.tall)
+        var model = doc.state.workingModel
+        guard case .image(var image) = model.layers[1].content else { return XCTFail() }
+        image.depthID = nil
+        model.layers[1].content = .image(image)
+        try doc.mutate(model, name: "Setup")
+        let chosen = doc.identity.layers[1].id
+        var choice = try WSSPathPasteSettings(doc, id)
+        put(choice.value.text)
+        choice = try WSSPathPasteSettings(doc, id)
+        choice.chosen = chosen
+        choice.depth = true
+        doc.undoManager.removeAllActions()
+        try doc.pastePath(id, original: true, settings: choice)
+        let after = doc.state.workingModel
+        let bound = try XCTUnwrap(doc.musicNotesLayer(id)?.depth?.target)
+        XCTAssertEqual(doc.depthTargetOptions.first(where: { $0.id == chosen })?.depthID, bound)
+        XCTAssertNotEqual(bound, choice.value.depth?.target)
+        doc.undoManager.undo()
+        XCTAssertEqual(doc.state.workingModel, model)
+        XCTAssertFalse(doc.undoManager.canUndo)
+        doc.undoManager.redo()
+        XCTAssertEqual(doc.state.workingModel, after)
+        doc.undoManager.undo()
+        image.composition = "replace"
+        model.layers[1].content = .image(image)
+        try doc.mutate(model, name: "Setup")
+        var rejected = try WSSPathPasteSettings(doc, id)
+        rejected.chosen = chosen
+        rejected.depth = true
+        XCTAssertThrowsError(try doc.pastePath(id, settings: rejected))
+        XCTAssertEqual(doc.state.workingModel, model)
+    }
+
+    func testSettingsAvailability() throws {
+        let target = try notes()
+        put(json())
+        let plain = try WSSPathPasteDialog(doc, WSSPathPasteSettings(doc, target))
+        XCTAssertFalse(plain.original.isEnabled)
+        XCTAssertFalse(plain.perspective.isEnabled)
+        XCTAssertFalse(plain.depth.isEnabled)
+        put(json(version: "2", frame: #"{"x":0,"y":0,"width":400,"height":200}"#))
+        let geometry = try WSSPathPasteDialog(doc, WSSPathPasteSettings(doc, target))
+        XCTAssertTrue(geometry.original.isEnabled)
+        XCTAssertFalse(geometry.perspective.isEnabled)
+        XCTAssertFalse(geometry.depth.isEnabled)
+        _ = try spatialSource()
+        try doc.changeMusicNotesPlacement(target, name: "Setup") { $0.placement = .anchoredSingle }
+        let single = try WSSPathPasteDialog(doc, WSSPathPasteSettings(doc, target))
+        XCTAssertFalse(single.perspective.isEnabled)
+        XCTAssertFalse(single.depth.isEnabled)
+        try doc.changeMusicNotesPlacement(target, name: "Setup") { $0.placement = .freeSingle }
+        XCTAssertThrowsError(try WSSPathPasteSettings(doc, target))
+    }
+
+    func testSettingsStrictData() throws {
+        let frame = #"{"x":0,"y":0,"width":400,"height":200}"#
+        let scale = #","perspective":{"enabled":false,"start":123,"end":10}"#
+        let route =
+            #","depth":{"target":"6F0E2C01-8F4B-4C1A-9E6D-0A1B2C3D4E5F","enabled":true,"start":"behind","changes":[{"position":20,"side":"inFront"}]}"#
+        for part in [scale, route, scale + route] {
+            XCTAssertNoThrow(
+                try WSSPathClipboard(text: json(version: "2", frame: frame, extra: part)))
+            XCTAssertThrowsError(try WSSPathClipboard(text: json(extra: part)))
+        }
+        for bad in [
+            #","depth":null"#, #","perspective":null"#,
+            scale.replacingOccurrences(of: "123", with: "201"),
+            scale.replacingOccurrences(of: "false", with: "0"),
+            route.replacingOccurrences(of: "20,", with: "100,"),
+            route.replacingOccurrences(of: "inFront", with: "side"),
+            route.replacingOccurrences(of: "target", with: "uuid"),
+            route.replacingOccurrences(of: "true", with: "true,\"includesStaff\":null"),
+        ] {
+            XCTAssertThrowsError(
+                try WSSPathClipboard(text: json(version: "2", frame: frame, extra: bad)))
+        }
+    }
+
+    func testSettingsEffectsAndLimits() throws {
+        let music = try spatialSource()
+        try doc.addParticles(seed: 42)
+        let particle = try XCTUnwrap(doc.selection?.layer)
+        try doc.changeParticlesSource(particle, to: .openPath)
+        try doc.changeSlime(slime, name: "Setup") { $0.configuration.dropInterval = 30 }
+        for source in [music, particle, slime] {
+            doc.copyPath(source)
+            for target in [particle, slime, music] {
+                var choice = try WSSPathPasteSettings(doc, target)
+                choice.perspective = true
+                choice.depth = true
+                try doc.pastePath(target, original: true, settings: choice)
+                XCTAssertEqual(
+                    doc.pathLayer(target)?.depth?.includesStaff, target == music ? true : nil)
+                XCTAssertEqual(doc.pathLayer(target)?.perspective, choice.value.perspective)
+                XCTAssertEqual(doc.pathLayer(target)?.depth?.changes, choice.value.depth?.changes)
+            }
+        }
+        _ = try spatialSource(closed: true)
+        var closed = try WSSPathPasteSettings(doc, particle)
+        closed.perspective = true
+        closed.depth = true
+        try doc.pastePath(particle, settings: closed)
+        XCTAssertEqual(doc.pathLayer(particle)?.path?.closed, true)
+        XCTAssertThrowsError(try WSSPathPasteSettings(doc, slime))
+        try doc.changeParticles(particle, name: "Setup") {
+            $0.count = 1024
+            $0.appearance.halo = 48
+            $0.appearance.glow = 1
+        }
+        try doc.changeMusicNotesPlacement(music, name: "Setup") {
+            $0.perspective?.enabled = true
+            $0.perspective?.start = 200
+        }
+        doc.copyPath(music)
+        var large = try WSSPathPasteSettings(doc, particle)
+        large.perspective = true
+        large.depth = true
+        doc.undoManager.removeAllActions()
+        let before = doc.state.workingModel
+        XCTAssertThrowsError(try doc.pastePath(particle, settings: large))
+        XCTAssertEqual(doc.state.workingModel, before)
+        XCTAssertFalse(doc.undoManager.canUndo)
+    }
+
+    func testSettingsGoldOrbitWhenRequested() async throws {
+        guard let directory = ProcessInfo.processInfo.environment["WUPSY_K10C"] else {
+            throw XCTSkip("No synthetic Goldorbit requested")
+        }
+        let root = URL(fileURLWithPath: directory)
+        let folder = root.appendingPathComponent("scenes/gold")
+        let wallpaper = Wallpaper(
+            title: "gold", path: folder.appendingPathComponent("scene.wss.json").path,
+            root: folder.path, kind: .scene,
+            managed: .init(directory: "WSS/gold", entry: "scene.wss.json"), sceneSource: .nativeWSS)
+        let project = try await WSSEditorProjectLoader().load(wallpaper)
+        let editor = WSSEditorDocument(project: project)
+        defer { editor.close() }
+        editor.pathPasteboard = pasteboard
+        let source = editor.identity.layers[0].id
+        let target = editor.identity.layers[2].id
+        let old = try XCTUnwrap(editor.musicNotesLayer(target))
+        let gpu = WSSStaticTests()
+        let before = try gpu.render(editor.previewResources, width: 960, height: 600)
+        try before.write(to: root.appendingPathComponent("before.bgra"))
+        editor.copyPath(source)
+        var settings = try WSSPathPasteSettings(editor, target)
+        XCTAssertEqual(settings.automatic, editor.identity.layers[1].id)
+        settings.depth = true
+        settings.perspective = true
+        try editor.pastePath(target, original: true, settings: settings)
+        let a = try XCTUnwrap(editor.pathLayer(source))
+        let b = try XCTUnwrap(editor.musicNotesLayer(target))
+        var expected = old
+        expected.region = a.region
+        expected.path = a.path
+        expected.perspective = a.perspective
+        expected.depth = a.depth
+        XCTAssertEqual(b, expected)
+        let table = try XCTUnwrap(a.path).prepare(in: a.region)
+        XCTAssertEqual(table, try XCTUnwrap(b.path).prepare(in: b.region))
+        print("Stations", table.samples.count)
+        await editor.waitForPreview()
+        XCTAssertTrue(editor.previewIsCurrent)
+        func control(_ side: WSSMusicNotesDepth.Side) throws -> WSSStaticResources {
+            var model = editor.state.workingModel
+            var notes = b
+            notes.depth?.start = side
+            notes.depth?.changes = []
+            model.layers[2].content = .musicNotes(notes)
+            return try WSSStaticResources(
+                scene: model.scene(), assets: project.assets, device: project.resources.device)
+        }
+        let front = try control(.inFront)
+        let back = try control(.behind)
+        for t in [0.0, 1.0, 2.0, 4.0] {
+            func frame(_ resources: WSSStaticResources) throws -> Data {
+                try gpu.render(resources, width: 960, height: 600, time: t)
+            }
+            let actual = try frame(editor.previewResources)
+            try actual.write(to: root.appendingPathComponent("orbit-\(Int(t)).bgra"))
+            XCTAssertNotEqual(before, actual)
+            let f = try frame(front)
+            let z = try frame(back)
+            var visible = 0
+            var covered = 0
+            for i in stride(from: 0, to: f.count, by: 4) where abs(Int(f[i]) - Int(z[i])) > 20 {
+                if abs(Int(actual[i]) - Int(f[i])) <= 2 { visible += 1 }
+                if abs(Int(actual[i]) - Int(z[i])) <= 2 { covered += 1 }
+            }
+            print("Orbit", t, visible, covered)
+            if t == 0 {
+                XCTAssertGreaterThan(visible, 0)
+                XCTAssertGreaterThan(covered, 0)
+            }
+            if t == 2 { XCTAssertEqual(visible + covered, 0) }
+        }
+    }
+
     func testTextsInBothLanguages() {
-        for key in ["copy", "paste", "pasteUndo", "help"] {
+        for key in [
+            "copy", "paste", "pasteUndo", "help", "original", "error.missingOrigin", "resolution",
+            "partial", "outside", "cancel", "mode", "settings", "fitHint", "perspective", "depth",
+            "on", "off", "behind", "inFront", "neutral", "missing", "single", "skipStaff", "target",
+            "choose", "unverified", "lost", "error.changed", "error.image",
+        ] {
             for language in ["de", "en"] {
                 XCTAssertFalse(
                     WSSPathClipboardText.text(key, language: language).contains("editor."), key)

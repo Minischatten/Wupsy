@@ -347,17 +347,18 @@ frame drag keeps the last valid state, and the pen bar shows its own hint.
 ## Path clipboard
 
 Editor only (`WSSPathClipboard.swift`), for every `WSSPathLayer`: **Copy Path**
-and **Paste Path** exchange the shape as text in the
+and **Paste Path** exchange the shape as text. **Paste at Original Position** also transfers the frame via the
 [path clipboard format](../formats/WSS-PATH-CLIPBOARD.md), which defines format,
-limits, placement and what the target layer keeps. Pasting writes an ordinary
+limits, placement and what the target layer keeps. **Paste with Settings…** can also
+transfer perspective and depth independently. The editor checks the pasteboard generation,
+working revision, selection and image identity before committing the combined candidate. Pasting writes an ordinary
 path as one Undo step; copying changes nothing. Both are unavailable while the
 pen is active. There are no keyboard shortcuts, so text fields keep ⌘C and ⌘V.
 
 ## Shared path editing
 
-Path editing is shared between path layers; Music Notes is so far the only one,
-Slime surface flow is planned to follow. `WSSPathLayer` is the whole contract:
-the optional path, the movement rectangle it is normalized to, visibility,
+Music Notes, Slime surface flow and Bézier Particles share path editing. `WSSPathLayer` is the whole contract:
+the optional path, perspective and depth, the movement rectangle it is normalized to, visibility,
 whether the path is active, whether closed paths are allowed, and a subject name.
 
 Shared: anchor and grip edits, insertion, removal, smoothing, templates,

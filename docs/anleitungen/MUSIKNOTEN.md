@@ -49,8 +49,12 @@ Einen offenen Pfad kannst du an beiden Enden weiterzeichnen. Klicke auf **Pfad v
 
 **Pfad kopieren** legt die Form des Pfads als Text in die Zwischenablage. **Pfad einfügen** übernimmt sie in eine andere Musiknotenebene, einen Schleim-Oberflächenfluss oder eine Partikelebene mit Bézierquelle, auch in einem anderen Wallpaper.
 
-- Übertragen werden nur Ankerpunkte, Griffe, offen oder geschlossen und die Richtung. Farbe, Größe, Geschwindigkeit, Tiefenziel und alle anderen Einstellungen der Zielebene bleiben.
-- Der Pfad wird ohne Verzerrung so groß wie möglich in den Bewegungsrahmen der Zielebene eingepasst und zentriert. Der Rahmen selbst ändert sich nicht.
+- **Pfad einfügen** zentriert die Form proportional im vorhandenen Zielrahmen.
+- Wähle am Pfeil daneben **An Originalposition einsetzen**, damit etwa Noten und Lichtband dieselbe Kurve nutzen. Der Rahmen wird in Szenenpixeln ab links unten übernommen. Bei anderer bekannter Szenengröße oder einer Kurve außerhalb der Arbeitsfläche fragt Wupsy nach. Auch ein vollständig außerhalb liegender Pfad bleibt nach Bestätigung dort.
+- Beide Aktionen übertragen Anker, Griffe, Richtung und Pfadtyp. Die Effekte bleiben unabhängig. Schweben und Partikelstreuung können die sichtbaren Abstände verändern. Farbe, Geschwindigkeit, Perspektive und Tiefenziel bleiben beim Ziel.
+- Wupsy kopiert zusätzlich zum v1-Text die Position. Reiner v1-Text enthält keine Position. Externes v2-JSON unterstützt beide Aktionen.
+- Unter **Mit Einstellungen einsetzen …** kannst du einpassen oder die Originalposition wählen. Perspektive und Tiefenwechsel lassen sich einzeln anwählen. Beide Häkchen sind anfangs aus. Auch deaktivierte Einstellungen behalten ihre Werte. Geschlossene Pfade speichern die Perspektive ohne sichtbare Wirkung. Einzelsymbole können diese Einstellungen nicht übernehmen.
+- Prüfe bei Tiefenwechseln das Zielbild. Kann Wupsy es nicht sicher zuordnen, wähle auch bei deaktivierter Route ein sichtbares Bild mit normaler Überlagerung, entferne das Häkchen für Tiefenwechsel oder brich ab. Das gilt auch bei einer Wallpaper-Kopie. Nur zwischen Musiknotenebenen wird die Notenlinienoption übertragen.
 - Tiefenwechsel behalten ihre Prozentwerte und liegen auf einer anderen Form deshalb an anderen Stellen.
 - Ein Einfügen ist ein Schritt für **Widerrufen** (⌘Z).
 - Ein geschlossener Pfad kann nicht in eine Schleimebene eingefügt werden.

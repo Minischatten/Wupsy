@@ -25,7 +25,7 @@ Point and line controls use the shared source-handle overlay and canvas transact
 Rectangles and Bézier frames use the standard canvas transform. Bézier anchors, grips,
 templates, pen, extension, transforms and placement from the clipboard go through the
 [shared path tools](MUSIC-NOTES.md) and [path format](../formats/WSS-PATH-CLIPBOARD.md).
-A path edit preserves particle and band parameters. Only a Bézier source participates
+Paste at Original Position also replaces the frame. A path edit preserves particle and band parameters. Only a Bézier source participates
 in path clipboard exchange. Line endpoints use scene coordinates.
 
 The seed uses [the shared field and dice](COMMON.md#seeds-in-the-editor) for particles and
@@ -100,8 +100,9 @@ Drawing overlapping sprites on separate sides can change source-over blending or
 even where the target is transparent. Minor pixel differences are accepted.
 
 The inspector and Canvas share the path depth controls with Music Notes and
-surface flow. Shape templates and the path clipboard preserve the target and
-numeric depth positions. Stretching a Bézier curve remaps marks to their points
+surface flow. Shape templates and geometry-only paste preserve the target and
+numeric depth positions. Paste with Settings can replace perspective and depth independently.
+The resulting perspective participates in the usual quad area validation. Stretching a Bézier curve remaps marks to their points
 on the transformed curve, and extension preserves marks on the original portion.
 The Edit Canvas uses the existing unanimated image pose and particle time zero.
 

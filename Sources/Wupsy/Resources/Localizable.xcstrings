@@ -8841,19 +8841,444 @@
         }
       }
     },
+    "editor.path.clipboard.original": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An Originalposition einsetzen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste at Original Position"
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.error.missingOrigin": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfadformat v1 enthält keine Rahmenposition. Verwende „Pfad einfügen“."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Path format v1 has no frame position. Use Paste Path."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.resolution": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Szenengrößen unterscheiden sich. Position und Größe bleiben in Szenenpixeln ab der linken unteren Ecke erhalten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The scene sizes differ. Position and size stay in scene pixels from the bottom left."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.partial": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pfad liegt teilweise außerhalb der Arbeitsfläche."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The path is partly outside the canvas."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.outside": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der gesamte Pfad liegt außerhalb der Arbeitsfläche. Trotzdem einsetzen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The entire path lies outside the canvas. Paste anyway?"
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Einstellungen einsetzen …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste with Settings…"
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.fitHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Originalposition wird der Pfad proportional in den Zielrahmen eingepasst. Nur gewählte Einstellungen werden ersetzt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave original position off to fit the path proportionally into the target frame. Only selected settings are replaced."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.perspective": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perspektive übernehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy perspective"
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.depth": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiefenwechsel übernehmen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy depth changes"
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.on": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiv"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enabled"
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.off": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inaktiv"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disabled"
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.behind": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dahinter"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "behind"
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.inFront": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "davor"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in front"
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.neutral": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei geschlossenen Pfaden bleibt die Perspektive gespeichert, aber ohne Wirkung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Closed paths store perspective without applying it."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.missing": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Zwischenablage nicht enthalten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing from the clipboard."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.single": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für Einzelsymbole nicht verfügbar."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unavailable for single symbols."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.skipStaff": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Notenlinienoption entfällt bei diesem Effekt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This effect omits the staff option."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.target": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zielbild"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target image"
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.choose": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zielbild auswählen …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose target image…"
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.unverified": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Quellbild ist nicht sicher zugeordnet. Wähle für die Tiefenwechsel ein sichtbares Zielbild."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The source image could not be verified. Choose a visible target image for depth changes."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.lost": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ursprüngliche Bild fehlt, wurde ersetzt, ist ausgeblendet oder ungeeignet. Wähle ein Zielbild."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The original image is missing, replaced, hidden or unsuitable. Choose a target image."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.error.changed": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwischenablage, Auswahl oder Dokument haben sich geändert. Öffne den Einfügedialog erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The clipboard, selection or document changed. Reopen the paste dialog."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.error.image": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein geeignetes Zielbild ausgewählt. Verwende ein sichtbares Bild mit normaler Überlagerung oder verzichte auf die Tiefenwechsel."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No suitable target image selected. Use a visible source-over image or skip depth changes."
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "editor.path.clipboard.mode": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle einen Pfadmodus."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a path mode."
+          }
+        }
+      }
+    },
     "editor.path.clipboard.help": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Überträgt nur die Pfadform. Eingefügt wird in den Bewegungsrahmen dieser Ebene, ohne die Form zu verzerren."
+            "value": "Klicke zum Einpassen in den Zielrahmen. Über den Pfeil wählst du die Originalposition oder zusätzliche Einstellungen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transfers the path shape only. Pasting fits it into this layer’s movement rectangle without distorting it."
+            "value": "Click to fit the path into the target frame. Use the arrow for original placement or additional settings."
           }
         }
       }
@@ -8932,13 +9357,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Version des Pfadformats wird nicht unterstützt. Unterstützt wird Version 1."
+            "value": "Diese Version des Pfadformats wird nicht unterstützt. Unterstützt werden Version 1 und 2."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This version of the path format is not supported. Version 1 is supported."
+            "value": "This version of the path format is not supported. Versions 1 and 2 are supported."
           }
         }
       }
@@ -8983,13 +9408,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Rahmen des Pfads ist ungültig. Breite und Höhe müssen zwischen 1 und 8192 liegen und zusammen höchstens 33.554.432 Pixel ergeben."
+            "value": "Der Rahmen des Pfads ist ungültig. X und Y dürfen höchstens ±1.000.000 betragen. Breite und Höhe müssen zwischen 1 und 8192 liegen und zusammen höchstens 33.554.432 Pixel ergeben."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The path frame is invalid. Width and height must be between 1 and 8192 and cover at most 33,554,432 pixels."
+            "value": "The path frame is invalid. X and Y must be within ±1,000,000. Width and height must be between 1 and 8192 and cover at most 33,554,432 pixels."
           }
         }
       }
