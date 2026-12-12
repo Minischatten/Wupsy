@@ -47,15 +47,24 @@ extension WSSEditorDocument {
         if let notes = musicNotesLayer(id) {
             return notes.placementMode == .animatedPath ? notes.depth : nil
         }
+        if let particles = particlesLayer(id), particles.source.followsPath {
+            return particles.depth
+        }
         return slimeLayer(id)?.depth
     }
 
     /// One Undo step through the same layer operations as the inspector.
-    private func changePathDepth(
+    func changePathDepth(
         _ id: WSSLayerID, name: String, change: (inout WSSMusicNotesDepth) -> Void
     ) throws {
         guard finishEditing() else { return }
-        if musicNotesLayer(id) != nil {
+        if particlesLayer(id) != nil {
+            try changeParticles(id, name: name) {
+                guard var depth = $0.depth else { return }
+                change(&depth)
+                $0.depth = depth
+            }
+        } else if musicNotesLayer(id) != nil {
             try changeMusicNotesPlacement(id, name: name) {
                 guard var depth = $0.depth else { return }
                 change(&depth)
@@ -110,6 +119,9 @@ extension WSSEditorDocument {
         depth.changes[drag.index].position = value
         var model = state.workingModel
         switch model.layers[index].content {
+        case .particles(var layer):
+            layer.depth = depth
+            model.layers[index].content = .particles(layer)
         case .musicNotes(var notes):
             notes.depth = depth
             model.layers[index].content = .musicNotes(notes)
@@ -184,6 +196,13 @@ struct WSSDepthTracker {
 extension WSSMusicNotesPathOverlay {
     /// The path as the aids measure it, in view points.
     func polyline(_ path: WSSMusicNotesPath) -> WSSPathPolyline? {
+        if usesStraightSource {
+            return WSSPathPolyline(
+                points: path.anchors.map {
+                    let view = viewport($0.position)
+                    return CGPoint(x: view.x, y: view.y)
+                })
+        }
         guard let region,
             let center = try? path.staffCenterline(
                 scale: SIMD2(Double(region.width), Double(region.height)))

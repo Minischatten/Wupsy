@@ -162,6 +162,21 @@ werden im Canvas gezogen. Dabei bleiben ihre Koordinaten Szenenwerte.
 | Pfadposition (%) / Path position (%)<br>Pfadposition (%) / Path position (%) | 0…100 % | N relative Bogenlänge eines Wechselpunkts bzw. Pfadankers | A Prozent des Pfads |
 | Größe am Anfang (%) / Size at path start (%)<br>Größe am Ende (%) / Size at path end (%) | 10…200 % | F Größenfaktor an den Enden eines offenen Pfads | A Prozent der Basisgröße |
 
+## Partikel (Particles)
+
+| Eingaben | Anzeige | Bedeutung |
+|---|---|---|
+| Position, Rahmenseiten, Punktquellradius und Linienendpunkte | px | S Quellgeometrie in Szenenpixeln |
+| Partikelbandbreite, Partikelgröße, Halogröße, Driftradius, Queramplitude, Lichtbanddicke und Strukturgröße | px | S Räumliche Werte in Szenenpixeln |
+| Richtung und Winkelstreuung | ° | S Rechts bei 0°, oben bei 90° |
+| Geschwindigkeit | px/s | S Entlang des Pfads oder entlang der gewählten Richtung |
+| Drift-, Quer- und Funkelfrequenz | Hz | F Basisfrequenzen der deterministischen Frequenzgruppen |
+| Deckkraft, Sternanteil, Halo- und Funkelintensität, Stärke, Weichheit und Variationen | % | B Anzeige normierter Modellwerte als Prozent |
+| Anzahl und Seed | ganze Zahl | F Bestand bzw. UInt32 |
+| Béziertransformationen | px, °, % | S Die gemeinsamen numerischen Pfadwerkzeuge |
+| Perspektive am Anfang und Ende | % | N Größenfaktoren an den geometrischen Pfadenden |
+| Tiefenmarken | % | N Anteil an der geometrischen Bogenlänge |
+
 ## CursorTrail (Maustrail)
 
 | Aktuell DE / EN | Bereich | Bedeutung und Abhängigkeit | Empfehlung und Eingriff |

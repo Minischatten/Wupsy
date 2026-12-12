@@ -66,6 +66,7 @@ extension WSSSceneDocumentV1.Layer {
         case .slime(let layer): return layer.editingTransform
         case .slimePuddle(let layer): return layer.transform
         case .image(let image): return image.transform
+        case .particles(let layer): return layer.canvasTransform
         case .musicNotes(let layer): return layer.canvasTransform
         case .starfield(let layer): return layer.starfield.canvasTransform
         case .storm(let layer): return WSSStormCanvas.transform(layer.storm)
@@ -82,6 +83,7 @@ extension WSSSceneLayer {
         case .musicNotes(let layer):
             return layer.placementMode != .freeSingle && layer.usesActivePath
         case .slime(let layer): return !layer.flows || layer.usesActivePath
+        case .particles(let layer): return layer.usesActivePath
         case .starfield, .bubbles: return false
         default: return true
         }
@@ -95,6 +97,7 @@ extension WSSSceneLayer {
                 ? try? layer.editingTransform.native() : try? layer.nativeTransform()
         case .slimePuddle(let layer): return try? layer.nativeTransform()
         case .image(let image): return image.transform
+        case .particles(let layer): return try? layer.canvasTransform?.native()
         case .musicNotes(let layer): return try? layer.canvasTransform.native()
         case .starfield(let layer): return try? layer.starfield.canvasTransform.native()
         case .storm(let layer): return try? WSSStormCanvas.transform(layer.storm).native()

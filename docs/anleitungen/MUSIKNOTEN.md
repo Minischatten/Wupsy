@@ -47,7 +47,7 @@ Einen offenen Pfad kannst du an beiden Enden weiterzeichnen. Klicke auf **Pfad v
 
 ### Pfad kopieren und einfügen
 
-**Pfad kopieren** legt die Form des Pfads als Text in die Zwischenablage. **Pfad einfügen** übernimmt sie in eine andere Musiknoten- oder Schleimebene, auch in einem anderen Wallpaper.
+**Pfad kopieren** legt die Form des Pfads als Text in die Zwischenablage. **Pfad einfügen** übernimmt sie in eine andere Musiknotenebene, einen Schleim-Oberflächenfluss oder eine Partikelebene mit Bézierquelle, auch in einem anderen Wallpaper.
 
 - Übertragen werden nur Ankerpunkte, Griffe, offen oder geschlossen und die Richtung. Farbe, Größe, Geschwindigkeit, Tiefenziel und alle anderen Einstellungen der Zielebene bleiben.
 - Der Pfad wird ohne Verzerrung so groß wie möglich in den Bewegungsrahmen der Zielebene eingepasst und zentriert. Der Rahmen selbst ändert sich nicht.

@@ -169,6 +169,20 @@ extension WSSSceneDocumentV1.Layer {
             try c.encode(image.effects, forKey: .effects)
             try c.encodeIfPresent(image.depthID, forKey: .depthID)
             try c.encodeIfPresent(image.animation, forKey: .animation)
+        case .particles(let layer):
+            try layer.validate()
+            try c.encode("particles", forKey: .type)
+            if !layer.visible { try c.encode(false, forKey: .visible) }
+            try c.encode(layer.source, forKey: .source)
+            try c.encode(layer.distribution, forKey: .distribution)
+            try c.encode(layer.count, forKey: .count)
+            try c.encode(layer.seed, forKey: .seed)
+            try c.encode(layer.bandWidth, forKey: .bandWidth)
+            try c.encode(layer.motion, forKey: .motion)
+            try c.encode(layer.appearance, forKey: .appearance)
+            try c.encodeIfPresent(layer.lightBand, forKey: .lightBand)
+            try c.encodeIfPresent(layer.perspective, forKey: .perspective)
+            try c.encodeIfPresent(layer.depth, forKey: .depth)
         case .musicNotes(let layer):
             try c.encode("musicNotes", forKey: .type)
             if !layer.visible { try c.encode(false, forKey: .visible) }

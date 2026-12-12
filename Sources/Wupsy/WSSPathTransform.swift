@@ -179,6 +179,17 @@ extension WSSSceneDocumentV1.Layer.Content {
         _ path: WSSMusicNotesPath, region: WSSSceneDocumentV1.Region, stretched: Bool
     ) throws -> Self {
         guard let current = pathLayer else { return self }
+        if case .particles(var layer) = self {
+            layer.source = .bezier(region: region, path: path)
+            try layer.source.validate()
+            if stretched, let depth = layer.depth, !depth.changes.isEmpty {
+                let map = try path.stretchMap(
+                    from: SIMD2(Double(current.region.width), Double(current.region.height)),
+                    to: SIMD2(Double(region.width), Double(region.height)))
+                if let map { layer.depth = depth.moved(map) }
+            }
+            return .particles(layer)
+        }
         var map: ((Float) -> Float)?
         if stretched {
             map = try path.stretchMap(

@@ -201,6 +201,7 @@ import SwiftUI
     @Published private(set) var canvasModel: WSSSceneDocumentV1
     var canvasImageDrag: (WSSLayerID, WSSImageProperty, Float)?
     /// An open slider drag of a bubble parameter: the model before it, for one Undo step.
+    var particlesSlider: (layer: WSSLayerID, key: String, original: WSSSceneDocumentV1)?
     var bubblesSlider: (layer: WSSLayerID, original: WSSSceneDocumentV1, name: String)?
 
     @Published var previewExpanded = false
@@ -347,6 +348,9 @@ import SwiftUI
             if let drag = self.fogSpeedDrag, drag.original != drag.draft {
                 return true
             }
+            if let drag = self.particlesSlider, drag.original != self.state.workingModel {
+                return true
+            }
             if let drag = self.bubblesSlider, drag.original != self.state.workingModel {
                 return true
             }
@@ -382,6 +386,7 @@ import SwiftUI
             self?.endStormColorInteraction()
             self?.endStarfieldColorInteraction()
             self?.endFogSpeedSlider()
+            self?.endParticlesSlider()
             self?.endBubblesSlider()
             self?.endMusicNotesStaffOpacity()
             self?.endMusicNotesMotion()
@@ -614,6 +619,7 @@ import SwiftUI
         endStormColorInteraction()
         endStarfieldColorInteraction()
         endFogSpeedSlider()
+        endParticlesSlider()
         endBubblesSlider()
         endMusicNotesStaffOpacity()
         endMusicNotesMotion()
@@ -1025,6 +1031,7 @@ import SwiftUI
         case .fog: return WSSFogText.text("title")
         case .bubbles: return WSSBubblesText.title
         case .musicNotes: return WSSMusicNotesText.title
+        case .particles: return Localization.string(key: "editor.particles.title")
         case .storm: return WSSStormText.title
         case .rain: return EditorText.effectRain.text
         case .trail: return EditorText.effectTrail.text
@@ -1081,7 +1088,7 @@ import SwiftUI
                 sections += effectSections
             }
             if image.effects.isEmpty { section(.effects, "Effects", [.init(.count, "0")]) }
-        case .starfield, .fog, .musicNotes, .bubbles, .slime, .slimePuddle: break
+        case .starfield, .fog, .musicNotes, .particles, .bubbles, .slime, .slimePuddle: break
         case .storm: break  // Dedicated editable storm inspector.
         case .rain(let layer):
             let r = layer.rain

@@ -38,7 +38,12 @@ struct WSSMusicNotesDepth: Codable, Equatable {
     init(target: UUID) { self.target = target }
 
     init(from decoder: Decoder) throws {
-        try decoder.fields(CodingKeys.allCases.map(\.rawValue))
+        try self.init(from: decoder, allowsStaff: true)
+    }
+
+    init(from decoder: Decoder, allowsStaff: Bool) throws {
+        try decoder.fields(
+            CodingKeys.allCases.filter { allowsStaff || $0 != .includesStaff }.map(\.rawValue))
         let c = try decoder.container(keyedBy: CodingKeys.self)
         enabled = try c.decode(Bool.self, forKey: .enabled)
         target = try c.decode(UUID.self, forKey: .target)
@@ -67,6 +72,29 @@ struct WSSMusicNotesDepth: Codable, Equatable {
         }
     }
 
+    var usesBothSides: Bool {
+        changes.contains { $0.side != start }
+    }
+
+    /// The same layout as Uniforms, for renderers evaluating authored arc positions.
+    static let metalSide = """
+        struct PathDepth {
+            float4 first, second;
+            uint4 section;
+        };
+
+        inline bool pathDepthMatches(float progress, constant PathDepth &depth) {
+            if (depth.section.z == 0) return true;
+            if (depth.section.w != 0 && progress == 1.0) progress = 0.0;
+            uint section = 0;
+            for (uint j = 0; j < depth.section.x; ++j) {
+                float mark = j < 4 ? depth.first[j] : depth.second[j - 4];
+                section += uint(progress >= mark);
+            }
+            return 1 + ((depth.section.y >> section) & 1) == depth.section.z;
+        }
+        """
+
     struct Uniforms {
         var first = SIMD4<Float>.zero
         var second = SIMD4<Float>.zero
@@ -92,7 +120,7 @@ struct WSSMusicNotesDepth: Codable, Equatable {
     }
 
     // Built once per resources snapshot, only for eligible visible targets.
-    // The sources are Music Notes and surface flow layers.
+    // The sources are path-bound Music Notes, surface flow and particles.
     static func plan(for scene: WSSScene) -> [Int: [Int]] {
         var targets: [UUID: Int] = [:]
         for (index, node) in scene.layers.enumerated() {
@@ -112,6 +140,9 @@ struct WSSMusicNotesDepth: Codable, Equatable {
             }
             if case .slime(let layer) = node, layer.visible, layer.usesActivePath {
                 depth = layer.depth
+            }
+            if case .particles(let layer) = node, layer.isEffective || layer.showsLightBand {
+                depth = layer.activeDepth
             }
             if let depth, depth.enabled, let target = targets[depth.target] {
                 result[target, default: []].append(index)

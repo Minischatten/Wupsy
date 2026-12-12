@@ -75,6 +75,9 @@ extension WSSEditorDocument {
         case .image(var image):
             image.visible = visible
             model.layers[index].content = .image(image)
+        case .particles(var layer):
+            layer.visible = visible
+            model.layers[index].content = .particles(layer)
         case .musicNotes(var layer):
             layer.visible = visible
             model.layers[index].content = .musicNotes(layer)

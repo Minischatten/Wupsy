@@ -15,11 +15,13 @@ extension WSSEditorDocument {
             let index = identity.layers.firstIndex(where: { $0.id == layer }),
             state.workingModel.layers[index].canvasTransform != nil
                 || bubblesLayer(layer)?.bubbles.editsSourceHandles == true
+                || particlesLayer(layer)?.source.canvasSourceShape != nil
         else { return false }
         return workingScene.layers[index].visible
     }
     func transformHelp(for target: WSSEditorSelection) -> String? {
         guard case .layer(let id) = target, canTransform(id) else { return nil }
+        if particlesLayer(id) != nil { return WSSParticlesText.text("canvasHelp") }
         if let notes = musicNotesLayer(id) {
             return WSSMusicNotesText.text(
                 notes.placementMode == .freeSingle ? "freeDragHelp" : "regionHelp")
@@ -125,6 +127,15 @@ extension WSSEditorDocument {
             return
         }
         switch model.layers[index].content {
+        case .particles(var layer):
+            let size = SIMD2(
+                transform.size[0] * transform.scale[0], transform.size[1] * transform.scale[1])
+            layer.source = layer.source.inEditorRegion(
+                .init(
+                    x: transform.center[0] - size.x / 2, y: transform.center[1] - size.y / 2,
+                    width: size.x, height: size.y))
+            try layer.source.validate()
+            model.layers[index].content = .particles(layer)
         case .slimePuddle(var layer):
             layer.transform = transform
             _ = try layer.nativeTransform()
@@ -244,6 +255,11 @@ extension WSSEditorDocument {
                 default: key = transaction.kind == .move ? "regionMoveUndo" : "regionResizeUndo"
                 }
                 undoName = WSSBubblesText.text(key)
+            } else if particlesLayer(transaction.layer) != nil {
+                undoName =
+                    transaction.kind == .rotate
+                    ? WSSPathTransformText.text("rotateUndo")
+                    : WSSParticlesText.text("geometryUndo")
             } else if starfieldLayer(transaction.layer) != nil {
                 undoName = WSSStarfieldText.title
             } else if stormLayer(transaction.layer) != nil {

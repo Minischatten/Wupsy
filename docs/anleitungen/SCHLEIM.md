@@ -148,7 +148,7 @@ Schleimpfade bleiben offen. Ein längerer Pfad braucht manchmal ein längeres Em
 
 ### Pfad kopieren und einfügen
 
-Mit **Pfad kopieren** und **Pfad einfügen** überträgst du eine Pfadform zwischen Schleim- und Musiknotenebenen, auch zwischen Wallpapern. Der Pfad wird ohne Verzerrung in deinen Bewegungsrahmen eingepasst; alle Schleimeinstellungen bleiben. Geschlossene Pfade sind beim Schleim nicht möglich, und ein deutlich längerer Pfad braucht manchmal ein längeres Emissionsintervall. Wupsy fügt dann nichts ein und nennt den Grund. Mehr dazu in der [Anleitung der Musiknoten](MUSIKNOTEN.md#pfad-kopieren-und-einfügen).
+Mit **Pfad kopieren** und **Pfad einfügen** überträgst du eine Pfadform zwischen Schleim-Oberflächenfluss, Musiknoten und Partikelebenen mit Bézierquelle, auch zwischen Wallpapern. Der Pfad wird ohne Verzerrung in deinen Bewegungsrahmen eingepasst; alle Schleimeinstellungen bleiben. Geschlossene Pfade sind beim Schleim nicht möglich, und ein deutlich längerer Pfad braucht manchmal ein längeres Emissionsintervall. Wupsy fügt dann nichts ein und nennt den Grund. Mehr dazu in der [Anleitung der Musiknoten](MUSIKNOTEN.md#pfad-kopieren-und-einfügen).
 
 ### Den ganzen Pfad verändern
 

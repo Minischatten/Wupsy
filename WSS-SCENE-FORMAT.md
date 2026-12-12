@@ -53,7 +53,7 @@ Canvas dimensions are positive integers, at most 8192 per axis and 32 Mi pixels
 in total. `title` is required, nonblank and at most 1024 UTF-8 bytes. Optional
 `background` is an RGB array in 0…1, default `[0,0,0]`.
 
-There are 1…128 ordered image, Rain, CursorTrail, Storm, Starfield, Fog, Music Notes or Slime layers, drawn from first to last.
+There are 1…128 ordered image, Rain, CursorTrail, Storm, Starfield, Fog, Music Notes, Bubbles, Particles or Slime layers, drawn from first to last.
 
 All layer types accept optional `name` display metadata. The string must be
 single-line, contain no control characters, and have 1…256 characters after
@@ -193,6 +193,14 @@ The original source is not needed after import.
 Playback is native document → validated WSSScene → native PNG assets → existing
 WSS resources → WSS player. Static/animated rendering, timing, pause/resume and
 resolution policy remain those of the existing WSS renderer. No external parser, resource provider or shader fingerprint participates in this path.
+
+## Native Particles layers
+
+A `type: "particles"` layer declares an analytic particle population. The v1 schema,
+defaults, validation and scene budgets are in the [Particles contract](docs/effects/PARTICLES.md).
+Older readers without the layer type reject the scene under strict validation. Readers
+with early Particles support also reject feature fields they do not recognize, including
+path perspective and depth changes. Existing v1 scenes retain their interpretation.
 
 ## Native Rain layers (additive v1 extension)
 

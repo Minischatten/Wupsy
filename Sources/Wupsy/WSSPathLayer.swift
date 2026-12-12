@@ -82,6 +82,7 @@ extension WSSSlimeLayer: WSSPathLayer {
 extension WSSSceneDocumentV1.Layer.Content {
     var pathLayer: (any WSSPathLayer)? {
         switch self {
+        case .particles(let layer) where layer.path != nil: return layer
         case .musicNotes(let layer): return layer
         case .slime(let layer) where layer.flows: return layer
         default: return nil

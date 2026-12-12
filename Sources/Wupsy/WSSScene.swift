@@ -44,6 +44,7 @@ enum WSSSceneLayer {
     case slimePuddle(WSSSlimePuddleLayer)
     case fog(WSSFogLayer)
     case musicNotes(WSSMusicNotesLayer)
+    case particles(WSSParticlesLayer)
     case bubbles(WSSBubblesLayer)
     var visible: Bool {
         switch self {
@@ -56,6 +57,7 @@ enum WSSSceneLayer {
         case .slimePuddle(let l): return l.visible
         case .fog(let l): return l.visible
         case .musicNotes(let l): return l.visible
+        case .particles(let l): return l.visible
         case .bubbles(let l): return l.visible
         }
     }
@@ -121,6 +123,7 @@ struct WSSScene {
             case .slimePuddle: return false
             case .fog(let l): return l.visible && l.fog.isAnimated && !fogIsEmpty(l)
             case .musicNotes(let l): return l.isAnimated
+            case .particles(let l): return l.isAnimated
             case .bubbles(let l): return l.isAnimated
             case .storm(let l): return l.isAnimated
             case .rain(let l):
@@ -213,6 +216,19 @@ struct WSSScene {
             guard noteCount <= WSSMusicNotesLayer.maximumPerScene else {
                 throw WSSSceneError.invalid("musicNotes scene budget")
             }
+        }
+        var particleLayers = 0
+        var particles = 0
+        var particleArea = 0.0
+        for case .particles(let layer) in layers {
+            try layer.validate()
+            particleLayers += 1
+            particles += layer.count
+            particleArea += layer.maximumQuadArea
+            guard particleLayers <= WSSParticlesLayer.maximumLayers,
+                particles <= WSSParticlesLayer.maximumPerScene,
+                particleArea <= WSSParticlesLayer.maximumQuadAreaPerScene
+            else { throw WSSSceneError.invalid("particles scene budget") }
         }
         var bubbleLayers = 0
         var bubbleSlots = 0

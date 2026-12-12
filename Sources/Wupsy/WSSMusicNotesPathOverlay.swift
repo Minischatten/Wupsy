@@ -6,6 +6,7 @@ import simd
     var region: WSSSceneDocumentV1.Region?
     var selected: Int?
     var isEditing = false
+    var usesStraightSource = false
     /// Depth change points in percent of the path length, shown as numbered ticks.
     var depthMarks: [Float] = []
     /// The configured side of every section, one more than `depthMarks`, while the

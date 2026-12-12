@@ -444,6 +444,11 @@ struct WSSEditorView: View {
                     WSSMusicNotesParameterControls(document: document, layer: id).id(id)
                 }
                 if document.effectAddress == nil, let id = document.selection?.layer,
+                    document.particlesLayer(id) != nil
+                {
+                    WSSParticlesParameterControls(document: document, layer: id).id(id)
+                }
+                if document.effectAddress == nil, let id = document.selection?.layer,
                     document.slimeLayer(id) != nil
                 {
                     WSSSlimeParameterControls(document: document, layer: id).id(id)

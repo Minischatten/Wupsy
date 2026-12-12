@@ -30,6 +30,10 @@ import XCTest
         try await exerciseTransfer(effect: .musicNotes)
     }
 
+    func testParticlesTransferKeepsPlayer() async throws {
+        try await exerciseTransfer(effect: .particles)
+    }
+
     func testBubblesTransferKeepsPlayer() async throws {
         try await exerciseTransfer(effect: .bubbles)
     }
@@ -40,7 +44,7 @@ import XCTest
 
     private enum TransferEffect {
         case slime, slimeThread, surfaceFlow, slimeRefraction, starfield, musicNotes, bubbles,
-            rotation
+            rotation, particles
     }
 
     private func exerciseTransfer(effect: TransferEffect) async throws {
@@ -71,6 +75,32 @@ import XCTest
             try doc.changeStarfield(id, name: "Twinkle") { $0.starfield.twinkleEnabled = true }
         case .musicNotes: try doc.addMusicNotes()
         case .bubbles: try doc.addBubbles(seed: 1)
+        case .particles:
+            var model = doc.state.workingModel
+            let index = try XCTUnwrap(
+                model.layers.firstIndex {
+                    if case .image = $0.content { return true }
+                    return false
+                })
+            if case .image(var image) = model.layers[index].content {
+                image.composition = "sourceOver"
+                image.animation = .init()
+                model.layers[index].content = .image(image)
+                try doc.mutate(model, name: "Rotating depth target")
+            }
+            let image = doc.identity.layers[index].id
+            try doc.addParticles(seed: 1)
+            let id = try XCTUnwrap(doc.selection?.layer)
+            try doc.changeParticlesSource(id, to: .openPath)
+            try doc.setDepthTarget(image, for: id)
+            try doc.addDepthChange(at: 35, layer: id)
+            try doc.changeParticles(id, name: "Motion and perspective") {
+                $0.setMovement(.path)
+                $0.perspective = .init()
+                $0.perspective?.enabled = true
+                $0.lightBand = .init()
+                $0.lightBand?.enabled = true
+            }
         case .rotation:
             let index = try XCTUnwrap(
                 doc.state.workingModel.layers.firstIndex {
@@ -129,6 +159,20 @@ import XCTest
             XCTAssertTrue(host.surface.player === original)
             XCTAssertTrue(doc.previewIsCurrent)
         }
+        if effect == .particles, ProcessInfo.processInfo.environment["WUPSY_PRT4A_FIXTURES"] != nil
+        {
+            let layer = try XCTUnwrap(doc.selection?.layer)
+            let time = original.elapsed
+            try doc.changeParticles(layer, name: "PRT4a preview edit") {
+                $0.appearance.opacity = 0.37
+            }
+            await doc.waitForPreview()
+            host.update(doc)
+            XCTAssertTrue(host.surface.player === original)
+            XCTAssertTrue(doc.previewIsCurrent)
+            XCTAssertGreaterThanOrEqual(original.elapsed, time)
+            XCTAssertFalse(original.view.isPaused)
+        }
         let resources = original.resources
 
         func transfer(_ action: () -> Void) async throws {
@@ -161,7 +205,17 @@ import XCTest
         XCTAssertNil(host.expandedWindow)
         await requirePresentation(of: original, windows, "after restoring")
 
-        if slime {
+        if effect == .particles, ProcessInfo.processInfo.environment["WUPSY_PRT4A_FIXTURES"] != nil
+        {
+            let started = ContinuousClock.now
+            try await transfer { host.expand() }
+            await requirePresentation(of: original, windows, "after enlarging again")
+            try await transfer { host.restore() }
+            await requirePresentation(of: original, windows, "after restoring again")
+            print("PRT4a preview: second expansion/restoration, \(started.duration(to: .now))")
+        }
+
+        if slime || effect == .particles {
             let restored = original
             doc.playing = false
             host.update(doc)

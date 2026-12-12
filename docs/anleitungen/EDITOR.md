@@ -69,7 +69,7 @@ rotation.
 
 ## Effects at a glance
 
-Wupsy has twelve native effects. Three act on an image layer; the others are layers of their own. To add an image effect, select an image layer, click **+** next to **Layers / Effects** and choose **Ripple**, **Clouds** or **Flow**. The other effects are in the same menu and need no selection. Effect layers can be hidden, renamed, reordered, duplicated, undone and saved like any other layer. Live Preview shows the motion; the Edit Canvas shows only the arrangement. Each effect has its own guide:
+Wupsy has thirteen native effects. Three act on an image layer; the others are layers of their own. To add an image effect, select an image layer, click **+** next to **Layers / Effects** and choose **Ripple**, **Clouds** or **Flow**. The other effects are in the same menu and need no selection. Effect layers can be hidden, renamed, reordered, duplicated, undone and saved like any other layer. Live Preview shows the motion; the Edit Canvas shows only the arrangement. Each effect has its own guide:
 
 | Effect | Kind | Guide |
 | --- | --- | --- |
@@ -81,12 +81,63 @@ Wupsy has twelve native effects. Three act on an image layer; the others are lay
 | **Storm** | layer: lightning and flashes of light | [Storm](STORM.md) |
 | **Starfield** | layer: stars, shooting stars and a Milky Way | [Starfield](STARFIELD.md) |
 | **Music Notes** | layer: notes and staff lines along paths | [Music Notes](MUSIC-NOTES.md) |
+| **Particles** | layer: luminous points and stars with an optional light band | [Particles](#particles) |
 | **Cursor Trail** | layer: a ribbon behind the pointer | [Cursor Trail](CURSOR-TRAIL.md) |
 | **Slime** | layer: threads, drops and flows of slime | [Slime](SLIME.md) |
 | **Slime Puddle** | layer: a pool that reacts to drops | [Slime](SLIME.md) |
 | **Bubbles** | layer: air and soap bubbles | [Bubbles](BUBBLES.md) |
 
 Ripple, Clouds and Flow are stacked on an image layer and work one after another in list order; see [shared stack ordering and validation](../effects/COMMON.md). Painting a mask for an effect writes independent file generations and never changes the original file. The selected mask overlay belongs to the editor state; it is not a saved layer. Where an effect has a mask, the **Mask** menu offers **Create Mask**, **Fill Mask**, **Clear Mask**, **Import Mask…** and **Remove Mask**. The central [overview of all guides](GUIDE.md#guides-for-every-topic) lists everything in one place.
+
+## Particles
+
+Choose **+ → Particles** to add a visible layer. Open the sections in its inspector
+by clicking anywhere on their headers.
+
+- **Source** offers the whole scene, rectangle, point, straight line, and open or
+  closed Bézier path. Select the layer to drag the frame, point and radius, or
+  line endpoints on the Edit Canvas. For a Bézier path, use the shared
+  [drawing and transform tools](MUSIC-NOTES.md#draw-your-own-bézier-path).
+  **Copy Path** and **Paste Path** fit the shape proportionally into the target
+  Bézier frame. Shapes can travel between Particles, Music Notes and Slime surface
+  flow. Slime requires an open path. Layer settings stay with their own layer.
+- **Distribution** controls particle count, even or random spacing and spread.
+  On a line or curve, **Particle Spread Width** controls the cross-path area.
+  The seed is a whole number from 0 to 4,294,967,295. Adding a layer and pressing
+  the dice generate seeds. The dice first commits a valid open input. Undo
+  restores that input after a roll, and a duplicate keeps the stored seed.
+- **Motion** offers the modes for the current source. Whole scene, rectangle and
+  point can use directed motion or gentle drift. A line can move along the path
+  or in a chosen direction; a Bézier path uses along-path motion. All sources can
+  be stationary. Selecting an incompatible source resets the motion mode to
+  Stationary and clears an unsupported crosswise-motion toggle. Crossing from a
+  line or curve to a non-path source also clears the light band, perspective and depth settings. Undo
+  restores those values with the old source.
+- **Appearance**, **Color** and **Glow and Twinkle** control the shape, size,
+  opacity, color or gradient, blend mode, halo and twinkle. Twinkle can animate
+  even stationary particles. The Edit Canvas shows their time-zero pose while
+  Live Preview follows its own playhead.
+- **Light Band** is available for a line or curve. It stays visible with zero
+  particles. Set band thickness, independent color, opacity and halo separately
+  from particle spread. Enable structure to choose fine grain or irregular
+  openings. Both profiles use the layer seed.
+
+### Particle perspective and depth
+
+On a line or an open Bézier path, expand **Perspective** and set the scale at each
+geometric end. It tapers particles, spread, halo and the structured light band.
+Reversing travel keeps the same taper. A closed path uses a neutral scale.
+
+For **Depth changes**, select a target image using Normal composition. Choose
+the starting side and add up to eight marks with an explicit side after each.
+Position the marks in percent in the inspector, or drag their numbered ticks
+along the path. The path context menu also adds or removes marks. At crossings
+the nearby branches keep their separate path positions.
+
+The transparent parts of the target reveal the particles behind them. In Live
+Preview, that coverage follows the animated image, including a mirrored back
+or an edge-on view. The Edit Canvas shows the base image pose and the time-zero
+particles. The light band follows the same depth marks even with no particles.
 
 ## Magnetic snapping
 
@@ -164,6 +215,7 @@ Wupsy limits what a wallpaper may contain so that editing, preview and playback 
 | Starfield | 8 layers and 65,536 stars together |
 | Storm | 8 layers |
 | Music Notes | 16 layers and 512 notes together |
+| Particles | 8 layers, up to 1,024 particles per layer and 4,096 per scene. Count, size and halo also share a coverage budget. |
 | Cursor Trail | 4,096 particles alive together (lifetime × emission rate) |
 | Rain | 8,192 raindrops together, including the margin outside the areas |
 | Slime | 16 Slime layers, 8 Slime Puddles, 64 drops falling at once and 32 flow segments at once in the scene |

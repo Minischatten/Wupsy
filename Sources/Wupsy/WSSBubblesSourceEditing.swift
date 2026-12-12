@@ -7,6 +7,7 @@ enum WSSBubblesSourceHandle: Equatable {
     case body
     /// One end of the line: 0 is left (or below), 1 right (or above) at the stored angle.
     case end(Int)
+    case radius
 }
 
 extension WSSBubblesConfiguration {
@@ -26,6 +27,7 @@ extension WSSBubblesConfiguration {
         func rounded(_ value: Double) -> Double { (value * 100).rounded() / 100 }
         var result = self
         switch handle {
+        case .radius: break
         case .body:
             result.sourceX = rounded(sourceX + delta.x)
             result.sourceY = rounded(sourceY + delta.y)
@@ -52,6 +54,24 @@ extension WSSBubblesConfiguration {
     }
 }
 
+/// Scene-space controls shared by line and point sources.
+enum WSSCanvasSourceShape {
+    case line(center: SIMD2<Float>, direction: SIMD2<Double>, length: Double)
+    case point(SIMD2<Float>, radius: Float?)
+
+    init(_ configuration: WSSBubblesConfiguration) {
+        if configuration.source == .line {
+            let angle = configuration.lineAngle * .pi / 180
+            self = .line(
+                center: SIMD2(Float(configuration.sourceX), Float(configuration.sourceY)),
+                direction: SIMD2(cos(angle), sin(angle)), length: configuration.lineLength)
+        } else {
+            self = .point(
+                SIMD2(Float(configuration.sourceX), Float(configuration.sourceY)), radius: nil)
+        }
+    }
+}
+
 /// Where the handles are, in view points.
 enum WSSBubblesSourceGeometry {
     /// The point, or the two ends of the line. The ends of a very short line are drawn apart,
@@ -60,17 +80,36 @@ enum WSSBubblesSourceGeometry {
         _ c: WSSBubblesConfiguration, origin: CGPoint, zoom: CGFloat, height: CGFloat,
         minimumHalfLength: CGFloat
     ) -> [CGPoint] {
-        let center = WSSCanvasGeometry.viewportPoint(
-            SIMD2(Float(c.sourceX), Float(c.sourceY)), origin: origin, zoom: zoom, height: height)
-        guard c.source == .line else { return [center] }
-        let angle = c.lineAngle * .pi / 180
-        let half = max(minimumHalfLength, CGFloat(c.lineLength) * zoom / 2)
-        // View coordinates grow downwards.
-        let x = CGFloat(cos(angle)) * half
-        let y = -CGFloat(sin(angle)) * half
-        return [
-            CGPoint(x: center.x - x, y: center.y - y), CGPoint(x: center.x + x, y: center.y + y),
-        ]
+        handles(
+            WSSCanvasSourceShape(c), origin: origin, zoom: zoom, height: height,
+            minimumHalfLength: minimumHalfLength)
+    }
+
+    static func handles(
+        _ shape: WSSCanvasSourceShape, origin: CGPoint, zoom: CGFloat, height: CGFloat,
+        minimumHalfLength: CGFloat
+    ) -> [CGPoint] {
+        func point(_ scene: SIMD2<Float>) -> CGPoint {
+            WSSCanvasGeometry.viewportPoint(scene, origin: origin, zoom: zoom, height: height)
+        }
+        switch shape {
+        case .point(let scene, let radius):
+            let center = point(scene)
+            guard let radius else { return [center] }
+            return [
+                center,
+                CGPoint(x: center.x + max(minimumHalfLength, CGFloat(radius) * zoom), y: center.y),
+            ]
+        case .line(let scene, let direction, let length):
+            let center = point(scene)
+            let half = max(minimumHalfLength, CGFloat(length) * zoom / 2)
+            let x = CGFloat(direction.x) * half
+            let y = -CGFloat(direction.y) * half
+            return [
+                CGPoint(x: center.x - x, y: center.y - y),
+                CGPoint(x: center.x + x, y: center.y + y),
+            ]
+        }
     }
 
     /// `scale` turns standard point sizes into the sizes of the chosen interface scale.
@@ -78,13 +117,26 @@ enum WSSBubblesSourceGeometry {
         _ point: CGPoint, _ c: WSSBubblesConfiguration, origin: CGPoint, zoom: CGFloat,
         height: CGFloat, scale: (CGFloat) -> CGFloat = { $0 }
     ) -> WSSBubblesSourceHandle? {
-        guard c.editsSourceHandles, zoom > 0 else { return nil }
+        guard c.editsSourceHandles else { return nil }
+        return hit(
+            point, WSSCanvasSourceShape(c), origin: origin, zoom: zoom, height: height, scale: scale
+        )
+    }
+
+    static func hit(
+        _ point: CGPoint, _ shape: WSSCanvasSourceShape, origin: CGPoint, zoom: CGFloat,
+        height: CGFloat, scale: (CGFloat) -> CGFloat = { $0 }
+    ) -> WSSBubblesSourceHandle? {
+        guard zoom > 0 else { return nil }
         let points = handles(
-            c, origin: origin, zoom: zoom, height: height, minimumHalfLength: scale(16))
+            shape, origin: origin, zoom: zoom, height: height, minimumHalfLength: scale(16))
         func distance(_ other: CGPoint) -> CGFloat {
             hypot(point.x - other.x, point.y - other.y)
         }
-        guard c.source == .line else { return distance(points[0]) <= scale(14) ? .body : nil }
+        if case .point = shape {
+            if points.count == 2, distance(points[1]) <= scale(8) { return .radius }
+            return distance(points[0]) <= scale(14) ? .body : nil
+        }
         let nearest = distance(points[0]) < distance(points[1]) ? 0 : 1
         if distance(points[nearest]) <= scale(10) { return .end(nearest) }
         let d = CGPoint(x: points[1].x - points[0].x, y: points[1].y - points[0].y)
@@ -144,14 +196,17 @@ extension WSSEditorDocument {
     var sceneHeight: CGFloat = 0
     var imageOrigin = CGPoint.zero
     var zoom: CGFloat = 1
-    var configuration: WSSBubblesConfiguration?
+    var shape: WSSCanvasSourceShape?
+    var configuration: WSSBubblesConfiguration? {
+        didSet { shape = configuration.flatMap { $0.editsSourceHandles ? .init($0) : nil } }
+    }
     override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func draw(_ dirtyRect: NSRect) {
-        guard let configuration, configuration.editsSourceHandles else { return }
+        guard let shape else { return }
         let points = WSSBubblesSourceGeometry.handles(
-            configuration, origin: imageOrigin, zoom: zoom, height: sceneHeight,
+            shape, origin: imageOrigin, zoom: zoom, height: sceneHeight,
             minimumHalfLength: metrics.target(16))
         func dot(_ center: CGPoint, radius: CGFloat) {
             let path = NSBezierPath(
@@ -164,7 +219,7 @@ extension WSSEditorDocument {
             path.lineWidth = 2
             path.stroke()
         }
-        if points.count == 2 {
+        if case .line = shape {
             let line = NSBezierPath()
             line.move(to: points[0])
             line.line(to: points[1])
@@ -179,6 +234,17 @@ extension WSSEditorDocument {
             return
         }
         let center = points[0]
+        if case .point(_, let radius?) = shape {
+            let r = CGFloat(radius) * zoom
+            let circle = NSBezierPath(
+                ovalIn: CGRect(
+                    x: center.x - r, y: center.y - r,
+                    width: 2 * r, height: 2 * r))
+            NSColor.controlAccentColor.setStroke()
+            circle.lineWidth = 2
+            circle.stroke()
+            dot(points[1], radius: metrics.target(5))
+        }
         let arm = metrics.target(13)
         let cross = NSBezierPath()
         cross.move(to: CGPoint(x: center.x - arm, y: center.y))

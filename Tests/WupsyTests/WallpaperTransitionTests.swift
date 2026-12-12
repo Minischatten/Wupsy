@@ -1020,6 +1020,79 @@ import XCTest
         return try WallpaperImporter.resolve(url)
     }
 
+    func testParticleDesktopRepeatedPauseSwitchStopWhenRequested() async throws {
+        guard let directory = ProcessInfo.processInfo.environment["WUPSY_PRT4A_FIXTURES"],
+            PresentationWindows.isRequired
+        else { throw XCTSkip("Isolated PRT4a fixture and physical presentation required") }
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let input = URL(fileURLWithPath: directory).appendingPathComponent("scenes")
+        let animated = try WallpaperImporter.resolve(input.appendingPathComponent("orbit"))
+        let still = try WallpaperImporter.resolve(input.appendingPathComponent("static"))
+        let library = fixture.library()
+        defer { library.stop() }
+        let start = ContinuousClock.now
+        for cycle in 1...3 {
+            let windows = PresentationWindows()
+            defer { windows.restore() }
+            try await accepted(library.apply(animated))
+            let renderer = try XCTUnwrap(library.renderers.first)
+            let player = try XCTUnwrap(renderer.scene as? WSSStaticPlayer)
+            await windows.establish(renderer.window, "particle desktop start")
+            let observer = PresentationObserver(player)
+            await windows.require(
+                "particle desktop start", observer: observer,
+                attempts: 25, interval: .milliseconds(80)
+            ) {
+                observer.counts.confirmed > 0
+            }
+            // require detaches its observer. Let the desktop settle before comparing the clock.
+            library.manuallyPaused = true
+            try await Task.sleep(for: .milliseconds(250))
+            let pausedObserver = PresentationObserver(player)
+            let frozen = player.elapsed
+            XCTAssertTrue(renderer.window.isVisible)
+            XCTAssertTrue(renderer.scene === player)
+            try await Task.sleep(for: .milliseconds(120))
+            XCTAssertEqual(player.elapsed, frozen)
+            XCTAssertEqual(pausedObserver.counts.submitted, 0)
+            pausedObserver.detach()
+            library.manuallyPaused = false
+            let resumed = PresentationObserver(player)
+            await windows.require(
+                "particle desktop resume", observer: resumed,
+                attempts: 25, interval: .milliseconds(80)
+            ) {
+                resumed.counts.confirmed > 0
+            }
+            XCTAssertGreaterThan(player.elapsed, frozen)
+            try await accepted(library.apply(still))
+            XCTAssertTrue(renderer.stopped)
+            XCTAssertFalse(renderer.hasLiveResources)
+            let staticRenderer = try XCTUnwrap(library.renderers.first)
+            let staticPlayer = try XCTUnwrap(staticRenderer.scene as? WSSStaticPlayer)
+            await windows.establish(staticRenderer.window, "particle desktop still")
+            XCTAssertEqual(staticPlayer.rendererStatus, .onDemand)
+            XCTAssertTrue(staticPlayer.view.isPaused)
+            let staticObserver = PresentationObserver(staticPlayer)
+            staticPlayer.view.draw()
+            await windows.require(
+                "particle desktop still", observer: staticObserver,
+                attempts: 25, interval: .milliseconds(80)
+            ) {
+                staticObserver.counts.confirmed > 0
+            }
+            library.stop()
+            XCTAssertFalse(staticRenderer.window.isVisible)
+            XCTAssertFalse(staticRenderer.hasLiveResources)
+            XCTAssertTrue(library.renderers.isEmpty)
+            print(
+                "PRT4a desktop cycle \(cycle): presented start/resume/still \(observer.counts.confirmed)/\(resumed.counts.confirmed)/\(staticObserver.counts.confirmed)"
+            )
+        }
+        print("PRT4a desktop: 3 animated/static switches and stops, \(start.duration(to: .now))")
+    }
+
     private func accepted(_ request: WallpaperApplyRequest) async throws {
         guard case .accepted = await request.outcome else {
             throw ImportFailure.message("Expected an accepted Apply request")

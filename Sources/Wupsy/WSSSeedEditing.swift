@@ -94,6 +94,7 @@ extension WSSEditorDocument {
         case .starfield:
             try addStarfield(
                 seed: WSSSeedField.randomSeed(), milkyWaySeed: WSSSeedField.randomSeed())
+        case .particles: try addParticles(seed: WSSSeedField.randomSeed())
         case .musicNotes: try addMusicNotes(seed: WSSSeedField.randomSeed())
         case .slime: try addSlime(seed: WSSSeedField.randomSeed())
         case .slimePuddle: try addSlimePuddle(seed: WSSSeedField.randomSeed())

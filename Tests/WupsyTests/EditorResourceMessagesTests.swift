@@ -987,6 +987,7 @@ import XCTest
 
     private func add(_ kind: WSSLayerAddition, to doc: WSSEditorDocument) throws {
         switch kind {
+        case .particles: try doc.addParticles()
         case .trail: try doc.addTrail()
         case .starfield: try doc.addStarfield()
         case .musicNotes: try doc.addMusicNotes()

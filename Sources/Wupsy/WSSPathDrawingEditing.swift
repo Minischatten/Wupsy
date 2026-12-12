@@ -90,13 +90,20 @@ extension WSSEditorDocument {
         do {
             let result = try drawing.result(closed: closed)
             var model = state.workingModel
-            let map = try drawing.positionMap(to: result.path, in: result.region)
             switch model.layers[index].content {
+            case .particles(var layer):
+                layer.source = .bezier(region: result.region, path: result.path)
+                if let depth = layer.depth, !depth.changes.isEmpty,
+                    let map = try drawing.positionMap(to: result.path, in: result.region)
+                {
+                    layer.depth = depth.moved(map)
+                }
+                model.layers[index].content = .particles(layer)
             case .musicNotes(var notes):
                 notes.path = result.path
                 notes.region = result.region
                 // Places along the path are stored in percent of its length.
-                if let map {
+                if let map = try drawing.positionMap(to: result.path, in: result.region) {
                     notes.depth = notes.depth?.moved(map)
                     if notes.anchorPosition != nil || notes.placementMode == .anchoredSingle {
                         notes.anchorPosition = map(notes.anchorPosition ?? 50)
@@ -106,7 +113,7 @@ extension WSSEditorDocument {
             case .slime(var slime):
                 slime.path = result.path
                 slime.flowRegion = result.region
-                if let map {
+                if let map = try drawing.positionMap(to: result.path, in: result.region) {
                     slime.depth = slime.depth?.moved(map)
                 }
                 model.layers[index].content = .slime(slime)
@@ -223,7 +230,9 @@ extension WSSEditorDocument {
 
     /// Whether a changed path length moves a size gradient along the old part.
     func pathPerspectiveAffectsLength(_ id: WSSLayerID) -> Bool {
-        let perspective = musicNotesLayer(id)?.perspective ?? slimeLayer(id)?.perspective
+        let perspective =
+            musicNotesLayer(id)?.perspective ?? slimeLayer(id)?.perspective
+            ?? particlesLayer(id)?.perspective
         guard let perspective else { return false }
         return perspective.enabled && perspective.start != perspective.end
     }

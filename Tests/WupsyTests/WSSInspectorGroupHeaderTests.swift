@@ -192,6 +192,66 @@ import XCTest
     }
 
     /// The reference: all bubble groups, closed at the start.
+    func testParticleSectionsAndConditionalControls() async throws {
+        let doc = try await open()
+        defer { doc.close() }
+        try doc.addParticles(seed: 14)
+        let id = try XCTUnwrap(doc.selection?.layer)
+        func title(_ key: String) -> String { WSSParticlesText.text("section." + key) }
+        try await show(WSSParticlesParameterControls(document: doc, layer: id), height: 1500)
+        let perspective = WSSMusicNotesText.text("perspectiveTitle")
+        let depth = WSSMusicNotesText.text("depthTitle")
+        XCTAssertNil(header(perspective))
+        XCTAssertNil(header(depth))
+        XCTAssertNil(header(title("band")))
+        for key in ["source", "distribution", "motion", "appearance", "color", "lighting"] {
+            let frame = try frame(title(key))
+            let before = try isExpanded(title(key))
+            try await click(NSPoint(x: frame.maxX - 2, y: frame.midY))
+            XCTAssertEqual(try isExpanded(title(key)), !before, key)
+            try await click(NSPoint(x: frame.maxX - 2, y: frame.midY))
+        }
+        try doc.changeParticlesSource(id, to: .line)
+        try await settle()
+        for section in [perspective, depth] {
+            let frame = try frame(section)
+            XCTAssertGreaterThan(frame.width, 330)
+            try await click(NSPoint(x: frame.maxX - 2, y: frame.midY))
+            XCTAssertTrue(try isExpanded(section))
+            try await click(NSPoint(x: frame.maxX - 2, y: frame.midY))
+        }
+        let frame = try frame(title("band"))
+        try await click(NSPoint(x: frame.maxX - 2, y: frame.midY))
+        XCTAssertTrue(try isExpanded(title("band")))
+        func hasControl(_ key: String) -> Bool {
+            nodes(window.contentView!).contains {
+                string($0, "accessibilityIdentifier") == "wss.particles." + key
+            }
+        }
+        XCTAssertFalse(hasControl("structureEnabled"))
+        try doc.changeParticles(id, name: "Band") {
+            $0.count = 0
+            $0.lightBand = .init()
+            $0.lightBand?.enabled = true
+        }
+        try await settle()
+        XCTAssertTrue(hasControl("structureEnabled"))
+        XCTAssertFalse(hasControl("profile"))
+        try doc.changeParticles(id, name: "Structure") {
+            $0.lightBand?.structure = .init()
+            $0.lightBand?.structure?.enabled = true
+        }
+        try await settle()
+        XCTAssertTrue(hasControl("profile"))
+        try doc.changeParticlesSource(id, to: .closedPath)
+        try await settle()
+        XCTAssertNil(header(perspective))
+        XCTAssertNotNil(header(depth))
+        try doc.changeParticlesSource(id, to: .point)
+        try await settle()
+        XCTAssertNil(header(title("band")))
+    }
+
     func testBubbleGroupsToggleOverTheirWholeRow() async throws {
         let doc = try await open()
         defer { doc.close() }

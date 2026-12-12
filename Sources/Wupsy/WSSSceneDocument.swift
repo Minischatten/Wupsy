@@ -435,6 +435,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             case slimePuddle(WSSSlimePuddleLayer)
             case fog(WSSFogLayer)
             case musicNotes(WSSMusicNotesLayer)
+            case particles(WSSParticlesLayer)
             case bubbles(WSSBubblesLayer)
             case trail(WSSTrailConfiguration, visible: Bool)
         }
@@ -493,6 +494,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 freeSymbol, anchoredSymbol, freePosition,
                 anchorPosition, alignToPath, depth, depthID, perspective, puddle, shape,
                 drainMask, drain, puddleID, animation
+            case source, distribution, count, seed, bandWidth, motion, appearance, lightBand
         }
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -562,6 +564,34 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 _ = try layer.nativeTransform()
                 try layer.validateFlowGeometry()
                 content = .slime(layer)
+            } else if type == "particles" {
+                try decoder.fields([
+                    "type", "name", "visible", "source", "distribution", "count", "seed",
+                    "bandWidth",
+                    "motion", "appearance", "perspective", "depth", "lightBand",
+                ])
+                var layer = WSSParticlesLayer()
+                if c.contains(.perspective) {
+                    layer.perspective = try c.decode(WSSPathPerspective.self, forKey: .perspective)
+                }
+                if c.contains(.depth) {
+                    layer.depth = try WSSMusicNotesDepth(
+                        from: c.superDecoder(forKey: .depth), allowsStaff: false)
+                }
+                layer.source = try c.decode(WSSParticlesLayer.Source.self, forKey: .source)
+                layer.visible = try c.particleValue(.visible, default: layer.visible)
+                layer.distribution = try c.particleValue(.distribution, default: layer.distribution)
+                layer.count = try c.particleValue(.count, default: layer.count)
+                layer.seed = try c.particleValue(.seed, default: layer.seed)
+                layer.bandWidth = try c.particleValue(.bandWidth, default: layer.bandWidth)
+                layer.motion = try c.particleValue(.motion, default: layer.motion)
+                layer.appearance = try c.particleValue(.appearance, default: layer.appearance)
+                if c.contains(.lightBand) {
+                    layer.lightBand = try c.decode(
+                        WSSParticlesLayer.LightBand.self, forKey: .lightBand)
+                }
+                try layer.validate()
+                content = .particles(layer)
             } else if type == "musicNotes" {
                 try decoder.fields([
                     "type", "name", "visible", "region", "musicNotes", "path", "staff", "placement",
@@ -710,6 +740,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             case .slime(let layer): return .slime(layer)
             case .slimePuddle(let layer): return .slimePuddle(layer)
             case .musicNotes(let layer): return .musicNotes(layer)
+            case .particles(let layer): return .particles(layer)
             case .bubbles(let layer): return .bubbles(layer)
             case .storm(let layer): return .storm(layer)
             case .trail(let configuration, let visible):

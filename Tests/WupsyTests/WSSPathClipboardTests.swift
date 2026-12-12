@@ -244,6 +244,57 @@ import simd
         XCTAssertEqual(reopened.document, doc.state.workingModel)
     }
 
+    func testParticlesExchangePathsAndKeepTheirOwnStyle() async throws {
+        let music = try notes(direction: .reverse)
+        try doc.addParticles(seed: UInt32.max)
+        let particle = try XCTUnwrap(doc.selection?.layer)
+        try doc.changeParticlesSource(particle, to: .openPath)
+        try doc.changeParticles(particle, name: "Style") {
+            $0.count = 0
+            $0.bandWidth = 27
+            $0.lightBand = .init()
+            $0.lightBand?.enabled = true
+            $0.lightBand?.structure = .init()
+            $0.lightBand?.structure?.enabled = true
+            $0.lightBand?.structure?.profile = .porous
+        }
+        var expected = try XCTUnwrap(doc.particlesLayer(particle))
+        for source in [music, slime] {
+            doc.copyPath(source)
+            try doc.pastePath(particle)
+            let pasted = try XCTUnwrap(doc.particlesLayer(particle))
+            try assertSameShape(try XCTUnwrap(doc.pathLayer(source)), pasted)
+            expected.path = pasted.path
+            XCTAssertEqual(pasted, expected)
+        }
+        try doc.addParticles(seed: 77)
+        let second = try XCTUnwrap(doc.selection?.layer)
+        try doc.changeParticlesSource(second, to: .closedPath)
+        doc.copyPath(particle)
+        for target in [music, slime, second] {
+            try doc.pastePath(target)
+            try assertSameShape(
+                try XCTUnwrap(doc.pathLayer(particle)), try XCTUnwrap(doc.pathLayer(target)))
+        }
+        XCTAssertEqual(doc.particlesLayer(second)?.seed, 77)
+        XCTAssertNil(doc.particlesLayer(second)?.lightBand)
+
+        try doc.changeParticlesSource(particle, to: .closedPath)
+        doc.copyPath(particle)
+        doc.undoManager.removeAllActions()
+        let before = doc.state.workingModel
+        XCTAssertThrowsError(try doc.pastePath(slime)) {
+            XCTAssertEqual($0 as? WSSPathClipboardError, .closed)
+        }
+        XCTAssertEqual(doc.state.workingModel, before)
+        XCTAssertFalse(doc.undoManager.canUndo)
+
+        let saved = await doc.save()
+        XCTAssertTrue(saved)
+        let reopened = try await WSSEditorProjectLoader().load(doc.project.handle.wallpaper)
+        XCTAssertEqual(reopened.document, doc.state.workingModel)
+    }
+
     func testSlimeRefusesAClosedPath() throws {
         let source = try notes(closed: true)
         let model = doc.state.workingModel

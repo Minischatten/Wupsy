@@ -35,6 +35,9 @@ enum WSSStaticComposition {
                 node.content = .bubbles(bubbles)
                 return node
             }
+            // Particles already have a seeded population at time zero. Use the
+            // playback layer unchanged so placement, appearance and blend match.
+            if case .particles = layer.content { return layer }
             guard case .image(var image) = layer.content else { return nil }
             image.effects = []
             image.animation = nil

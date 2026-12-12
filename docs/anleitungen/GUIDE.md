@@ -23,6 +23,7 @@ All user guides are in this folder, in English and in German.
 | Storm | [Storm](STORM.md) | [Gewitter](GEWITTER.md) |
 | Starfield | [Starfield](STARFIELD.md) | [Sternenfeld](STERNENFELD.md) |
 | Music Notes | [Music Notes](MUSIC-NOTES.md) | [Musiknoten](MUSIKNOTEN.md) |
+| Particles | [Particles](EDITOR.md#particles) | [Partikel](EDITOR.de.md#partikel) |
 | Cursor Trail | [Cursor Trail](CURSOR-TRAIL.md) | [Maustrail](MAUSTRAIL.md) |
 | Slime and Slime Puddle | [Slime](SLIME.md) | [Schleim](SCHLEIM.md) |
 | Bubbles | [Bubbles](BUBBLES.md) | [Blasen](BLASEN.md) |

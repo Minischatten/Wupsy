@@ -19,6 +19,9 @@ extension WSSEditorDocument {
             return result
         }
         switch model.layers[sourceIndex].content {
+        case .particles(var layer) where layer.source.followsPath:
+            layer.depth = updated(layer.depth)
+            model.layers[sourceIndex].content = .particles(layer)
         case .musicNotes(var notes):
             notes.depth = updated(notes.depth)
             model.layers[sourceIndex].content = .musicNotes(notes)
@@ -44,13 +47,7 @@ extension WSSEditorDocument {
     /// they take effect in the rendered scene.
     func pathDepthGuide(_ id: WSSLayerID) -> (marks: [Float], sides: [WSSMusicNotesDepth.Side])? {
         guard let index = identity.layers.firstIndex(where: { $0.id == id }) else { return nil }
-        let depth: WSSMusicNotesDepth?
-        if let notes = musicNotesLayer(id) {
-            depth = notes.placementMode == .animatedPath ? notes.depth : nil
-        } else {
-            depth = slimeLayer(id)?.depth
-        }
-        guard let depth, depth.enabled else { return nil }
+        guard let depth = pathDepth(id), depth.enabled else { return nil }
         let effective = WSSMusicNotesDepth.plan(for: workingScene).values.contains {
             $0.contains(index)
         }
@@ -67,6 +64,7 @@ struct WSSDepthControls<Extra: View>: View {
     @ObservedObject var document: WSSEditorDocument
     let layer: WSSLayerID
     let depth: WSSMusicNotesDepth?
+    var showsHeading = true
     /// Applies one change of the layer's depth under this undo name.
     let change: (_ name: String, _ change: (inout WSSMusicNotesDepth) -> Void) throws -> Void
     /// Effect specific controls, shown while depth changes are enabled. They get
@@ -80,7 +78,7 @@ struct WSSDepthControls<Extra: View>: View {
         let options = document.depthTargetOptions
         let target = depth.flatMap { depth in options.first { $0.depthID == depth.target }?.id }
         VStack(alignment: .leading, spacing: 6) {
-            Text(WSSMusicNotesText.text("depthTitle")).wupsyFont(.headline)
+            if showsHeading { Text(WSSMusicNotesText.text("depthTitle")).wupsyFont(.headline) }
             Picker(
                 WSSMusicNotesText.text("depthTarget"),
                 selection: Binding(

@@ -9,6 +9,7 @@ struct WSSPerspectiveControls<Extra: View>: View {
     /// Why perspective cannot be used now, or nil where it can.
     var unavailable: String? = nil
     let identifier: String
+    var showsHeading = true
     let perform: (() throws -> Void) -> Void
     /// Applies one change under this undo name.
     let change: (_ name: String, _ change: (inout WSSPathPerspective) -> Void) throws -> Void
@@ -20,7 +21,7 @@ struct WSSPerspectiveControls<Extra: View>: View {
     var body: some View {
         let title = text("perspectiveTitle")
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).wupsyFont(.headline)
+            if showsHeading { Text(title).wupsyFont(.headline) }
             if let unavailable {
                 Text(unavailable)
                     .wupsyFont(.caption).foregroundStyle(.secondary)

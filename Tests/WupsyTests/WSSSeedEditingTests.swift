@@ -22,7 +22,7 @@ import XCTest
 
     private enum Kind: CaseIterable {
         case ripple, starfield, milkyWay, storm, slime, slimePuddle, bubbles
-        case clouds, rain, musicNotes, trail
+        case clouds, rain, musicNotes, trail, particles
 
         /// Image effects sit on the image layer instead of a layer of their own.
         var isEffect: Bool { self == .ripple || self == .clouds }
@@ -73,6 +73,7 @@ import XCTest
             switch kind {
             case .ripple, .clouds: break
             case .rain: try doc.addRain(seed: seed)
+            case .particles: try doc.addParticles(seed: seed)
             case .musicNotes: try doc.addMusicNotes(seed: seed)
             case .trail:
                 try doc.addTrail()
@@ -93,6 +94,7 @@ import XCTest
             switch kind {
             case .ripple, .clouds: break
             case .rain: try doc.addLayerFromMenu(.rain)
+            case .particles: try doc.addLayerFromMenu(.particles)
             case .musicNotes: try doc.addLayerFromMenu(.musicNotes)
             case .trail: try doc.addLayerFromMenu(.trail)
             case .starfield, .milkyWay: try doc.addLayerFromMenu(.starfield)
@@ -132,6 +134,7 @@ import XCTest
                 WSSEditorParameter.cloudsSeed(
                     in: doc.state.workingModel, at: try rippleAddress(doc, layer)))
         case .rain: return try XCTUnwrap(doc.rainLayer(layer)).rain.effect.seed
+        case .particles: return try XCTUnwrap(doc.particlesLayer(layer)).seed
         case .musicNotes: return try XCTUnwrap(doc.musicNotesLayer(layer)).notes.seed
         case .trail: return try XCTUnwrap(doc.trailLayer(layer)).seed
         }
@@ -154,6 +157,7 @@ import XCTest
         case .clouds:
             try doc.setCloudsSeed(at: try rippleAddress(doc, layer), value: Double(value))
         case .rain: try doc.setRainSeed(value, layer: layer)
+        case .particles: try doc.changeParticles(layer, name: "seed") { $0.seed = value }
         case .musicNotes: try doc.changeMusicNotes(layer, name: "seed") { $0.seed = value }
         case .trail: try doc.changeTrail(layer, name: "seed") { $0.seed = value }
         }
@@ -170,6 +174,7 @@ import XCTest
         case .bubbles: try doc.rerollBubblesSeed(layer)
         case .clouds: try doc.rerollCloudsSeed(at: try rippleAddress(doc, layer))
         case .rain: try doc.rerollRainSeed(layer)
+        case .particles: try doc.rerollParticlesSeed(layer)
         case .musicNotes: try doc.rerollMusicNotesSeed(layer)
         case .trail: try doc.rerollTrailSeed(layer)
         }
@@ -357,6 +362,10 @@ import XCTest
         try await type(
             .musicNotes, WSSSeedText.title, doc, notes,
             WSSMusicNotesParameterControls(document: doc, layer: notes))
+        let particles = try add(.particles, to: doc, seed: 1)
+        try await type(
+            .particles, WSSSeedText.title, doc, particles,
+            WSSParticlesParameterControls(document: doc, layer: particles, expandsGroups: true))
         let trail = try add(.trail, to: doc, seed: 1)
         try await type(
             .trail, WSSSeedText.title, doc, trail,
@@ -375,7 +384,7 @@ import XCTest
     /// The new seed reaches the preview picture, and the old seed gives the old picture
     /// again, pixel for pixel. The trail needs a pointer and is checked on its samples.
     func testPreviewFollowsTheSeed() async throws {
-        for kind in [Kind.clouds, .rain, .musicNotes] {
+        for kind in [Kind.clouds, .rain, .musicNotes, .particles] {
             let doc = try await open()
             defer { doc.close() }
             let layer = try add(kind, to: doc, seed: 1)
@@ -514,6 +523,16 @@ import XCTest
             field.stringValue = String(valid)
             XCTAssertTrue(coordinator.accept(field), "\(kind) \(valid)")
             XCTAssertEqual(try seed(kind, doc, layer), valid, "\(kind)")
+        }
+        if kind == .particles {
+            let pending: UInt32 = 123_456_789
+            field.stringValue = String(pending)
+            doc.acceptInput = { coordinator.accept(field) }
+            defer { doc.acceptInput = nil }
+            try doc.rerollParticlesSeed(layer)
+            XCTAssertNotEqual(try seed(kind, doc, layer), pending)
+            doc.undoManager.undo()
+            XCTAssertEqual(try seed(kind, doc, layer), pending)
         }
     }
 }

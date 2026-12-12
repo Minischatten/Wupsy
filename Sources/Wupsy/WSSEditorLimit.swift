@@ -10,7 +10,7 @@ struct WSSEditorLimitError: LocalizedError, Equatable {
     enum Limit: String, CaseIterable {
         case effectPasses, starfieldLayers, starfieldStars, stormLayers, musicNotesLayers,
             musicNotes, trailParticles, rippleMasks, cloudsMasks, rainMasks, fogMasks,
-            bubblesLayers, bubblesSlots
+            bubblesLayers, bubblesSlots, particleLayers, particleCount, particleArea
     }
     let limit: Limit
 
@@ -23,6 +23,9 @@ struct WSSEditorLimitError: LocalizedError, Equatable {
         case .stormLayers: return WSSStormGeometry.maximumLayers
         case .musicNotesLayers: return WSSMusicNotesLayer.maximumLayers
         case .musicNotes: return WSSMusicNotesLayer.maximumPerScene
+        case .particleLayers: return WSSParticlesLayer.maximumLayers
+        case .particleCount: return WSSParticlesLayer.maximumPerScene
+        case .particleArea: return Int(WSSParticlesLayer.maximumQuadAreaPerScene)
         case .trailParticles: return 4096
         case .bubblesLayers: return WSSBubblesLayer.maximumLayers
         case .bubblesSlots: return WSSBubblesLayer.maximumSlotsPerScene
@@ -37,6 +40,7 @@ struct WSSEditorLimitError: LocalizedError, Equatable {
         case .starfieldLayers, .starfieldStars: return "starfield scene budget"
         case .stormLayers: return "storm scene budget"
         case .musicNotesLayers, .musicNotes: return "musicNotes scene budget"
+        case .particleLayers, .particleCount, .particleArea: return "particles scene budget"
         case .trailParticles: return "total trail budget"
         case .bubblesLayers, .bubblesSlots: return "bubbles scene budget"
         case .rippleMasks: return "ripple mask budget"
@@ -64,7 +68,10 @@ extension WSSSceneDocumentV1 {
         var stars: [Int] = []
         var storms = 0
         var notes: [Int] = []
-        var particles = 0.0
+        var trailParticles = 0.0
+        var particleLayers = 0
+        var particleCount = 0
+        var particleArea = 0.0
         var raindrops = 0
         var rainExceeded = false
         // Scalar mask bytes by kind; a shared mask counts once.
@@ -91,7 +98,7 @@ extension WSSSceneDocumentV1 {
             case .musicNotes(let layer):
                 notes.append(max(layer.notes.count, layer.singleSymbol == nil ? 0 : 1))
             case .trail(let configuration, _):
-                particles += configuration.lifetime * configuration.emissionRate
+                trailParticles += configuration.lifetime * configuration.emissionRate
             case .rain(let rain):
                 if let mask = rain.mask { rainMasks[mask.asset] = mask.width * mask.height }
                 if case .rain(let native)? = try? layer.makeNative() {
@@ -101,6 +108,10 @@ extension WSSSceneDocumentV1 {
                 }
             case .fog(let fog):
                 if let mask = fog.mask { fogMasks[mask.asset] = mask.width * mask.height }
+            case .particles(let layer):
+                particleLayers += 1
+                particleCount += layer.count
+                particleArea += layer.maximumQuadArea
             case .slime, .slimePuddle: break  // Reported by their own typed errors.
             case .bubbles(let layer):
                 bubbleLayers += 1
@@ -122,7 +133,10 @@ extension WSSSceneDocumentV1 {
         if exceeds(storms, .stormLayers) { return limit(.stormLayers) }
         if exceeds(notes.count, .musicNotesLayers) { return limit(.musicNotesLayers) }
         if exceeds(notes.reduce(0, +), .musicNotes) { return limit(.musicNotes) }
-        if particles > Double(WSSEditorLimitError(limit: .trailParticles).maximum) {
+        if exceeds(particleLayers, .particleLayers) { return limit(.particleLayers) }
+        if exceeds(particleCount, .particleCount) { return limit(.particleCount) }
+        if particleArea > WSSParticlesLayer.maximumQuadAreaPerScene { return limit(.particleArea) }
+        if trailParticles > Double(WSSEditorLimitError(limit: .trailParticles).maximum) {
             return limit(.trailParticles)
         }
         if rainExceeded || raindrops > WSSRainPopulation.budget {

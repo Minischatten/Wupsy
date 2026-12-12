@@ -23,6 +23,7 @@ Alle Benutzeranleitungen liegen in diesem Ordner, auf Deutsch und auf Englisch.
 | Gewitter | [Gewitter](GEWITTER.md) | [Storm](STORM.md) |
 | Sternenfeld | [Sternenfeld](STERNENFELD.md) | [Starfield](STARFIELD.md) |
 | Musiknoten | [Musiknoten](MUSIKNOTEN.md) | [Music Notes](MUSIC-NOTES.md) |
+| Partikel | [Partikel](EDITOR.de.md#partikel) | [Particles](EDITOR.md#particles) |
 | Maustrail | [Maustrail](MAUSTRAIL.md) | [Cursor Trail](CURSOR-TRAIL.md) |
 | Schleim und Schleimpfütze | [Schleim](SCHLEIM.md) | [Slime](SLIME.md) |
 | Blasen | [Blasen](BLASEN.md) | [Bubbles](BUBBLES.md) |

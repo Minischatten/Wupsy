@@ -76,7 +76,7 @@ Rotation nicht öffnen.
 
 ## Effekte im Überblick
 
-Wupsy hat zwölf native Effekte. Drei wirken auf eine Bildebene; die übrigen sind eigene Ebenen. Um einen Bildeffekt hinzuzufügen, wähle eine Bildebene, klicke neben **Ebenen / Effekte** auf **+** und wähle **Wellen**, **Wolken** oder **Strömung**. Die anderen Effekte stehen im selben Menü und brauchen keine Auswahl. Effektebenen lassen sich wie jede andere Ebene ausblenden, umbenennen, umordnen, duplizieren, rückgängig machen und sichern. Die Live-Vorschau zeigt die Bewegung; die Arbeitsfläche zeigt nur die Anordnung. Jeder Effekt hat eine eigene Anleitung:
+Wupsy hat dreizehn native Effekte. Drei wirken auf eine Bildebene; die übrigen sind eigene Ebenen. Um einen Bildeffekt hinzuzufügen, wähle eine Bildebene, klicke neben **Ebenen / Effekte** auf **+** und wähle **Wellen**, **Wolken** oder **Strömung**. Die anderen Effekte stehen im selben Menü und brauchen keine Auswahl. Effektebenen lassen sich wie jede andere Ebene ausblenden, umbenennen, umordnen, duplizieren, rückgängig machen und sichern. Die Live-Vorschau zeigt die Bewegung; die Arbeitsfläche zeigt nur die Anordnung. Jeder Effekt hat eine eigene Anleitung:
 
 | Effekt | Art | Anleitung |
 | --- | --- | --- |
@@ -88,12 +88,68 @@ Wupsy hat zwölf native Effekte. Drei wirken auf eine Bildebene; die übrigen si
 | **Gewitter** | Ebene: Blitze und Lichtblitze | [Gewitter](GEWITTER.md) |
 | **Sternenfeld** | Ebene: Sterne, Sternschnuppen und Milchstraße | [Sternenfeld](STERNENFELD.md) |
 | **Musiknoten** | Ebene: Noten und Notenlinien entlang von Pfaden | [Musiknoten](MUSIKNOTEN.md) |
+| **Partikel** | Ebene: leuchtende Punkte und Sterne mit optionalem Lichtband | [Partikel](#partikel) |
 | **Maustrail** | Ebene: ein Band hinter dem Zeiger | [Maustrail](MAUSTRAIL.md) |
 | **Schleim** | Ebene: Fäden, Tropfen und Flüsse aus Schleim | [Schleim](SCHLEIM.md) |
 | **Schleimpfütze** | Ebene: eine Pfütze, die auf Tropfen reagiert | [Schleim](SCHLEIM.md) |
 | **Blasen** | Ebene: Luft- und Seifenblasen | [Blasen](BLASEN.md) |
 
 Wellen, Wolken und Strömung liegen gestapelt auf einer Bildebene und arbeiten nacheinander in der Reihenfolge der Liste; siehe [gemeinsame Regeln für Effektreihenfolge und Validierung](../effects/COMMON.md). Das Malen einer Maske für einen Effekt schreibt unabhängige Dateigenerationen und verändert niemals die Originaldatei. Die ausgewählte Maskenüberlagerung gehört zum Editorzustand und ist keine gespeicherte Ebene. Hat ein Effekt eine Maske, bietet das Menü **Maske** **Maske erstellen**, **Maske füllen**, **Maske leeren**, **Maske importieren …** und **Maske entfernen**. Die zentrale [Übersicht aller Anleitungen](ANLEITUNG.md#anleitungen-zu-jedem-thema) zeigt alles an einer Stelle.
+
+## Partikel
+
+Wähle **+ → Partikel**, um eine sofort sichtbare Ebene hinzuzufügen.
+Ein Klick auf die gesamte Gruppenüberschrift öffnet oder schließt ihre Einstellungen.
+
+- **Quelle** bietet die gesamte Szene, Rechteck, Punkt, Linie sowie offene und
+  geschlossene Bézierpfade. Wähle die Ebene aus, um Rahmen, Punkt und Radius
+  oder Linienendpunkte auf der Arbeitsfläche zu ziehen. Für Bézierpfade stehen die
+  gemeinsamen [Zeichen- und Transformationswerkzeuge](MUSIKNOTEN.md#einen-eigenen-bézierpfad-zeichnen) bereit.
+  **Pfad kopieren** und **Pfad einfügen** passen die Form proportional in den
+  Bézierrahmen des Ziels ein. Partikel, Musiknoten und Schleim-Oberflächenfluss
+  können Pfade austauschen. Schleim benötigt einen offenen Pfad. Die Einstellungen
+  der Effekte bleiben bei ihrer jeweiligen Ebene.
+- **Verteilung** bietet Anzahl, gleichmäßige oder zufällige Verteilung und
+  Streuung. Auf Linien und Kurven bestimmt die **Partikelbandbreite** die
+  Querstreuung. Der Seed ist eine ganze Zahl von 0 bis 4.294.967.295. Eine neue
+  Ebene und der Würfel erzeugen einen Seed. Der Würfel übernimmt zuerst einen
+  gültigen offenen Zahlenentwurf. Rückgängig stellt nach dem Würfeln diesen
+  Wert wieder her. Duplikate behalten den gespeicherten Seed.
+- **Bewegung** zeigt die Modi der aktuellen Quelle. Szene, Rechteck und Punkt
+  können sich gerichtet bewegen oder sanft driften. Eine Linie unterstützt
+  Pfadbewegung oder eine frei gewählte Richtung. Bézierpfade unterstützen
+  Pfadbewegung. Alle Quellen können statisch bleiben. Ein Quellenwechsel setzt
+  einen unzulässigen Modus auf **Statisch** und schaltet gegebenenfalls die
+  Querbewegung aus. Ein Wechsel zu einer Quelle ohne Pfad entfernt Lichtband, Perspektive und Tiefenwechsel
+  mit ihren Einstellungen. Rückgängig stellt die alte Quelle samt Werten wieder her.
+- **Aussehen**, **Farbe** und **Leuchten und Funkeln** bieten Form, Größe,
+  Deckkraft, Farbe oder Verlauf, Blendmodus, Halo und Funkeln. Auch ortsfeste
+  Partikel können funkeln. Die Arbeitsfläche zeigt die Grundstellung bei Zeit
+  null. Die Live-Vorschau behält ihren eigenen Playhead.
+- **Lichtband** ist für Linien und Kurven verfügbar und bleibt bei Partikelanzahl
+  null sichtbar. Dicke, Farbe, Deckkraft und Halo des Bandes sind unabhängig von
+  der Partikelstreuung. Die Bandstruktur bietet feine Körnung und unregelmäßige
+  Aussparungen mit dem Seed der Ebene.
+
+### Perspektive und Tiefenwechsel für Partikel
+
+Öffne **Perspektive** bei einer Linie oder einem offenen Bézierpfad und stelle
+die Skalierung an beiden geometrischen Enden ein. Die Skalierung erfasst
+Partikel, Streuung, Halo und das strukturierte Lichtband. Eine Umkehr der
+Bewegungsrichtung lässt den Verlauf am Pfad. Geschlossene Pfade bleiben neutral.
+
+Wähle unter **Tiefenwechsel** eine Zielbildebene im normalen Blendmodus.
+Lege die Anfangsseite fest und füge bis zu acht Marken mit einer ausdrücklichen
+Seite nach jeder Marke hinzu. Die Position lässt sich im Inspektor in Prozent
+eingeben oder über die nummerierten Marken im Canvas ziehen. Das Kontextmenü
+auf dem Pfad fügt Marken hinzu oder entfernt sie. An einer Kreuzung behalten die
+Äste ihre eigenen geometrischen Positionen.
+
+Durch transparente Stellen des Zielbilds bleiben die dahinterliegenden Partikel
+sichtbar. In der Live-Vorschau folgt diese Verdeckung der Bildanimation bis zur
+gespiegelten Rückseite und zur Kantenstellung. Die Arbeitsfläche zeigt die
+Grundstellung der Bildebene und die Partikel bei Zeit null. Das Lichtband verwendet
+dieselben Tiefenmarken auch bei Partikelanzahl null.
 
 ## Magnetisches Ausrichten
 
@@ -175,6 +231,7 @@ Wupsy begrenzt, was ein Hintergrundbild enthalten darf, damit Bearbeiten, Vorsch
 | Sternenfeld | 8 Ebenen und zusammen 65.536 Sterne |
 | Gewitter | 8 Ebenen |
 | Musiknoten | 16 Ebenen und zusammen 512 Noten |
+| Partikel | 8 Ebenen, bis zu 1.024 Partikel pro Ebene und 4.096 pro Szene. Anzahl, Größe und Halo teilen sich zusätzlich ein Abdeckungsbudget. |
 | Maustrail | zusammen 4096 gleichzeitige Partikel (Lebenszeit × Ausstoßrate) |
 | Regen | zusammen 8192 Regentropfen, einschließlich des Randbereichs außerhalb der Flächen |
 | Blasen | 8 Ebenen und 512 Blasenplätze zusammen |

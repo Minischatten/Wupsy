@@ -101,7 +101,7 @@ not change the size of the pasted path. It does matter for the limits above.
 ## What the target layer keeps
 
 Pasting replaces the curve, `closed` and `direction`. Everything else of the layer
-stays: movement rectangle, colors, note size, speed, Slime settings, perspective,
+stays: movement rectangle, colors, note size, speed, Slime settings, particle and band settings, perspective,
 depth target, depth sides and the position of a single anchored symbol.
 
 Depth change points and the symbol position are percentages of the path length
@@ -111,14 +111,14 @@ A depth target is never carried over from another wallpaper.
 A Music Notes layer in linear motion switches to path motion when a path is
 pasted.
 
-## Music Notes and Slime
+## Music Notes, Slime and Particles
 
-| | Music Notes | Slime surface flow |
-|---|---|---|
-| Open paths | yes | yes |
-| Closed paths | yes | **no**, pasting is rejected; the path is not opened silently |
-| `direction` | used for moving notes | used for the flow |
-| Extra check | – | a much longer path can require a longer emission interval; the paste is then rejected and the message names the problem |
+| | Music Notes | Slime surface flow | Particles with a Bézier source |
+|---|---|---|---|
+| Open paths | yes | yes | yes |
+| Closed paths | yes | rejected | yes |
+| `direction` | used for moving notes | used for the flow | used for along-path motion |
+| Extra check | – | a longer path can require a longer emission interval, in which case pasting reports the limit | – |
 
 No setting is changed automatically to make a path fit.
 

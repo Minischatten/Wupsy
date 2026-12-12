@@ -27,11 +27,13 @@ extension WSSSceneLayer {
         if case .slime(let layer) = self {
             return !layer.flows && layer.configuration.spawnsInRectangle
         }
+        if case .particles(let layer) = self, case .rectangle = layer.source { return true }
         if case .bubbles(let layer) = self { return layer.editsRegion }
         return false
     }
 
     var allowsCanvasEdgeScaling: Bool {
+        if case .particles(let layer) = self { return layer.source.editorRegion != nil }
         if case .slimePuddle = self { return true }
         if case .bubbles(let layer) = self { return layer.editsRegion }
         if case .slime(let layer) = self { return layer.flows }

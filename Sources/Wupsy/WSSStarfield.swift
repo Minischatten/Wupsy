@@ -224,6 +224,7 @@ extension WSSSceneLayer {
     var isPositionableRegion: Bool {
         switch self {
         case .storm, .starfield, .musicNotes, .slime, .slimePuddle: return true
+        case .particles(let layer): return layer.source.editorRegion != nil
         case .bubbles(let layer): return layer.editsRegion
         default: return false
         }

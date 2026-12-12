@@ -291,9 +291,9 @@ struct WSSCanvasView: NSViewRepresentable {
             document.musicNotesPathEditLayer == nil
         else { return nil }
         // Like a selected region, the line and the point stay reachable through images.
-        if let source = document.editedBubblesSource,
+        if let source = document.editedSourceHandles,
             let handle = WSSBubblesSourceGeometry.hit(
-                point, source.configuration, origin: imageOrigin, zoom: currentZoom,
+                point, source.shape, origin: imageOrigin, zoom: currentZoom,
                 height: surface.sceneSize.height, scale: { interfaceMetrics.target($0) })
         {
             return .bubblesSource(source.layer, handle)
@@ -454,7 +454,10 @@ struct WSSCanvasView: NSViewRepresentable {
                 independent: isPath
                     ? !shift
                     : document.slimeLayer(hit.layer)?.configuration.spawnsInRectangle == true
-                        || document.bubblesLayer(hit.layer) != nil || shift)
+                        || document.bubblesLayer(hit.layer) != nil
+                        || document.particlesLayer(hit.layer).map {
+                            WSSParticlesSourceKind($0.source) == .rectangle
+                        } == true || shift)
         case .edge(_, let index): kind = .scaleEdge(index)
         case .rotation: kind = .rotate
         case .bubblesSource: return
@@ -499,7 +502,7 @@ struct WSSCanvasView: NSViewRepresentable {
             let point = surface.convert(event.locationInWindow, from: nil)
             if !drag.active {
                 guard hypot(point.x - drag.start.x, point.y - drag.start.y) >= 3 else { return }
-                guard document.beginBubblesSourceDrag(drag.layer, drag.handle) else {
+                guard document.beginPointOrLineSourceDrag(drag.layer, drag.handle) else {
                     sourceDrag = nil
                     return
                 }
@@ -511,7 +514,7 @@ struct WSSCanvasView: NSViewRepresentable {
             // last valid source.
             let delta = SIMD2(
                 Double(point.x - drag.start.x), Double(drag.start.y - point.y))
-            try? document.dragBubblesSource(by: delta / Double(currentZoom))
+            try? document.dragPointOrLineSource(by: delta / Double(currentZoom))
             surface.update(document)
             return
         }
@@ -645,7 +648,8 @@ struct WSSCanvasView: NSViewRepresentable {
             guard surface.musicNotesPathOverlay.handle(at: point) == nil else { return nil }
         } else {
             switch canvasHit(at: point) {
-            case .corner, .edge, .rotation: return nil
+            case .corner, .edge, .rotation, .bubblesSource(_, .end), .bubblesSource(_, .radius):
+                return nil
             default: break
             }
         }
@@ -695,7 +699,8 @@ struct WSSCanvasView: NSViewRepresentable {
         guard let document, !document.closed, !document.interactionLocked, !isTransforming,
             document.pathDrawing == nil, !document.paintBrushEnabled, !spaceDown,
             case .layer(let id) = document.selection,
-            let layer = document.pathLayer(id), layer.visible, layer.usesActivePath,
+            (document.pathLayer(id).map { $0.visible && $0.usesActivePath } ?? false)
+                || document.particleLineDepthGuide(id) != nil,
             document.musicNotesLayer(id)?.placementMode != .anchoredSingle
         else { return nil }
         let overlay = surface.musicNotesPathOverlay
@@ -1058,15 +1063,18 @@ struct WSSCanvasView: NSViewRepresentable {
         {
             layer = selected
         }
-        let activePath = layer?.usesActivePath == true ? layer?.path : nil
+        let selected = document.selection?.layer
+        let line = selected.flatMap { document.particleLineDepthGuide($0) }
+        let activePath = layer?.usesActivePath == true ? layer?.path : line?.path
         let editing =
-            activePath != nil && document.musicNotesPathEditLayer == document.selection?.layer
+            layer != nil && activePath != nil
+            && document.musicNotesPathEditLayer == document.selection?.layer
         let draft = editing ? document.musicNotesPathGesture?.draft : nil
         musicNotesPathOverlay.isEditing = editing
+        musicNotesPathOverlay.usesStraightSource = line != nil
         musicNotesPathOverlay.path = draft ?? activePath
-        musicNotesPathOverlay.region = layer?.region
+        musicNotesPathOverlay.region = layer?.region ?? line?.region
         musicNotesPathOverlay.selected = editing ? document.musicNotesPathAnchor : nil
-        let selected = document.selection?.layer
         let depth = activePath == nil ? nil : selected.flatMap { document.pathDepthGuide($0) }
         musicNotesPathOverlay.depthMarks = depth?.marks ?? []
         musicNotesPathOverlay.depthSides = depth?.sides ?? []
@@ -1101,6 +1109,9 @@ struct WSSCanvasView: NSViewRepresentable {
         outline.dashed = hasOutline && scene.layers[selected].isSpawnRectangle
         outline.needsDisplay = true
         bubblesSourceOverlay.configuration = document.editedBubblesSource?.configuration
+        if let source = document.editedSourceHandles, document.particlesLayer(source.layer) != nil {
+            bubblesSourceOverlay.shape = source.shape
+        }
         bubblesSourceOverlay.needsDisplay = true
     }
 
@@ -1266,7 +1277,7 @@ struct WSSCanvasView: NSViewRepresentable {
                 Double(color.x), Double(color.y), Double(color.z), 1)
             try resources.encode(
                 command: command, descriptor: descriptor, size: view.drawableSize,
-                projection: .fullCanvas)
+                time: 0, projection: .fullCanvas)
             if let maskSession, maskSession.overlayAvailable,
                 directionOutline.session?.brushEnabled != true
             {

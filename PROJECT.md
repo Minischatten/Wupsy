@@ -199,7 +199,8 @@ Binding for all agents and contributors:
 ## Current state
 
 Latest release: [Wupsy 0.9.1 (Build 6)](https://github.com/Minischatten/Wupsy/releases/tag/v0.9.1). Version
-0.10.0 is in development on `main`. Accepted
+0.10.0 is feature complete on `main`. Remaining work focuses on fixes, stability, compatibility,
+necessary usability corrections and release preparation. Accepted
 work is documented in its owning contracts: the [built-in manual](docs/MANUAL.md), [historical library
 folders](BACKUP-FORMAT.md#historical-library-folders), [native JPEG](docs/WSS-JPEG-RESOURCES.md), [Slime
 drains and target drops](docs/effects/SLIME.md), [bubbles](docs/effects/BUBBLES.md), [editor
@@ -208,6 +209,12 @@ tools](docs/effects/MUSIC-NOTES.md). [Editor image paste](docs/ARCHITECTURE.md#e
 K9 editor preview transfers are manually accepted, including after screen lock and unlock. See the
 [transfer contract](docs/ARCHITECTURE.md#workspace-gestures-and-close).
 Image-layer rotation is accepted for playback, editing and storage. See the [WSS format](WSS-SCENE-FORMAT.md#image-rotation).
+
+[Particles](docs/effects/PARTICLES.md) is accepted, including save, backup, restore and performance
+checks on physical Apple silicon. The [resource limits](docs/effects/PARTICLES.md#limits-and-preparation)
+remain in effect. Accepted rendering limits include [local band correction at tight turns and
+retraces](docs/effects/PARTICLES.md#light-band) and minor pixel differences with perspective and
+[depth compositing](docs/effects/PARTICLES.md#depth-changes).
 
 The last complete CI run covered 0.9.1. The [compatibility check](CONTRIBUTING.md#compiler-compatibility-check)
 is due before the next complete CI run.
@@ -225,7 +232,8 @@ Open and planned work needs a separate work order and explicit approval of the p
   decision. [Context help](docs/FUTURE-IDEAS.md#context-help-from-the-editor) is unordered. Further path
   tools need their own order.
 - Before 0.10.0, complete the VM compiler and formatter compatibility check, full CI, README and website
-  updates. Verify image-layer rotation on macOS 14 and 15 and with the release Swift toolchain. Classify
+  updates. Verify particles and image-layer rotation on macOS 14 and 15 and with the release
+  Swift toolchain. Classify
   the SwiftUI publishing warning seen in `WSSEditorLayerListPresentationTests` as a test or product issue.
 
 ### Open observations and deferred work
@@ -233,6 +241,9 @@ Open and planned work needs a separate work order and explicit approval of the p
 Open observations are not defects with a proven cause. Only recurrence, or an order above, opens an
 investigation; none is marked as fixed.
 
+- General release checks should revisit the enlarged static preview. Automated checks recorded GPU
+  completion without confirmed presentation both with and without particles. Manual review found no
+  visible defect. See [Metal presentation](docs/METAL-PRESENTATION.md).
 - Video preparation: one first preparation without a result for more than 90 s (25f, 25g), only simulated
   since; unexplained `EPERM` errors around temporary exports (23); one earlier failed Metal presentation test
   (25f). Details: [look-ahead](docs/ARCHITECTURE.md#playlist-video-look-ahead), [video

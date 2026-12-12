@@ -38,10 +38,11 @@ final class WSSStaticResources: @unchecked Sendable {
     let fog: WSSFogRenderer?
     let fogMasks: WSSFogMasks
     let musicNotes: WSSMusicNotesRenderer?
+    let particles: WSSParticlesRenderer?
     let musicNotesStaffRenderer: WSSMusicNotesStaffRenderer?
     let musicNotesStaffs: [Int: WSSMusicNotesStaffRenderer.Prepared]
-    private let musicNotesDepthPlan: [Int: [Int]]
-    private let musicNotesDepthSources: Set<Int>
+    private let pathDepthPlan: [Int: [Int]]
+    private let pathDepthSources: Set<Int>
     let musicNotesPaths: [Int: WSSMusicNotesRenderer.PreparedPath]
     let storm: WSSStormRenderer?
     let stormLighting: WSSStormLightingRenderer?
@@ -64,6 +65,7 @@ final class WSSStaticResources: @unchecked Sendable {
     var bufferBytes: Int {
         musicNotesPaths.values.reduce(
             (rain?.bufferBytes ?? 0) + (musicNotes?.bufferBytes ?? 0)
+                + (particles?.bufferBytes ?? 0)
                 + musicNotesStaffs.values.reduce(0) { $0 + $1.bufferBytes }
         ) {
             $0 + $1.buffer.length
@@ -193,8 +195,8 @@ final class WSSStaticResources: @unchecked Sendable {
         family = NSObject()
         self.scene = scene
         let depthPlan = WSSMusicNotesDepth.plan(for: scene)
-        musicNotesDepthPlan = depthPlan
-        musicNotesDepthSources = Set(depthPlan.values.joined())
+        pathDepthPlan = depthPlan
+        pathDepthSources = Set(depthPlan.values.joined())
         self.device = device
         guard let queue = device.makeCommandQueue() else {
             throw WSSSceneError.preparationFailed("Metal queue")
@@ -278,6 +280,7 @@ final class WSSStaticResources: @unchecked Sendable {
                 if case .starfield = $0 { return true }
                 return false
             } ? WSSStarfieldRenderer(scene: scene, device: device) : nil
+        particles = try WSSParticlesRenderer.prepare(scene: scene, device: device)
         musicNotes =
             try scene.layers.contains {
                 if case .musicNotes = $0 { return true }
@@ -418,6 +421,7 @@ final class WSSStaticResources: @unchecked Sendable {
         lightingOverride: WSSStormLightingRenderer? = nil,
         milkyWayOverride: WSSMilkyWayRenderer? = nil,
         musicNotesPaths: [Int: WSSMusicNotesRenderer.PreparedPath]? = nil,
+        particlesOverride: WSSParticlesRenderer?? = nil,
         staffRenderer: WSSMusicNotesStaffRenderer? = nil,
         staffs: [Int: WSSMusicNotesStaffRenderer.Prepared]? = nil,
         slimeFlowRenderer: WSSSlimeFlowRenderer? = nil,
@@ -428,8 +432,8 @@ final class WSSStaticResources: @unchecked Sendable {
     ) {
         self.scene = scene
         let depthPlan = WSSMusicNotesDepth.plan(for: scene)
-        musicNotesDepthPlan = depthPlan
-        musicNotesDepthSources = Set(depthPlan.values.joined())
+        pathDepthPlan = depthPlan
+        pathDepthSources = Set(depthPlan.values.joined())
         family = original.family
         device = original.device
         queue = original.queue
@@ -455,6 +459,7 @@ final class WSSStaticResources: @unchecked Sendable {
         bubbleMasks = original.bubbleMasks.filter { neededMasks.contains($0.key) }
         fog = original.fog
         fogMasks = original.fogMasks
+        particles = particlesOverride ?? original.particles
         musicNotes = original.musicNotes
         self.musicNotesPaths = musicNotesPaths ?? original.musicNotesPaths
         musicNotesStaffRenderer = staffRenderer ?? original.musicNotesStaffRenderer
@@ -612,6 +617,13 @@ final class WSSStaticResources: @unchecked Sendable {
                 normalized.layers[index].content = previous.layers[index].content
                 continue
             }
+            if case .particles = previous.layers[index].content,
+                case .particles(let new) = normalized.layers[index].content
+            {
+                updated.layers[index] = .particles(new)
+                normalized.layers[index].content = previous.layers[index].content
+                continue
+            }
             if case .musicNotes(let old) = previous.layers[index].content,
                 case .musicNotes(let new) = normalized.layers[index].content
             {
@@ -695,6 +707,8 @@ final class WSSStaticResources: @unchecked Sendable {
             ? try WSSMilkyWayRenderer(device: device) : milkyWay
         let paths = try WSSMusicNotesRenderer.preparePaths(
             scene: updated, device: device, previous: self)
+        let particleRenderer = try WSSParticlesRenderer.prepare(
+            scene: updated, device: device, previous: particles)
         let staffs = try WSSMusicNotesStaffRenderer.prepare(
             scene: updated, device: device, previous: self)
         let staffRenderer =
@@ -709,7 +723,8 @@ final class WSSStaticResources: @unchecked Sendable {
             ? try WSSSlimeFlowRenderer(device: device, depth: true) : slimeDepth
         return WSSStaticResources(
             scene: updated, sharing: self, lightingOverride: lighting, milkyWayOverride: galaxy,
-            musicNotesPaths: paths, staffRenderer: staffRenderer, staffs: staffs,
+            musicNotesPaths: paths, particlesOverride: .some(particleRenderer),
+            staffRenderer: staffRenderer, staffs: staffs,
             slimeFlowRenderer: flowRenderer, slimeDepthRenderer: depthRenderer, puddles: puddles,
             interaction: .some(
                 staticCanvas
@@ -1084,7 +1099,7 @@ final class WSSStaticResources: @unchecked Sendable {
                     outputSize: outputSize, canvas: canvas, crop: crop, origin: origin)
                 staffMasks[index] = try musicNotesStaffRenderer.prepareMask(
                     mesh, projection: projection, command: command,
-                    depth: musicNotesDepthSources.contains(index)
+                    depth: pathDepthSources.contains(index)
                         && layer.depth?.includesStaff == true
                         ? layer.depth : nil)
             }
@@ -1168,8 +1183,20 @@ final class WSSStaticResources: @unchecked Sendable {
         // One evaluation of the drop events serves every puddle and source.
         let taking = puddleInteraction?.frame(at: time)
         // Sources drawn around their target image: behind it and in front of it.
-        func drawDepthSources(_ sources: [Int], side: WSSMusicNotesDepth.Side) throws {
+        func drawDepthSources(
+            _ sources: [Int], side: WSSMusicNotesDepth.Side, targetDraws: Bool
+        ) throws {
             for source in sources {
+                if case .particles(let layer) = scene.layers[source], let depth = layer.activeDepth
+                {
+                    if !targetDraws && side == .inFront { continue }
+                    if targetDraws && !depth.usesBothSides && side != depth.start { continue }
+                    particles?.encode(
+                        layer, index: source, encoder: encoder, canvas: canvas, crop: crop,
+                        outputSize: size, time: time,
+                        depthSide: targetDraws && depth.usesBothSides ? side : nil)
+                    continue
+                }
                 if case .slime(let layer) = scene.layers[source] {
                     // A refracting layer sees the scene as it is at this side of the
                     // target: its own copy before each of the two draws.
@@ -1219,14 +1246,21 @@ final class WSSStaticResources: @unchecked Sendable {
         }
 
         for (index, node) in scene.layers.enumerated() where node.visible {
+            if case .particles(let layer) = node {
+                guard !pathDepthSources.contains(index) else { continue }
+                particles?.encode(
+                    layer, index: index, encoder: encoder, canvas: canvas, crop: crop,
+                    outputSize: size, time: time)
+                continue
+            }
             if case .musicNotes(let layer) = node {
                 if let mask = staffMasks[index], let staff = layer.staff,
-                    !musicNotesDepthSources.contains(index) || layer.depth?.includesStaff != true
+                    !pathDepthSources.contains(index) || layer.depth?.includesStaff != true
                 {
                     musicNotesStaffRenderer?.encode(
                         mask, staff: staff, outputSize: outputSize, encoder: encoder)
                 }
-                guard !musicNotesDepthSources.contains(index) else { continue }
+                guard !pathDepthSources.contains(index) else { continue }
                 musicNotes?.encode(
                     layer, path: musicNotesPaths[index],
                     canvas: SIMD2(Float(scene.width), Float(scene.height)), crop: crop,
@@ -1236,7 +1270,7 @@ final class WSSStaticResources: @unchecked Sendable {
             if case .slime(let layer) = node {
                 let configuration = layer.configuration
                 // Drawn at its depth target.
-                guard configuration.opacity > 0, !musicNotesDepthSources.contains(index)
+                guard configuration.opacity > 0, !pathDepthSources.contains(index)
                 else { continue }
                 if layer.flows {
                     do {
@@ -1466,18 +1500,18 @@ final class WSSStaticResources: @unchecked Sendable {
                 } else {
                     input = image
                 }
-                if let sources = musicNotesDepthPlan[index] {
-                    try drawDepthSources(sources, side: .behind)
+                let pose = imagePose(layer, at: index)
+                let targetDraws = pose != nil && layer.opacity > 0
+                if let sources = pathDepthPlan[index] {
+                    try drawDepthSources(sources, side: .behind, targetDraws: targetDraws)
                 }
-                if layer.animation == nil || layer.opacity > 0,
-                    let pose = imagePose(layer, at: index)
-                {
+                if layer.animation == nil || layer.opacity > 0, let pose {
                     try encodeImageStage(
                         plan.activeStages.last, input: input, layer: layer,
                         mode: .composition(crop: crop, pose: pose), time: time, encoder: encoder)
                 }
-                if let sources = musicNotesDepthPlan[index] {
-                    try drawDepthSources(sources, side: .inFront)
+                if let sources = pathDepthPlan[index] {
+                    try drawDepthSources(sources, side: .inFront, targetDraws: targetDraws)
                 }
             } catch {
                 closeEncoder()

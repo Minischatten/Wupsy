@@ -47,7 +47,7 @@ An open path can be continued at either end. Click **Extend Path**, then click o
 
 ### Copy and paste a path
 
-**Copy Path** puts the shape of the path on the clipboard as text. **Paste Path** applies it to another Music Notes or Slime layer, also in another wallpaper.
+**Copy Path** puts the shape of the path on the clipboard as text. **Paste Path** applies it to another Music Notes, Slime surface-flow or Particles Bézier layer, also in another wallpaper.
 
 - Only anchors, grips, open or closed and the direction travel. Color, size, speed, depth target and all other settings of the target layer stay.
 - The path is fitted into the movement rectangle of the target layer, as large as possible without distortion, and centered. The rectangle itself does not change.

@@ -30,6 +30,10 @@ Seeded stars, optional twinkling and drift: [Starfield contract](docs/effects/ST
 
 Sortable animated note sprites: [Music Notes contract](docs/effects/MUSIC-NOTES.md).
 
+## Particles
+
+Seeded analytic particle sprites and path motion. [Particles contract](docs/effects/PARTICLES.md).
+
 ## Storm
 
 Seeded procedural lightning layer: [Storm contract](docs/effects/STORM.md).
