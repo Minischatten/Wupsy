@@ -890,6 +890,8 @@ import os
         dropDeferredChange()
         if pendingApply != nil { stopPlayback(preserveSelection: true) }
         let request = WallpaperApplyRequest()
+        request.restoresFrozenDesktop =
+            source == .restoration && manuallyPaused && item.supportsRetainedDesktop
         request.keepsThroughInterruption = source == .manual
         request.waitsForDisplay =
             source == .automatic || (source != .manual && !targetScreens().isEmpty)
@@ -1238,7 +1240,7 @@ import os
         awaitingDisplay = false
         knownDisplays = displayConfiguration()
         preparing = true
-        playbackStatus = .preparing(quality)
+        if pauseReason == nil { playbackStatus = .preparing(quality) }
         preparation = Task { [self] in
             defer { admission.finish() }
             await MaintenanceOperation.$id.withValue(admission.id) {
@@ -1287,7 +1289,13 @@ import os
                                 self?.rendererFailed(error, ticket: ticket, renderer: renderer)
                             })
                         renderers.append(renderer)
-                        try rendererStart(renderer, index)
+                        if pendingApply?.restoresFrozenDesktop == true, pauseReason == .manual {
+                            renderer.startDesktopSlot(
+                                offset: 0, reasons: [.manual], surfaceAvailable: true,
+                                restoring: true)
+                        } else {
+                            try rendererStart(renderer, index)
+                        }
                         guard generation == ticket, !Task.isCancelled else { return }
                         if let startupError { throw ImportFailure.message(startupError) }
                     }
@@ -2230,7 +2238,11 @@ import os
             interruptTransition()
             cancelVideoChange()
         }
-        if reason != nil, preparing {
+        // Preserve the usual interruption policy for system pauses and rotations.
+        let restoreStill =
+            pendingApply?.restoresFrozenDesktop == true && reasons == [.manual]
+            && !conditions.surfaceUnavailable
+        if reason != nil, preparing, !restoreStill {
             generation = UUID()
             preparation?.cancel()
             preparation = nil
@@ -2260,6 +2272,9 @@ import os
         }
         if let reason {
             playbackStatus = .paused(reason)
+            if restoreStill, renderers.isEmpty, !preparing, !displaysMissing {
+                prepare(active)
+            }
             return
         }
         // A waiting change starts once the shown wallpaper is back; it needs a display.

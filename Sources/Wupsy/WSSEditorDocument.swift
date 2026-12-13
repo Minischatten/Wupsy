@@ -28,6 +28,7 @@ import SwiftUI
     /// The depth change selected in the inspector, highlighted on the canvas. Editor
     /// state only: never saved and without Undo.
     @Published var highlightedDepthChange: WSSDepthChangeFocus?
+    let pathPickerActions = WSSPathPickerActions()
     var musicNotesPathGesture: WSSMusicNotesPathGesture?
     var depthDrag: WSSDepthDrag?
     @Published var pathTransformInput = WSSPathTransformInput()
@@ -68,10 +69,37 @@ import SwiftUI
     var canvasZoomCommand: ((WSSCanvasZoomCommand) -> Bool)?
     var canvasZoomAvailable: (() -> Bool)?
     private(set) var selectionRevision: UInt64 = 0
+    // The native List writes its binding inside a SwiftUI update. Keep only the
+    // latest intent until AppKit returns, without publishing or ending editing here.
+    private var pendingListSelection: (() -> Void)?
+    func requestListSelection(_ target: WSSEditorSelection?) {
+        guard !closed, !interactionLocked else { return }
+        let session = state.sessionID
+        let revision = state.workingRevision
+        let source = selectionRevision
+        let rename = renamingLayer
+        if pendingListSelection == nil {
+            // Accessibility and programmatic row changes can bypass sendEvent.
+            DispatchQueue.main.async { [weak self] in self?.finishListSelection() }
+        }
+        pendingListSelection = { [weak self] in
+            guard let self, !closed, state.sessionID == session,
+                state.workingRevision == revision, selectionRevision == source,
+                renamingLayer == rename, rename == nil || target != selection
+            else { return }
+            select(target)
+        }
+    }
+    func finishListSelection() {
+        let apply = pendingListSelection
+        pendingListSelection = nil
+        apply?()
+    }
     var vectorFieldMutationInProgress = false
     var selection: WSSEditorSelection? {
         get { snapshot.selection }
         set {
+            pendingListSelection = nil
             let changed = newValue != selection
             if changed {
                 pathDrawing = nil
@@ -484,6 +512,7 @@ import SwiftUI
         fogSpeedDrag = nil
         displayFogDrift = nil
         transformModeLayer = nil
+        pendingListSelection = nil
         closed = true
         alphaBounds.close()
         maskSessionStorage?.shutdown()

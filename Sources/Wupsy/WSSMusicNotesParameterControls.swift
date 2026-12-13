@@ -567,7 +567,8 @@ struct WSSMusicNotesParameterControls: View {
                 selection: Binding(
                     get: { enabled },
                     set: { enabled in
-                        perform { try document.setMusicNotesPathEnabled(enabled, layer: layer) }
+                        document.pathPickerActions.request(
+                            .enabled(enabled), in: document, layer: layer, perform: perform)
                     }
                 )
             ) {

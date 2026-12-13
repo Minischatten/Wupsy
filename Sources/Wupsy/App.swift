@@ -5,14 +5,18 @@ import SwiftUI
     static weak var editorCoordinator: WSSEditorCoordinator?
     static weak var restoreCoordinator: LibraryRestoreCoordinator?
     static weak var updateCoordinator: UpdateCheckCoordinator?
+    static weak var launchPlaylist: WallpaperPlaylist?
     private var deciding = false
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Self.launchPlaylist?.restorePlaybackOnLaunch()
+        Self.launchPlaylist = nil
         Self.updateCoordinator?.start()
     }
     func applicationWillTerminate(_ notification: Notification) {
         Self.updateCoordinator?.shutdown()
     }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        Self.launchPlaylist = nil
         Self.updateCoordinator?.suspendForTermination()
         if MaintenanceCoordinator.shared.state == .restartRequired { return .terminateNow }
         guard !deciding else { return .terminateLater }
@@ -90,12 +94,14 @@ struct WupsyApp: App {
                 publishDraft: { try await library.publishWSSDraft($0) },
                 onTermination: { library.prepareToQuit() },
                 finishRuntime: { await library.finishVideoPreparations() }))
-        _playlist = StateObject(
-            wrappedValue: WallpaperPlaylist(
-                library: library, storage: playlistURL,
-                defaults: benchmark
-                    ? UserDefaults(suiteName: ProductIdentity.benchmarkDomain)! : .standard,
-                restoreOnLaunch: !benchmark || !CommandLine.arguments.contains("--report")))
+        // Construct eagerly so launch does not depend on a window reading the StateObject.
+        let playlist = WallpaperPlaylist(
+            library: library, storage: playlistURL,
+            defaults: benchmark
+                ? UserDefaults(suiteName: ProductIdentity.benchmarkDomain)! : .standard,
+            restoreOnLaunch: !benchmark || !CommandLine.arguments.contains("--report"))
+        _playlist = StateObject(wrappedValue: playlist)
+        WupsyDelegate.launchPlaylist = playlist
     }
     private var editorHasFocus: Bool {
         editors.editorHasFocus || editors.activeDocument != nil

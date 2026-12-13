@@ -65,7 +65,7 @@ import XCTest
     /// As the application delivers it: key equivalents first, then the window.
     private func press(
         up: Bool, option: Bool = true, repeated: Bool = false,
-        extra: NSEvent.ModifierFlags = arrows
+        extra: NSEvent.ModifierFlags = arrows, waitForLayout: Bool = true
     ) async throws {
         let key = String(
             Character(
@@ -78,7 +78,7 @@ import XCTest
                 windowNumber: window.windowNumber, context: nil, characters: key,
                 charactersIgnoringModifiers: key, isARepeat: repeated, keyCode: up ? 126 : 125))
         if !window.performKeyEquivalent(with: event) { window.sendEvent(event) }
-        try await settle()
+        if waitForLayout { try await settle() }
     }
 
     /// The row the native list highlights agrees with the document selection.
@@ -186,6 +186,60 @@ import XCTest
         try await press(up: true)
         XCTAssertEqual(chain(), order)  // Never above its own image row.
         assertSelected(first)
+    }
+
+    func testRapidNavigationCommitsBeforeTheNextKey() async throws {
+        let rows = listed
+        let model = doc.state.workingModel
+        try await focusList(selecting: rows[0])
+        for index in 1..<rows.count {
+            try await press(up: false, option: false, waitForLayout: false)
+            assertSelected(rows[index])
+        }
+        try await settle()
+        assertSelected(rows.last!)
+        XCTAssertEqual(doc.state.workingModel, model)
+        XCTAssertFalse(doc.undoManager.canUndo)
+    }
+
+    func testNativeRowRequestsRespectNewerSelectionAndEdits() async throws {
+        let rows = listed
+        try await focusList(selecting: rows[0])
+        list.selectRowIndexes([1], byExtendingSelection: false)
+        list.selectRowIndexes([2], byExtendingSelection: false)
+        XCTAssertEqual(doc.selection, rows[0])
+        try await settle()
+        assertSelected(rows[2])
+        list.selectRowIndexes([1], byExtendingSelection: false)
+        doc.select(rows[0])
+        try await settle()
+        assertSelected(rows[0])
+        list.selectRowIndexes([1], byExtendingSelection: false)
+        try doc.toggleVisibility(rows[0].layer)
+        try await settle()
+        assertSelected(rows[0])
+        doc.undoManager.undo()
+        try await settle()
+        assertSelected(rows[0])
+    }
+
+    func testReplacingDocumentDiscardsPendingListSelection() async throws {
+        let replacement = WSSMaskManagementTests()
+        try await replacement.setUp()
+        let original = doc.selection
+        let next = replacement.doc.selection
+        list.selectRowIndexes(
+            [try XCTUnwrap(listed.firstIndex { $0 != original })],
+            byExtendingSelection: false)
+        try controller.replaceDocument(replacement.doc, onClose: {})
+        await replacement.doc.waitForPreview()
+        try await Task.sleep(for: .milliseconds(80))
+        XCTAssertTrue(doc.closed)
+        XCTAssertEqual(doc.selection, original)
+        XCTAssertEqual(replacement.doc.selection, next)
+        XCTAssertFalse(replacement.doc.undoManager.canUndo)
+        replacement.doc.close()
+        try await replacement.tearDown()
     }
 
     func testArrowsWithoutOptionOnlyNavigate() async throws {

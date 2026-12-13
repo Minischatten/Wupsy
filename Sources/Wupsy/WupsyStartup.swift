@@ -110,6 +110,22 @@ enum WupsyStartup {
             LibraryRestoreRestart.runHelper(arguments: CommandLine.arguments)
             return
         }
+        let expected = ProcessInfo.processInfo.environment[IsolatedBenchmark.domainKey]
+        if expected != nil
+            || CommandLine.arguments.contains(where: { $0.hasPrefix(IsolatedBenchmark.flag) })
+        {
+            do {
+                try IsolatedBenchmark.prepare(
+                    arguments: CommandLine.arguments, app: Bundle.main.bundleURL,
+                    paths: .current, host: Bundle.main.bundleIdentifier,
+                    domain: ProductIdentity.benchmarkDomain, expected: expected)
+            } catch {
+                fputs(
+                    "Isolierter Prüfstart abgebrochen / Isolated launch refused: \(error)\n", stderr
+                )
+                exit(1)
+            }
+        }
         #if DEBUG
             if CommandLine.arguments.dropFirst().first == "--slime-preview" {
                 do {

@@ -98,6 +98,36 @@ import XCTest
         }
         return try XCTUnwrap(library.renderers.first)
     }
+
+    func testPausedRestorationPresentsVideoAtZero() async throws {
+        guard PresentationWindows.isRequired else { throw XCTSkip("Needs a window server") }
+        let item = try await video(frames: 24, fps: 12)
+        let library = try library()
+        library.items = [item]
+        library.manuallyPaused = true
+        guard case .accepted = await library.apply(item, source: .restoration).outcome else {
+            return XCTFail("Video failed")
+        }
+        let renderer = try XCTUnwrap(library.renderers.first)
+        let view = try XCTUnwrap(renderer.window.contentView as? VideoView)
+        let player = try XCTUnwrap(renderer.player)
+        for _ in 0..<150 where !view.video.isReadyForDisplay {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertTrue(view.video.isReadyForDisplay)
+        XCTAssertEqual(player.rate, 0)
+        let color = try await restoredWindowColor(renderer.window)
+        XCTAssertGreaterThan(min(color.x, color.y, color.z), 200)
+        XCTAssertEqual(player.currentTime(), .zero)
+        library.manuallyPaused = false
+        for _ in 0..<100 where player.currentTime().seconds <= 0 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertGreaterThan(player.currentTime().seconds, 0)
+        library.manuallyPaused = true
+        XCTAssertEqual(player.rate, 0)
+    }
+
     func testVideoFrozenPlaybackRetainsLayerAndStopsDeliveringFrames() async throws {
         let item = try await video(frames: 48, fps: 12)
         let library = try library()

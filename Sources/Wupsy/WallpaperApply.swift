@@ -19,6 +19,8 @@ enum WallpaperApplyOutcome {
     private(set) var interrupted = false
     /// A change that is not an explicit Apply waits for a display instead of failing.
     var waitsForDisplay = false
+    /// Only a restored manual pause needs a first picture without playback.
+    var restoresFrozenDesktop = false
     /// An explicit Apply stays pending through temporary interruptions. Other
     /// changes end as interrupted and are issued again by their owner.
     var keepsThroughInterruption = false

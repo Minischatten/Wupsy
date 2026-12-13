@@ -5,7 +5,8 @@ import Foundation
 enum ProductIdentity {
     static let name = "Wupsy"
     static let bundleIdentifier = "com.wirdschonsoftware.wupsy"
-    static let benchmarkDomain = bundleIdentifier + ".benchmark"
+    static let benchmarkDomain =
+        bundleIdentifier + ".benchmark" + (IsolatedBenchmark.runID.map { "." + $0 } ?? "")
     static let backupFormat = "wupsy-library-backup"
     static let backupTemporaryTemplate = "Wupsy-backup-XXXXXX"
     static let backupPartialPrefix = ".Wupsy-backup-"
@@ -29,7 +30,9 @@ struct ProductPaths: Sendable {
             applicationSupport: files.urls(for: .applicationSupportDirectory, in: .userDomainMask)[
                 0],
             caches: files.urls(for: .cachesDirectory, in: .userDomainMask)[0],
-            temporary: files.temporaryDirectory.resolvingSymlinksInPath())
+            temporary: IsolatedBenchmark.runID.map {
+                IsolatedBenchmark.root(beside: Bundle.main.bundleURL, id: $0)
+            } ?? files.temporaryDirectory.resolvingSymlinksInPath())
     }
     var library: URL { supportRoot.appendingPathComponent("library.json") }
     var playlists: URL { supportRoot.appendingPathComponent("playlists.json") }

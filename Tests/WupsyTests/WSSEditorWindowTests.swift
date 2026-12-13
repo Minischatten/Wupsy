@@ -16,6 +16,143 @@ import XCTest
 }
 
 @MainActor final class WSSEditorWindowTests: XCTestCase {
+    private func settleCommandContext() async {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+    }
+
+    func testCommandContextIgnoresUnrelatedWindowsAndTracksLibrarySheet() async throws {
+        _ = NSApplication.shared
+        let library = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled],
+            backing: .buffered, defer: false)
+        library.isReleasedWhenClosed = false
+        let sheet = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 140, height: 80), styleMask: [.titled],
+            backing: .buffered, defer: false)
+        sheet.isReleasedWhenClosed = false
+        var key: NSWindow?
+        let coordinator = WSSEditorCoordinator(
+            lookup: { _ in throw WSSSaveAsError.invalid },
+            publishDraft: { _ in throw WSSSaveAsError.invalid }, keyWindow: { key })
+        defer {
+            coordinator.shutdown()
+            library.close()
+            sheet.close()
+        }
+        var changes = 0
+        let observation = coordinator.objectWillChange.sink { changes += 1 }
+        defer { observation.cancel() }
+        func update() {
+            NotificationCenter.default.post(name: NSWindow.didUpdateNotification, object: library)
+        }
+        update()
+        key = library
+        update()
+        let field = NSTextView(frame: NSRect(x: 0, y: 0, width: 120, height: 30))
+        library.contentView?.addSubview(field)
+        XCTAssertTrue(library.makeFirstResponder(field))
+        update()
+        await settleCommandContext()
+        XCTAssertEqual(changes, 0)
+        XCTAssertNil(coordinator.activeCommands)
+        XCTAssertTrue(coordinator.canCreateWallpaper)
+        let ended = Task { @MainActor in await library.beginSheet(sheet) }
+        while library.attachedSheet == nil { await Task.yield() }
+        update()
+        XCTAssertFalse(coordinator.canCreateWallpaper)
+        await settleCommandContext()
+        XCTAssertEqual(changes, 1)
+        library.endSheet(sheet)
+        _ = await ended.value
+        update()
+        await settleCommandContext()
+        XCTAssertTrue(coordinator.canCreateWallpaper)
+        XCTAssertEqual(changes, 2)
+    }
+
+    func testCommandContextCoalescesAndRereadsWithoutDelayingExecution() async throws {
+        _ = NSApplication.shared
+        let (helper, project) = try await WSSEditorEditingTests().fixture()
+        defer { try? helper.tearDownWithError() }
+        let a = WSSEditorEditingTests().editor(project)
+        let b = WSSEditorEditingTests().editor(project)
+        let ca = WSSEditorWindowController(document: a, onClose: {})
+        let cb = WSSEditorWindowController(document: b, onClose: {})
+        defer {
+            a.close()
+            b.close()
+            ca.close()
+            cb.close()
+        }
+        let wa = try XCTUnwrap(ca.window)
+        let wb = try XCTUnwrap(cb.window)
+        let list = NSOutlineView()
+        let text = NSTextView(frame: NSRect(x: 0, y: 0, width: 160, height: 40))
+        wa.contentView = NSView()
+        wa.contentView?.addSubview(list)
+        wa.contentView?.addSubview(text)
+        var key: NSWindow? = wa
+        let coordinator = WSSEditorCoordinator(
+            lookup: { _ in project.handle.wallpaper }, keyWindow: { key })
+        var targets: [ObjectIdentifier?] = []
+        let observation = coordinator.objectWillChange.sink {
+            targets.append(coordinator.activeDocument.map(ObjectIdentifier.init))
+        }
+        defer { observation.cancel() }
+        func update() {
+            NotificationCenter.default.post(name: NSWindow.didUpdateNotification, object: wb)
+        }
+        XCTAssertTrue(wa.makeFirstResponder(list))
+        update()
+        update()
+        XCTAssertTrue(targets.isEmpty)
+        key = wb
+        XCTAssertTrue(coordinator.activeDocument === b)
+        await settleCommandContext()
+        XCTAssertEqual(targets, [ObjectIdentifier(b)])
+        update()
+        await settleCommandContext()
+        XCTAssertEqual(targets.count, 1)
+        key = wa
+        update()
+        key = wb
+        update()
+        await settleCommandContext()
+        XCTAssertEqual(targets.count, 1)
+        key = wa
+        update()
+        await settleCommandContext()
+        XCTAssertTrue(coordinator.activeCommands?.canPerform(.delete) == true)
+        XCTAssertTrue(wa.makeFirstResponder(text))
+        update()
+        XCTAssertFalse(coordinator.activeCommands?.canPerform(.delete) == true)
+        XCTAssertFalse(coordinator.activeCommands?.canPerform(.paste) == true)
+        XCTAssertEqual(targets.count, 2)
+        await settleCommandContext()
+        XCTAssertEqual(targets.count, 3)
+        XCTAssertTrue(wa.makeFirstResponder(list))
+        update()
+        await settleCommandContext()
+        XCTAssertEqual(targets.count, 4)
+        XCTAssertTrue(coordinator.activeCommands?.canPerform(.delete) == true)
+        let commands = try XCTUnwrap(coordinator.activeCommands)
+        a.close()
+        XCTAssertFalse(commands.canPerform(.delete))
+        key = nil
+        update()
+        await settleCommandContext()
+        XCTAssertNil(coordinator.activeCommands)
+        XCTAssertEqual(targets.count, 5)
+        key = wb
+        update()
+        coordinator.shutdown()
+        let count = targets.count
+        await settleCommandContext()
+        XCTAssertEqual(targets.count, count)
+    }
+
     func testSessionsFocusAndPreviewNeverChangeTheActivationPolicy() async throws {
         let (helper, project) = try await WSSEditorEditingTests().fixture()
         defer { try? helper.tearDownWithError() }

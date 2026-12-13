@@ -325,3 +325,27 @@ enum PresentationDiagnosis {
             step, counts: observer.counts, state: .of(window), history: history)
     }
 }
+
+// Sample only the test process's synthetic wallpaper, as in WSSPreviewResumeImageTests.
+@MainActor func restoredWindowColor(_ window: NSWindow) async throws -> SIMD3<Int> {
+    let windows = PresentationWindows()
+    defer { windows.restore() }
+    windows.raise(window)
+    PresentationWindows.processEvents()
+    try await Task.sleep(for: .milliseconds(200))
+    PresentationWindows.processEvents()
+    XCTAssertTrue(window.occlusionState.contains(.visible))
+    typealias Capture = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
+    let symbol = try XCTUnwrap(
+        dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage"))
+    let image = try XCTUnwrap(
+        unsafeBitCast(symbol, to: Capture.self)(.null, 1 << 3, UInt32(window.windowNumber), 1)?
+            .takeRetainedValue())
+    let pixel = try XCTUnwrap(
+        NSBitmapImageRep(cgImage: image).colorAt(x: image.width / 2, y: image.height / 2)?
+            .usingColorSpace(.deviceRGB))
+    print("Frozen desktop RGB", pixel.redComponent, pixel.greenComponent, pixel.blueComponent)
+    return SIMD3(
+        Int(pixel.redComponent * 255), Int(pixel.greenComponent * 255),
+        Int(pixel.blueComponent * 255))
+}

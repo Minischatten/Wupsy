@@ -849,7 +849,7 @@ enum RendererReadiness: Equatable {
     }
 
     func startDesktopSlot(
-        offset: Double, reasons: Set<PauseReason>, surfaceAvailable: Bool
+        offset: Double, reasons: Set<PauseReason>, surfaceAvailable: Bool, restoring: Bool = false
     ) {
         sceneTime = offset
         globalPauseReasons = reasons
@@ -858,7 +858,11 @@ enum RendererReadiness: Equatable {
             self.preparedScene = nil
             installScene(preparedScene, initiallyFrozen: true)
             window.orderBack(nil)
-            (scene as? WSSStaticPlayer)?.requestDesktopRecovery()
+            if restoring {
+                (scene as? WSSStaticPlayer)?.requestInitialDesktopStill()
+            } else {
+                (scene as? WSSStaticPlayer)?.requestDesktopRecovery()
+            }
         } else if !reasons.isEmpty {
             load()
             if !stopped, window.contentView != nil { window.orderBack(nil) }

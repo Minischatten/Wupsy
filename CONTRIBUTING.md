@@ -18,6 +18,15 @@ Formatting is xcrun swift-format using .swift-format. The format script without 
 
 **Format rule (binding).** Before every commit that changes Swift sources or Swift tests, the format check (`bash scripts/format.sh --check`) must pass completely. Fix format errors before asking for the commit approval, or report them explicitly as an unresolved finding. Do not leave the check to the release preparation or to CI. If the local `swift-format` differs from the CI toolchain, the check with the CI-compatible toolchain (the macOS 26 VM) stays part of the release preparation. No new hooks, background processes or extra automation scripts.
 
+### Isolated benchmark launches
+
+For each interactive playback check, make a fresh app copy and generate an uppercase UUID with `uuidgen`. Set `WUPSY_BENCHMARK_DOMAIN` to `com.wirdschonsoftware.wupsy.benchmark.<UUID>`, give the copy that identifier plus `.host`, then ad-hoc sign it. Beside the copy create `BenchmarkRuns/<UUID>/` with these inputs.
+
+- Set both `HOME` and `CFFIXED_USER_HOME` to the absolute path of its fresh `Home` directory. Create `Library/{Preferences,Caches,Application Support}` under it.
+- Put the synthetic managed library `Wupsy-benchmark-no-library.json`, its `Wallpapers` tree, `Wupsy-benchmark-playlists.json` and `initial.json` in the run directory. The initial settings require a Boolean `manuallyPaused` and allow an optional `activeWallpaper` string.
+
+Run the copy's executable with exactly `--benchmark --isolated-benchmark <UUID>`. Check stderr for both paths and the suite. Invalid paths, inconsistent identifiers and reused runs abort startup. Prepare a fresh copy for each retry. Ordinary `--benchmark` requires none of these settings.
+
 ## Test and CI notes
 
 The CI strategy is binding and summarized in

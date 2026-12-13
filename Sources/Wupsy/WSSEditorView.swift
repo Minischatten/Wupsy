@@ -181,11 +181,7 @@ struct WSSEditorView: View {
             List(
                 selection: Binding(
                     get: { document.selection },
-                    set: {
-                        if document.renamingLayer == nil || $0 != document.selection {
-                            document.select($0)
-                        }
-                    })
+                    set: { document.requestListSelection($0) })
             ) {
                 ForEach(rows) { row in
                     let editing = row.id == renamingLayer.map { .layer($0) }

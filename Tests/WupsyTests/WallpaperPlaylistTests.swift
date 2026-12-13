@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import SwiftUI
 import XCTest
 
 @testable import Wupsy
@@ -74,7 +75,7 @@ import XCTest
         try FileManager.default.removeItem(at: root)
     }
     private func controller(
-        restore: Bool = false, realApply: Bool = false,
+        restore: Bool = false, realApply: Bool = false, launch: Bool = true,
         shuffle: @escaping ([UUID]) -> [UUID] = { $0 }
     ) -> WallpaperPlaylist {
         let apply: (@MainActor (Wallpaper) -> WallpaperApplyRequest)?
@@ -88,9 +89,11 @@ import XCTest
                 return request
             }
         }
-        return WallpaperPlaylist(
+        let result = WallpaperPlaylist(
             library: library, storage: store.url, defaults: defaults,
             scheduler: clock, restoreOnLaunch: restore, apply: apply, shuffle: shuffle)
+        if launch { result.restorePlaybackOnLaunch() }
+        return result
     }
     private func create(_ name: String = "A", order: [Int] = [0, 1, 2], interval: Int = 5) throws
         -> UUID
@@ -100,6 +103,163 @@ import XCTest
         try playlist.setInterval(interval, for: id)
         return id
     }
+    private func pendingLaunch(_ enabled: Bool = true) {
+        playlist.shutdown()
+        defaults.set(entries[0].id.uuidString, forKey: "activeWallpaper")
+        playlist = controller(restore: enabled, realApply: true, launch: false)
+    }
+
+    func testPausedPlaylistRestoresPictureWithoutConsumingInterval() async throws {
+        let id = try create(order: [1, 2])
+        await start(id)
+        playlist.shutdown()
+        library.manuallyPaused = true
+        defaults.set(entries[0].id.uuidString, forKey: "activeWallpaper")
+        playlist = controller(restore: true, realApply: true)
+        try await waitUntil { self.playlist.pendingActivationID == nil }
+        let renderer = try XCTUnwrap(library.renderers.first)
+        XCTAssertTrue(renderer.hasFrozenDesktop)
+        XCTAssertTrue(renderer.window.isVisible)
+        XCTAssertEqual(library.active?.id, entries[1].id)
+        XCTAssertEqual(playlist.activePlaylistID, id)
+        XCTAssertEqual(clock.count, 0)
+        clock.advance(100)
+        XCTAssertEqual(library.active?.id, entries[1].id)
+        library.manuallyPaused = false
+        try await waitUntil { self.clock.count == 1 }
+        clock.advance(4)
+        XCTAssertNil(playlist.pendingWallpaperID)
+        clock.advance(1)
+        try await waitUntil { self.library.active?.id == self.entries[2].id }
+    }
+
+    func testDelegateRestoresOnceBeforeRepeatedLibraryWindows() async throws {
+        guard NSScreen.main != nil else { throw XCTSkip("Desktop display required") }
+        pendingLaunch()
+        let library = try XCTUnwrap(self.library)
+        let playlist = try XCTUnwrap(self.playlist)
+        let defaults = try XCTUnwrap(self.defaults)
+        var statuses: [LibraryPlaybackStatus] = []
+        var selections: [UUID] = []
+        let status = library.$playbackStatus.sink { statuses.append($0) }
+        let active = library.$active.sink { if let id = $0?.id { selections.append(id) } }
+        defer {
+            status.cancel()
+            active.cancel()
+        }
+        XCTAssertNil(library.active)
+        let delegate = WupsyDelegate()
+        WupsyDelegate.launchPlaylist = playlist
+        let event = Notification(name: NSApplication.didFinishLaunchingNotification)
+        delegate.applicationDidFinishLaunching(event)
+        XCTAssertNil(WupsyDelegate.launchPlaylist)
+        delegate.applicationDidFinishLaunching(event)
+        try await waitUntil { library.playbackStatus.isPlaying }
+        let widgets = DesktopWidgets(defaults: defaults)
+        defer { widgets.shutdownForMaintenance() }
+        let editors = WSSEditorCoordinator(lookup: { try library.wallpaperForEditor(id: $0) })
+        for _ in 0..<3 {
+            let window = NSWindow(
+                contentRect: NSRect(x: 40, y: 40, width: 1040, height: 740),
+                styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            defer { window.close() }
+            window.contentView = NSHostingView(
+                rootView: WupsyAppearanceScope(WupsyAppearance(defaults: defaults)) {
+                    LibraryView().environmentObject(library).environmentObject(editors)
+                        .environmentObject(widgets).environmentObject(playlist).defaultAppStorage(
+                            defaults)
+                })
+            window.orderFront(nil)
+            try await Task.sleep(for: .milliseconds(80))
+            playlist.restorePlaybackOnLaunch()
+        }
+        XCTAssertEqual(selections, [entries[0].id])
+        XCTAssertEqual(
+            statuses,
+            [
+                .ready, .stopped, .preparing(library.profile),
+                .playing(displayCount: library.renderers.count),
+            ])
+    }
+
+    func testPendingPlaylistHasPriorityAndOnlyOneRequest() async throws {
+        let id = try create(order: [1, 2])
+        await start(id)
+        playlist.shutdown()
+        defaults.set(entries[0].id.uuidString, forKey: "activeWallpaper")
+        playlist = controller(restore: true, launch: false)
+        let count = requests.count
+        playlist.restorePlaybackOnLaunch()
+        playlist.restorePlaybackOnLaunch()
+        XCTAssertEqual(requests.count, count + 1)
+        XCTAssertEqual(applied.last?.id, entries[1].id)
+        await accept()
+        XCTAssertEqual(playlist.activePlaylistID, id)
+        XCTAssertNil(library.active)
+    }
+
+    func testEarlyManualApplyWins() async throws {
+        pendingLaunch()
+        let request = library.apply(entries[2])
+        playlist.restorePlaybackOnLaunch()
+        _ = await request.outcome
+        XCTAssertEqual(library.active?.id, entries[2].id)
+    }
+
+    func testEarlyStopShutdownAndQuitDiscardLaunch() {
+        for cancel in [
+            { self.library.stop() }, { self.playlist.shutdown() }, { self.library.prepareToQuit() },
+        ] {
+            pendingLaunch()
+            cancel()
+            defaults.set(entries[0].id.uuidString, forKey: "activeWallpaper")
+            playlist.restorePlaybackOnLaunch()
+            XCTAssertNil(library.active)
+            XCTAssertFalse(library.playbackStatus.isPlaying)
+        }
+    }
+
+    func testMaintenanceDiscardsLaunch() throws {
+        playlist.shutdown()
+        let maintenance = MaintenanceCoordinator()
+        library = Library(
+            maintenance: maintenance, storage: root.appendingPathComponent("library.json"),
+            defaults: defaults)
+        pendingLaunch()
+        let job = try maintenance.reserve(.restore)
+        defer { job.finish() }
+        try maintenance.freeze()
+        playlist.restorePlaybackOnLaunch()
+        try maintenance.cancelFreeze()
+        playlist.restorePlaybackOnLaunch()
+        XCTAssertNil(library.active)
+    }
+
+    func testDisabledAbsentUnknownAndMalformedSelectionsStayIdle() {
+        pendingLaunch(false)
+        playlist.restorePlaybackOnLaunch()
+        XCTAssertNil(library.active)
+        for value in [nil, UUID().uuidString, "invalid"] {
+            pendingLaunch()
+            defaults.set(value, forKey: "activeWallpaper")
+            playlist.restorePlaybackOnLaunch()
+            XCTAssertNil(library.active)
+            XCTAssertEqual(library.playbackStatus, .ready)
+        }
+    }
+
+    func testPausedLaunchRemainsPaused() {
+        library.manuallyPaused = true
+        pendingLaunch()
+        playlist.restorePlaybackOnLaunch()
+        XCTAssertEqual(library.active?.id, entries[0].id)
+        XCTAssertTrue(library.manuallyPaused)
+        guard case .paused = library.playbackStatus else {
+            return XCTFail("Expected paused playback")
+        }
+    }
+
     func testPausedRequestDoesNotBlockEarlyMutationDrainAndStopsWithoutWriteback() async throws {
         playlist.shutdown()
         let maintenance = MaintenanceCoordinator()

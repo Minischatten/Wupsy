@@ -22,7 +22,15 @@ struct CloseWindowCommand: View {
     let document: WSSEditorDocument
     let window: NSWindow?
 
-    private var hasSheet: Bool {
+    // Only these distinctions affect command validation, not responder identity.
+    enum Input { case other, text, richText }
+    var input: Input {
+        if let text = window?.firstResponder as? NSTextView {
+            return text.isRichText && !text.isFieldEditor ? .richText : .text
+        }
+        return window?.firstResponder is NSTextField ? .text : .other
+    }
+    var hasSheet: Bool {
         var candidate = window
         while let current = candidate {
             if current.attachedSheet != nil || current.sheetParent != nil { return true }
@@ -43,24 +51,12 @@ struct CloseWindowCommand: View {
         case .save: return document.canSave
         case .saveAs: return document.canSaveAs
         case .revert: return document.canRevert
-        case .paste:
-            return !document.saving
-                && !(window?.firstResponder is NSTextView)
-                && !(window?.firstResponder is NSTextField)
-        case .delete:
-            return !(window?.firstResponder is NSTextView)
-                && !(window?.firstResponder is NSTextField)
-                && document.currentDeletableSelection != nil
+        case .paste: return !document.saving && input == .other
+        case .delete: return input == .other && document.currentDeletableSelection != nil
         case .duplicateLayer(let target):
-            return !(window?.firstResponder is NSTextView)
-                && !(window?.firstResponder is NSTextField)
-                && document.duplicableLayer(target) != nil
+            return input == .other && document.duplicableLayer(target) != nil
         case .zoom:
-            if let text = window?.firstResponder as? NSTextView,
-                text.isRichText && !text.isFieldEditor
-            {
-                return false
-            }
+            guard input != .richText else { return false }
             return document.canvasZoomCommand != nil && document.canvasZoomAvailable?() == true
         }
     }

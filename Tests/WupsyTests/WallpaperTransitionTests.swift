@@ -6,6 +6,121 @@ import XCTest
 @testable import Wupsy
 
 @MainActor final class WallpaperTransitionTests: XCTestCase {
+
+    func testPausedRestorationPresentsFrozenScenes() async throws {
+        guard PresentationWindows.isRequired else { throw XCTSkip("Needs on-screen presentation") }
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        for item in [fixture.animatedScene, fixture.staticScene] {
+            fixture.store.defaults.set(true, forKey: "manuallyPaused")
+            fixture.store.defaults.set(item.id.uuidString, forKey: "activeWallpaper")
+            let library = fixture.library()
+            defer { library.stop() }
+            library.restorePlayback()
+            for _ in 0..<500 where library.renderers.isEmpty {
+                try await Task.sleep(for: .milliseconds(5))
+            }
+            let renderer = try XCTUnwrap(library.renderers.first)
+            let player = try XCTUnwrap(renderer.scene as? WSSStaticPlayer)
+            XCTAssertTrue(renderer.window.isVisible)
+            XCTAssertTrue(player.desktopFrozen)
+            XCTAssertTrue(player.view.isPaused)
+            XCTAssertEqual(library.playbackStatus, .paused(.manual))
+            let windows = PresentationWindows()
+            defer { windows.restore() }
+            let observer = PresentationObserver(player)
+            await windows.require(
+                "Frozen launch", observer: observer, attempts: 150, interval: .milliseconds(20)
+            ) {
+                observer.counts.confirmed > 0
+            }
+            print("Frozen launch", item.title, observer.counts)
+            XCTAssertTrue((1...3).contains(observer.counts.submitted))
+            XCTAssertEqual(player.elapsed, 0)
+            let idle = PresentationObserver(player)
+            try await Task.sleep(for: .milliseconds(350))
+            idle.detach()
+            XCTAssertEqual(idle.counts.submitted, 0)
+            XCTAssertEqual(player.elapsed, 0)
+            library.manuallyPaused = false
+            try await Task.sleep(for: .milliseconds(250))
+            XCTAssertTrue(library.playbackStatus.isPlaying)
+            if item.id == fixture.animatedScene.id { XCTAssertGreaterThan(player.elapsed, 0) }
+            library.manuallyPaused = true
+            XCTAssertTrue(player.desktopFrozen)
+            library.stop()
+            XCTAssertFalse(renderer.window.isVisible)
+            XCTAssertTrue(renderer.stopped)
+        }
+    }
+
+    func testPausedRestorationShowsImageAndFirstGIFFrame() async throws {
+        guard PresentationWindows.isRequired else { throw XCTSkip("Needs a window server") }
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        for item in [fixture.image, try animatedGIF(fixture)] {
+            let library = fixture.library()
+            defer { library.stop() }
+            library.manuallyPaused = true
+            try await accepted(library.apply(item, source: .restoration))
+            let renderer = try XCTUnwrap(library.renderers.first)
+            let view = try XCTUnwrap(renderer.window.contentView as? NSImageView)
+            for _ in 0..<100 where view.image == nil {
+                try await Task.sleep(for: .milliseconds(15))
+            }
+            let still = try XCTUnwrap(view.image)
+            XCTAssertTrue(renderer.hasFrozenDesktop)
+            let color = try await restoredWindowColor(renderer.window)
+            if item.kind == .image {
+                XCTAssertGreaterThan(color.z, color.y)
+                XCTAssertGreaterThan(color.y, color.x)
+            } else {
+                XCTAssertGreaterThan(color.x, 200)
+                XCTAssertGreaterThan(color.x, 2 * max(color.y, color.z))
+                XCTAssertEqual(renderer.gif?.lastFrame, 0)
+            }
+            try await Task.sleep(for: .milliseconds(400))
+            XCTAssertTrue(view.image === still)
+            library.manuallyPaused = false
+            if let gif = renderer.gif {
+                for _ in 0..<100 where gif.lastFrame == 0 {
+                    try await Task.sleep(for: .milliseconds(10))
+                }
+                XCTAssertNotEqual(gif.lastFrame, 0)
+            }
+            library.manuallyPaused = true
+            XCTAssertTrue(renderer.hasFrozenDesktop)
+        }
+    }
+
+    func testPausedRestorationCanBeStoppedOrReplacedDuringPreparation() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let prepared = try await ScenePlayback.prepare(for: fixture.animatedScene)
+        for replace in [false, true] {
+            var pending: CheckedContinuation<PreparedScenePlayback, Never>?
+            let library = fixture.library(scenePreparation: { _ in
+                await withCheckedContinuation { pending = $0 }
+            })
+            defer { library.stop() }
+            library.manuallyPaused = true
+            let request = library.apply(fixture.animatedScene, source: .restoration)
+            for _ in 0..<100 where pending == nil { try await Task.sleep(for: .milliseconds(10)) }
+            let resume = try XCTUnwrap(pending)
+            library.updatePolicy()
+            XCTAssertTrue(library.preparing)
+            if replace { try await accepted(library.apply(fixture.image)) } else { library.stop() }
+            resume.resume(returning: prepared)
+            guard case .superseded = await request.outcome else {
+                return XCTFail("Stale restoration")
+            }
+            await Task.yield()
+            XCTAssertEqual(library.active?.id, replace ? fixture.image.id : nil)
+            XCTAssertEqual(library.renderers.count, replace ? 1 : 0)
+            XCTAssertNil(library.renderers.first?.scene)
+        }
+    }
+
     func testImageAndBothSceneKindsReplaceOnlyAfterCoverageIsInstalled() async throws {
         let fixture = try Fixture()
         defer { fixture.cleanUp() }

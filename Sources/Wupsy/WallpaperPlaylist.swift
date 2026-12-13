@@ -202,6 +202,7 @@ struct PlaylistAdoption: Equatable {
     private var storageReadable = true
     private var runtimeStopped = false
     private var shuttingDown = false
+    private weak var launchLibrary: Library?
     private let shuffle: ([UUID]) -> [UUID]
     private struct ShuffleBag: Equatable {
         let token = UUID()
@@ -367,16 +368,23 @@ struct PlaylistAdoption: Equatable {
             error = "Playlist references are unresolved; membership has been preserved."
             self.errorPresentation = ProductText.playlistReferencesError.text
         }
-        if restoreOnLaunch, storageReadable, !unresolved {
-            if let id = activePlaylistID, let value = definition(id) {
-                pendingActivationID = id
-                beginApply(
-                    state.playback?.currentWallpaperID ?? nextCandidate(id, current: nil)
-                        ?? value.wallpaperIDs[0],
-                    purpose: .activation(id, nil), source: .restoration)
-            } else {
-                library.restorePlayback()
-            }
+        if restoreOnLaunch, storageReadable, !unresolved { launchLibrary = library }
+    }
+
+    /// The app delegate calls this after SwiftUI has installed the app's state.
+    /// Consume the intent before publishing anything, including reentrant commands.
+    func restorePlaybackOnLaunch() {
+        guard let library = launchLibrary else { return }
+        launchLibrary = nil
+        guard !shuttingDown, !runtimeStopped, maintenance.allowsNewOperations else { return }
+        if let id = activePlaylistID, let value = definition(id) {
+            pendingActivationID = id
+            beginApply(
+                state.playback?.currentWallpaperID ?? nextCandidate(id, current: nil)
+                    ?? value.wallpaperIDs[0],
+                purpose: .activation(id, nil), source: .restoration)
+        } else {
+            library.restorePlayback()
         }
     }
     deinit {
@@ -742,6 +750,8 @@ struct PlaylistAdoption: Equatable {
         deadline = nil
     }
     private func invalidateWork() {
+        // Manual Apply, Stop, a playlist decision or shutdown supersedes launch.
+        launchLibrary = nil
         shuffleBag = nil
         generation = UUID()
         freezeTimer()

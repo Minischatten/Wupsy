@@ -161,11 +161,14 @@ struct WSSParameterNumberPresentation {
     /// Commits valid drafts. A rejected one keeps the section open and takes the focus.
     func permitsCollapse() -> Bool {
         for coordinator in fields.allObjects {
-            guard let field = coordinator.field, let window = field.window,
-                coordinator.hasDraft(in: field), !coordinator.accept(field)
-            else { continue }
-            if field.currentEditor() == nil { window.makeFirstResponder(field) }
-            return false
+            guard let field = coordinator.field, let window = field.window else { continue }
+            if coordinator.hasDraft(in: field), !coordinator.accept(field) {
+                if field.currentEditor() == nil { window.makeFirstResponder(field) }
+                return false
+            }
+            // End editing while the field is still mounted. The accepted value is
+            // already the baseline, so textShouldEndEditing cannot commit it twice.
+            if field.currentEditor() != nil, !window.makeFirstResponder(nil) { return false }
         }
         return true
     }

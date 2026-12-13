@@ -109,6 +109,9 @@ import os
     private var settleTask: Task<Void, Never>?
     private var recoveryTask: Task<Void, Never>?
     private var recoveryNeeded = false
+    private var initialStill: UUID?
+    private var stillAttempts = 0
+    private var drawingInitialStill = false
     private var recoveryAllowed = true
     private let pointerProvider: (() -> SIMD2<Float>?)?
     private var projection: WSSRenderProjection
@@ -569,13 +572,27 @@ import os
         }
     }
 
+    func requestInitialDesktopStill() {
+        guard desktopFrozen, !stopped else { return }
+        initialStill = UUID()
+        stillAttempts = 3
+        requestDesktopRecovery()
+    }
+
     func requestDesktopRecovery() {
         guard desktopFrozen, !stopped else { return }
         recoveryNeeded = true
         scheduleRecovery()
     }
 
-    func desktopVisibilityChanged() { scheduleRecovery() }
+    func desktopVisibilityChanged() {
+        if initialStill != nil, stillAttempts == 0,
+            view.window?.occlusionState.contains(.visible) == true
+        {
+            stillAttempts = 1
+        }
+        scheduleRecovery()
+    }
 
     func desktopGeometryChanged() { resize() }
 
@@ -583,10 +600,12 @@ import os
         recoveryTask?.cancel()
         recoveryTask = nil
         recoveryNeeded = false
+        initialStill = nil
     }
 
     private func scheduleRecovery() {
         guard recoveryNeeded, recoveryAllowed, desktopFrozen, !stopped, !pauseSettling,
+            initialStill == nil || stillAttempts > 0,
             recoveryTask == nil, view.window?.isVisible == true
         else { return }
         recoveryTask = Task { @MainActor [weak self] in
@@ -596,7 +615,17 @@ import os
             guard desktopFrozen, !stopped, recoveryAllowed,
                 view.window?.isVisible == true
             else { return }
-            recoveryNeeded = !drawFrame(recovery: true)
+            guard initialStill != nil else {
+                recoveryNeeded = !drawFrame(recovery: true)
+                return
+            }
+            // An initial drawable can be discarded while the window is being ordered.
+            // Retry only the same frozen time, never start the animation clock.
+            stillAttempts -= 1
+            drawingInitialStill = true
+            view.draw()
+            drawingInitialStill = false
+            scheduleRecovery()
         }
     }
 
@@ -625,7 +654,9 @@ import os
         }
     }
     nonisolated func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
-    nonisolated func draw(in view: MTKView) { MainActor.assumeIsolated { _ = drawFrame() } }
+    nonisolated func draw(in view: MTKView) {
+        MainActor.assumeIsolated { _ = drawFrame(recovery: drawingInitialStill) }
+    }
     private func drawFrame(recovery: Bool = false) -> Bool {
         guard !stopped, desktopFrozen == recovery else { return false }
         resize(recovery: recovery)
@@ -729,6 +760,15 @@ import os
                 }
                 if drained {
                     Task { @MainActor [weak self] in self?.settleDesktopPauseIfReady() }
+                }
+            }
+        }
+        if drawingInitialStill, let id = initialStill {
+            drawable.addPresentedHandler { [weak self] drawable in
+                guard drawable.presentedTime > 0 else { return }
+                Task { @MainActor [weak self] in
+                    guard let self, initialStill == id else { return }
+                    cancelRecovery()
                 }
             }
         }

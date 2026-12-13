@@ -14,6 +14,100 @@ extension WSSEditorDocument {
     }
 }
 
+/// SwiftUI writes segmented picker bindings inside its view update. Keep each
+/// choice until the event returns, including intermediate path activations.
+@MainActor final class WSSPathPickerActions {
+    enum Choice {
+        case enabled(Bool)
+        case closed(Bool)
+        case direction(WSSMusicNotesPath.Direction)
+    }
+
+    private struct Target: Equatable {
+        let session: UUID
+        let revision: UInt64
+        let selection: UInt64
+        let layer: WSSLayerID
+    }
+    private var target: Target?
+    private var actions: [() -> Void] = []
+
+    func request(
+        _ choice: Choice, in document: WSSEditorDocument, layer: WSSLayerID,
+        perform: @escaping (() throws -> Void) -> Void
+    ) {
+        guard !document.closed, document.selection == .layer(layer),
+            document.permitsStructureEditing
+        else { return }
+        let current = Target(
+            session: document.state.sessionID, revision: document.state.workingRevision,
+            selection: document.selectionRevision, layer: layer)
+        if target != current {
+            actions.removeAll()
+            target = current
+            // Accessibility actions can bypass the editor window's event dispatch.
+            DispatchQueue.main.async { [weak self, weak document] in
+                guard let document else { return }
+                self?.finish(in: document)
+            }
+        }
+        actions.append {
+            perform {
+                switch choice {
+                case .enabled(let enabled):
+                    guard let notes = document.musicNotesLayer(layer),
+                        notes.placementMode != .freeSingle
+                    else { return }
+                    try document.setMusicNotesPathEnabled(enabled, layer: layer)
+                case .closed(let closed):
+                    guard let value = document.pathLayer(layer), value.usesActivePath,
+                        value.allowsClosedPath
+                    else { return }
+                    try document.changeMusicNotesPath(
+                        layer, name: WSSMusicNotesText.text("pathType")
+                    ) {
+                        guard let region = document.pathLayer(layer)?.region else { return }
+                        try $0?.setClosed(closed, in: region)
+                    }
+                case .direction(let direction):
+                    guard document.pathLayer(layer)?.usesActivePath == true else { return }
+                    if let notes = document.musicNotesLayer(layer),
+                        notes.placementMode != .animatedPath
+                    {
+                        return
+                    }
+                    if let particles = document.particlesLayer(layer),
+                        particles.motion.kind != .path
+                    {
+                        return
+                    }
+                    try document.changeMusicNotesPath(
+                        layer, name: WSSMusicNotesText.text("pathDirection")
+                    ) {
+                        $0?.direction = direction
+                    }
+                }
+            }
+        }
+    }
+
+    func finish(in document: WSSEditorDocument) {
+        guard let target else { return }
+        let batch = actions
+        actions = []
+        self.target = nil
+        // Only this batch's own commits may advance the starting revision.
+        guard document.state.workingRevision == target.revision else { return }
+        for action in batch {
+            guard document.state.sessionID == target.session,
+                document.selectionRevision == target.selection,
+                document.selection == .layer(target.layer), document.permitsStructureEditing
+            else { return }
+            action()
+        }
+    }
+}
+
 /// Inspector controls of an active Bézier path, shared between path layers. They
 /// are laid out as siblings in the surrounding stack. The texts are the generic
 /// path strings, which are stored under the Music Notes keys.
@@ -37,13 +131,8 @@ struct WSSPathControls<Hint: View>: View {
                     selection: Binding(
                         get: { document.pathLayer(layer)?.path?.closed ?? path.closed },
                         set: { closed in
-                            perform {
-                                try document.changeMusicNotesPath(
-                                    layer, name: WSSMusicNotesText.text("pathType")
-                                ) {
-                                    try $0?.setClosed(closed, in: value.region)
-                                }
-                            }
+                            document.pathPickerActions.request(
+                                .closed(closed), in: document, layer: layer, perform: perform)
                         }
                     )
                 ) {
@@ -57,13 +146,8 @@ struct WSSPathControls<Hint: View>: View {
                     selection: Binding(
                         get: { path.direction },
                         set: { direction in
-                            perform {
-                                try document.changeMusicNotesPath(
-                                    layer, name: WSSMusicNotesText.text("pathDirection")
-                                ) {
-                                    $0?.direction = direction
-                                }
-                            }
+                            document.pathPickerActions.request(
+                                .direction(direction), in: document, layer: layer, perform: perform)
                         }
                     )
                 ) {

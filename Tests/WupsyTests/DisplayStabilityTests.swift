@@ -1202,6 +1202,7 @@ final class SimulatedScreen: NSScreen {
             library: relaunched, storage: store.root.appendingPathComponent("launch.json"),
             defaults: store.defaults, scheduler: clock)
         playlists.append(restored)
+        restored.restorePlaybackOnLaunch()
         try await wait("held") { gate.waiting == 1 }
         XCTAssertTrue(restored.isSwitchedOn(id) && restored.canSwitch(id))
         restored.deactivatePlaylist(id: id)

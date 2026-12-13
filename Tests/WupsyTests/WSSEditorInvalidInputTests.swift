@@ -757,13 +757,31 @@ import XCTest
         try await settle()
         XCTAssertNotEqual(doc.selection, selection)
         XCTAssertEqual(outline.selectedRow, outline.numberOfRows - 1)
+        let destination = doc.selection
+        XCTAssertEqual(centerX, 41)
+        XCTAssertTrue(doc.isDirty)
+        doc.undoManager.undo()
+        try await settle()
+        XCTAssertEqual(doc.selection, selection)
+        XCTAssertEqual(outline.selectedRow, selected)
+        XCTAssertFalse(doc.isDirty)
+        XCTAssertFalse(doc.undoManager.canUndo)
+        doc.undoManager.redo()
+        try await settle()
+        XCTAssertEqual(centerX, 41)
+        XCTAssertEqual(doc.selection, destination)
+        XCTAssertEqual(outline.selectedRow, outline.numberOfRows - 1)
+        XCTAssertEqual(doc.canvasModel, WSSStaticComposition.model(doc.state.workingModel))
     }
 
-    private func accessibility(_ role: NSAccessibility.Role) -> NSObject? {
+    private func accessibility(_ role: NSAccessibility.Role, title: String? = nil) -> NSObject? {
         func find(_ any: Any, _ depth: Int) -> NSObject? {
             guard depth < 40, let object = any as? NSObject else { return nil }
             if object.responds(to: #selector(NSAccessibilityProtocol.accessibilityRole)),
-                object.value(forKey: "accessibilityRole") as? String == role.rawValue
+                object.value(forKey: "accessibilityRole") as? String == role.rawValue,
+                title.map({
+                    (object.value(forKey: "accessibilityLabel") as? String)?.contains($0) == true
+                }) ?? true
             {
                 return object
             }
@@ -773,6 +791,163 @@ import XCTest
             return children.lazy.compactMap { find($0, depth + 1) }.first
         }
         return find(window.contentView!, 0)
+    }
+
+    private func inspectorHeader(_ title: String? = nil) throws -> NSObject {
+        try XCTUnwrap(accessibility(.disclosureTriangle, title: title))
+    }
+
+    private func toggleInspector(_ title: String? = nil) async throws {
+        let header = try inspectorHeader(title)
+        _ = header.perform(#selector(NSAccessibilityProtocol.accessibilityPerformPress))
+        try await idle()
+    }
+
+    private func typeParameter(_ label: String, _ value: String) throws -> NSTextView {
+        let input = try XCTUnwrap(
+            parameterInputs.first {
+                $0.accessibilityLabel()?.hasPrefix(label) == true && !$0.isHiddenOrHasHiddenAncestor
+                    && $0.window != nil
+            }, label)
+        XCTAssertTrue(window.makeFirstResponder(input))
+        let editor = try XCTUnwrap(input.currentEditor() as? NSTextView)
+        editor.insertText(
+            value, replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
+        return editor
+    }
+
+    func testCollapseCommitsNumericFieldsOnce() async throws {
+        enableEnhancedUserInterface()
+        doc.select(effect)
+        try await idle()
+        let address = try XCTUnwrap(doc.effectAddress)
+        for (label, text, confirmed) in [
+            (EditorText.rippleSeed.text, "7", false), (EditorText.rippleSeed.text, "8", true),
+            (EditorText.rippleDirection.text, "23", false),
+        ] {
+            try await toggleInspector()
+            let revision = doc.state.workingRevision
+            let editor = try typeParameter(label, text)
+            XCTAssertTrue(doc.hasInputDraft?() == true)
+            if confirmed { confirm(editor) }
+            XCTAssertEqual(doc.state.workingRevision, revision + (confirmed ? 1 : 0))
+            try await toggleInspector()
+            XCTAssertFalse(window.firstResponder === editor)
+            XCTAssertFalse(doc.hasInputDraft?() == true)
+            XCTAssertEqual(doc.state.workingRevision, revision + 1)
+            if text == "23" {
+                XCTAssertEqual(
+                    WSSEditorParameter.rippleDirection.value(
+                        in: doc.state.workingModel, at: address), 23)
+            } else {
+                XCTAssertEqual(
+                    WSSEditorParameter.rippleSeed(in: doc.state.workingModel, at: address),
+                    UInt32(text))
+            }
+        }
+        try doc.addParticles(seed: 42)
+        try await idle()
+        let layer = try XCTUnwrap(doc.identity.layers.last?.id)
+        let group = WSSParticlesText.text("section.distribution")
+        try await toggleInspector(group)
+        let revision = doc.state.workingRevision
+        let editor = try typeParameter(WSSSeedText.title, "77")
+        try await toggleInspector(group)
+        XCTAssertFalse(window.firstResponder === editor)
+        XCTAssertFalse(doc.hasInputDraft?() == true)
+        XCTAssertEqual(doc.state.workingRevision, revision + 1)
+        XCTAssertEqual(doc.particlesLayer(layer)?.seed, 77)
+        doc.undoManager.undo()
+        XCTAssertEqual(doc.particlesLayer(layer)?.seed, 42)
+        doc.undoManager.redo()
+        XCTAssertEqual(doc.particlesLayer(layer)?.seed, 77)
+    }
+
+    func testMouseCollapseSavesExactSeedAndUnchangedInputHasNoUndo() async throws {
+        enableEnhancedUserInterface()
+        doc.select(effect)
+        try await idle()
+        let address = try XCTUnwrap(doc.effectAddress)
+        // The fixture starts at UInt32.max. Its neighbour must remain distinct.
+        let exactSeed = UInt32.max - 1
+        let original = doc.state.workingModel
+        let revision = doc.state.workingRevision
+        let commands = WSSEditorCommands(document: doc, window: window)
+        let revert = try XCTUnwrap(
+            window.toolbar?.items.first { $0.itemIdentifier.rawValue == "wss.revert" })
+        try await toggleInspector()
+        let editor = try typeParameter(EditorText.rippleSeed.text, String(exactSeed))
+        XCTAssertTrue(commands.canPerform(.revert))
+        XCTAssertTrue(controller.validateToolbarItem(revert))
+        let header = try inspectorHeader()
+        let frame = try XCTUnwrap(header.value(forKey: "accessibilityFrame") as? NSRect)
+        let point = window.convertPoint(fromScreen: NSPoint(x: frame.midX, y: frame.midY))
+        NSApp.postEvent(try mouse(.leftMouseUp, point), atStart: false)
+        window.sendEvent(try mouse(.leftMouseDown, point))
+        while let up = NSApp.nextEvent(
+            matching: .leftMouseUp, until: Date(), inMode: .default, dequeue: true)
+        {
+            window.sendEvent(up)
+        }
+        XCTAssertFalse(window.firstResponder === editor)
+        XCTAssertFalse(doc.hasInputDraft?() == true)
+        XCTAssertEqual(doc.state.workingRevision, revision + 1)
+        XCTAssertEqual(
+            WSSEditorParameter.rippleSeed(in: doc.state.workingModel, at: address), exactSeed)
+        let saved = await doc.save()
+        XCTAssertTrue(saved)
+        XCTAssertTrue(String(decoding: try disk, as: UTF8.self).contains(String(exactSeed)))
+        XCTAssertFalse(commands.canPerform(.revert))
+        XCTAssertFalse(controller.validateToolbarItem(revert))
+        try await idle()
+        XCTAssertEqual((try inspectorHeader()).value(forKey: "accessibilityValue") as? NSNumber, 0)
+        try await toggleInspector()
+        let unchanged = doc.state.workingRevision
+        _ = try typeParameter(EditorText.rippleSeed.text, String(exactSeed))
+        try await toggleInspector()
+        XCTAssertEqual(doc.state.workingRevision, unchanged)
+        doc.undoManager.undo()
+        XCTAssertEqual(doc.state.workingModel, original)
+        XCTAssertFalse(doc.undoManager.canUndo)
+        doc.undoManager.redo()
+        XCTAssertEqual(
+            WSSEditorParameter.rippleSeed(in: doc.state.workingModel, at: address), exactSeed)
+    }
+
+    func testNumericTabEscapeAndFocusChangeInExpandedGroup() async throws {
+        enableEnhancedUserInterface()
+        doc.select(effect)
+        try await idle()
+        try await toggleInspector()
+        let address = try XCTUnwrap(doc.effectAddress)
+        let start = doc.state.workingRevision
+        let editor = try typeParameter(EditorText.rippleSeed.text, "4294967296")
+        try await toggleInspector()
+        XCTAssertTrue(window.firstResponder === editor)
+        XCTAssertEqual(editor.string, "4294967296")
+        XCTAssertTrue(doc.hasRejectedDraft?() == true)
+        editor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+        XCTAssertEqual(doc.state.workingRevision, start)
+        XCTAssertFalse(doc.hasInputDraft?() == true)
+        let invalid = try typeParameter(EditorText.rippleDirection.text, "361")
+        try await toggleInspector()
+        XCTAssertTrue(window.firstResponder === invalid)
+        XCTAssertEqual(invalid.string, "361")
+        XCTAssertFalse(try hint(of: XCTUnwrap(invalid.delegate as? NSTextField)).isHidden)
+        XCTAssertEqual(doc.state.workingRevision, start)
+        // Correct the rejected draft in place, without asking it to resign first.
+        invalid.insertText(
+            "32", replacementRange: NSRange(location: 0, length: invalid.string.utf16.count))
+        invalid.doCommand(by: #selector(NSResponder.insertTab(_:)))
+        try await idle()
+        XCTAssertEqual(
+            WSSEditorParameter.rippleDirection.value(in: doc.state.workingModel, at: address), 32)
+        _ = try typeParameter(EditorText.rippleSeed.text, "0")
+        _ = try typeParameter(EditorText.rippleDirection.text, "32")
+        XCTAssertEqual(WSSEditorParameter.rippleSeed(in: doc.state.workingModel, at: address), 0)
+        XCTAssertEqual(doc.state.workingRevision, start + 2)
+        try await toggleInspector()
+        XCTAssertFalse(doc.hasInputDraft?() == true)
     }
 
     func testCollapsingTheAdvancedSectionNeverDropsARejectedValue() async throws {
@@ -1042,6 +1217,204 @@ import XCTest
             !String(describing: type(of: $0.object)).contains("Scroller")
         }
     }
+    private func segment(_ title: String) throws -> Control {
+        let options = controls().filter { $0.role == "AXRadioButton" }
+        return try XCTUnwrap(
+            options.first { $0.label == title }, "\(title) in \(options.map(\.label))")
+    }
+
+    private func chooseSegment(_ title: String) async throws {
+        let option = try segment(title)
+        _ = option.object.perform(#selector(NSAccessibilityProtocol.accessibilityPerformPress))
+        try await idle()
+        XCTAssertEqual(doc.canvasModel, WSSStaticComposition.model(doc.state.workingModel))
+    }
+
+    private func exercisePathSegments(_ layer: WSSLayerID, canClose: Bool) async throws {
+        let initial = try XCTUnwrap(doc.pathLayer(layer)?.path)
+        if canClose {
+            for closed in [true, false] {
+                let revision = doc.state.workingRevision
+                try await chooseSegment(WSSMusicNotesText.text(closed ? "closed" : "open"))
+                XCTAssertEqual(doc.pathLayer(layer)?.path?.closed, closed)
+                XCTAssertEqual(doc.state.workingRevision, revision + 1)
+            }
+        }
+        for reverse in [true, false] {
+            let revision = doc.state.workingRevision
+            try await chooseSegment(WSSMusicNotesText.text(reverse ? "reverse" : "forward"))
+            XCTAssertEqual(doc.pathLayer(layer)?.path?.direction, reverse ? .reverse : .forward)
+            XCTAssertEqual(doc.state.workingRevision, revision + 1)
+        }
+        XCTAssertEqual(doc.pathLayer(layer)?.path, initial)
+        XCTAssertTrue(doc.previewIsCurrent)
+    }
+
+    func testMusicModePickerDraftsAndUndo() async throws {
+        enableEnhancedUserInterface()
+        try doc.addMusicNotes(seed: 42)
+        try await idle()
+        let id = try XCTUnwrap(doc.identity.layers.last?.id)
+        let path = WSSMusicNotesText.text("path")
+        let linear = WSSMusicNotesText.text("linear")
+        XCTAssertNil(doc.musicNotesLayer(id)?.path)
+        for enabled in [true, false, true, false] {
+            let revision = doc.state.workingRevision
+            try await chooseSegment(enabled ? path : linear)
+            XCTAssertEqual(doc.state.workingRevision, revision + 1)
+            var expected = WSSMusicNotesPath.editorDefault
+            expected.enabled = enabled
+            XCTAssertEqual(doc.musicNotesLayer(id)?.path, expected)
+        }
+        let revision = doc.state.workingRevision
+        _ = try typeParameter(WSSSeedText.title, "31")
+        try await chooseSegment(path)
+        XCTAssertEqual(doc.state.workingRevision, revision + 2)
+        XCTAssertEqual(doc.musicNotesLayer(id)?.notes.seed, 31)
+        XCTAssertEqual(doc.musicNotesLayer(id)?.path?.enabled, true)
+        XCTAssertFalse(doc.hasInputDraft?() == true)
+        doc.undoManager.undo()
+        XCTAssertEqual(doc.musicNotesLayer(id)?.path?.enabled, false)
+        XCTAssertEqual(doc.musicNotesLayer(id)?.notes.seed, 31)
+        doc.undoManager.undo()
+        XCTAssertEqual(doc.musicNotesLayer(id)?.notes.seed, 42)
+        doc.undoManager.redo()
+        doc.undoManager.redo()
+        try await idle()
+        let editor = try typeParameter(WSSSeedText.title, "99999999999")
+        let before = doc.state.workingRevision
+        try await chooseSegment(linear)
+        XCTAssertEqual(doc.state.workingRevision, before)
+        XCTAssertTrue(window.firstResponder === editor)
+        XCTAssertEqual(editor.string, "99999999999")
+        XCTAssertFalse(try hint(of: XCTUnwrap(editor.delegate as? NSTextField)).isHidden)
+        XCTAssertEqual(try segment(path).value, "1")
+        editor.insertText(
+            "32", replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
+        try await chooseSegment(linear)
+        XCTAssertEqual(doc.musicNotesLayer(id)?.notes.seed, 32)
+        XCTAssertEqual(doc.musicNotesLayer(id)?.path?.enabled, false)
+        XCTAssertEqual(doc.state.workingRevision, before + 2)
+    }
+
+    func testMusicModePickerRapidSequencePreservesEachUndo() async throws {
+        enableEnhancedUserInterface()
+        try doc.addMusicNotes(seed: 42)
+        let id = try XCTUnwrap(doc.identity.layers.last?.id)
+        try await idle()
+        let revision = doc.state.workingRevision
+        for key in ["path", "linear", "path", "linear"] {
+            let item = try segment(WSSMusicNotesText.text(key))
+            _ = item.object.perform(#selector(NSAccessibilityProtocol.accessibilityPerformPress))
+        }
+        try await idle()
+        XCTAssertEqual(doc.state.workingRevision, revision + 4)
+        XCTAssertEqual(doc.musicNotesLayer(id)?.path?.enabled, false)
+        for enabled in [true, false, true] {
+            doc.undoManager.undo()
+            XCTAssertEqual(doc.musicNotesLayer(id)?.path?.enabled, enabled)
+        }
+        doc.undoManager.undo()
+        XCTAssertNil(doc.musicNotesLayer(id)?.path)
+        for _ in 0..<4 { doc.undoManager.redo() }
+        try await idle()
+        XCTAssertEqual(doc.musicNotesLayer(id)?.path?.enabled, false)
+        XCTAssertTrue(doc.previewIsCurrent)
+        XCTAssertEqual(doc.canvasModel, WSSStaticComposition.model(doc.state.workingModel))
+        XCTAssertEqual(try segment(WSSMusicNotesText.text("linear")).value, "1")
+    }
+
+    func testMusicModePickerDropsStaleActions() async throws {
+        try doc.addMusicNotes(seed: 42)
+        let id = try XCTUnwrap(doc.identity.layers.last?.id)
+        try await idle()
+        func enqueue() {
+            doc.pathPickerActions.request(.enabled(true), in: doc, layer: id) { action in
+                XCTFail("Obsolete choice reached the document")
+            }
+        }
+        enqueue()
+        doc.select(effect)
+        doc.select(.layer(id))
+        try await idle()
+        enqueue()
+        try doc.changeMusicNotes(id, name: "seed") { $0.seed = 44 }
+        try await idle()
+        enqueue()
+        doc.maintenanceInteractionLocked = true
+        try await idle()
+        doc.maintenanceInteractionLocked = false
+        XCTAssertNil(doc.musicNotesLayer(id)?.path)
+        XCTAssertEqual(doc.musicNotesLayer(id)?.notes.seed, 44)
+        let replacement = WSSMaskManagementTests()
+        try await replacement.setUp()
+        let original = replacement.doc.state.workingModel
+        enqueue()
+        try controller.replaceDocument(replacement.doc, onClose: {})
+        try await idle()
+        XCTAssertTrue(doc.closed)
+        XCTAssertNil(doc.musicNotesLayer(id)?.path)
+        XCTAssertEqual(replacement.doc.state.workingModel, original)
+        XCTAssertFalse(replacement.doc.undoManager.canUndo)
+        replacement.doc.close()
+        try await replacement.tearDown()
+    }
+
+    func testSharedPickerMusic() async throws {
+        enableEnhancedUserInterface()
+        try doc.addMusicNotes(seed: 42)
+        let id = try XCTUnwrap(doc.identity.layers.last?.id)
+        try doc.setMusicNotesPathEnabled(true, layer: id)
+        try doc.changeMusicNotesPlacement(id, name: "Perspective") {
+            var perspective = WSSMusicNotesPerspective()
+            perspective.enabled = true
+            $0.perspective = perspective
+        }
+        try doc.setDepthTarget(doc.identity.layers[0].id, for: id)
+        try doc.addDepthChange(at: 35, layer: id)
+        doc.beginMusicNotesPathEditing(id)
+        let model = doc.state.workingModel
+        try await idle()
+        try await exercisePathSegments(id, canClose: true)
+        XCTAssertEqual(doc.musicNotesPathEditLayer, id)
+        XCTAssertEqual(doc.state.workingModel, model)
+        try await chooseSegment(WSSMusicNotesText.text("linear"))
+        XCTAssertNil(doc.musicNotesPathEditLayer)
+        try await chooseSegment(WSSMusicNotesText.text("path"))
+        XCTAssertEqual(doc.state.workingModel, model)
+        XCTAssertTrue(doc.previewIsCurrent)
+    }
+
+    func testSharedPickerParticles() async throws {
+        enableEnhancedUserInterface()
+        try doc.addParticles(seed: 42)
+        let id = try XCTUnwrap(doc.identity.layers.last?.id)
+        try doc.changeParticlesSource(id, to: .openPath)
+        try doc.changeParticles(id, name: "Motion") { $0.motion.kind = .path }
+        try await idle()
+        try await exercisePathSegments(id, canClose: true)
+    }
+
+    func testSharedPickerSlime() async throws {
+        enableEnhancedUserInterface()
+        try doc.addSlime(seed: 42)
+        let id = try XCTUnwrap(doc.identity.layers.last?.id)
+        try doc.changeSlimeMode(id, to: .surfaceFlow)
+        try await idle()
+        try await exercisePathSegments(id, canClose: false)
+    }
+
+    func testPuddlePickerControl() async throws {
+        enableEnhancedUserInterface()
+        try doc.addSlimePuddle(seed: 42)
+        let id = try XCTUnwrap(doc.identity.layers.last?.id)
+        try await idle()
+        for shape in [WSSSlimePuddleShapeMode.custom, .generated] {
+            try await chooseSegment(WSSSlimePuddleText.text(shape.rawValue))
+            XCTAssertEqual(doc.slimePuddleLayer(id)?.shape, shape)
+        }
+    }
+
     private func wells(_ view: NSView) -> [NSColorWell] {
         if let well = view as? NSColorWell { return [well] }
         return view.subviews.flatMap(wells)

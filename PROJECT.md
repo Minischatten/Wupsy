@@ -226,6 +226,11 @@ or explicit target selection. Effects stay independent. Persistent links are def
 WSS and backup formats, rendering and cache architecture are unchanged. Path transfer adds no
 persistent render resources or background tasks.
 
+The investigated SwiftUI publishing causes are fixed. Targeted checks and manual Release tests passed.
+The original window state behind four warnings could not be reproduced exactly. A controlled test
+confirmed the fix in the command observer. The separate invalid view geometry message remains a
+SwiftUI framework observation with no demonstrated product defect.
+
 The last complete CI run covered 0.9.1. The [compatibility check](CONTRIBUTING.md#compiler-compatibility-check)
 is due before the next complete CI run.
 The CI runner and test VM cannot confirm on-screen Metal presentation. Report these coverage gaps,
@@ -243,8 +248,8 @@ Open and planned work needs a separate work order and explicit approval of the p
   tools need their own order.
 - Before 0.10.0, complete the VM compiler and formatter compatibility check, full CI, README and website
   updates. Verify particles and image-layer rotation on macOS 14 and 15 and with the release
-  Swift toolchain. Classify
-  the SwiftUI publishing warning seen in `WSSEditorLayerListPresentationTests` as a test or product issue.
+  Swift toolchain.
+- R2c remains open for windows appearing behind another application on activation.
 
 ### Open observations and deferred work
 

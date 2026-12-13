@@ -64,7 +64,12 @@ extension WSSEditorWindow {
     private let documentDrains = RuntimeTaskDrain()
     private var terminationObserver: NSObjectProtocol?
     private var focusObservers: [NSObjectProtocol] = []
-    private var commandContext: [ObjectIdentifier?] = []
+    private enum CommandContext: Equatable {
+        case none, creationBlocked
+        case editor(ObjectIdentifier, ObjectIdentifier, WSSEditorCommands.Input, blocked: Bool)
+    }
+    private var commandContext = CommandContext.none
+    private var commandRefreshPending = false
     @Published private(set) var editorHasFocus = false
     var openIDs: Set<UUID> { Set(sessions.keys) }
 
@@ -100,12 +105,11 @@ extension WSSEditorWindow {
                 NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) {
                     [weak self] notification in
                     MainActor.assumeIsolated {
-                        if name == NSWindow.didBecomeKeyNotification {
-                            self?.editorHasFocus =
-                                Self.document(in: notification.object as? NSWindow) != nil
-                        } else if Self.document(in: notification.object as? NSWindow) != nil {
-                            self?.editorHasFocus = false
-                        }
+                        guard let self, !self.terminated else { return }
+                        let editor = Self.document(in: notification.object as? NSWindow) != nil
+                        guard editor || name == NSWindow.didBecomeKeyNotification else { return }
+                        let focused = editor && name == NSWindow.didBecomeKeyNotification
+                        if self.editorHasFocus != focused { self.editorHasFocus = focused }
                     }
                 })
         }
@@ -113,21 +117,38 @@ extension WSSEditorWindow {
             NotificationCenter.default.addObserver(
                 forName: NSWindow.didUpdateNotification, object: nil, queue: .main
             ) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    guard let self else { return }
-                    let window = self.keyWindow()
-                    let context = [
-                        window.map(ObjectIdentifier.init),
-                        window?.firstResponder.map(ObjectIdentifier.init),
-                        window?.attachedSheet.map(ObjectIdentifier.init),
-                    ]
-                    if context != self.commandContext {
-                        self.commandContext = context
-                        self.objectWillChange.send()
-                    }
-                }
+                MainActor.assumeIsolated { self?.scheduleCommandRefresh() }
             })
+    }
 
+    private func currentCommandContext() -> CommandContext {
+        let window = keyWindow()
+        let modal = NSApp?.modalWindow != nil
+        guard let window, let commands = WSSEditorCommands.inWindow(window) else {
+            // New Wallpaper also depends on dialogs outside the editor.
+            return publishDraft != nil && (modal || window?.attachedSheet != nil)
+                ? .creationBlocked : .none
+        }
+        return .editor(
+            ObjectIdentifier(window), ObjectIdentifier(commands.document),
+            commands.input, blocked: modal || commands.hasSheet)
+    }
+
+    private func scheduleCommandRefresh() {
+        guard !terminated, !commandRefreshPending, currentCommandContext() != commandContext else {
+            return
+        }
+        commandRefreshPending = true
+        // didUpdate can run inside SwiftUI. Recheck after the update without
+        // retaining a window or routing any commands through this snapshot.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !terminated else { return }
+            commandRefreshPending = false
+            let current = currentCommandContext()
+            guard current != commandContext else { return }
+            commandContext = current
+            objectWillChange.send()
+        }
     }
     deinit {
         for observer in focusObservers { NotificationCenter.default.removeObserver(observer) }
@@ -138,7 +159,7 @@ extension WSSEditorWindow {
     var canCreateWallpaper: Bool {
         !terminated && !maintenanceClosed && maintenance.allowsNewOperations && !quitting
             && !creatingWallpaper && publishDraft != nil
-            && NSApp?.modalWindow == nil && NSApp?.keyWindow?.attachedSheet == nil
+            && NSApp?.modalWindow == nil && keyWindow()?.attachedSheet == nil
             && (activeCommands?.permitsDocumentCommands ?? true)
     }
     func newWallpaper() async { await newWallpaper(onFirstSave: nil) }
@@ -1246,6 +1267,9 @@ final class WSSEditorNativeWindow: NSWindow {
             return
         }
         super.sendEvent(event)
+        // Apply navigation before the next key (including Move, Delete or Rename).
+        editorDocument?.finishListSelection()
+        if let editorDocument { editorDocument.pathPickerActions.finish(in: editorDocument) }
     }
     override func cancelOperation(_ sender: Any?) {
         if editorDocument?.cancelPaintInteraction() != true

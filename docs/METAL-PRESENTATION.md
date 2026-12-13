@@ -20,6 +20,12 @@ A paused editor frame is retried at most three times and then again when an
 occlusion notification reports the window visible. The desktop transition still,
 the readiness report and the covered preview view wait for a confirmation.
 
+A WSS desktop restored in manual pause draws at scene time zero through the
+existing frozen desktop recovery task. It makes up to three submissions and
+stops on positive presentation. If still unconfirmed, a visibility notification
+for a visible window permits one more attempt. Resume and Stop cancel the
+request. The playback clock stays frozen throughout the attempts.
+
 ## Tests that require presentation
 
 `WUPSY_REQUIRE_METAL_PRESENTATION=1` makes them strict. Run them on a physical
