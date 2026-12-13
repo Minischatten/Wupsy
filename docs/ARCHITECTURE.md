@@ -596,9 +596,12 @@ An actual editor window transfer during continuous playback keeps the player,
 clock, prepared resources and render contexts. The destination gets a fresh
 MetalKit view after visibility is confirmed and the window event has returned.
 The old view loses its delegate and releases its drawables. Eligibility follows
-the playback mode for all effects. A transfer within one window keeps the
-current view, and static scenes remain on demand. A deliberately paused transfer
-uses the existing paused-view renewal so the destination can present a still
+the playback mode for all effects. A static scene in playback renews its view the
+same way and then draws on demand, retrying a frame that was not presented; a
+reparented on-demand view can complete GPU work without ever presenting. If
+playback stops before that renewal, the view is renewed at once. A transfer
+within one window keeps the current view. A deliberately paused transfer uses
+the same on-demand renewal immediately, so the destination can present a still
 frame and support frame stepping.
 
 Paused frame stepping moves the scene clock by one interval of the editor's

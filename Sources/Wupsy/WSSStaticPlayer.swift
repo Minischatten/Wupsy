@@ -183,10 +183,13 @@ import os
         resize()
     }
 
-    func renewPausedEditorMetalView() {
-        // A reparented paused drawable can complete on the GPU but never present.
+    /// For a paused player and for a static scene, which both draw on demand only.
+    func renewOnDemandEditorMetalView() {
+        // A reparented on-demand drawable can complete on the GPU but never present.
         // Recreate only the view; the playhead, contexts and resources stay with this player.
-        guard editorFrameStepping, paused, !stopped, let surface = view.superview else { return }
+        guard editorFrameStepping, paused || !resources.isAnimated, !stopped,
+            let surface = view.superview
+        else { return }
         replaceEditorMetalView(in: surface)
         editorFrameRequest = EditorFrameRequest()
         scheduleEditorDraw()
@@ -353,6 +356,8 @@ import os
             if view.isPaused != onDemand { view.isPaused = onDemand }
         }
         view.needsDisplay = true
+        // A running animation draws continuously and must not wait for a single frame request.
+        if !paused && resources.isAnimated { cancelEditorDraw() }
         if editorFrameRequest != nil {
             refreshEditorFrame()
         } else if view.isPaused {
@@ -761,7 +766,7 @@ import os
                 }
             }
         }
-        if paused, editorFrameRequest != nil {
+        if paused || !resources.isAnimated, editorFrameRequest != nil {
             let id = UUID()
             editorFrameRequest?.attemptsRemaining -= 1
             editorFrameRequest?.submission = id

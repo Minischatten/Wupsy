@@ -1,5 +1,7 @@
 import AppKit
+import MetalKit
 import XCTest
+import os
 
 @testable import Wupsy
 
@@ -259,20 +261,40 @@ import XCTest
         override var occlusionState: NSWindow.OcclusionState { reportedVisibility }
     }
 
-    func testStaticSceneRemainsOnDemandAcrossTransfers() async throws {
+    /// The ripple fixture without its effect, optionally with a light band that does not move.
+    private func staticDocument(particles: Bool) async throws -> WSSEditorDocument {
         let project = try await fixture.project("WSS-Ripple-v1")
         let doc = WSSEditorDocument(project: project)
-        defer { doc.close() }
         var model = doc.state.workingModel
         guard case .image(var image) = model.layers[0].content else {
-            return XCTFail("Missing image")
+            throw CocoaError(.fileReadCorruptFile)
         }
         image.effects = []
         model.layers[0].content = .image(image)
         var identity = doc.identity
         identity.layers[0].effects = []
         try doc.mutate(model, name: "Synthetic static scene", ids: identity)
+        if particles {
+            try doc.addParticles(seed: 1)
+            let id = try XCTUnwrap(doc.selection?.layer)
+            try doc.changeParticlesSource(id, to: .openPath)
+            try doc.changeParticles(id, name: "Still light band") {
+                $0.setMovement(.stationary)
+                $0.appearance.twinkle = 0
+                $0.count = 0
+                $0.lightBand = .init()
+                $0.lightBand?.enabled = true
+            }
+        }
         await doc.waitForPreview()
+        XCTAssertTrue(doc.previewIsCurrent)
+        XCTAssertFalse(doc.editorPreviewResources.isAnimated)
+        return doc
+    }
+
+    func testStaticSceneRemainsOnDemandAcrossTransfers() async throws {
+        let doc = try await staticDocument(particles: false)
+        defer { doc.close() }
         let (host, window) = open(doc)
         defer {
             host.shutdown()
@@ -287,5 +309,228 @@ import XCTest
         XCTAssertTrue(player.view === view)
         XCTAssertTrue(view.isPaused)
         XCTAssertTrue(view.enableSetNeedsDisplay)
+    }
+
+    private final class ReleasedView {
+        weak var view: NSView?
+        init(_ view: NSView) { self.view = view }
+    }
+
+    private func requireReleased(_ views: [ReleasedView]) async throws {
+        for _ in 0..<120 where views.contains(where: { $0.view != nil }) {
+            PresentationWindows.processEvents()
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertTrue(views.allSatisfy { $0.view == nil })
+    }
+
+    func testStaticTransferRenewsOnceWhenTheDestinationIsVisible() async throws {
+        let doc = try await staticDocument(particles: false)
+        defer { doc.close() }
+        let surface = WSSPreviewSurface(
+            resources: doc.editorPreviewResources, editorPlayback: true
+        ) { XCTFail($0) }
+        let bounds = NSRect(x: 0, y: 0, width: 360, height: 260)
+        let source = VisibilityWindow(
+            contentRect: bounds, styleMask: [.titled], backing: .buffered, defer: false)
+        let target = VisibilityWindow(
+            contentRect: bounds, styleMask: [.titled], backing: .buffered, defer: false)
+        source.isReleasedWhenClosed = false
+        target.isReleasedWhenClosed = false
+        source.reportedVisibility = [.visible]
+        defer {
+            surface.shutdown()
+            source.close()
+            target.close()
+        }
+        source.contentView = surface
+        source.orderFrontRegardless()
+        surface.setPlaying(true)
+        let player = try XCTUnwrap(surface.player)
+        let resources = player.resources
+        var released: [ReleasedView] = []
+
+        func move(to destination: NSWindow) {
+            surface.transferPresentation {
+                surface.window?.contentView = nil
+                destination.contentView = surface
+                destination.orderFrontRegardless()
+            }
+        }
+        func becomeVisible(_ window: VisibilityWindow) async {
+            window.reportedVisibility = [.visible]
+            NotificationCenter.default.post(
+                name: NSWindow.didChangeOcclusionStateNotification, object: window)
+            for _ in 0..<20 { await Task.yield() }
+        }
+        func requireOnDemand() {
+            XCTAssertTrue(surface.player === player)
+            XCTAssertTrue(player.resources === resources)
+            XCTAssertTrue(player.view.isPaused)
+            XCTAssertTrue(player.view.enableSetNeedsDisplay)
+        }
+
+        var first: MTKView? = player.view
+        move(to: target)
+        for _ in 0..<20 { await Task.yield() }
+        XCTAssertTrue(player.view === first, "No renewal before the destination is visible")
+        released.append(ReleasedView(try XCTUnwrap(first)))
+        await becomeVisible(target)
+        XCTAssertFalse(player.view === first)
+        XCTAssertNil(first?.delegate)
+        XCTAssertNil(first?.superview)
+        XCTAssertTrue(player.view.window === target)
+        requireOnDemand()
+        var second: MTKView? = player.view
+        await becomeVisible(target)
+        XCTAssertTrue(player.view === second, "One renewal for one transfer")
+
+        // A transfer within one window keeps the view.
+        surface.transferPresentation {}
+        for _ in 0..<20 { await Task.yield() }
+        XCTAssertTrue(player.view === second)
+
+        // A second transfer supersedes the one still waiting.
+        source.reportedVisibility = []
+        target.reportedVisibility = []
+        move(to: source)
+        move(to: target)
+        for _ in 0..<20 { await Task.yield() }
+        XCTAssertTrue(player.view === second)
+        await becomeVisible(source)
+        XCTAssertTrue(player.view === second, "The superseded destination is ignored")
+        released.append(ReleasedView(try XCTUnwrap(second)))
+        await becomeVisible(target)
+        XCTAssertFalse(player.view === second)
+        requireOnDemand()
+
+        // Pausing before the renewal must not leave the reparented view in place.
+        var third: MTKView? = player.view
+        source.reportedVisibility = []
+        move(to: source)
+        XCTAssertTrue(player.view === third)
+        released.append(ReleasedView(try XCTUnwrap(third)))
+        surface.setPlaying(false)
+        XCTAssertFalse(player.view === third)
+        XCTAssertTrue(player.view.window === source)
+        requireOnDemand()
+        var fourth: MTKView? = player.view
+        surface.setPlaying(true)
+        await becomeVisible(source)
+        XCTAssertTrue(player.view === fourth, "The cancelled request does not fire later")
+
+        // The same for a playback block while the renewal waits.
+        target.reportedVisibility = []
+        move(to: target)
+        released.append(ReleasedView(try XCTUnwrap(fourth)))
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.post(name: NSWorkspace.screensDidSleepNotification, object: NSWorkspace.shared)
+        XCTAssertFalse(player.view === fourth)
+        workspace.post(name: NSWorkspace.screensDidWakeNotification, object: NSWorkspace.shared)
+        requireOnDemand()
+        (first, second, third, fourth) = (nil, nil, nil, nil)
+        try await requireReleased(released)
+
+        // Shutting down with a waiting request detaches everything.
+        let last = player.view
+        source.reportedVisibility = []
+        move(to: source)
+        surface.shutdown()
+        await becomeVisible(source)
+        XCTAssertNil(surface.player)
+        XCTAssertTrue(surface.subviews.isEmpty)
+        XCTAssertNil(last.delegate)
+        XCTAssertNil(last.superview)
+    }
+
+    private func requireStaticPresentationAndRest(particles: Bool) async throws {
+        guard PresentationWindows.isRequired else {
+            throw XCTSkip("Requires a visible Metal test window")
+        }
+        let doc = try await staticDocument(particles: particles)
+        let (host, window) = open(doc)
+        let windows = PresentationWindows()
+        defer {
+            windows.restore()
+            host.shutdown()
+            window.close()
+            doc.close()
+        }
+        let player = try XCTUnwrap(host.surface.player)
+        let resources = player.resources
+        var released: [ReleasedView] = []
+
+        /// A confirmed frame in the current window, then no further GPU work.
+        func presentedThenResting(_ step: String, start: () -> Void) async throws {
+            let before = player.view
+            var submitted = 0
+            var completed = 0
+            var confirmed = 0
+            var zero = 0
+            let previous = player.onFrameEncoded
+            let counts = OSAllocatedUnfairLock(initialState: (0, 0, 0))
+            player.onFrameEncoded = { [weak player] time, command, texture in
+                previous?(time, command, texture)
+                submitted += 1
+                command.addCompletedHandler { _ in counts.withLock { $0.0 += 1 } }
+                player?.view.currentDrawable?.addPresentedHandler { drawable in
+                    let presented = drawable.presentedTime > 0
+                    counts.withLock { if presented { $0.1 += 1 } else { $0.2 += 1 } }
+                }
+            }
+            defer { player.onFrameEncoded = previous }
+            start()
+            let target = try XCTUnwrap(player.view.window)
+            await windows.establish(target, step)
+            // Only the product draws: no test side draw request.
+            for _ in 0..<150 where confirmed == 0 || player.view === before {
+                PresentationWindows.processEvents()
+                try await Task.sleep(for: .milliseconds(20))
+                (completed, confirmed, zero) = counts.withLock { $0 }
+            }
+            XCTAssertGreaterThan(
+                confirmed, 0,
+                "\(step): submitted=\(submitted) completed=\(completed) presentedTime0=\(zero) "
+                    + PresentationWindowState.of(target).summary)
+            XCTAssertFalse(player.view === before, step)
+            try await Task.sleep(for: .milliseconds(500))
+            let settled = submitted
+            try await Task.sleep(for: .seconds(1))
+            PresentationWindows.processEvents()
+            XCTAssertEqual(submitted, settled, "\(step): static preview keeps drawing")
+            XCTAssertTrue(player.view.isPaused, step)
+            XCTAssertTrue(player.view.enableSetNeedsDisplay, step)
+            XCTAssertTrue(host.surface.player === player, step)
+            XCTAssertTrue(player.resources === resources, step)
+            (completed, confirmed, zero) = counts.withLock { $0 }
+            print(
+                "R2a.1 particles=\(particles) \(step): submitted=\(submitted) "
+                    + "completed=\(completed) confirmed=\(confirmed) presentedTime0=\(zero)")
+        }
+
+        await windows.establish(window, "embedded")
+        for playing in [true, false, true] {
+            doc.playing = playing
+            host.update(doc)
+            try await Task.sleep(for: .milliseconds(200))
+            for round in 1...2 {
+                let name = "\(playing ? "playing" : "paused") \(round)"
+                released.append(ReleasedView(player.view))
+                try await presentedThenResting("\(name) enlarged") { host.expand() }
+                XCTAssertTrue(player.view.window === host.expandedWindow)
+                released.append(ReleasedView(player.view))
+                try await presentedThenResting("\(name) embedded") { host.restore() }
+                XCTAssertTrue(player.view.window === window)
+            }
+        }
+        try await requireReleased(released)
+    }
+
+    func testStaticImagePresentsAfterTransfersAndRests() async throws {
+        try await requireStaticPresentationAndRest(particles: false)
+    }
+
+    func testStaticParticlesPresentAfterTransfersAndRest() async throws {
+        try await requireStaticPresentationAndRest(particles: true)
     }
 }

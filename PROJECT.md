@@ -207,7 +207,10 @@ drains and target drops](docs/effects/SLIME.md), [bubbles](docs/effects/BUBBLES.
 seeds](docs/effects/COMMON.md#seeds-in-the-editor), and [Music Notes and path
 tools](docs/effects/MUSIC-NOTES.md). [Editor image paste](docs/ARCHITECTURE.md#editor-image-clipboard) is manually accepted.
 K9 editor preview transfers are manually accepted, including after screen lock and unlock. See the
-[transfer contract](docs/ARCHITECTURE.md#workspace-gestures-and-close).
+[transfer contract](docs/ARCHITECTURE.md#workspace-gestures-and-close). This includes static scenes in playback:
+they reuse the existing retry, stay on demand and add no persistent render resources or background
+mechanisms. The unchanged strict test confirms a positive presentation time on a physical Mac, and
+manual testing passed.
 Image-layer rotation is accepted for playback, editing and storage. See the [WSS format](WSS-SCENE-FORMAT.md#image-rotation).
 
 [Particles](docs/effects/PARTICLES.md) is accepted, including save, backup, restore and performance
@@ -248,9 +251,6 @@ Open and planned work needs a separate work order and explicit approval of the p
 Open observations are not defects with a proven cause. Only recurrence, or an order above, opens an
 investigation; none is marked as fixed.
 
-- General release checks should revisit the enlarged static preview. Automated checks recorded GPU
-  completion without confirmed presentation both with and without particles. Manual review found no
-  visible defect. See [Metal presentation](docs/METAL-PRESENTATION.md).
 - Video preparation: one first preparation without a result for more than 90 s (25f, 25g), only simulated
   since; unexplained `EPERM` errors around temporary exports (23); one earlier failed Metal presentation test
   (25f). Details: [look-ahead](docs/ARCHITECTURE.md#playlist-video-look-ahead), [video

@@ -402,7 +402,11 @@ struct WSSPreviewFrameControls: Equatable {
                 window.isVisible, !window.isMiniaturized, window.occlusionState.contains(.visible)
             else { return }
             transferRenewal = nil
-            player?.renewContinuousEditorMetalView()
+            if player?.resources.isAnimated == false {
+                player?.renewOnDemandEditorMetalView()
+            } else {
+                player?.renewContinuousEditorMetalView()
+            }
         }
     }
 
@@ -411,9 +415,10 @@ struct WSSPreviewFrameControls: Equatable {
         let sourceWindow = window
         let transferringPlayer = player
         let transferringView = transferringPlayer?.view
-        let renewsContinuousView =
+        let renewsRunningView =
             editorPlayback && running
-            && (transferringView?.isPaused == false || transferRenewal != nil)
+            && (transferringView?.isPaused == false || transferRenewal != nil
+                || transferringPlayer?.resources.isAnimated == false)
         resetPointer()
         removeCoveredView()
         movingPresentation = true
@@ -422,14 +427,14 @@ struct WSSPreviewFrameControls: Equatable {
             movingPresentation = false
             if sourceWindow != nil, let window, sourceWindow !== window {
                 cancelTransferRenewal()
-                if renewsContinuousView, player === transferringPlayer, let transferringView,
+                if renewsRunningView, player === transferringPlayer, let transferringView,
                     player?.view === transferringView, wantsPlayback, playbackBlocks.isEmpty
                 {
-                    // Hold the old view until the destination can start a fresh continuous view.
+                    // Hold the old view until the destination can start a fresh one.
                     transferringView.isPaused = true
                     transferRenewal = (ObjectIdentifier(window), ObjectIdentifier(transferringView))
                 } else if !wantsPlayback {
-                    player?.renewPausedEditorMetalView()
+                    player?.renewOnDemandEditorMetalView()
                 }
             }
             updatePlayback()
@@ -466,11 +471,16 @@ struct WSSPreviewFrameControls: Equatable {
             if resetsTrailWithPointer { resetPointer() }
             pausedAfterAnimatedPlayback =
                 transferRenewal != nil || player?.view.isPaused == false
+            // Playback ends before a static view was renewed, so it has never
+            // presented in this window and no running timer would replace it.
+            let renewsStaticView =
+                transferRenewal != nil && player?.resources.isAnimated == false
             cancelTransferRenewal()
             if let player, player.resumeAtEditorStep {
                 framePosition = WSSPreviewFramePosition(anchor: player.elapsed)
             }
             player?.pause()
+            if renewsStaticView { player?.renewOnDemandEditorMetalView() }
         }
     }
     private func removeObservers() {
