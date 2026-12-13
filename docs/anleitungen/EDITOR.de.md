@@ -40,7 +40,7 @@ steht weiterhin das zuvor benutzte Programm.
 
 ## Ebenen
 
-Die Ebenenliste bestimmt die Zeichenreihenfolge und zeigt die vorderste Ebene oben: Obere Zeilen liegen vor den unteren. Die Effektzeilen einer Bildebene stehen eingerückt in ihrer Verarbeitungsreihenfolge darunter. Neben der Sichtbarkeitstaste zeigen nur Bildebenen ein Bildsymbol; jede Effektebene (Musiknoten, Sternenfeld, Gewitter, Regen, Maustrail, Nebel, Schleim und Schleimpfütze) zeigt das FX-Zeichen ohne Einzug, Bildeffekte zeigen es eingerückt. Eine ausgeblendete Ebene zeigt kein Symbol. Neue Ebenen erscheinen ganz oben; Pfeiltasten unter der Liste, **⌥↑/⌥↓** und Ziehen verschieben Ebenen in der sichtbaren Richtung. Beim Öffnen ist die oberste Ebene ausgewählt; nach dem Löschen die darunter, sonst die darüber. Das Zurücksetzen auf den gesicherten Stand behält die ausgewählte Ebene, wenn es sie noch gibt, und wählt sonst die oberste; der Transformmodus gehört zur ausgewählten Ebene. Die Szenendatei behält die Zeichenreihenfolge mit der hintersten Ebene zuerst. Füge Bild-, Regen- oder Maustrail-Ebenen hinzu, ordne sie um, schalte die Sichtbarkeit um oder lösche Ebenen, solange eine gültige Szene erhalten bleibt. Bildtransformationen verwenden logische Canvas-Koordinaten; das Hinzufügen oder Ersetzen eines Bildes speichert geeignete JPEG-Eingaben unverändert und normalisiert alles andere zu unabhängig verwalteten PNG-Daten (siehe [Bilder hinzufügen und ersetzen](#bilder-hinzufügen-und-ersetzen)). Beim Ersetzen bleiben die vorhandenen Transformations- und Effektregeln der Ebene erhalten; ihre Felder werden nicht automatisch neu abgetastet.
+Die Ebenenliste bestimmt die Zeichenreihenfolge und zeigt die vorderste Ebene oben: Obere Zeilen liegen vor den unteren. Die Effektzeilen einer Bildebene stehen eingerückt in ihrer Verarbeitungsreihenfolge darunter. Neben der Sichtbarkeitstaste zeigen nur Bildebenen ein Bildsymbol; jede Effektebene (Musiknoten, Partikel, Blasen, Sternenfeld, Gewitter, Regen, Maustrail, Nebel, Schleim und Schleimpfütze) zeigt das FX-Zeichen ohne Einzug, Bildeffekte zeigen es eingerückt. Eine ausgeblendete Ebene zeigt kein Symbol. Neue Ebenen erscheinen ganz oben; Pfeiltasten unter der Liste, **⌥↑/⌥↓** und Ziehen verschieben Ebenen in der sichtbaren Richtung. Beim Öffnen ist die oberste Ebene ausgewählt; nach dem Löschen die darunter, sonst die darüber. Das Zurücksetzen auf den gesicherten Stand behält die ausgewählte Ebene, wenn es sie noch gibt, und wählt sonst die oberste; der Transformmodus gehört zur ausgewählten Ebene. Die Szenendatei behält die Zeichenreihenfolge mit der hintersten Ebene zuerst. Füge Bild-, Regen- oder Maustrail-Ebenen hinzu, ordne sie um, schalte die Sichtbarkeit um oder lösche Ebenen, solange eine gültige Szene erhalten bleibt. Bildtransformationen verwenden logische Canvas-Koordinaten; das Hinzufügen oder Ersetzen eines Bildes speichert geeignete JPEG-Eingaben unverändert und normalisiert alles andere zu unabhängig verwalteten PNG-Daten (siehe [Bilder hinzufügen und ersetzen](#bilder-hinzufügen-und-ersetzen)). Beim Ersetzen bleiben die vorhandenen Transformations- und Effektregeln der Ebene erhalten; ihre Felder werden nicht automatisch neu abgetastet.
 
 Wähle eine Ebene aus und drücke die Eingabetaste, oder doppelklicke ihren Namen,
 um ihn direkt zu ändern. Der aktuelle Name ist dabei ausgewählt. Die
@@ -57,22 +57,39 @@ folgt beim Ziehen. Ein durchgehendes Ziehen ist ein Undo-Schritt. Die
 Einstellung wirkt in beiden Größen der Live-Vorschau und im gesicherten
 Desktop-Hintergrundbild.
 
-## Bildebenen drehen
+## Bildrotation (Bildebenen drehen)
 
-Wähle eine Bildebene und öffne **Animation** im Inspektor. Schalte **Rotation
-aktivieren** ein und wähle X, Y oder Z sowie **Kontinuierlich** oder **Pendelnd**.
-Die Zyklusdauer gilt für eine volle Umdrehung oder eine vollständige
-Pendelbewegung. Beim Pendeln ist der Startwinkel die Mittellage. Die
-Pendelhalbspanne gibt den Ausschlag zu jeder Seite an. Bei X und Y erscheint die
-Rückseite gespiegelt. Bei Startwinkel 0° können beide Drehrichtungen gleich
-aussehen.
+Mit dieser Bildanimation kannst du ein Motiv um seine Mitte drehen oder sanft hin und her schwingen lassen.
 
-Die Live-Vorschau zeigt die Bewegung. Auf der Arbeitsfläche bearbeitest du die
-Grundstellung der Ebene. Sichere das Wallpaper, um die Animation zu behalten.
-Beim Ausschalten wird sie mit dem nächsten Speichern entfernt. Erneutes
-Einschalten verwendet die Startwerte. Rückgängig stellt die vorherigen Werte
-wieder her. Ältere Wupsy-Versionen können ein Wallpaper mit gespeicherter
-Rotation nicht öffnen.
+1. Wähle unter **Ebenen / Effekte** die Bildebene mit deinem Motiv aus.
+2. Öffne im Inspektor unter den Zahlenfeldern der Bildebene die Gruppe **Animation** und schalte **Rotation aktivieren** ein.
+3. Beobachte die Bewegung in der **Live-Vorschau**. Auf der statischen Arbeitsfläche bearbeitest du weiter die Grundstellung der Ebene. Auch der Startwinkel der Animation ist dort nicht zu sehen.
+
+### Drehachse und Bewegung
+
+Wähle unter **Drehachse**, wie sich das Bild bewegen soll.
+
+- **X** kippt das Bild um die waagerechte Mittelachse. Es wird dabei flacher.
+- **Y** dreht das Bild um die senkrechte Mittelachse. Es wird dabei schmaler.
+- **Z** dreht das Bild in der Bildebene um seine Mitte. Die Vorderseite bleibt dir zugewandt.
+
+Bei X und Y verschwindet das Bild, wenn du genau auf seine Kante schaust (90° oder 270°). Danach erscheint die Rückseite gespiegelt. Dient die Bildebene etwa für Partikel oder Musiknoten als Tiefenziel, verdecken nur ihre jeweils sichtbaren, deckenden Bereiche die dahinterliegenden Teile des Effekts. In Kantenstellung gibt die Ebene den Blick ganz frei.
+
+| Einstellung | Wirkung |
+| --- | --- |
+| **Bewegungsart** | **Kontinuierlich** dreht das Bild immer weiter in dieselbe Richtung. **Pendelnd** lässt es abwechselnd zu beiden Seiten ausschlagen. |
+| **Zyklusdauer (s)** | 0,25 bis 300 Sekunden für eine volle Umdrehung oder eine vollständige Hin- und Herbewegung. Je größer der Wert, desto langsamer die Bewegung. |
+| **Drehrichtung** | Bei Z dreht **Positiv (+)** gegen den Uhrzeigersinn und **Negativ (−)** im Uhrzeigersinn. Beim Pendeln bestimmst du damit die erste Bewegungsrichtung. Bei X und Y können beide Richtungen mit 0° Startwinkel gleich aussehen. |
+| **Startwinkel (°)** | −180° bis 180° relativ zur Grundstellung. Bei kontinuierlicher Drehung beginnt das Bild in diesem Winkel. Beim Pendeln ist er die Mittellage. |
+| **Pendelhalbspanne (°)** | Nur bei **Pendelnd**. Sie bestimmt den Ausschlag zu jeder Seite der Mittellage von 1° bis 180°. Beim Wechsel zu **Pendelnd** sind 35° voreingestellt. |
+
+Sichere das Wallpaper, um die Rotation zu behalten. Schaltest du **Rotation aktivieren** aus, entfällt die Animation beim nächsten Sichern. Erneutes Einschalten setzt die Werte auf Y, **Kontinuierlich**, 8 Sekunden, **Positiv (+)** und 0° zurück. Mit **⌘Z** kannst du das Ausschalten rückgängig machen und die vorherigen Werte zurückholen. Wupsy 0.9.1 und ältere Versionen können Wallpaper mit gespeicherter Rotation nicht öffnen.
+
+### Drei Beispiele für die Bildrotation
+
+1. **Ein Bild um seine Mitte drehen.** Wähle Z, **Kontinuierlich**, 12 Sekunden, **Positiv (+)** und 0°. Das Bild dreht sich alle 12 Sekunden einmal gegen den Uhrzeigersinn.
+2. **Ein Herz langsam wenden.** Wähle ein freigestelltes Herz auf einer eigenen Bildebene. Stelle Y, **Kontinuierlich**, 20 Sekunden, **Positiv (+)** und 0° ein. Nach 5 Sekunden verschwindet es in Kantenstellung, nach 10 Sekunden die gespiegelte Rückseite.
+3. **Ein Motiv dezent schaukeln lassen.** Wähle Z, **Pendelnd**, 6 Sekunden, **Positiv (+)** und 0°. Stelle die **Pendelhalbspanne (°)** auf 4°. Das Motiv schwingt zwischen −4° und +4° und kehrt nach 6 Sekunden in die Mittellage zurück.
 
 ## Effekte im Überblick
 
@@ -88,7 +105,7 @@ Wupsy hat dreizehn native Effekte. Drei wirken auf eine Bildebene; die übrigen 
 | **Gewitter** | Ebene: Blitze und Lichtblitze | [Gewitter](GEWITTER.md) |
 | **Sternenfeld** | Ebene: Sterne, Sternschnuppen und Milchstraße | [Sternenfeld](STERNENFELD.md) |
 | **Musiknoten** | Ebene: Noten und Notenlinien entlang von Pfaden | [Musiknoten](MUSIKNOTEN.md) |
-| **Partikel** | Ebene: leuchtende Punkte und Sterne mit optionalem Lichtband | [Partikel](#partikel) |
+| **Partikel** | Ebene: leuchtende Punkte und Sterne mit optionalem Lichtband | [Partikel](PARTIKEL.md) |
 | **Maustrail** | Ebene: ein Band hinter dem Zeiger | [Maustrail](MAUSTRAIL.md) |
 | **Schleim** | Ebene: Fäden, Tropfen und Flüsse aus Schleim | [Schleim](SCHLEIM.md) |
 | **Schleimpfütze** | Ebene: eine Pfütze, die auf Tropfen reagiert | [Schleim](SCHLEIM.md) |
@@ -257,7 +274,7 @@ Eine Datei, die beim Öffnen ungültig oder bereits über einer Grenze ist, wird
 
 ## Seed und Würfel
 
-Ein **Seed** ist die Startzahl eines Zufallsmusters. Gleiche Einstellungen mit gleichem Seed sehen immer gleich aus. Einen Seed haben **Wellen** (unter **Erweiterte Einstellungen**), **Wolken**, **Regen**, **Musiknoten**, **Sternenfeld** (Sterne und Milchstraße getrennt), **Gewitter**, **Schleim**, **Schleimpfütze**, **Blasen** und der **Maustrail** aus älteren Projekten mit zufälligen Farben. Nebel hat keinen einstellbaren Seed. Ein Feld erscheint nur, wo der Seed etwas bewirkt.
+Ein **Seed** ist die Startzahl eines Zufallsmusters. Gleiche Einstellungen mit gleichem Seed sehen immer gleich aus. Einen Seed haben **Wellen** (unter **Erweiterte Einstellungen**), **Wolken**, **Regen**, **Musiknoten**, **Partikel**, **Sternenfeld** (Sterne und Milchstraße getrennt), **Gewitter**, **Schleim**, **Schleimpfütze**, **Blasen** und der **Maustrail** aus älteren Projekten mit zufälligen Farben. Nebel hat keinen einstellbaren Seed. Ein Feld erscheint nur, wo der Seed etwas bewirkt.
 
 - **Zahl eingeben:** Das Feld nimmt jede ganze Zahl von `0` bis `4294967295`.
 - **Würfeln:** Der Würfelknopf neben dem Feld setzt einen neuen Zufalls-Seed. Er ändert nichts anderes, die Vorschau aktualisiert sich sofort, und ein **⌘Z** stellt den vorigen Seed wieder her. Eine gültige, noch nicht bestätigte Zahl wird vorher übernommen und ist ein eigener Schritt beim Rückgängigmachen. Solange eine ungültige Eingabe offen ist, bewirkt der Würfel nichts.
@@ -334,7 +351,7 @@ Unverändertes bekanntes Verhalten:
 
 Im pausierten Zustand verschieben **Einzelbild zurück** und **Einzelbild vor** die Szenenzeit um je einen Schritt der Zielbildrate. Bei 30 Ziel-FPS sind das 1/30 Sekunde. Die Buttons stehen in der normalen und der vergrößerten Live-Vorschau jeweils neben Wiedergabe. Am Szenenbeginn ist nur der Vorwärtsschritt verfügbar. Bei schnellen Klickfolgen zählt jeder Schritt, auch wenn die Vorschau einzelne Zwischenbilder überspringt. Beim ersten wirksamen Schritt wird jede Maustrail-Spur geleert. Nach dem Fortsetzen entsteht sie aus neuen Zeigereingaben. Die Wiedergabe setzt an der gewählten Zeitposition ein.
 
-Die statische Arbeitsfläche zeigt das Bildlayout ohne Bildeffekte, Regen oder Maustrail. Schleim, Musiknoten und Blasen erscheinen dort als unbewegte Darstellung. Die Live-Vorschau rendert die bearbeitete native Szene mit derselben Laufzeitumgebung wie die Desktop-Wiedergabe. Mauszeigerbewegungen und Vorschauzeit sind keine Dokumentänderungen. Parameter- oder Strukturänderungen können Vorschauressourcen ersetzen und den flüchtigen Maustrail-Verlauf zurücksetzen; Pausen-, Ruhezustands- und Sitzungssteuerung schreiben das Projekt nicht um.
+Die statische Arbeitsfläche zeigt das Bildlayout ohne Bildeffekte, Regen oder Maustrail. Schleim, Musiknoten, Partikel und Blasen erscheinen dort als unbewegte Darstellung. Die Live-Vorschau rendert die bearbeitete native Szene mit derselben Laufzeitumgebung wie die Desktop-Wiedergabe. Mauszeigerbewegungen und Vorschauzeit sind keine Dokumentänderungen. Parameter- oder Strukturänderungen können Vorschauressourcen ersetzen und den flüchtigen Maustrail-Verlauf zurücksetzen; Pausen-, Ruhezustands- und Sitzungssteuerung schreiben das Projekt nicht um.
 
 ## Sichern, Sichern unter und schließen
 

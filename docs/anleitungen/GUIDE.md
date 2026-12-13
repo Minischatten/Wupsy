@@ -14,7 +14,7 @@ All user guides are in this folder, in English and in German.
 | --- | --- | --- |
 | Install, library, playback, playlists, displays, backup (this guide) | [User guide](GUIDE.md) | [Benutzeranleitung](ANLEITUNG.md) |
 | Keyboard shortcuts of the app, library, editor and manual | [Keyboard shortcuts](SHORTCUTS.md) | [Tastaturkurzbefehle](TASTENKUERZEL.md) |
-| The wallpaper editor: layers, saving, limits, saving problems | [Editor](EDITOR.md) | [Editor](EDITOR.de.md) |
+| The wallpaper editor: layers, [image rotation](EDITOR.md#image-rotation-rotate-image-layers), saving, limits, saving problems | [Editor](EDITOR.md) | [Editor](EDITOR.de.md) |
 | Flow | [Flow](FLOW.md) | [Strömung](STROEMUNG.md) |
 | Ripple | [Ripple](RIPPLE.md) | [Wellen](WELLEN.md) |
 | Clouds | [Clouds](CLOUDS.md) | [Wolken](WOLKEN.md) |
@@ -23,7 +23,7 @@ All user guides are in this folder, in English and in German.
 | Storm | [Storm](STORM.md) | [Gewitter](GEWITTER.md) |
 | Starfield | [Starfield](STARFIELD.md) | [Sternenfeld](STERNENFELD.md) |
 | Music Notes | [Music Notes](MUSIC-NOTES.md) | [Musiknoten](MUSIKNOTEN.md) |
-| Particles | [Particles](EDITOR.md#particles) | [Partikel](EDITOR.de.md#partikel) |
+| Particles | [Particles](PARTICLES.md) | [Partikel](PARTIKEL.md) |
 | Cursor Trail | [Cursor Trail](CURSOR-TRAIL.md) | [Maustrail](MAUSTRAIL.md) |
 | Slime and Slime Puddle | [Slime](SLIME.md) | [Schleim](SCHLEIM.md) |
 | Bubbles | [Bubbles](BUBBLES.md) | [Blasen](BLASEN.md) |
@@ -82,6 +82,8 @@ What a pause holds depends on the type:
 | --- | --- | --- |
 | Native scene, image, video, animated GIF | The last picture stays on the desktop. | Animation, video or GIF continue from the held position. |
 | Web wallpaper | The page is unloaded. | The page is loaded again and starts over; changes the page had made are lost. |
+
+When you restart while paused, Wupsy shows the image, frozen scene or first frame of a GIF or video after preparation. A playlist timer stays paused too. A paused HTML page remains unloaded until **Resume** loads it again.
 
 The previews in the library and in the editor run independently of the desktop and are not stopped by pause.
 
@@ -248,7 +250,7 @@ In **Settings → Library**:
 - **Back Up Library…** writes a `.wssbackup` file. It contains your wallpapers, playlists, favorites, the saved playback settings and your widget setup. Only **saved** changes are included, not open editor drafts or Undo history. Interface size, login item and display positions are not included, nor are the optimized video copies.
 - **Restore Library…** replaces the current library with the backup after you confirm. Playback stops during the restore, open editors are dealt with first (unsaved changes are asked about), and Wupsy must be restarted afterwards. Restored wallpapers and playlists start inactive.
 
-A backup is **not encrypted** and may contain private images, web sources and metadata, so store it privately. A backup made while original sources were missing says so and keeps the saved scenes. While a backup or restore runs, other library changes wait.
+A backup is **not encrypted** and may contain private images, web sources and metadata, so store it privately. Backup fails if wallpaper source data is missing from the library. An optimized copy cannot replace it. Restore backups containing new scene features such as particles or image rotation in a version that supports those features. While a backup or restore runs, other library changes wait.
 
 ## Frequently asked questions
 

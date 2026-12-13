@@ -200,8 +200,11 @@ Binding for all agents and contributors:
 
 Latest release: [Wupsy 0.9.1 (Build 6)](https://github.com/Minischatten/Wupsy/releases/tag/v0.9.1). Version
 0.10.0 is feature complete on `main`. Remaining work focuses on fixes, stability, compatibility,
-and release preparation. Accepted
-work is documented in its owning contracts: the [built-in manual](docs/MANUAL.md), [historical library
+and release preparation. The [built-in manual](docs/MANUAL.md) is complete for 0.10.0. Its 15 chapters
+span 30 German and English files, including a dedicated Particles chapter in both languages and updated
+effect and editor guides covering image rotation. Targeted manual tests and user acceptance passed.
+
+Other accepted work includes [historical library
 folders](BACKUP-FORMAT.md#historical-library-folders), [native JPEG](docs/WSS-JPEG-RESOURCES.md), [Slime
 drains and target drops](docs/effects/SLIME.md), [bubbles](docs/effects/BUBBLES.md), [editor
 seeds](docs/effects/COMMON.md#seeds-in-the-editor), and [Music Notes and path

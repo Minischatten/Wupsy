@@ -57,6 +57,8 @@ The editor has its own window. Some shortcuts depend on which part of it has foc
 | ⌘S | Saves | Active editor |
 | ⇧⌘S | Saves under a new name (**Save As**) | Active editor |
 | ⌘Z / ⇧⌘Z | Undo / redo | Active editor; in a text field, the field's own undo comes first |
+| ⌘V | Pastes an image as a new layer | Outside text and number fields |
+| ↵ / Esc | Finishes or cancels drawing | With the pen active, ⌫ or ⌘Z removes the last point |
 | ⌘D | Duplicates the selected layer | Not while typing in a text field |
 | ↵ | Renames the selected layer | The layer list has focus; ↵ or leaving the field accepts, Esc cancels |
 | ⌥↑ / ⌥↓ | Moves the selected layer forward or backward | The layer list has focus |
@@ -66,7 +68,7 @@ The editor has its own window. Some shortcuts depend on which part of it has foc
 | ⌘1 | Shows the canvas at actual size | As for ⌘+ and ⌘- |
 | Space + drag | Pans the canvas | The canvas has focus; Space typed into a text field is not affected |
 | Esc | Cancels a running brush stroke, move, resize or rotation | During the drag |
-| ⌫ or ⌦ | Removes the selected anchor of a Music Notes path (at least two stay) | An anchor of the path is selected; Esc cancels a drag of it |
+| ⌫ or ⌦ | Removes the selected anchor of a Bézier path if enough points remain | An anchor of the path is selected; Esc cancels a drag of it |
 | ← → ↑ ↓ | Changes the value by one step (← ↓ lower, → ↑ higher) | A slider has focus |
 
 ### Keys held during a mouse action

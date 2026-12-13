@@ -152,6 +152,28 @@ import XCTest
 
     // MARK: Reading area
 
+    func testParticleHeadingLevelsInBothLanguages() async throws {
+        for language in [ManualLanguage.de, .en] {
+            let fixture = try await open(language: language)
+            fixture.session.navigate(chapter: "particles")
+            await fixture.session.settle()
+            let title = language == .de ? "Partikel in Wupsy" : "Particles in Wupsy"
+            let band = language == .de ? "Lichtband" : "Light Band"
+            let structure = language == .de ? "Bandstruktur" : "Band structure"
+            let start = try await tree(fixture) {
+                $0.first(role: "AXHeading", label: title) != nil
+            }
+            XCTAssertEqual(start.first(role: "AXHeading", label: title)?.headingLevel, 1)
+            fixture.session.navigate(section: language == .de ? "lichtband" : "light-band")
+            await fixture.session.settle()
+            let section = try await tree(fixture) {
+                $0.first(role: "AXHeading", label: structure) != nil
+            }
+            XCTAssertEqual(section.first(role: "AXHeading", label: band)?.headingLevel, 2)
+            XCTAssertEqual(section.first(role: "AXHeading", label: structure)?.headingLevel, 3)
+        }
+    }
+
     func testReadingAreaHasRealHeadingsAndNoTextAreas() async throws {
         let fixture = try await open()
         let root = try await tree(fixture) {
@@ -196,9 +218,9 @@ import XCTest
             $0.descendants.contains { $0.label.hasPrefix("Tabelle") }
         }
         let table = try XCTUnwrap(root.descendants.first { $0.label.hasPrefix("Tabelle") })
-        XCTAssertEqual(table.label, "Tabelle, 15 Zeilen, 3 Spalten")
+        XCTAssertEqual(table.label, "Tabelle, 16 Zeilen, 3 Spalten")
         XCTAssertEqual(table.children.first?.label, "Kopfzeile")
-        XCTAssertEqual(table.children.dropFirst().first?.label, "Zeile 2 von 15")
+        XCTAssertEqual(table.children.dropFirst().first?.label, "Zeile 2 von 16")
         let headerCells = table.children[0].children.map(\.value)
         let bodyRow = table.children[1]
         // Every body cell says which column it belongs to; a link in a cell stays a link.
@@ -216,7 +238,7 @@ import XCTest
         let chapters = try XCTUnwrap(
             root.children.first { $0.label == ManualText.chapters.text(language: .de) })
         let rows = chapters.children.filter { $0.role == "AXButton" }
-        XCTAssertEqual(rows.count, 14)
+        XCTAssertEqual(rows.count, 15)
         XCTAssertEqual(rows.filter(\.selected).map(\.label), ["Wupsy-Benutzeranleitung"])
         fixture.session.navigate(chapter: "editor")
         await fixture.session.settle()

@@ -14,7 +14,7 @@ Alle Benutzeranleitungen liegen in diesem Ordner, auf Deutsch und auf Englisch.
 | --- | --- | --- |
 | Installation, Mediathek, Wiedergabe, Playlists, Bildschirme, Sicherung (diese Anleitung) | [Benutzeranleitung](ANLEITUNG.md) | [User guide](GUIDE.md) |
 | Tastaturkurzbefehle der App, Mediathek, Editor und Handbuch | [Tastaturkurzbefehle](TASTENKUERZEL.md) | [Keyboard shortcuts](SHORTCUTS.md) |
-| Der Hintergrundbild-Editor: Ebenen, Sichern, Grenzen, Sicherungsprobleme | [Editor](EDITOR.de.md) | [Editor](EDITOR.md) |
+| Der Hintergrundbild-Editor: Ebenen, [Bildrotation](EDITOR.de.md#bildrotation-bildebenen-drehen), Sichern, Grenzen, Sicherungsprobleme | [Editor](EDITOR.de.md) | [Editor](EDITOR.md) |
 | Strömung | [Strömung](STROEMUNG.md) | [Flow](FLOW.md) |
 | Wellen | [Wellen](WELLEN.md) | [Ripple](RIPPLE.md) |
 | Wolken | [Wolken](WOLKEN.md) | [Clouds](CLOUDS.md) |
@@ -23,7 +23,7 @@ Alle Benutzeranleitungen liegen in diesem Ordner, auf Deutsch und auf Englisch.
 | Gewitter | [Gewitter](GEWITTER.md) | [Storm](STORM.md) |
 | Sternenfeld | [Sternenfeld](STERNENFELD.md) | [Starfield](STARFIELD.md) |
 | Musiknoten | [Musiknoten](MUSIKNOTEN.md) | [Music Notes](MUSIC-NOTES.md) |
-| Partikel | [Partikel](EDITOR.de.md#partikel) | [Particles](EDITOR.md#particles) |
+| Partikel | [Partikel](PARTIKEL.md) | [Particles](PARTICLES.md) |
 | Maustrail | [Maustrail](MAUSTRAIL.md) | [Cursor Trail](CURSOR-TRAIL.md) |
 | Schleim und Schleimpfütze | [Schleim](SCHLEIM.md) | [Slime](SLIME.md) |
 | Blasen | [Blasen](BLASEN.md) | [Bubbles](BUBBLES.md) |
@@ -82,6 +82,8 @@ Was eine Pause festhält, hängt von der Art ab:
 | --- | --- | --- |
 | Native Szene, Bild, Video, animiertes GIF | Das letzte Bild bleibt auf dem Desktop stehen. | Animation, Video oder GIF laufen an der gehaltenen Position weiter. |
 | Web-Hintergrundbild | Die Seite wird entladen. | Die Seite wird neu geladen und beginnt von vorn; Änderungen, die die Seite vorgenommen hatte, gehen verloren. |
+
+Beim erneuten Start mit gesetzter Pause zeigt Wupsy nach der Vorbereitung das Bild, die ruhende Szene oder das erste Bild von GIF oder Video. Auch bei einer Playlist läuft die Wechselzeit noch nicht. Eine pausierte HTML-Seite bleibt entladen. Erst **Fortsetzen** lädt sie neu.
 
 Die Vorschauen in der Mediathek und im Editor laufen unabhängig vom Desktop und werden durch die Pause nicht angehalten.
 
@@ -248,7 +250,7 @@ Unter **Einstellungen → Mediathek**:
 - **Mediathek sichern …** schreibt eine `.wssbackup`-Datei. Sie enthält deine Hintergrundbilder, Playlists, Favoriten, die gesicherten Wiedergabeeinstellungen und deine Widget-Einrichtung. Aufgenommen werden nur **gesicherte** Änderungen, keine offenen Editorentwürfe und kein Rückgängig-Verlauf. Die Größe der Bedienoberfläche, der Anmeldeeintrag und Bildschirmpositionen gehören nicht dazu, ebenso wenig die optimierten Videokopien.
 - **Mediathek wiederherstellen …** ersetzt nach deiner Bestätigung die aktuelle Mediathek durch die Sicherung. Während der Wiederherstellung endet die Wiedergabe, offene Editoren werden zuerst geklärt (bei ungesicherten Änderungen fragt Wupsy nach), und danach muss Wupsy neu gestartet werden. Wiederhergestellte Hintergrundbilder und Playlists sind zunächst nicht aktiv.
 
-Eine Sicherung ist **nicht verschlüsselt** und kann private Bilder, Web-Quellen und Metadaten enthalten; bewahre sie daher privat auf. Eine Sicherung, bei der Originalquellen fehlten, sagt das und behält die gesicherten Szenen. Während eine Sicherung oder Wiederherstellung läuft, warten andere Änderungen an der Mediathek.
+Eine Sicherung ist **nicht verschlüsselt** und kann private Bilder, Web-Quellen und Metadaten enthalten; bewahre sie daher privat auf. Fehlen Quelldaten eines Hintergrundbilds in der Mediathek, scheitert die Sicherung. Eine optimierte Kopie reicht nicht aus. Eine Sicherung mit neuen Szenenfunktionen wie Partikeln oder Bildrotation solltest du in einer Version wiederherstellen, die diese Funktionen unterstützt. Während eine Sicherung oder Wiederherstellung läuft, warten andere Änderungen an der Mediathek.
 
 ## Häufige Fragen
 

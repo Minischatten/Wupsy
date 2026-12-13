@@ -57,6 +57,8 @@ Der Editor hat ein eigenes Fenster. Manche Kurzbefehle hängen davon ab, welcher
 | ⌘S | Sichert | Aktiver Editor |
 | ⇧⌘S | Sichert unter neuem Namen (**Sichern unter**) | Aktiver Editor |
 | ⌘Z / ⇧⌘Z | Rückgängig / Wiederholen | Aktiver Editor; in einem Textfeld hat dessen eigenes Rückgängig Vorrang |
+| ⌘V | Fügt ein Bild als neue Ebene ein | Außerhalb von Text- und Zahlenfeldern |
+| ↵ / Esc | Schließt die Zeichnung ab oder verwirft sie | Bei aktivem Zeichenstift nimmt ⌫ oder ⌘Z den letzten Punkt zurück |
 | ⌘D | Dupliziert die gewählte Ebene | Nicht beim Tippen in einem Textfeld |
 | ↵ | Benennt die gewählte Ebene um | Die Ebenenliste hat den Fokus; ↵ oder Verlassen des Felds übernimmt, Esc bricht ab |
 | ⌥↑ / ⌥↓ | Bewegt die gewählte Ebene nach vorn oder hinten | Die Ebenenliste hat den Fokus |
@@ -66,7 +68,7 @@ Der Editor hat ein eigenes Fenster. Manche Kurzbefehle hängen davon ab, welcher
 | ⌘1 | Zeigt die Fläche in tatsächlicher Größe | Wie bei ⌘+ und ⌘- |
 | Leertaste + Ziehen | Verschiebt den Ausschnitt der Fläche | Die Fläche hat den Fokus; die Leertaste in einem Textfeld bleibt unberührt |
 | Esc | Bricht einen laufenden Pinselstrich, eine Verschiebung, Größenänderung oder Drehung ab | Während des Ziehens |
-| ⌫ oder ⌦ | Entfernt den gewählten Ankerpunkt eines Musiknoten-Pfads (mindestens zwei bleiben) | Ein Ankerpunkt des Pfads ist gewählt; Esc bricht das Ziehen ab |
+| ⌫ oder ⌦ | Entfernt den gewählten Ankerpunkt eines Bézierpfads, sofern genug Punkte bleiben | Ein Ankerpunkt des Pfads ist gewählt; Esc bricht das Ziehen ab |
 | ← → ↑ ↓ | Ändert den Wert um einen Schritt (← ↓ weniger, → ↑ mehr) | Ein Schieberegler hat den Fokus |
 
 ### Gehaltene Tasten bei einer Mausaktion

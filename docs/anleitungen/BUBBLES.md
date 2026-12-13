@@ -29,6 +29,14 @@ The most used settings are at the top: **Type**, **Number of bubbles**, **Opacit
 
 A setting that does not matter for your choice is not shown, for example the region fields while the source is the whole scene, or the droplet count unless a bubble tears with droplets. Hidden values are kept and return when you choose the function again.
 
+## Colour and bursting
+
+Under **Appearance and material**, choose **Tint colour** and raise **Tint amount** to make the colour more visible. For shifting colours on the surface, open **Iridescence (thin film)**.
+
+Under **Lifetime and bursting**, set **End of a bubble** to **Drift out of the picture**, **Fade out** or one of four bursts. **Widen** expands the bubble, **Ring** leaves a ring and **Tear** opens the skin. Only **Tear with droplets** offers **Droplets per bubble** (2–12).
+
+**Burst duration (s)** controls how long the burst remains visible (0.05–1.5 s). Lower **Share of bursting bubbles** to let the others fade gently. This reveals **Fade share of the lifetime**, just as **Fade out** does. The larger the share, the earlier fading starts.
+
 ## Bubbles on the canvas
 
 The large canvas shows the bubbles as a still picture: you see where they are born and what they look like. Every change of type, look, number, size, source or **Seed** shows at once; image layers above cover the bubbles as in the wallpaper.

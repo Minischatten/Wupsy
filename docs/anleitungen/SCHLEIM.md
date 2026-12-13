@@ -343,6 +343,8 @@ Jeder Tropfen landet in höchstens einer Pfütze. Er sinkt nahe der Mitte der ge
 
 ### Zielpfütze wählen
 
+Wupsy 0.9.1 und älter können Wallpaper mit einer Zielpfützenverknüpfung oder einer Abflussmaske nicht öffnen.
+
 Normalerweise landet ein Tropfen dort, wo seine Flugbahn Pfützenmaterial trifft. Bei **Hängender Faden** und **Direkter Tropfen** kannst du die Tropfen stattdessen gezielt in eine Pfütze schicken. Im Inspektor der Quelle listet **Zielpfütze** den Eintrag **Keine** und jede Pfütze der Szene unter ihrem Ebenennamen.
 
 1. Male oder füge die Pfütze hinzu (und, wenn du magst, ihre Abflussöffnungen), und füge die Quelle in der Liste darüber hinzu.

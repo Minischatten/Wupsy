@@ -29,6 +29,14 @@ Oben stehen die häufig genutzten Einstellungen: **Art**, **Blasenanzahl**, **De
 
 Eine Einstellung, die für deine Wahl keine Rolle spielt, wird nicht angezeigt, zum Beispiel die Bereichsfelder bei der Quelle „Ganze Szene“ oder die Tröpfchenzahl, solange keine Blase mit Tröpfchen aufreißt. Ausgeblendete Werte bleiben erhalten und kehren zurück, wenn du die Funktion wieder wählst.
 
+## Farbe und Zerplatzen
+
+Wähle unter **Aussehen und Material** die **Tönung** und erhöhe die **Tönungsstärke**, um die Farbe deutlicher zu sehen. Für wechselnde Farben auf der Haut öffne **Schillern (Dünnschicht)**.
+
+Unter **Lebensdauer und Zerplatzen** wählst du bei **Ende der Blase** zwischen **Aus dem Bild treiben**, **Ausblenden** und vier Arten des Zerplatzens. **Aufweiten** vergrößert die Blase, **Ring** lässt einen Ring zurück und **Aufreißen** öffnet die Hülle. Nur **Aufreißen mit Tröpfchen** bietet **Tröpfchen je Blase** (2–12).
+
+**Zerplatzdauer (s)** bestimmt, wie lange der Vorgang sichtbar bleibt (0,05–1,5 s). Senke **Anteil zerplatzender Blasen**, damit die übrigen sanft verschwinden. Dann erscheint wie bei **Ausblenden** der **Ausblendanteil der Lebensdauer**. Je größer er ist, desto früher beginnt die Blase zu verblassen.
+
 ## Blasen auf der Arbeitsfläche
 
 Die große Arbeitsfläche zeigt die Blasen als unbewegtes Bild: Du siehst, wo sie entstehen und wie sie aussehen. Jede Änderung an Art, Aussehen, Anzahl, Größe, Quelle oder **Seed** wird sofort sichtbar; Bildebenen darüber verdecken die Blasen wie im Hintergrundbild.

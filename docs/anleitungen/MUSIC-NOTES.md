@@ -52,14 +52,14 @@ An open path can be continued at either end. Click **Extend Path**, then click o
 - **Paste Path** centers and fits the shape proportionally inside the existing target frame.
 - Use the arrow beside it and choose **Paste at Original Position** to align notes and a light band. The frame uses scene pixels from the bottom left. Wupsy asks before placing a curve outside the canvas or across different known scene sizes. Confirming preserves even a fully off-canvas path.
 - Both actions copy anchors, grips, direction and path type. Effects stay independent. Hover and particle spread may create visible offsets. Color, speed, perspective and depth target stay with the destination.
-- Wupsy copies the position alongside v1 text. Plain v1 text has no position. External v2 JSON supports both actions.
+- Original placement requires frame information on the clipboard. Copy the path directly in Wupsy. Pixel values stay unchanged at a different resolution.
 - Choose **Paste with Settings…** to fit the path or place it at its original position. Select perspective and depth changes independently. Both boxes start off. Disabled settings keep their saved values. A closed path stores perspective without applying it. Single symbols cannot take these settings.
 - For depth changes, check the target image. When Wupsy cannot verify it, select a visible source-over image even for a disabled route, clear the depth box or cancel. This also applies to a copy of the wallpaper. Only transfers between Music Notes layers copy the staff option.
 - Depth change points keep their percentages, so on a different shape they lie at other places.
 - One paste is one step for **Undo** (⌘Z).
 - A closed path cannot be pasted into a Slime layer.
 
-The text is ordinary JSON. Other tools can create such paths too, see the [format description](../formats/WSS-PATH-CLIPBOARD.md).
+Use **⇧⌘Z** to redo an undone change. If paste is rejected, check the path type and the limit shown. [Particles](PARTICLES.md) require a Bézier source and [Slime](SLIME.md) surface flow requires an open path.
 
 ### Transform the whole path
 

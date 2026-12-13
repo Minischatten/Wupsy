@@ -38,7 +38,7 @@ keeps showing the previously used app.
 
 ## Layers
 
-The layer list controls painter order and shows the front layer at the top: upper rows appear in front of lower rows. The effect rows of an image layer stay below it, indented, in processing order. Next to the visibility button, only image layers show a picture symbol; every effect layer (Music Notes, Starfield, Storm, Rain, Cursor Trail, Fog, Slime and Slime Puddle) shows the FX mark without indentation, and image effects show it indented. A hidden layer shows no symbol. New layers appear at the top, and the arrow buttons, **Option-Up/Down** and drag and drop move layers in the visible direction. A wallpaper opens with the top layer selected; after deleting a layer, the one below it is selected, otherwise the one above. Revert to Saved keeps the selected layer if it still exists and otherwise selects the top layer; the transform mode belongs to the selected layer. The scene file keeps painter order, back layer first. Add image, Rain or Cursor Trail layers, reorder them, toggle visibility or delete layers while retaining a valid scene. Image transforms use logical canvas coordinates; image Add/Replace stores suitable JPEG input unchanged and normalizes everything else to independently owned PNG data (see [Adding and replacing images](#adding-and-replacing-images)). Replacing an image preserves the layer's existing transform/effect semantics rather than automatically resampling its fields.
+The layer list controls painter order and shows the front layer at the top: upper rows appear in front of lower rows. The effect rows of an image layer stay below it, indented, in processing order. Next to the visibility button, only image layers show a picture symbol; every effect layer (Music Notes, Particles, Bubbles, Starfield, Storm, Rain, Cursor Trail, Fog, Slime and Slime Puddle) shows the FX mark without indentation, and image effects show it indented. A hidden layer shows no symbol. New layers appear at the top, and the arrow buttons, **Option-Up/Down** and drag and drop move layers in the visible direction. A wallpaper opens with the top layer selected; after deleting a layer, the one below it is selected, otherwise the one above. Revert to Saved keeps the selected layer if it still exists and otherwise selects the top layer; the transform mode belongs to the selected layer. The scene file keeps painter order, back layer first. Add image, Rain or Cursor Trail layers, reorder them, toggle visibility or delete layers while retaining a valid scene. Image transforms use logical canvas coordinates; image Add/Replace stores suitable JPEG input unchanged and normalizes everything else to independently owned PNG data (see [Adding and replacing images](#adding-and-replacing-images)). Replacing an image preserves the layer's existing transform/effect semantics rather than automatically resampling its fields.
 
 Select a layer and press Return, or double-click its name, to edit it in place.
 The current name is selected. Return or moving focus away accepts a valid name,
@@ -52,20 +52,39 @@ inspector displays the current percentage, and the Live Preview updates as you
 drag. A continuous drag is one Undo step. The setting affects both Live Preview
 sizes and the saved desktop wallpaper.
 
-## Rotate image layers
+## Image rotation (rotate image layers)
 
-Select an image layer and open **Animation** in the Inspector. Turn on **Enable
-rotation**, then choose X, Y, or Z and **Continuous** or **Pendulum**. The cycle
-duration covers a complete turn or a full swing. In Pendulum mode, the start angle
-sets the midpoint and the half range sets the travel to either side. X and Y
-show a mirrored back face. With a 0° start angle, both directions can look
-identical.
+Use this image animation to keep a motif rotating around its center or let it swing gently back and forth.
 
-Live Preview shows the motion. Use the Edit Canvas to edit the base pose. Save
-the wallpaper to retain the animation. Turning it off removes the animation
-on the next save. Turning it on again uses the defaults. Undo restores the
-previous values. Earlier Wupsy versions cannot open wallpapers with saved
-rotation.
+1. Under **Layers / Effects**, select the image layer containing your subject.
+2. In the Inspector, open **Animation** below the image layer’s numeric fields and turn on **Enable rotation**.
+3. Watch the motion in **Live Preview**. The static Edit Canvas still shows the base pose you can edit. It does not show the animation’s start angle either.
+
+### Rotation axis and motion
+
+Choose how the image moves under **Rotation axis**.
+
+- **X** tilts the image around its horizontal center line. The image gets shorter.
+- **Y** turns the image around its vertical center line. The image gets narrower.
+- **Z** spins the image around its center in the picture plane. The front stays facing you.
+
+With X and Y, the image disappears when exactly edge-on (90° or 270°). Its back then appears mirrored. If the image layer serves as a depth target for particles or music notes, for example, only its visible, opaque areas hide the parts of the effect behind it. When edge-on, the layer reveals everything behind it.
+
+| Setting | Effect |
+| --- | --- |
+| **Motion** | **Continuous** keeps turning the image in the same direction. **Pendulum** swings it alternately to either side. |
+| **Cycle duration (s)** | 0.25 to 300 seconds for one full turn or a complete swing back and forth. Longer cycles mean slower motion. |
+| **Direction** | On Z, **Positive (+)** turns counterclockwise and **Negative (−)** clockwise. For a pendulum, this sets the initial direction of travel. On X and Y both directions can look identical with a 0° start angle. |
+| **Start angle (°)** | −180° to 180° relative to the base pose. Continuous rotation starts at this angle. For a pendulum it sets the midpoint. |
+| **Pendulum half range (°)** | Only available with **Pendulum**. Sets how far the image swings to either side of the midpoint, from 1° to 180°. Switching to **Pendulum** sets it to 35°. |
+
+Save the wallpaper to keep the rotation. Turning off **Enable rotation** removes the animation on the next save. Turning it back on resets the values to Y, **Continuous**, 8 seconds, **Positive (+)** and 0°. Use **⌘Z** to undo turning it off and recover the previous values. Wupsy 0.9.1 and earlier cannot open wallpapers with saved rotation.
+
+### Three image rotation examples
+
+1. **Spin an image around its center.** Choose Z, **Continuous**, 12 seconds, **Positive (+)** and 0°. The image makes one counterclockwise turn every 12 seconds.
+2. **Turn a heart slowly.** Select a cutout heart on its own image layer. Set Y, **Continuous**, 20 seconds, **Positive (+)** and 0°. The heart is edge-on after 5 seconds and shows its mirrored back after 10 seconds.
+3. **Rock a motif gently.** Choose Z, **Pendulum**, 6 seconds, **Positive (+)** and 0°. Set **Pendulum half range (°)** to 4°. The motif swings between −4° and +4° and returns to the midpoint after 6 seconds.
 
 ## Effects at a glance
 
@@ -81,7 +100,7 @@ Wupsy has thirteen native effects. Three act on an image layer; the others are l
 | **Storm** | layer: lightning and flashes of light | [Storm](STORM.md) |
 | **Starfield** | layer: stars, shooting stars and a Milky Way | [Starfield](STARFIELD.md) |
 | **Music Notes** | layer: notes and staff lines along paths | [Music Notes](MUSIC-NOTES.md) |
-| **Particles** | layer: luminous points and stars with an optional light band | [Particles](#particles) |
+| **Particles** | layer: luminous points and stars with an optional light band | [Particles](PARTICLES.md) |
 | **Cursor Trail** | layer: a ribbon behind the pointer | [Cursor Trail](CURSOR-TRAIL.md) |
 | **Slime** | layer: threads, drops and flows of slime | [Slime](SLIME.md) |
 | **Slime Puddle** | layer: a pool that reacts to drops | [Slime](SLIME.md) |
@@ -241,7 +260,7 @@ A file that is invalid or already beyond a limit when it is opened is reported a
 
 ## Seed and dice
 
-A **Seed** is the starting number of a random pattern. The same settings with the same seed always look the same. **Ripple** (under **Advanced settings**), **Clouds**, **Rain**, **Music Notes**, **Starfield** (stars and Milky Way separately), **Storm**, **Slime**, **Slime Puddle**, **Bubbles** and a **Cursor Trail** from an older project with random colors have a seed. Fog has no adjustable seed. A field appears only where the seed has an effect.
+A **Seed** is the starting number of a random pattern. The same settings with the same seed always look the same. **Ripple** (under **Advanced settings**), **Clouds**, **Rain**, **Music Notes**, **Particles**, **Starfield** (stars and Milky Way separately), **Storm**, **Slime**, **Slime Puddle**, **Bubbles** and a **Cursor Trail** from an older project with random colors have a seed. Fog has no adjustable seed. A field appears only where the seed has an effect.
 
 - **Type a number:** the field takes any whole number from `0` to `4294967295`.
 - **Roll the dice:** the dice button next to the field sets a new random seed. It changes nothing else, the preview updates at once, and one **⌘Z** restores the previous seed. A valid number you have typed but not confirmed is applied first, as an undo step of its own. While a rejected input is open, the dice does nothing.
@@ -311,7 +330,7 @@ Known behavior, unchanged:
 
 While paused, **Previous frame** and **Next frame** move scene time by one interval of the preview’s target frame rate. At 30 target FPS, each step is 1/30 second. The buttons flank playback in both the normal and expanded Live Preview. At the start of the scene, only the forward step is available. Every rapid click counts even if the preview skips some intermediate images. The first step that changes the time clears all Cursor Trail traces. Trails build again from new pointer input after playback resumes at the selected time.
 
-The static Edit Canvas shows image layout without image effects, Rain or Trail. Slime, Music Notes and Bubbles appear there as a still picture. Live Preview renders the working native scene, using the same runtime as desktop playback. Pointer movement and preview time are not document edits. Parameter/structure changes can replace preview resources and clear transient trail history; pause/sleep/session gates do not rewrite the project.
+The static Edit Canvas shows image layout without image effects, Rain or Trail. Slime, Music Notes, Particles and Bubbles appear there as a still picture. Live Preview renders the working native scene, using the same runtime as desktop playback. Pointer movement and preview time are not document edits. Parameter/structure changes can replace preview resources and clear transient trail history; pause/sleep/session gates do not rewrite the project.
 
 ## Save, Save As and close
 

@@ -343,6 +343,8 @@ Each drop lands in at most one puddle. It sinks in near the middle of the area i
 
 ### Choose a target puddle
 
+Wupsy 0.9.1 and earlier cannot open wallpapers with a target puddle link or a drain mask.
+
 By default a drop lands wherever its fall happens to meet puddle material. For **Hanging Thread** and **Direct Drop** you can instead send the drops into one puddle. In the source’s inspector, **Target Puddle** lists **None** and every puddle of the scene by its layer name.
 
 1. Paint or add the puddle (and, if you like, its drain openings), then add the source above it in the list.
