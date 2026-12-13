@@ -198,9 +198,12 @@ Binding for all agents and contributors:
 
 ## Current state
 
-Latest release: [Wupsy 0.9.1 (Build 6)](https://github.com/Minischatten/Wupsy/releases/tag/v0.9.1). Version
-0.10.0 is feature complete on `main`. Remaining work focuses on fixes, stability, compatibility,
-and release preparation. The [built-in manual](docs/MANUAL.md) is complete for 0.10.0. Its 15 chapters
+Latest release: [Wupsy 0.9.1 (Build 6)](https://github.com/Minischatten/Wupsy/releases/tag/v0.9.1). Wupsy
+0.10.0 (Build 7) is feature complete. The version change passed technical review and manual acceptance.
+The release checklist and test plan are ready. Next, check the VM toolchain and run the targeted
+VM tests. Only after these pass, run the full local suite with mandatory Metal presentation on
+a physical Mac.
+The [built-in manual](docs/MANUAL.md) is complete for 0.10.0. Its 15 chapters
 span 30 German and English files, including a dedicated Particles chapter in both languages and updated
 effect and editor guides covering image rotation. Targeted manual tests and user acceptance passed.
 
@@ -259,7 +262,7 @@ Open and planned work needs a separate work order and explicit approval of the p
 - The public READMEs match `v0.9.1`. The approved 0.10.0 READMEs, bilingual release notes and website
   are ready locally. Website effect names match the editor in each language. Finalize testing,
   compatibility and download information based on actual results. Apply and publish the prepared
-  content only at release. The version change is still pending.
+  content only at release. Publication is pending.
 - Before 0.10.0, complete the VM compiler and formatter compatibility check and full CI. Verify
   particles and image-layer rotation on macOS 14 and 15 and with the release Swift toolchain.
 
