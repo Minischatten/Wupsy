@@ -214,6 +214,7 @@ struct WupsyMenu: View {
     @EnvironmentObject private var library: Library
     @EnvironmentObject private var editors: WSSEditorCoordinator
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     static func playbackAction(manuallyPaused: Bool) -> ProductText {
         manuallyPaused ? .resumeWallpapers : .pauseWallpapers
@@ -246,7 +247,11 @@ struct WupsyMenu: View {
                 }
             }
         }
-        SettingsLink { Text(ProductText.openSettings.text) }
+        Button(ProductText.openSettings.text) {
+            // Opening the scene alone can leave this accessory app behind the active app.
+            openSettings()
+            NSApp.activate(ignoringOtherApps: true)
+        }
         Button(ProductText.manualMenu.text) {
             ManualWindow.shared.show()
         }

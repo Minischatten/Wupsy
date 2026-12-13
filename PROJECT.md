@@ -231,6 +231,9 @@ The original window state behind four warnings could not be reproduced exactly. 
 confirmed the fix in the command observer. The separate invalid view geometry message remains a
 SwiftUI framework observation with no demonstrated product defect.
 
+Choosing Settings from the menu bar icon now brings the window to the front and gives it focus.
+Automatic wallpaper playback continues without taking focus.
+
 The last complete CI run covered 0.9.1. The [compatibility check](CONTRIBUTING.md#compiler-compatibility-check)
 is due before the next complete CI run.
 The CI runner and test VM cannot confirm on-screen Metal presentation. Report these coverage gaps,
@@ -249,7 +252,6 @@ Open and planned work needs a separate work order and explicit approval of the p
 - Before 0.10.0, complete the VM compiler and formatter compatibility check, full CI, README and website
   updates. Verify particles and image-layer rotation on macOS 14 and 15 and with the release
   Swift toolchain.
-- R2c remains open for windows appearing behind another application on activation.
 
 ### Open observations and deferred work
 
