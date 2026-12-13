@@ -256,9 +256,11 @@ Open and planned work needs a separate work order and explicit approval of the p
 - A [parametric spiral generator](docs/FUTURE-IDEAS.md#easier-bézier-path-editing) remains a maintainer
   decision. [Context help](docs/FUTURE-IDEAS.md#context-help-from-the-editor) is unordered. Further path
   tools need their own order.
-- Before 0.10.0, complete the VM compiler and formatter compatibility check, full CI, README and website
-  updates. Verify particles and image-layer rotation on macOS 14 and 15 and with the release
-  Swift toolchain.
+- Both READMEs cover the 0.10.0 features. The approved English and German release notes remain local
+  drafts until publication. Finalize testing, compatibility and download information based on actual
+  release results. The website and version updates are still pending.
+- Before 0.10.0, complete the VM compiler and formatter compatibility check and full CI. Verify
+  particles and image-layer rotation on macOS 14 and 15 and with the release Swift toolchain.
 
 ### Open observations and deferred work
 
