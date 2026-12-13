@@ -234,6 +234,9 @@ import XCTest
             .fogMasks: ("32 MiB", "32 MiB", "Fog", "Nebel"),
             .bubblesLayers: ("8", "8", "Bubbles", "Blasen"),
             .bubblesSlots: ("512", "512", "Bubbles", "Blasen"),
+            .particleLayers: ("8", "8", "particle", "Partikel"),
+            .particleCount: ("4,096", "4.096", "particle", "Partikel"),
+            .particleArea: ("24,000,000", "24.000.000", "particle", "Partikel"),
         ]
         XCTAssertEqual(Set(expected.keys), Set(WSSEditorLimitError.Limit.allCases))
         for (limit, (english, german, englishName, germanName)) in expected {

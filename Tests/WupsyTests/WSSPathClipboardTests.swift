@@ -372,6 +372,9 @@ import simd
             (json(type: "\"wupsy.color\""), .notPathData),
             (json(type: "7"), .notPathData),
             (json(version: "3"), .version),
+            // Version 2 needs the position of the rectangle, also for a plain paste.
+            (json(version: "2"), .field("frame.x")),
+            (json(version: "2", frame: #"{"x":0,"width":400,"height":200}"#), .field("frame.y")),
             (json(version: "\"1\""), .notPathData),
             ("{\"type\": \"wupsy.path\"}", .version),
             ("{\"type\": \"wupsy.path\", \"version\": 1}", .field("frame")),

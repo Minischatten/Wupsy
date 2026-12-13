@@ -1,5 +1,6 @@
 import MetalKit
 import XCTest
+import os
 
 @testable import Wupsy
 
@@ -90,8 +91,25 @@ import XCTest
         }
         let player = try XCTUnwrap(host.surface.player)
         XCTAssertFalse(player.resources.isAnimated)
+        // The redraw due after the last window change, counted from before that change.
+        let redraws = OSAllocatedUnfairLock(initialState: (submitted: 0, completed: 0))
+        let encoded = player.onFrameEncoded
+        defer { player.onFrameEncoded = encoded }
+        var restoredFrom: MTKView?
         for expanded in [false, true, false] {
-            if expanded { host.expand() } else if host.expandedWindow != nil { host.restore() }
+            if expanded {
+                host.expand()
+            } else if host.expandedWindow != nil {
+                restoredFrom = player.view
+                player.onFrameEncoded = { time, command, texture in
+                    encoded?(time, command, texture)
+                    redraws.withLock { $0.submitted += 1 }
+                    command.addCompletedHandler { buffer in
+                        if buffer.status == .completed { redraws.withLock { $0.completed += 1 } }
+                    }
+                }
+                host.restore()
+            }
             XCTAssertTrue(host.surface.player === player)
             XCTAssertTrue(player.view.isPaused)
             XCTAssertTrue(player.view.enableSetNeedsDisplay)
@@ -117,6 +135,30 @@ import XCTest
             }
             print("PRT4a \(step): \(observer.counts.confirmed) presented")
         }
+        // Restoring replaces the MetalKit view once the window is reported visible and
+        // may repeat an unconfirmed draw. Start measuring only after that has ended.
+        let replaced = try XCTUnwrap(restoredFrom)
+        windows.raise(try XCTUnwrap(player.view.window))
+        var redrawn: Bool {
+            let count = redraws.withLock { $0 }
+            return player.view !== replaced && count.submitted > 0
+                && count.completed == count.submitted && player.isEditorFrameSettled
+        }
+        let deadline = ContinuousClock.now + .seconds(5)
+        while !redrawn, ContinuousClock.now < deadline {
+            PresentationWindows.processEvents()
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        guard redrawn else {
+            let count = redraws.withLock { $0 }
+            return XCTFail(
+                "Redraw after restoring the preview not finished within 5 s: "
+                    + "viewReplaced=\(player.view !== replaced) submitted=\(count.submitted) "
+                    + "gpuCompleted=\(count.completed) settled=\(player.isEditorFrameSettled) "
+                    + "window: \(PresentationWindowState.of(player.view.window).summary)")
+        }
+        let count = redraws.withLock { $0 }
+        print("PRT4a redraw: submitted=\(count.submitted) completed=\(count.completed)")
         let quiet = PresentationObserver(player)
         defer { quiet.detach() }
         try await Task.sleep(for: .milliseconds(150))

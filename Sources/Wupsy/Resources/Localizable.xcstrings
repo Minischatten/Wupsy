@@ -1469,13 +1469,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A scene can contain up to %lld particle layers."
+            "value": "A scene can contain at most %lld particle layers. This change was not applied. Delete a particle layer first, then try again."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Szene kann bis zu %lld Partikelebenen enthalten."
+            "value": "Eine Szene kann höchstens %lld Partikelebenen enthalten. Die Änderung wurde nicht ausgeführt. Lösche zuerst eine Partikelebene und versuche es erneut."
           }
         }
       }
@@ -1486,13 +1486,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A scene can contain up to %lld particles."
+            "value": "All particle layers of a scene can contain at most %lld particles together. This change was not applied. Reduce the count of a particle layer or delete one first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Szene kann bis zu %lld Partikel enthalten."
+            "value": "Alle Partikelebenen einer Szene dürfen zusammen höchstens %lld Partikel enthalten. Die Änderung wurde nicht ausgeführt. Verringere zuerst die Anzahl einer Partikelebene oder lösche eine."
           }
         }
       }
@@ -1503,13 +1503,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The maximum estimated particle coverage is %lld square pixels per scene. Reduce the count, size, variation or halo."
+            "value": "The estimated particle coverage can be at most %lld square pixels per scene. This change was not applied. Reduce the count, size, variation or halo first."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die geschätzte Partikelabdeckung darf %lld Quadratpixel pro Szene betragen. Verringere Anzahl, Größe, Variation oder Halo."
+            "value": "Die geschätzte Partikelabdeckung darf höchstens %lld Quadratpixel pro Szene betragen. Die Änderung wurde nicht ausgeführt. Verringere zuerst Anzahl, Größe, Variation oder Halo."
           }
         }
       }

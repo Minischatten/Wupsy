@@ -187,7 +187,7 @@ import XCTest
             WSSSlimeTimingError.flowMinimum(0).localized(language: nil).prefix(25))
         let cases: [(String, String)] = [
             (path(closed: true, anchors: [(0.1, 0.5), (0.5, 0.9), (0.9, 0.5)]), message(.closed)),
-            (path(version: 2), message(.version)),
+            (path(version: 3), message(.version)),
             ("just some text", message(.notJSON)),
             (path(type: "wupsy.color"), message(.notPathData)),
             ("{\"type\": \"wupsy.path\", \"version\": 1}", message(.field("frame"))),
