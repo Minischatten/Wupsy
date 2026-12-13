@@ -62,9 +62,10 @@ import simd
 
     private func notes(
         in document: WSSEditorDocument? = nil, closed: Bool = false,
-        direction: WSSMusicNotesPath.Direction = .forward, region: Region = wide
+        direction: WSSMusicNotesPath.Direction = .forward, region: Region? = nil
     ) throws -> WSSLayerID {
         let document: WSSEditorDocument = document ?? doc
+        let region = region ?? Self.wide
         try document.addMusicNotes()
         let id = try XCTUnwrap(document.selection?.layer)
         try document.setMusicNotesPathEnabled(true, layer: id)

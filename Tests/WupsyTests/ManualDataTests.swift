@@ -99,7 +99,7 @@ final class ManualDataTests: XCTestCase {
             try library.document(chapter: "slime", language: .de).title, "Schleim in Wupsy")
         XCTAssertEqual(
             try library.document(chapter: "editor", language: .de).title, "Nativer Editor")
-        XCTAssertEqual(try library.manifest.chapter(id: "slime")?.files[.en], "SLIME.md")
+        XCTAssertEqual(library.manifest.chapter(id: "slime")?.files[.en], "SLIME.md")
     }
 
     // MARK: Whole manual

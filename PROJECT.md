@@ -234,6 +234,10 @@ SwiftUI framework observation with no demonstrated product defect.
 Choosing Settings from the menu bar icon now brings the window to the front and gives it focus.
 Automatic wallpaper playback continues without taking focus.
 
+Seven of nine known test compiler warnings are fixed. The Swift 6.4.2 test build showed no new
+warnings and only the two [accepted accessibility warnings](CONTRIBUTING.md#compiler-warnings).
+Verification with Swift 6.3.3 is pending.
+
 The last complete CI run covered 0.9.1. The [compatibility check](CONTRIBUTING.md#compiler-compatibility-check)
 is due before the next complete CI run.
 The CI runner and test VM cannot confirm on-screen Metal presentation. Report these coverage gaps,
@@ -272,9 +276,6 @@ investigation; none is marked as fixed.
 Deferred means neither fixed, discarded nor forgotten, and implies no promise for any version. Any inclusion
 needs new approval.
 
-- Compiler warnings in test code beyond the accepted one, seen in K3 and not investigated:
-  `ManualAccessibilityTests`, `ManualDataTests`, `WSSEditorInvalidInputTests`, `WSSSlimePuddleDrainTests`,
-  `WSSSlimeTargetPuddleTests`.
 - General memory work, further Slime measurements and hardening of temporary editor files
   ([options](docs/EDITOR-TEMPORARY-FILES.md#deferred-hardening-options)).
 - Widget timer rate and frequent window observers, automatic
@@ -305,4 +306,3 @@ needs new approval.
   wallpapers, and unconfirmed Starfield/Storm names are not applied by mouse delete or duplicate ([rejected
   input](docs/anleitungen/EDITOR.md#rejected-input)).
 - Manual: search field placeholder clipped at 150 % in a very narrow window (accepted).
-- One accepted deprecation [warning](CONTRIBUTING.md#compiler-warnings) remains in the test code.

@@ -356,7 +356,6 @@ import XCTest
         let assets = try model.assetSource(root: folder)
         weak var firstPlan: WSSSlimeTargetPlan?
         var found = false
-        weak var surface: WSSSlimePuddlePrepared?
         var plans: [WSSSlimeTargetPlan] = []
         autoreleasepool {
             var resources: WSSStaticResources? = try? WSSStaticResources(
@@ -374,7 +373,6 @@ import XCTest
                 XCTAssertLessThanOrEqual(plan.cachedTargetCount, 256)
                 // The plan reads the puddle's own prepared surface: no surface, texture or
                 // render pass of its own.
-                surface = plan.surface
                 XCTAssertTrue(
                     resources.slimePuddles.values.contains { $0 === plan.surface })
                 // Changing the scene prepares a new plan; the old one is not kept by the new one.

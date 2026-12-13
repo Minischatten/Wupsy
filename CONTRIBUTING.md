@@ -84,12 +84,22 @@ of suppressing a warning. Local helper functions in tests that touch AppKit need
 `@MainActor`, and known accessibility selectors are written with
 `#selector(NSAccessibilityProtocol.…)`.
 
-One warning is deliberately accepted: `enableEnhancedUserInterface()` in
-[AccessibilityTestSupport.swift](Tests/WupsyTests/AccessibilityTestSupport.swift)
-calls the deprecated `NSApp.accessibilitySetValue(_:forAttribute:)`, which some
-SwiftUI editor tests need. Its documentation gives the reason and the
-alternatives already tried. Use this helper instead of calling the API directly,
-and adopt a suitable public replacement there.
+Two accessibility deprecation warnings are accepted in tests. Keep both visible.
+
+- [AccessibilityTestSupport.swift](Tests/WupsyTests/AccessibilityTestSupport.swift)
+  uses `NSApp.accessibilitySetValue(_:forAttribute:)` to enable `AXEnhancedUserInterface`.
+  Without it, SwiftUI exposes no child controls to the test process. Editor and manual
+  tests need those controls to inspect and operate the actual accessibility tree.
+  The public protocol has no equivalent setter. Reuse `enableEnhancedUserInterface()`,
+  which documents the alternatives already tried.
+- [ManualAccessibilityTests.swift](Tests/WupsyTests/ManualAccessibilityTests.swift)
+  uses `accessibilityAttributeValue(_:)` to read `AXHeadingLevel` from the manual window's
+  accessibility tree. The public protocol has no equivalent getter. The test verifies
+  that the first heading exposes level 1 and a later heading exposes level 2.
+  Inferring levels from the source document would bypass that check.
+
+Revisit each exception only when an equivalent public API has been demonstrated
+or the existing call stops working.
 
 ## macOS 26 test VM
 

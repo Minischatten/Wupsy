@@ -70,8 +70,9 @@ import simd
 
     private func notes(
         closed: Bool = false, direction: WSSMusicNotesPath.Direction = .forward,
-        region: Region = wide, changes: [Float] = [12, 41, 63, 88]
+        region: Region? = nil, changes: [Float] = [12, 41, 63, 88]
     ) throws -> WSSLayerID {
+        let region = region ?? Self.wide
         try doc.addMusicNotes()
         let id = try XCTUnwrap(doc.selection?.layer)
         try doc.setMusicNotesPathEnabled(true, layer: id)

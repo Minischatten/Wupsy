@@ -1119,7 +1119,7 @@ import XCTest
     /// The target puddle menu of the Slime inspector. These tests add no puddle, so it
     /// is disabled and cannot be opened like the other menus.
     private func isTargetPuddleMenu(_ object: NSObject) -> Bool {
-        object.responds(to: Selector(("accessibilityIdentifier")))
+        object.responds(to: #selector(NSAccessibilityProtocol.accessibilityIdentifier))
             && object.value(forKey: "accessibilityIdentifier") as? String
                 == "wss.slime.targetPuddle"
     }

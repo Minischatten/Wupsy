@@ -554,7 +554,7 @@ import simd
         doc.select(.layer(id))
         refresh()
         let before = try XCTUnwrap(doc.slimeLayer(id))
-        let places = try try XCTUnwrap(before.depth).changes.map {
+        let places = try XCTUnwrap(before.depth).changes.map {
             try point(id, percent: $0.position)
         }
         let end = try scene(id, try XCTUnwrap(before.path?.anchors.last).position)

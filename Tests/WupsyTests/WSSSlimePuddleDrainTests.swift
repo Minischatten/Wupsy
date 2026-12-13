@@ -679,10 +679,10 @@ import simd
             key, painted: slime, drained: drain, device: device)
         let digest = WSSSlimePuddlePrepared.digest(slime) + WSSSlimePuddlePrepared.digest(drain)
         XCTAssertNotNil(WSSSlimePuddlePrepared.cached(key, device: device, digest: digest))
-        weak var weakHeld = held
+        let weakHeld = { [weak held] in held }
         held = nil
         kept.removeAll()
-        XCTAssertNil(weakHeld)
+        XCTAssertNil(weakHeld())
         XCTAssertNil(WSSSlimePuddlePrepared.cached(key, device: device, digest: digest))
     }
 
