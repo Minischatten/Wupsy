@@ -1,13 +1,13 @@
 import AppKit
-import Vision
 import XCTest
 
 @testable import Wupsy
 
 /// A refused path operation must be seen. The tests click **Paste Path**, the
 /// whole-path transforms and the path templates in a real editor window and expect
-/// a warning sheet that names the reason. Controls are found by reading the
-/// rendered inspector, as a user would.
+/// a warning sheet that names the reason. Paste Path is a native button and is
+/// found among the views. The SwiftUI controls are found in the accessibility
+/// tree. All of them are scrolled into view and clicked with the mouse.
 @MainActor final class WSSPathPasteMessageTests: XCTestCase {
     private var fixtures: WSSEditorLivePreviewTests!
     private var doc: WSSEditorDocument!
@@ -29,6 +29,7 @@ import XCTest
         window = try XCTUnwrap(controller.window)
         window.setContentSize(NSSize(width: 1400, height: 900))
         window.makeKeyAndOrderFront(nil)
+        enableEnhancedUserInterface()
     }
 
     override func tearDown() async throws {
@@ -57,82 +58,76 @@ import XCTest
         return view.subviews.lazy.compactMap { self.inspector($0) }.first
     }
 
-    private func fold(_ text: String) -> String {
-        text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+    /// Scrolls the native Paste Path button into view and returns a point on its
+    /// main part, left of the menu arrow, in window coordinates.
+    private func pasteButton() async throws -> NSPoint {
+        try await settle()
+        let content = try XCTUnwrap(window.contentView)
+        let title = WSSPathClipboardText.text("paste")
+        let button = try XCTUnwrap(
+            views(content).compactMap { $0 as? NSComboButton }.first {
+                $0.title == title && !$0.isHiddenOrHasHiddenAncestor
+            }, "\(title) is not in the inspector")
+        button.scrollToVisible(button.bounds)
+        try await settle()
+        let point = button.convert(
+            NSPoint(x: button.bounds.width / 3, y: button.bounds.midY), to: nil)
+        // `hitTest` expects the coordinates of the superview.
+        let frameView = try XCTUnwrap(content.superview)
+        let hit = try XCTUnwrap(content.hitTest(frameView.convert(point, from: nil)))
+        XCTAssertTrue(hit.isDescendant(of: button), "\(title) is covered by \(hit)")
+        return point
     }
 
-    private func pasteButton() async throws -> NSPoint {
-        try await control(WSSPathClipboardText.text("paste"))
+    /// The buttons, group headers and menus of the editor by accessibility label.
+    private func elements() -> [(label: String, object: NSObject)] {
+        let roles: [NSAccessibility.Role] = [
+            .button, .disclosureTriangle, .menuButton, .popUpButton,
+        ]
+        func find(_ any: Any, _ depth: Int) -> [(label: String, object: NSObject)] {
+            guard depth < 40, let object = any as? NSObject else { return [] }
+            func text(_ key: String) -> String {
+                guard object.responds(to: Selector((key))) else { return "" }
+                let value = object.value(forKey: key)
+                // A SwiftUI menu reports its title as an attributed string.
+                return value as? String ?? (value as? NSAttributedString)?.string ?? ""
+            }
+            if roles.map(\.rawValue).contains(text("accessibilityRole")) {
+                let label = text("accessibilityLabel")
+                return [(label.isEmpty ? text("accessibilityTitle") : label, object)]
+            }
+            guard object.responds(to: #selector(NSAccessibilityProtocol.accessibilityChildren)),
+                let children = object.value(forKey: "accessibilityChildren") as? [Any]
+            else { return [] }
+            return children.flatMap { find($0, depth + 1) }
+        }
+        return window.contentView.map { find($0, 0) } ?? []
+    }
+
+    /// The middle of the control with this label, in window coordinates.
+    private func middle(of label: String) throws -> NSRect {
+        let found = elements()
+        let element = try XCTUnwrap(
+            found.first { $0.label == label }?.object,
+            "\(label) is not in the inspector: \(found.map(\.label))")
+        let frame = try XCTUnwrap(element.value(forKey: "accessibilityFrame") as? NSRect)
+        return window.convertFromScreen(frame)
     }
 
     /// Scrolls the inspector until the control with this label is on screen and
-    /// returns its middle in window coordinates. `suffix` allows a symbol that is
-    /// read in front of the label, such as the arrow of a group.
-    private func control(_ label: String, suffix: Bool = false) async throws -> NSPoint {
+    /// returns its middle in window coordinates.
+    private func control(_ label: String) async throws -> NSPoint {
         try await settle()
         let scroll = try XCTUnwrap(inspector(try XCTUnwrap(window.contentView)))
-        let title = fold(label)
-        let height = scroll.documentView?.frame.height ?? 0
-        // Only reported if the control is not found.
-        var seen: [String] = []
-        var imageSizes: Set<String> = []
-        for offset in stride(from: 0, to: max(1, height), by: 150) {
-            scroll.contentView.scroll(to: NSPoint(x: 0, y: offset))
-            scroll.reflectScrolledClipView(scroll.contentView)
-            try await settle()
-            let image = try XCTUnwrap(scroll.bitmapImageRepForCachingDisplay(in: scroll.bounds))
-            scroll.cacheDisplay(in: scroll.bounds, to: image)
-            let request = VNRecognizeTextRequest()
-            request.recognitionLanguages = ["de-DE", "en-US"]
-            try VNImageRequestHandler(cgImage: try XCTUnwrap(image.cgImage)).perform([request])
-            imageSizes.insert("\(image.pixelsWide)x\(image.pixelsHigh)")
-            for result in request.results ?? [] {
-                let box = result.boundingBox
-                seen.append(
-                    String(
-                        format: "offset %.0f x %.3f y %.3f w %.3f h %.3f \"%@\"", Double(offset),
-                        box.minX, box.minY, box.width, box.height,
-                        result.topCandidates(1).first?.string ?? ""))
-            }
-            for result in request.results ?? [] {
-                guard let text = result.topCandidates(1).first?.string,
-                    suffix ? fold(text).hasSuffix(title) : fold(text) == title,
-                    result.boundingBox.minY > 0.05, result.boundingBox.maxY < 0.95
-                else { continue }
-                let box = result.boundingBox
-                let y = scroll.isFlipped ? 1 - box.midY : box.midY
-                return scroll.convert(
-                    NSPoint(x: box.midX * scroll.bounds.width, y: y * scroll.bounds.height),
-                    to: nil)
-            }
-        }
-        report(label, scroll: scroll, imageSizes: imageSizes, seen: seen)
-        return try XCTUnwrap(nil as NSPoint?, "\(label) is not in the inspector")
-    }
-
-    /// What the text recognition had to work with when a control was not found.
-    private func report(
-        _ label: String, scroll: NSScrollView, imageSizes: Set<String>, seen: [String]
-    ) {
-        func screen(_ screen: NSScreen?) -> String {
-            guard let screen else { return "none" }
-            return "frame \(screen.frame) visible \(screen.visibleFrame) "
-                + "scale \(screen.backingScaleFactor)"
-        }
-        let lines =
-            [
-                "searched \"\(label)\"",
-                "window screen: \(screen(window.screen))",
-                "main screen: \(screen(NSScreen.main))",
-                "window frame \(window.frame) scale \(window.backingScaleFactor) "
-                    + "visible \(window.isVisible) occlusion \(window.occlusionState.rawValue)",
-                "inspector bounds \(scroll.bounds) "
-                    + "document \(String(describing: scroll.documentView?.frame))",
-                "vision image pixels \(imageSizes.sorted())",
-                "recognized \(seen.count) texts (normalized, origin bottom left)",
-            ] + seen
-        print(lines.map { "PATHDIAG \($0)" }.joined(separator: "\n"))
-        fflush(stdout)
+        let document = try XCTUnwrap(scroll.documentView)
+        document.scrollToVisible(document.convert(try middle(of: label), from: nil))
+        try await settle()
+        let frame = try middle(of: label)
+        let point = NSPoint(x: frame.midX, y: frame.midY)
+        XCTAssertTrue(
+            scroll.convert(scroll.bounds, to: nil).contains(point),
+            "\(label) was not scrolled into view: \(frame)")
+        return point
     }
 
     /// A real mouse down and up through a window.
@@ -282,7 +277,7 @@ import XCTest
     }
 
     private func openTransformGroup() async throws {
-        let header = try await control(WSSPathTransformText.text("title"), suffix: true)
+        let header = try await control(WSSPathTransformText.text("title"))
         try await click(header, in: window)
     }
 
@@ -360,7 +355,7 @@ import XCTest
             }
         }
         defer { NotificationCenter.default.removeObserver(observer) }
-        let menu = try await control(WSSMusicNotesText.text("pathTemplates"), suffix: false)
+        let menu = try await control(WSSMusicNotesText.text("pathTemplates"))
         try await click(menu, in: window)
         for _ in 0..<100 where !chosen { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertTrue(chosen, "The menu offers no \(title)")

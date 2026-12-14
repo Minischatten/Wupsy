@@ -16,6 +16,6 @@ jobs:
           swift --version
           xcrun swift-format --version
       - name: Diagnostic tests
-        # Same compiler options as the Verify test step. A lookup that fails prints
-        # PATHDIAG lines to this log.
+        # Same compiler options as the Verify test step. A failed control lookup
+        # names the labels it found.
         run: swift test --build-system swiftbuild --jobs 2 -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug --filter 'WSSPathPasteMessageTests|testDesktopPauseKeepsVisiblePlayerAndDefersApply'
