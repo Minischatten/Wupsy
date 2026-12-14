@@ -22,6 +22,9 @@ import XCTest
         window.contentView?.layoutSubtreeIfNeeded()
         return (host, window)
     }
+    // A preview restarts in another window only after macOS reports that window visible,
+    // so tests that expect playback after a move establish both windows, also without
+    // the strict presentation setting.
     func settle() async throws { try await Task.sleep(nanoseconds: 40_000_000) }
     func testExpandedPlaybackButtonStaysIconOnlyAcrossTogglesAndTransfers() async throws {
         let doc = WSSEditorDocument(project: try await fixtures.project("WSS-Flow-v1"))
@@ -78,6 +81,12 @@ import XCTest
             doc.close()
             window.close()
         }
+        let windows = PresentationWindows()
+        defer {
+            windows.restore()
+            XCTAssertEqual(window.level, .normal)
+        }
+        await windows.establish(window, "editor")
         try await settle()
         let player = try XCTUnwrap(host.surface.player)
         let before = player.elapsed
@@ -88,6 +97,7 @@ import XCTest
         let time = player.elapsed
         let surface = host.surface
         host.expand()
+        await windows.establish(host.expandedWindow, "enlarged preview")
         try await settle()
         let large = try XCTUnwrap(host.expandedWindow)
         XCTAssertTrue(doc.previewExpanded)
@@ -109,6 +119,7 @@ import XCTest
         XCTAssertFalse(doc.isDirty)
         XCTAssertTrue(doc.playing)
         host.restore()
+        await windows.establish(window, "embedded preview")
         try await settle()
         XCTAssertNil(host.expandedWindow)
         XCTAssertFalse(large.isVisible)
@@ -128,6 +139,12 @@ import XCTest
             doc.close()
             window.close()
         }
+        let windows = PresentationWindows()
+        defer {
+            windows.restore()
+            XCTAssertEqual(window.level, .normal)
+        }
+        await windows.establish(window, "editor")
         let surface = host.surface
         let initial = try XCTUnwrap(surface.player)
         XCTAssertTrue(initial.resources.scene.isAnimated)
@@ -148,6 +165,8 @@ import XCTest
             let oldView = initial.view
             let start = ProcessInfo.processInfo.systemUptime
             if expanded { host.expand() } else { host.restore() }
+            await windows.establish(
+                host.expandedWindow ?? window, expanded ? "enlarged preview" : "embedded preview")
             for _ in 0..<120 where initial.view === oldView {
                 PresentationWindows.processEvents()
                 try await Task.sleep(for: .milliseconds(20))
@@ -182,6 +201,12 @@ import XCTest
                 doc.close()
                 window.close()
             }
+            let windows = PresentationWindows()
+            defer {
+                windows.restore()
+                XCTAssertEqual(window.level, .normal, name)
+            }
+            await windows.establish(window, "editor \(name)")
             let surface = host.surface
             let initial = try XCTUnwrap(surface.player)
             XCTAssertTrue(initial.resources.movingDrain, name)
@@ -198,6 +223,9 @@ import XCTest
                 let time = initial.elapsed
                 let oldView = initial.view
                 if expanded { host.expand() } else { host.restore() }
+                await windows.establish(
+                    host.expandedWindow ?? window,
+                    "\(expanded ? "enlarged" : "embedded") preview \(name)")
                 for _ in 0..<120 where initial.view === oldView {
                     PresentationWindows.processEvents()
                     try await Task.sleep(for: .milliseconds(20))
@@ -375,6 +403,14 @@ import XCTest
             controller.close()
         }
         controller.showWindow(nil)
+        let window = try XCTUnwrap(controller.window)
+        let level = window.level
+        let windows = PresentationWindows()
+        defer {
+            windows.restore()
+            XCTAssertEqual(window.level, level)
+        }
+        await windows.establish(window, "workspace")
         controller.window?.contentView?.layoutSubtreeIfNeeded()
         func host(_ view: NSView) -> WSSPreviewHost? {
             if let value = view as? WSSPreviewHost { return value }
@@ -388,12 +424,14 @@ import XCTest
         XCTAssertGreaterThan(player.elapsed, before)
         XCTAssertNotNil(doc.togglePreviewExpansion)
         doc.togglePreviewExpansion?()
+        await windows.establish(presentation.expandedWindow, "enlarged preview")
         try await settle()
         XCTAssertTrue(presentation.surface.player === player)
         XCTAssertTrue(doc.previewExpanded)
         XCTAssertTrue(WSSEditorCoordinator.document(in: presentation.expandedWindow) === doc)
         XCTAssertFalse(player.view.isPaused)
         doc.togglePreviewExpansion?()
+        await windows.establish(window, "embedded preview")
         try await settle()
         XCTAssertTrue(presentation.surface.player === player)
         XCTAssertFalse(doc.previewExpanded)
