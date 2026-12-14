@@ -200,9 +200,12 @@ Binding for all agents and contributors:
 
 Latest release: [Wupsy 0.9.1 (Build 6)](https://github.com/Minischatten/Wupsy/releases/tag/v0.9.1). Wupsy
 0.10.0 (Build 7) is feature complete. The version change passed technical review and manual acceptance.
-The release checklist and test plan are ready. Next, check the VM toolchain and run the targeted
-VM tests. Only after these pass, run the full local suite with mandatory Metal presentation on
-a physical Mac.
+Automated release validation is complete for commit `22a839a`: the combined macOS 26 VM checks with
+Swift 6.3.3 (format, release and test builds, 1,532 tests without failures, 23 skips, plus the 0.9.1
+decoder test) and the full local suite with mandatory Metal presentation on a physical Mac (2,886
+tests, no failures, 30 skips). Separate particle persistence and desktop presentation checks passed.
+Validation corrected three particle limit messages and stale or timing-dependent tests; the preview
+presentation tests now raise their own windows. Manual release acceptance is next and needs approval.
 The [built-in manual](docs/MANUAL.md) is complete for 0.10.0. Its 15 chapters
 span 30 German and English files, including a dedicated Particles chapter in both languages and updated
 effect and editor guides covering image rotation. Targeted manual tests and user acceptance passed.
@@ -240,12 +243,11 @@ SwiftUI framework observation with no demonstrated product defect.
 Choosing Settings from the menu bar icon now brings the window to the front and gives it focus.
 Automatic wallpaper playback continues without taking focus.
 
-Seven of nine known test compiler warnings are fixed. The Swift 6.4.2 test build showed no new
-warnings and only the two [accepted accessibility warnings](CONTRIBUTING.md#compiler-warnings).
-Verification with Swift 6.3.3 is pending.
+Seven of nine known test compiler warnings and the K3 product warnings are fixed. The builds in the
+release validation show only the two [accepted accessibility warnings](CONTRIBUTING.md#compiler-warnings).
 
 The last complete CI run covered 0.9.1. The [compatibility check](CONTRIBUTING.md#compiler-compatibility-check)
-is due before the next complete CI run.
+has passed; later Swift changes require it again.
 The CI runner and test VM cannot confirm on-screen Metal presentation. Report these coverage gaps,
 including the absence of practical verification on macOS 14 and 15.
 
@@ -253,9 +255,8 @@ including the absence of practical verification on macOS 14 and 15.
 
 Open and planned work needs a separate work order and explicit approval of the project maintainer.
 
-- Confirm the K3 product compiler warning fixes with Swift 6.3.3 at the next regular VM check.
-  VM and CI coverage is also pending for the accepted path tools (P1–P2e.2), the raised Music Notes
-  layer limit (K4), staff extensions (K5/K5a) and image paste (K6).
+- CI coverage is pending for the accepted path tools (P1–P2e.2), the raised Music Notes layer limit
+  (K4), staff extensions (K5/K5a) and image paste (K6).
 - A [parametric spiral generator](docs/FUTURE-IDEAS.md#easier-bézier-path-editing) remains a maintainer
   decision. [Context help](docs/FUTURE-IDEAS.md#context-help-from-the-editor) is unordered. Further path
   tools need their own order.
@@ -263,8 +264,8 @@ Open and planned work needs a separate work order and explicit approval of the p
   are ready locally. Website effect names match the editor in each language. Finalize testing,
   compatibility and download information based on actual results. Apply and publish the prepared
   content only at release. Publication is pending.
-- Before 0.10.0, complete the VM compiler and formatter compatibility check and full CI. Verify
-  particles and image-layer rotation on macOS 14 and 15 and with the release Swift toolchain.
+- Before 0.10.0, complete the manual release acceptance and full CI. Verify particles and
+  image-layer rotation on macOS 14 and 15.
 
 ### Open observations and deferred work
 

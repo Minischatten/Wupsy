@@ -84,8 +84,16 @@ does not replace it.
 
 Virtual machines and the GitHub runner use a paravirtual GPU that confirms no
 on-screen presentation. Presentation requirements stay limited to the strict
-setting as before. The shared setup was verified on the physical Mac only, not in
-the VM or in CI.
+setting as before.
+
+- Window visibility: the shared setup is verified on the physical Mac and in the
+  macOS 26 VM, where its raised windows are reported visible. A covered screen was
+  tried on the physical Mac only.
+- Confirmed Metal presentation: physical Mac only.
+- CI: the shared setup is not yet verified under CI conditions.
+
+Tests whose result depends on window visibility, such as a preview restarting
+after a window transfer, establish their windows also without the strict setting.
 
 ## Paused editor frame and visibility
 
