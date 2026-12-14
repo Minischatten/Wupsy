@@ -200,12 +200,15 @@ Binding for all agents and contributors:
 
 Latest release: [Wupsy 0.9.1 (Build 6)](https://github.com/Minischatten/Wupsy/releases/tag/v0.9.1). Wupsy
 0.10.0 (Build 7) is feature complete. The version change passed technical review and manual acceptance.
-Automated release validation is complete for commit `22a839a`: the combined macOS 26 VM checks with
-Swift 6.3.3 (format, release and test builds, 1,532 tests without failures, 23 skips, plus the 0.9.1
-decoder test) and the full local suite with mandatory Metal presentation on a physical Mac (2,886
-tests, no failures, 30 skips). Separate particle persistence and desktop presentation checks passed.
-Validation corrected three particle limit messages and stale or timing-dependent tests; the preview
-presentation tests now raise their own windows. Manual release acceptance is next and needs approval.
+Release validation is complete for the product state of commit `22a839a`; later commits change only
+documentation. The macOS 26 VM checks with Swift 6.3.3 and the full local suite with mandatory Metal
+presentation on a physical Mac (2,886 tests, no failures, 30 skips) passed, as did the remaining
+compatibility and backup checks against the 0.9.1 sources and the manual release acceptance. No
+product findings are open. Accepted limitations: macOS 14 and 15 are not practically verified, the
+VM and CI cannot confirm on-screen Metal presentation, and wired multi-display setups are tested only
+as listed under known limitations. The deployment target stays macOS 14; no test environments for 14
+or 15 are set up for 0.10.0. Next: the GitHub CI run, then the artifact checks including the update
+from 0.9.1.
 The [built-in manual](docs/MANUAL.md) is complete for 0.10.0. Its 15 chapters
 span 30 German and English files, including a dedicated Particles chapter in both languages and updated
 effect and editor guides covering image rotation. Targeted manual tests and user acceptance passed.
@@ -247,9 +250,8 @@ Seven of nine known test compiler warnings and the K3 product warnings are fixed
 release validation show only the two [accepted accessibility warnings](CONTRIBUTING.md#compiler-warnings).
 
 The last complete CI run covered 0.9.1. The [compatibility check](CONTRIBUTING.md#compiler-compatibility-check)
-has passed; later Swift changes require it again.
-The CI runner and test VM cannot confirm on-screen Metal presentation. Report these coverage gaps,
-including the absence of practical verification on macOS 14 and 15.
+has passed; later Swift changes require it again. Report coverage gaps, including the absence of
+practical verification on macOS 14 and 15.
 
 ## Release plan
 
@@ -264,8 +266,8 @@ Open and planned work needs a separate work order and explicit approval of the p
   are ready locally. Website effect names match the editor in each language. Finalize testing,
   compatibility and download information based on actual results. Apply and publish the prepared
   content only at release. Publication is pending.
-- Before 0.10.0, complete the manual release acceptance and full CI. Verify particles and
-  image-layer rotation on macOS 14 and 15.
+- Before 0.10.0, pass full CI and check its original artifact, including the update from 0.9.1.
+- For a later version, examine whether an additional macOS 15 VM is feasible.
 
 ### Open observations and deferred work
 
