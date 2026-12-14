@@ -501,7 +501,14 @@ import XCTest
         }
         XCTAssertGreaterThan(collector.snapshot().frames, 0)
         library.manuallyPaused = true
-        try await Task.sleep(for: .milliseconds(250))
+        // The pause completes after the last GPU completion; a frame window exists
+        // again only then. `desktopFrozen` ties that to this pause.
+        var settled = false
+        for _ in 0..<250 where !settled {
+            settled = player.desktopFrozen && player.performanceSnapshot()?.frameWindow != nil
+            if !settled { try await Task.sleep(for: .milliseconds(20)) }
+        }
+        guard settled else { return XCTFail("The desktop pause did not complete within 5 s") }
         let frozen = player.elapsed
         _ = player.performanceSnapshot()
         let completed = collector.snapshot()

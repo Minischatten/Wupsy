@@ -73,6 +73,9 @@ import XCTest
         let scroll = try XCTUnwrap(inspector(try XCTUnwrap(window.contentView)))
         let title = fold(label)
         let height = scroll.documentView?.frame.height ?? 0
+        // Only reported if the control is not found.
+        var seen: [String] = []
+        var imageSizes: Set<String> = []
         for offset in stride(from: 0, to: max(1, height), by: 150) {
             scroll.contentView.scroll(to: NSPoint(x: 0, y: offset))
             scroll.reflectScrolledClipView(scroll.contentView)
@@ -82,6 +85,15 @@ import XCTest
             let request = VNRecognizeTextRequest()
             request.recognitionLanguages = ["de-DE", "en-US"]
             try VNImageRequestHandler(cgImage: try XCTUnwrap(image.cgImage)).perform([request])
+            imageSizes.insert("\(image.pixelsWide)x\(image.pixelsHigh)")
+            for result in request.results ?? [] {
+                let box = result.boundingBox
+                seen.append(
+                    String(
+                        format: "offset %.0f x %.3f y %.3f w %.3f h %.3f \"%@\"", Double(offset),
+                        box.minX, box.minY, box.width, box.height,
+                        result.topCandidates(1).first?.string ?? ""))
+            }
             for result in request.results ?? [] {
                 guard let text = result.topCandidates(1).first?.string,
                     suffix ? fold(text).hasSuffix(title) : fold(text) == title,
@@ -94,7 +106,33 @@ import XCTest
                     to: nil)
             }
         }
+        report(label, scroll: scroll, imageSizes: imageSizes, seen: seen)
         return try XCTUnwrap(nil as NSPoint?, "\(label) is not in the inspector")
+    }
+
+    /// What the text recognition had to work with when a control was not found.
+    private func report(
+        _ label: String, scroll: NSScrollView, imageSizes: Set<String>, seen: [String]
+    ) {
+        func screen(_ screen: NSScreen?) -> String {
+            guard let screen else { return "none" }
+            return "frame \(screen.frame) visible \(screen.visibleFrame) "
+                + "scale \(screen.backingScaleFactor)"
+        }
+        let lines =
+            [
+                "searched \"\(label)\"",
+                "window screen: \(screen(window.screen))",
+                "main screen: \(screen(NSScreen.main))",
+                "window frame \(window.frame) scale \(window.backingScaleFactor) "
+                    + "visible \(window.isVisible) occlusion \(window.occlusionState.rawValue)",
+                "inspector bounds \(scroll.bounds) "
+                    + "document \(String(describing: scroll.documentView?.frame))",
+                "vision image pixels \(imageSizes.sorted())",
+                "recognized \(seen.count) texts (normalized, origin bottom left)",
+            ] + seen
+        print(lines.map { "PATHDIAG \($0)" }.joined(separator: "\n"))
+        fflush(stdout)
     }
 
     /// A real mouse down and up through a window.
