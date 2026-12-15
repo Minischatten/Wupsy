@@ -169,7 +169,8 @@ A complete GitHub CI run is mandatory before every release. See the [distributio
   toolchain change repeat the guard tests and safety counter-checks
   ([rules](CONTRIBUTING.md#optimized-test-build)).
 - The CI time limit stays 90 minutes; no further test speed-ups without a concrete reason.
-- The CI builds the tests once and runs the suite in two test processes with a resource log
+- The CI has an independent package job and two independent test jobs, each with its own test build and
+  resource log; a release gate checks the job results, the artifact's origin and complete test coverage
   ([details](CONTRIBUTING.md#split-test-run-and-resource-log-in-ci)).
 - GitHub workflows stay manually triggered (`workflow_dispatch`); there are no automatic runs on push.
 - Additional manual CI runs follow larger completed development phases and relevant technical changes. A

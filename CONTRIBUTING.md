@@ -61,8 +61,9 @@ run about 2.4 times faster.
 
 ### Split test run and resource log in CI
 
-The CI builds the tests once and runs the whole suite in two test processes, one
-after the other, each with the options above and `--skip-build`:
+The CI runs the whole suite in two parallel jobs. Each job makes its own test build
+with the options above and runs one part with `--skip-build`
+(`scripts/ci-test-part.sh`):
 
 ```sh
 swift test --skip-build … --filter '^WupsyTests\.([A-V]|WSS[A-E])'   # part 1
@@ -71,18 +72,26 @@ swift test --skip-build … --skip   '^WupsyTests\.([A-V]|WSS[A-E])'   # part 2
 
 - The pattern is `TEST_PART_1` in `.github/workflows/ci.yml`. Both parts use the
   same pattern, so together they run every test exactly once (2,886 tests, 1,232 and
-  1,654, checked against `swift test list`). The CI stops if one part would be
-  empty. Never remove a test or skip one to move it between the parts.
-- Part 2 runs after failing tests in part 1, never after a failed test build. A
-  failure in either part fails the job and skips the artifact upload.
+  1,654, checked against `swift test list`). A job stops if its part would be
+  empty, and fails if XCTest reports fewer or more tests than its part selects.
+  Never remove a test or skip one to move it between the parts.
+- Each job uploads its selection (`test-selection-part-1`/`-2`: the listed suite,
+  its part, commit, pattern and options). The release gate checks that both jobs
+  listed the same suite of the same commit and that the parts are disjoint and
+  complete ([release gate](DISTRIBUTION.md#github-releases)).
+- The test jobs register the app's document and drag types with
+  `scripts/register-test-app.sh`: a bundle with only the Info.plist of the release
+  build (`scripts/app-info-plist.sh`), checked with `scripts/check-app-types.swift`.
+  They need no release build.
+- A failure in one part does not stop the other part or the packaging.
 - `NSUnbufferedIO=YES` makes the test output appear while the tests run. Without it
   the output arrives in blocks of 16 KB, and the last lines of an aborted run are
   missing.
 - `scripts/ci-resource-log.sh run <phase> -- <command>` runs a command and prints a
   `RESLOG` line (memory pressure, memory, compressor, swap, disk, process sizes)
-  about every 30 seconds into the step log, from before the release build until
-  the end of part 2. It changes neither output nor exit status of the command and
-  stops its sampler on every path.
+  about every 30 seconds into the step log: in the package job around the release
+  build, in each test job around its test build and its part. It changes neither
+  output nor exit status of the command and stops its sampler on every path.
 
 - **Never plain `-O` (or `-Ounchecked`).** It removes `assert`, `assertionFailure`
   and the standard library debug checks, such as the bounds checks of unsafe buffer

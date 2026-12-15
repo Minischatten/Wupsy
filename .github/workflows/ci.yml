@@ -6,15 +6,23 @@ permissions:
 concurrency:
   group: macos-${{ github.ref }}
   cancel-in-progress: true
+env:
+  # The suite runs in two disjoint parts in two jobs. This pattern selects part 1
+  # by test identity (Module.Class/method); part 2 skips exactly the same pattern,
+  # so every test runs once. The release gate checks that. See CONTRIBUTING.md.
+  TEST_PART_1: '^WupsyTests\.([A-V]|WSS[A-E])'
+  # Optimized debug test build (CONTRIBUTING.md): -O with the debug assertion
+  # configuration. Plain -O would remove assert and the unsafe buffer checks.
+  TEST_OPTIONS: '--build-system swiftbuild --jobs 2 -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug'
+# Three independent jobs run in parallel: the release package and the two test
+# parts. Only the release gate, after all three, says whether the run qualifies
+# for a release (DISTRIBUTION.md). "Re-run failed jobs" repeats only the failed
+# jobs and the gate; artifacts of successful jobs stay in the run.
 jobs:
-  verify:
+  package:
+    name: Package and check the release artifact
     runs-on: macos-26
     timeout-minutes: 90
-    env:
-      # The suite runs in two test processes after one shared test build. This pattern
-      # selects part 1 by test identity (Module.Class/method); part 2 skips exactly
-      # the same pattern, so every test runs once. See CONTRIBUTING.md.
-      TEST_PART_1: '^WupsyTests\.([A-V]|WSS[A-E])'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,44 +42,9 @@ jobs:
         # The resource log starts here, before the release build, and only prints.
         run: |
           LAYOUT_PYTHON="$PWD/.venv/bin/python" scripts/ci-resource-log.sh run package -- bash scripts/build-dmg.sh
-      # SwiftPM tests run outside the app bundle. Use the packaged declarations.
-      - name: Register app document and drag types
-        run: |
-          /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$PWD/dist/Wupsy.app"
-      # Optimized debug test build (CONTRIBUTING.md): -O with the debug assertion
-      # configuration. Plain -O would remove assert and the unsafe buffer checks.
-      # The test steps and the shared build use the same options, so that part 2 finds
-      # the artifacts of the build in part 1.
-      - name: Tests, part 1 of 2 (with the shared test build)
-        env:
-          NSUnbufferedIO: 'YES'
-        run: |
-          OPTIONS="--build-system swiftbuild --jobs 2 -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug"
-          rm -f "$RUNNER_TEMP/test-build.ok"
-          scripts/ci-resource-log.sh run test-build -- swift build --build-tests $OPTIONS
-          touch "$RUNNER_TEMP/test-build.ok"
-          # Neither part may be empty, or a wrong pattern would pass silently.
-          swift test list --skip-build $OPTIONS | grep '^WupsyTests\.' > "$RUNNER_TEMP/tests.txt"
-          TOTAL=$(wc -l < "$RUNNER_TEMP/tests.txt")
-          FIRST=$(grep -cE "$TEST_PART_1" "$RUNNER_TEMP/tests.txt" || true)
-          echo "Tests: $TOTAL, part 1: $FIRST, part 2: $((TOTAL - FIRST))"
-          if [ "$FIRST" -eq 0 ] || [ "$FIRST" -eq "$TOTAL" ]; then
-            echo "::error::The pattern for part 1 selects no or all tests."
-            exit 1
-          fi
-          scripts/ci-resource-log.sh run tests-part-1 -- swift test --skip-build $OPTIONS --filter "$TEST_PART_1"
-      - name: Tests, part 2 of 2
-        # Runs after failed tests in part 1, never after a failed test build.
-        if: ${{ !cancelled() }}
-        env:
-          NSUnbufferedIO: 'YES'
-        run: |
-          OPTIONS="--build-system swiftbuild --jobs 2 -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug"
-          if [ ! -f "$RUNNER_TEMP/test-build.ok" ]; then
-            echo "::error::The shared test build did not succeed. Part 2 does not use older artifacts."
-            exit 1
-          fi
-          scripts/ci-resource-log.sh run tests-part-2 -- swift test --skip-build $OPTIONS --skip "$TEST_PART_1"
+      - name: Record the artifact's origin
+        run: scripts/ci-release-gate.sh record
+      # Uploaded whatever the tests do; on its own it is no release approval.
       - name: Upload development build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -79,5 +52,78 @@ jobs:
           path: |
             dist/Wupsy-*.dmg
             dist/Wupsy-*.dmg.sha256
+            dist/Wupsy-*.provenance
           retention-days: 7
           if-no-files-found: error
+          # A repeated package job of the same run replaces its own artifact.
+          overwrite: true
+
+  tests:
+    name: Tests, part ${{ matrix.part }} of 2
+    runs-on: macos-26
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    env:
+      NSUnbufferedIO: 'YES'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: |
+          echo "Commit: $GITHUB_SHA"
+          swift --version
+      # SwiftPM tests run outside the app bundle. Register the declarations of the
+      # packaged app (the same Info.plist) without a release build.
+      - name: Register app document and drag types
+        run: scripts/register-test-app.sh
+      - name: Test build
+        run: scripts/ci-resource-log.sh run test-build -- swift build --build-tests $TEST_OPTIONS
+      - name: Test selection
+        run: scripts/ci-test-part.sh select ${{ matrix.part }} "$RUNNER_TEMP/selection"
+      - name: Upload test selection
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-selection-part-${{ matrix.part }}
+          path: |
+            ${{ runner.temp }}/selection/all.txt
+            ${{ runner.temp }}/selection/part.txt
+            ${{ runner.temp }}/selection/source.txt
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
+      - name: Tests, part ${{ matrix.part }} of 2
+        run: scripts/ci-test-part.sh run ${{ matrix.part }} "$RUNNER_TEMP/selection"
+
+  release-gate:
+    name: Release gate
+    needs: [package, tests]
+    # Also after failed jobs, so the summary names them; not after a cancellation.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # A missing artifact is reported by the gate, not here.
+      - name: Download development build
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Wupsy-development
+          path: ${{ runner.temp }}/artifact
+      - name: Download test selections
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: test-selection-part-*
+          path: ${{ runner.temp }}/selection
+      - name: Release gate
+        env:
+          PACKAGE_RESULT: ${{ needs.package.result }}
+          TESTS_RESULT: ${{ needs.tests.result }}
+        run: scripts/ci-release-gate.sh check "$RUNNER_TEMP/artifact" "$RUNNER_TEMP/selection"

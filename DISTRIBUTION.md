@@ -60,17 +60,34 @@ Repeat relevant accessibility checks with VoiceOver enabled when controls change
 Release notes describe verified compatibility, signing and user-visible limits.
 Published release notes are kept with the [GitHub releases](https://github.com/Minischatten/Wupsy/releases).
 
-The single `verify` job runs on `macos-26` with a 90-minute time limit; a newer run on the same ref cancels the one in progress. Its steps, in this order:
+The workflow has three independent jobs that run in parallel, and a release gate. Each job runs on `macos-26` with a 90-minute time limit; a newer run on the same ref cancels the one in progress.
+
+**Package and check the release artifact** (`package`):
 
 1. Check out the commit and print the Swift and swift-format versions.
 2. Check formatting (`scripts/format.sh --check`).
 3. Create `.venv` and install the pinned DMG layout tools (`scripts/requirements-dmg.txt`).
 4. Run `scripts/build-dmg.sh`. It builds the ARM64 Release app through `build-app.sh` and creates the DMG ([release artifacts](#release-artifact-checks)).
-5. Register the built `dist/Wupsy.app` with Launch Services, so that the tests, which run outside the app bundle, find its document and drag types.
-6. Run the [optimized debug test build](CONTRIBUTING.md#optimized-test-build): `swift test --build-system swiftbuild --jobs 2 -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug`. Assertions and standard library debug checks stay active; never use plain `-O`.
-7. Upload the DMG and its checksum as the `Wupsy-development` artifact, kept for seven days.
+5. Check the DMG against its checksum and write `Wupsy-<Version>.provenance` with commit, run ID, run attempt, version, build and checksum (`scripts/ci-release-gate.sh record`). The step fails if the checked-out commit is not the run's commit.
+6. Upload the DMG, its checksum and the provenance file as the `Wupsy-development` artifact, kept for seven days.
 
-A failed step ends the run, so a DMG already built in step 4 is not uploaded when the tests fail.
+The artifact is uploaded whatever the test jobs do. A failed check in steps 1–5 prevents the upload. A successful package job alone is no release approval.
+
+**Tests, part 1 of 2** and **Tests, part 2 of 2** (`tests`, one job per part):
+
+1. Check out the same commit.
+2. Register the app's document and drag types with Launch Services (`scripts/register-test-app.sh`), from the same Info.plist as the release build, so that the tests, which run outside the app bundle, find them.
+3. Build the tests with the [optimized debug test build](CONTRIBUTING.md#optimized-test-build) options (`--build-system swiftbuild --jobs 2 -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug`). Assertions and standard library debug checks stay active; never use plain `-O`.
+4. List the suite, select the part and upload the selection ([split test run](CONTRIBUTING.md#split-test-run-and-resource-log-in-ci)).
+5. Run the part. The job fails with the exit status of the tests, or if XCTest reports a different number of tests than the part selects.
+
+**Release gate** (`release-gate`, on `ubuntu-latest`) runs after the three jobs, also after failures, and fails unless all of these hold for the run's commit (`scripts/ci-release-gate.sh check`):
+
+- The package job and both test jobs succeeded.
+- The artifact holds exactly the DMG, its checksum and the provenance file; the DMG matches the checksum; the provenance names this commit, this run and this version.
+- Both test jobs listed the same suite of this commit with the same pattern and options, and their parts are disjoint and together cover the suite.
+
+A run qualifies for a release only when the release gate succeeded; the run is then shown as successful. **Re-run failed jobs** repeats only the failed jobs and the release gate in the same run, for the same commit; the artifact and results of successful jobs stay. A repeated package job replaces the artifact with one of the same commit and run. Never combine jobs or artifacts of different runs, and never re-run a job of a run whose commit is not the intended release commit.
 
 ### Release artifact checks
 
@@ -158,8 +175,8 @@ Before step 1, change the version-dependent values in one preparation commit: `V
 1. If Swift code changed since the last successful check, run the [compiler compatibility check](CONTRIBUTING.md#compiler-compatibility-check) in the macOS 26 VM first.
 2. Push the intended source commit to `main` and note its full SHA.
 3. In GitHub, open **Actions → macOS → Run workflow**, select `main` and start one run. Confirm that the run's commit matches the intended SHA.
-4. Wait for the `verify` job to finish successfully.
-5. Download the `Wupsy-development` artifact from that run before its retention expires. It contains `Wupsy-<Version>.dmg` and `Wupsy-<Version>.dmg.sha256`, with the version taken from `VERSION`.
+4. Wait for the run to finish with a successful **Release gate** job. If a job failed or was aborted, **Re-run failed jobs** in the same run is allowed; start a new run instead after a code change.
+5. Download the `Wupsy-development` artifact from that run before its retention expires. It contains `Wupsy-<Version>.dmg`, `Wupsy-<Version>.dmg.sha256` and `Wupsy-<Version>.provenance`, with the version taken from `VERSION`. Confirm that the provenance file names the intended full SHA.
 6. In the directory containing both extracted files, verify the checksum:
 
    ```sh

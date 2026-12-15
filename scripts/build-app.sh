@@ -62,39 +62,7 @@ mkdir -p "$BUNDLE_PATH/Contents/Resources/Brand"
 cp Brand/LICENSE "$BUNDLE_PATH/Contents/Resources/Brand/LICENSE"
 cp Brand/WSS_Logo.png "$BUNDLE_PATH/Contents/Resources/"
 cp Brand/Wupsy-MenuBar-Icon-v1.png "$BUNDLE_PATH/Contents/Resources/"
-cat > "$BUNDLE_PATH/Contents/Info.plist" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-<key>CFBundleExecutable</key><string>Wupsy</string>
-<key>CFBundleIdentifier</key><string>com.wirdschonsoftware.wupsy</string>
-<key>CFBundleName</key><string>Wupsy</string>
-<key>CFBundleDevelopmentRegion</key><string>en</string>
-<key>CFBundleLocalizations</key><array><string>en</string><string>de</string></array>
-<key>CFBundleDisplayName</key><string>Wupsy</string>
-<key>CFBundleIconFile</key><string>Wupsy.icns</string>
-<key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>$VERSION</string>
-<key>CFBundleVersion</key><string>$BUILD_NUMBER</string>
-<key>LSMinimumSystemVersion</key><string>$MACOS_DEPLOYMENT_TARGET</string>
-<key>LSUIElement</key><true/>
-<key>NSHighResolutionCapable</key><true/>
-<key>UTExportedTypeDeclarations</key><array><dict>
-<key>UTTypeIdentifier</key><string>com.wirdschonsoftware.wupsy.playlist-entry</string>
-<key>UTTypeDescription</key><string>Wupsy playlist entry</string>
-<key>UTTypeConformsTo</key><array><string>public.data</string></array>
-</dict><dict>
-<key>UTTypeIdentifier</key><string>com.wirdschonsoftware.wupsy.library-entry</string>
-<key>UTTypeDescription</key><string>Wupsy library entry</string>
-<key>UTTypeConformsTo</key><array><string>public.data</string></array>
-</dict><dict>
-<key>UTTypeIdentifier</key><string>com.wirdschonsoftware.wupsy.library-backup</string>
-<key>UTTypeDescription</key><string>Wupsy Wallpaper Library Backup</string>
-<key>UTTypeConformsTo</key><array><string>public.zip-archive</string></array>
-<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>wssbackup</string></array></dict>
-</dict></array>
-</dict></plist>
-PLIST
+"$ROOT/scripts/app-info-plist.sh" "$BUNDLE_PATH/Contents/Info.plist"
 python3 scripts/verify-app.py "$BUNDLE_PATH" "$VERSION" "$BUILD_NUMBER" --require-manual
 # Argument-domain language overrides are process-local; no user preferences or
 # application data are written. The verifier exits before normal startup.
