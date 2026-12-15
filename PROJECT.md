@@ -169,6 +169,8 @@ A complete GitHub CI run is mandatory before every release. See the [distributio
   toolchain change repeat the guard tests and safety counter-checks
   ([rules](CONTRIBUTING.md#optimized-test-build)).
 - The CI time limit stays 90 minutes; no further test speed-ups without a concrete reason.
+- The CI builds the tests once and runs the suite in two test processes with a resource log
+  ([details](CONTRIBUTING.md#split-test-run-and-resource-log-in-ci)).
 - GitHub workflows stay manually triggered (`workflow_dispatch`); there are no automatic runs on push.
 - Additional manual CI runs follow larger completed development phases and relevant technical changes. A
   complete run is mandatory before every release.
@@ -266,7 +268,9 @@ Open and planned work needs a separate work order and explicit approval of the p
   are ready locally. Website effect names match the editor in each language. Finalize testing,
   compatibility and download information based on actual results. Apply and publish the prepared
   content only at release. Publication is pending.
-- Before 0.10.0, pass full CI and check its original artifact, including the update from 0.9.1.
+- Before 0.10.0, pass full CI and check its original artifact, including the update from 0.9.1 and the
+  web file access boundary of the real app under macOS 26.6.2
+  ([VM limitation](CONTRIBUTING.md#macos-26-test-vm)).
 - For a later version, examine whether an additional macOS 15 VM is feasible.
 
 ### Open observations and deferred work

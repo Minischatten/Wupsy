@@ -10,12 +10,18 @@ jobs:
   verify:
     runs-on: macos-26
     timeout-minutes: 90
+    env:
+      # The suite runs in two test processes after one shared test build. This pattern
+      # selects part 1 by test identity (Module.Class/method); part 2 skips exactly
+      # the same pattern, so every test runs once. See CONTRIBUTING.md.
+      TEST_PART_1: '^WupsyTests\.([A-V]|WSS[A-E])'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Toolchain
         run: |
+          echo "Commit: $GITHUB_SHA"
           swift --version
           xcrun swift-format --version
       - name: Format
@@ -25,16 +31,47 @@ jobs:
           python3 -m venv .venv
           .venv/bin/python -m pip install -r scripts/requirements-dmg.txt
       - name: Package development DMG
+        # The resource log starts here, before the release build, and only prints.
         run: |
-          LAYOUT_PYTHON="$PWD/.venv/bin/python" bash scripts/build-dmg.sh
+          LAYOUT_PYTHON="$PWD/.venv/bin/python" scripts/ci-resource-log.sh run package -- bash scripts/build-dmg.sh
       # SwiftPM tests run outside the app bundle. Use the packaged declarations.
       - name: Register app document and drag types
         run: |
           /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$PWD/dist/Wupsy.app"
-      - name: Tests
-        # Optimized debug test build (CONTRIBUTING.md): -O with the debug assertion
-        # configuration. Plain -O would remove assert and the unsafe buffer checks.
-        run: swift test --build-system swiftbuild --jobs 2 -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug
+      # Optimized debug test build (CONTRIBUTING.md): -O with the debug assertion
+      # configuration. Plain -O would remove assert and the unsafe buffer checks.
+      # The test steps and the shared build use the same options, so that part 2 finds
+      # the artifacts of the build in part 1.
+      - name: Tests, part 1 of 2 (with the shared test build)
+        env:
+          NSUnbufferedIO: 'YES'
+        run: |
+          OPTIONS="--build-system swiftbuild --jobs 2 -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug"
+          rm -f "$RUNNER_TEMP/test-build.ok"
+          scripts/ci-resource-log.sh run test-build -- swift build --build-tests $OPTIONS
+          touch "$RUNNER_TEMP/test-build.ok"
+          # Neither part may be empty, or a wrong pattern would pass silently.
+          swift test list --skip-build $OPTIONS | grep '^WupsyTests\.' > "$RUNNER_TEMP/tests.txt"
+          TOTAL=$(wc -l < "$RUNNER_TEMP/tests.txt")
+          FIRST=$(grep -cE "$TEST_PART_1" "$RUNNER_TEMP/tests.txt" || true)
+          echo "Tests: $TOTAL, part 1: $FIRST, part 2: $((TOTAL - FIRST))"
+          if [ "$FIRST" -eq 0 ] || [ "$FIRST" -eq "$TOTAL" ]; then
+            echo "::error::The pattern for part 1 selects no or all tests."
+            exit 1
+          fi
+          scripts/ci-resource-log.sh run tests-part-1 -- swift test --skip-build $OPTIONS --filter "$TEST_PART_1"
+      - name: Tests, part 2 of 2
+        # Runs after failed tests in part 1, never after a failed test build.
+        if: ${{ !cancelled() }}
+        env:
+          NSUnbufferedIO: 'YES'
+        run: |
+          OPTIONS="--build-system swiftbuild --jobs 2 -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug"
+          if [ ! -f "$RUNNER_TEMP/test-build.ok" ]; then
+            echo "::error::The shared test build did not succeed. Part 2 does not use older artifacts."
+            exit 1
+          fi
+          scripts/ci-resource-log.sh run tests-part-2 -- swift test --skip-build $OPTIONS --skip "$TEST_PART_1"
       - name: Upload development build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

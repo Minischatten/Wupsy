@@ -51,12 +51,38 @@ accessibility actions add up.
 The CI compiles the tests in the debug configuration with extra optimization:
 
 ```sh
-swift test --build-system swiftbuild --jobs 2 -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug
+swift build --build-tests --build-system swiftbuild --jobs 2 -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug
 ```
 
 Local `swift test` and `swift build` stay unoptimized (nothing is set in
-`Package.swift`). The call above is optional locally; the build then needs about
-2.7 times the compile time and the tests run about 2.4 times faster.
+`Package.swift`). The options above are optional locally (`swift test` accepts the
+same ones); the build then needs about 2.7 times the compile time and the tests
+run about 2.4 times faster.
+
+### Split test run and resource log in CI
+
+The CI builds the tests once and runs the whole suite in two test processes, one
+after the other, each with the options above and `--skip-build`:
+
+```sh
+swift test --skip-build … --filter '^WupsyTests\.([A-V]|WSS[A-E])'   # part 1
+swift test --skip-build … --skip   '^WupsyTests\.([A-V]|WSS[A-E])'   # part 2
+```
+
+- The pattern is `TEST_PART_1` in `.github/workflows/ci.yml`. Both parts use the
+  same pattern, so together they run every test exactly once (2,886 tests, 1,232 and
+  1,654, checked against `swift test list`). The CI stops if one part would be
+  empty. Never remove a test or skip one to move it between the parts.
+- Part 2 runs after failing tests in part 1, never after a failed test build. A
+  failure in either part fails the job and skips the artifact upload.
+- `NSUnbufferedIO=YES` makes the test output appear while the tests run. Without it
+  the output arrives in blocks of 16 KB, and the last lines of an aborted run are
+  missing.
+- `scripts/ci-resource-log.sh run <phase> -- <command>` runs a command and prints a
+  `RESLOG` line (memory pressure, memory, compressor, swap, disk, process sizes)
+  about every 30 seconds into the step log, from before the release build until
+  the end of part 2. It changes neither output nor exit status of the command and
+  stops its sampler on every path.
 
 - **Never plain `-O` (or `-Ounchecked`).** It removes `assert`, `assertionFailure`
   and the standard library debug checks, such as the bounds checks of unsafe buffer
@@ -122,6 +148,16 @@ Mac and CI and replaces neither.
   is logged in and the screen unlocked; an Aqua session run gave the same results.
 - Only the project maintainer starts and shuts down the VM. Several agents or
   contributors may use it, never the same working copy at the same time.
+- Known limitation under macOS 26.6.2 (VM): `WebImportRenderingTests`
+  (`testStandaloneFileRendersAndCannotReadSiblingFolders`,
+  `testProjectFolderRendersLocalResourcesFromManagedCopy`) fail deterministically,
+  also alone. A web page loaded with `loadFileURL(_:allowingReadAccessTo:)` can then
+  read a file outside the allowed folder. A minimal program without XCTest is
+  restricted correctly on the same system, and a small XCTest package without Wupsy
+  code reproduces the failure there but not on macOS 27.2.1. The CI (macOS 26.7.3) and
+  the physical Mac pass. The cause inside the XCTest process is unknown, and it is
+  not checked yet with the real `Wupsy.app` under 26.6.2 (open, part of the release
+  artifact check, synthetic files only). Do not change or skip the tests for it.
 
 ### Source synchronization
 
