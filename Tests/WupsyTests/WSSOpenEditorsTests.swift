@@ -127,16 +127,29 @@ import XCTest
     func testShowRestoresAMinimizedAndACoveredEditorWindow() async throws {
         _ = NSApplication.shared
         let (helper, project) = try await WSSEditorEditingTests().fixture()
-        defer { try? helper.tearDownWithError() }
-        var controllers: [WSSEditorWindowController] = []
+        addTeardownBlock { try? helper.tearDownWithError() }
+        let windows = EditorWindows()
         let coordinator = WSSEditorCoordinator(
             lookup: { _ in project.handle.wallpaper }, load: { _ in project },
             makeWindow: { document, close in
                 let controller = WSSEditorWindowController(document: document, onClose: close)
-                controllers.append(controller)
+                windows.controllers.append(controller)
                 return controller
             })
-        defer { coordinator.shutdown() }
+        // Runs before the fixture is removed, also after a failure. Restoring queues
+        // ordering of the window that AppKit carries out in a later turn of the main
+        // queue; closing the window before that lets AppKit order the closed window
+        // in again (R6n.2). The checks after the close see that too.
+        addTeardownBlock { @MainActor in
+            await Task.yield()
+            coordinator.shutdown()
+            await Task.yield()
+            for controller in windows.controllers {
+                XCTAssertFalse(
+                    controller.window?.isVisible ?? false, "an editor window stays visible")
+            }
+        }
+        var controllers: [WSSEditorWindowController] { windows.controllers }
         try await coordinator.open(wallpaperID: project.handle.id)
         let window = try XCTUnwrap(controllers[0].window)
         let entry = try XCTUnwrap(coordinator.openEditors.first)
@@ -163,6 +176,11 @@ import XCTest
         XCTAssertFalse(window.isMiniaturized)
         XCTAssertTrue(window.isVisible)
         XCTAssertEqual(controllers.count, 1)
+    }
+
+    /// Editor windows of one test, read by its teardown.
+    @MainActor private final class EditorWindows {
+        var controllers: [WSSEditorWindowController] = []
     }
 
     /// A real Command-W key event through the SwiftUI shortcut of the product command.
