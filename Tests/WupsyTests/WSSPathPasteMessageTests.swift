@@ -33,12 +33,15 @@ import XCTest
     }
 
     override func tearDown() async throws {
-        if let sheet = window.attachedSheet { window.endSheet(sheet) }
-        controller.close()
-        doc.close()
-        await doc.waitForDraftCleanup()
-        pasteboard.releaseGlobally()
-        try await fixtures.tearDown()
+        if let window, let sheet = window.attachedSheet { window.endSheet(sheet) }
+        // The document first: a changed document would otherwise keep the window
+        // open, waiting for a save decision that never comes.
+        doc?.close()
+        controller?.close()
+        XCTAssertFalse(window?.isVisible ?? false, "the editor window stays visible")
+        await doc?.waitForDraftCleanup()
+        pasteboard?.releaseGlobally()
+        try await fixtures?.tearDown()
         XCTAssertEqual(NSPasteboard.general.changeCount, generalChanges)
     }
 

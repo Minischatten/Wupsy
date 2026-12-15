@@ -29,10 +29,27 @@ import simd
         doc.select(.layer(doc.identity.layers[0].id))
     }
 
+    /// Editor windows of `doc`, closed after the document in `tearDown`, also
+    /// after a failure.
+    private var editors: [WSSEditorWindowController] = []
+
+    private func editor() -> WSSEditorWindowController {
+        let controller = WSSEditorWindowController(document: doc, onClose: {})
+        editors.append(controller)
+        return controller
+    }
+
     override func tearDown() async throws {
-        doc.close()
-        await doc.waitForDraftCleanup()
-        try await fixtures.tearDown()
+        // The document first: a changed document would otherwise keep its windows
+        // open, waiting for a save decision that never comes.
+        doc?.close()
+        for controller in editors {
+            controller.close()
+            XCTAssertFalse(controller.window?.isVisible ?? false, "an editor window stays visible")
+        }
+        editors = []
+        await doc?.waitForDraftCleanup()
+        try await fixtures?.tearDown()
     }
 
     private func findCanvas(in view: NSView) -> WSSCanvasScrollView? {
@@ -47,8 +64,7 @@ import simd
     func testInitialFramePathModeMouseAndDocumentSwitch() async throws {
         let first = doc.identity.layers[0].id
         let second = doc.identity.layers[1].id
-        let windowController = WSSEditorWindowController(document: doc, onClose: {})
-        defer { windowController.close() }
+        let windowController = editor()
         windowController.showWindow(nil)
         let window = try XCTUnwrap(windowController.window)
         let content = try XCTUnwrap(window.contentView)
@@ -204,8 +220,7 @@ import simd
     func testMusicNotesFrameEdgeAndCornerDragsWithZoomAndUndo() throws {
         let id = doc.identity.layers[0].id
         try doc.changeMusicNotesStaff(id, name: "Staff") { $0.enabled = true }
-        let windowController = WSSEditorWindowController(document: doc, onClose: {})
-        defer { windowController.close() }
+        let windowController = editor()
         windowController.showWindow(nil)
         let window = try XCTUnwrap(windowController.window)
         let content = try XCTUnwrap(window.contentView)
@@ -383,8 +398,7 @@ import simd
             $0.anchoredSymbol = attached
             $0.anchorPosition = 72
         }
-        let controller = WSSEditorWindowController(document: doc, onClose: {})
-        defer { controller.close() }
+        let controller = editor()
         controller.showWindow(nil)
         let window = try XCTUnwrap(controller.window)
         let content = try XCTUnwrap(window.contentView)
@@ -1037,8 +1051,7 @@ import simd
 
     func testAnchorDragKeepsItsInitialMappingAcrossRelayoutAndUIScale() throws {
         let id = doc.identity.layers[0].id
-        let controller = WSSEditorWindowController(document: doc, onClose: {})
-        defer { controller.close() }
+        let controller = editor()
         controller.showWindow(nil)
         let window = try XCTUnwrap(controller.window)
         let content = try XCTUnwrap(window.contentView)
@@ -1129,8 +1142,7 @@ import simd
             $0.depth = depth
         }
         let original = try XCTUnwrap(doc.musicNotesLayer(id))
-        let window = WSSEditorWindowController(document: doc, onClose: {})
-        defer { window.close() }
+        let window = editor()
         window.showWindow(nil)
         try await Task.sleep(for: .milliseconds(50))
         XCTAssertNil(doc.musicNotesPathEditLayer)

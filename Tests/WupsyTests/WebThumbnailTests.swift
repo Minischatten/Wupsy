@@ -129,13 +129,17 @@ import XCTest
         XCTAssertLessThan(data.count, 200_000)
     }
 
+    /// Red without animation frames, blue from the first one, green only from the
+    /// eleventh. Each frame does almost no drawing work, so the test depends on the
+    /// frames running and not on how fast a slow graphics system fills a large
+    /// canvas (CI runner, R6m).
     func testAnimationFramesRun() async throws {
         let item = try page(
             "animated",
             """
-            <body style='margin:0;background:#c00000'><canvas id=c width=1920 height=1080></canvas>
-            <script>let n=0;const x=c.getContext('2d');function f(){n++;
-            x.fillStyle=n>10?'#00c000':'#0000c0';x.fillRect(0,0,1920,1080);requestAnimationFrame(f)}
+            <body style='margin:0;background:#c00000'>
+            <script>let n=0;function f(){n++;if(n==1||n==11)
+            document.body.style.background=n>10?'#00c000':'#0000c0';requestAnimationFrame(f)}
             requestAnimationFrame(f)</script>
             """)
         try assertColor(try picture(await capture(item)), 640, 360, Self.green)
@@ -285,6 +289,11 @@ import XCTest
 
     private static let endless = "const loop=()=>{for(;;){}};"
 
+    /// Script that runs `body` once the next frame after the call has been drawn.
+    private static func afterNextFrame(_ body: String) -> String {
+        "requestAnimationFrame(()=>setTimeout(()=>{\(body)},0))"
+    }
+
     private func loopingPages() throws -> [(String, Wallpaper)] {
         let background = "<body style='background:#00c000'>"
         let inFrame = try page("frame-file", background + "<iframe src='inner.html'></iframe>")
@@ -292,10 +301,13 @@ import XCTest
         return [
             ("while loading", try page("loop-load", background + "<script>for(;;){}</script>")),
             (
+                // Starts only after the load event and the next frame, so the page is
+                // loaded and drawn before it blocks; no fixed delay that a slow
+                // first page could outlast.
                 "during the picture",
                 try page(
                     "loop-late",
-                    background + "<script>onload=()=>setTimeout(()=>{for(;;){}},100)</script>")
+                    background + "<script>onload=()=>\(Self.afterNextFrame("for(;;){}"))</script>")
             ),
             (
                 "inline frame",
@@ -306,9 +318,15 @@ import XCTest
         ]
     }
 
+    /// Limits for pages that never answer. The capture moves on at the load event;
+    /// the load limit only bounds pages whose load never ends. It is long enough for
+    /// the slow first page start of a new process on the CI runner (up to about 3 s,
+    /// R6m), so that the picture follows the load, and short enough that the picture
+    /// is still requested before the capture process ends itself 1 s before the
+    /// overall limit (3.5 s + 0.3 s < 4 s).
     private func shortLimits() -> WebSnapshotSettings {
         var settings = WebSnapshotSettings()
-        settings.loadTimeout = .seconds(1)
+        settings.loadTimeout = .milliseconds(3500)
         settings.settle = .milliseconds(300)
         settings.timeout = .seconds(5)
         return settings
@@ -324,16 +342,26 @@ import XCTest
                     entry: item.url, root: URL(fileURLWithPath: item.root, isDirectory: true),
                     rules: rules)
             }
-            let web = try await busyProcesses(of: started.pids.first)
+            // The process checks below also run after an unexpected result.
+            let web: [pid_t]
+            do {
+                web = try await busyProcesses(of: started.pids.first)
+            } catch {
+                XCTFail("\(label): no looping web content process")
+                web = started.pids.first.map { Self.webKitProcesses(of: $0).map(\.pid) } ?? []
+            }
             let result = await task.value
-            guard case .timedOut = result else { return XCTFail("\(label): \(result)") }
+            if case .timedOut = result {
+            } else {
+                XCTFail("\(label): \(result)")
+            }
             XCTAssertLessThan(ContinuousClock.now - begin, .seconds(6.5), label)
             XCTAssertEqual(started.pids.count, 1)
             // The call returns only after the own process was reaped.
             XCTAssertFalse(started.pids.contains(where: Self.exists), label)
             try await assertGone(web)
             print(
-                "WEB-THUMBNAIL-LOOP \(label): helper \(started.pids) busy \(web[0]), all \(web) gone"
+                "WEB-THUMBNAIL-LOOP \(label): helper \(started.pids) busy \(web.first.map(String.init) ?? "none"), all \(web) gone"
             )
         }
         // The next capture is not held up by an abandoned page.
@@ -521,11 +549,13 @@ import XCTest
     func testSessionReleasesItsViewWhileThePictureIsStillOutstanding() async throws {
         let item = try page(
             "finite",
-            "<body style='background:#00c000'><script>onload=()=>setTimeout(()=>{const end=Date.now()+8000;while(Date.now()<end){}},100)</script></body>"
+            "<body style='background:#00c000'><script>onload=()=>\(Self.afterNextFrame("const end=Date.now()+8000;while(Date.now()<end){}"))</script></body>"
         )
-        var settings = shortLimits()
-        settings.timeout = .seconds(3)
+        let settings = shortLimits()
         weak var view: NSView?
+        // The page blocks only after its load ended: then the picture is outstanding
+        // on a loaded page, not on one that is still loading.
+        var loadEnded = false
         let observer = Task {
             while !Task.isCancelled {
                 PresentationWindows.processEvents()
@@ -533,6 +563,7 @@ import XCTest
                     if let found = NSApp.windows.compactMap({ $0.contentView as? WKWebView }).first
                     {
                         view = found
+                        if !found.isLoading { loadEnded = true }
                     }
                 }
                 try? await Task.sleep(for: .milliseconds(20))
@@ -549,7 +580,11 @@ import XCTest
             return seen
         }
         let result = await task.value
-        guard case .timedOut = result else { return XCTFail("\(result)") }
+        if case .timedOut = result {
+        } else {
+            XCTFail("\(result)")
+        }
+        XCTAssertTrue(loadEnded, "the page was still loading")
         try await wait("release", seconds: 3) { view == nil }
     }
 

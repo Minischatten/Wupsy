@@ -514,6 +514,7 @@ import simd
             contentRect: NSRect(x: 0, y: 0, width: 360, height: 1100),
             styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
+        windows.append(window)
         let hosting = NSHostingView(
             rootView: WSSSlimePuddleParameterControls(document: document, layer: layer))
         window.contentView = hosting
@@ -528,12 +529,21 @@ import simd
             }
             return view.subviews.lazy.compactMap { find($0) }.first
         }
-        let found = find(hosting)
-        windows.append(window)
-        return found
+        return find(hosting)
     }
 
+    /// Windows opened by `field`; closed after every test, also after a failure.
     private var windows: [NSWindow] = []
+
+    override func tearDown() async throws {
+        for window in windows {
+            window.close()
+            XCTAssertFalse(window.isVisible, "a parameter window stays visible")
+            window.contentView = nil
+        }
+        windows = []
+        try await super.tearDown()
+    }
 
     private func type(
         _ text: String, in key: String, rejecting invalid: String, of layer: WSSLayerID,

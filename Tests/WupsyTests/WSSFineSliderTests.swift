@@ -71,11 +71,16 @@ import XCTest
         let editor = Editor(
             fixtures: fixtures, document: document, controller: controller, layer: layer,
             kind: kind)
-        try await settle()
         var failure: Error?
-        do { try await body(editor) } catch { failure = error }
-        controller.close()
+        do {
+            try await settle()
+            try await body(editor)
+        } catch { failure = error }
+        // The document first: a changed document would otherwise keep the window
+        // open, waiting for a save decision that never comes.
         document.close()
+        controller.close()
+        XCTAssertFalse(controller.window?.isVisible ?? false, "the editor window stays visible")
         await document.waitForDraftCleanup()
         try await fixtures.tearDown()
         if let failure { throw failure }

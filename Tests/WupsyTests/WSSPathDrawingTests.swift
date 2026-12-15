@@ -52,10 +52,13 @@ import simd
     }
 
     override func tearDown() async throws {
-        controller.close()
-        doc.close()
-        await doc.waitForDraftCleanup()
-        try await fixtures.tearDown()
+        // The document first: a changed document would otherwise keep the window
+        // open, waiting for a save decision that never comes.
+        doc?.close()
+        controller?.close()
+        XCTAssertFalse(window?.isVisible ?? false, "the editor window stays visible")
+        await doc?.waitForDraftCleanup()
+        try await fixtures?.tearDown()
     }
 
     private func refresh(zoom: CGFloat? = nil) {
