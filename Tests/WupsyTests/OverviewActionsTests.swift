@@ -66,8 +66,12 @@ import XCTest
             try source("VERSION").trimmingCharacters(in: .whitespacesAndNewlines), "0.10.0")
         XCTAssertTrue(
             try source("scripts/config.sh").contains("BUILD_NUMBER=\"${BUILD_NUMBER:-7}\""))
+        // The release build writes its Info.plist through the shared script.
+        XCTAssertTrue(
+            try source("scripts/app-info-plist.sh").contains(
+                "<key>CFBundleVersion</key><string>$BUILD_NUMBER</string>"))
         XCTAssertTrue(
             try source("scripts/build-app.sh").contains(
-                "<key>CFBundleVersion</key><string>$BUILD_NUMBER</string>"))
+                "\"$ROOT/scripts/app-info-plist.sh\" \"$BUNDLE_PATH/Contents/Info.plist\""))
     }
 }

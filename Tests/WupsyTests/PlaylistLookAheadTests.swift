@@ -535,7 +535,7 @@ import XCTest
 
     func testStopDeletionRestoreAndQuitDoNotWaitForeverForAStuckPreparation() async throws {
         let (first, second) = (try await video("a"), try await video("b"))
-        for action in ["stop", "delete", "restore", "quit"] {
+        for (index, action) in ["stop", "delete", "restore", "quit"].enumerated() {
             exports.mode = .real
             let (library, playlist, id) = try make(
                 [first, second], interval: 900, limit: .milliseconds(200), cache: "cache-" + action)
@@ -564,7 +564,11 @@ import XCTest
             playlist.shutdown()
             library.stop()
             exports.releaseAll()
-            try await settle()
+            // The released export really finishes late (one more per case), and only then
+            // its own temporary folder is removed.
+            try await wait("late file " + action) {
+                self.exports.lateFiles == index + 1 && self.folders("cache-" + action).isEmpty
+            }
             XCTAssertEqual(copies("cache-" + action).count, 1, action)
             XCTAssertEqual(folders("cache-" + action), [], action)
         }
