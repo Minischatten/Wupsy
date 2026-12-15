@@ -1,0 +1,130 @@
+name: Runner diagnostics
+# Targeted diagnosis of the runner aborts and of the WebThumbnail failure seen in the
+# macOS workflow (R6k/R6l). Manual only. It does not replace the macOS workflow and
+# produces no release artifact.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: runner-diagnostics-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  diagnose:
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      # Same pattern as the macOS workflow: group 4 is exactly its part 2.
+      TEST_PART_1: '^WupsyTests\.([A-V]|WSS[A-E])'
+      OPTIONS: --build-system swiftbuild --jobs 2 -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug
+      ENDLESS: 'WebThumbnailTests/testEndlessScriptsEndWithTheirProcesses$'
+      SEQUENCE: '^WupsyTests\.(WebThumbnailTests|WidgetHealthTests|WidgetLocalizationTests|WidgetWindowLifecycleTests)/'
+      DIAG_INTERVAL: '2'
+      # The first widget window test took 4 to 34 s on the runner and about 1 s locally.
+      DIAG_FOCUS: 'WidgetWindowLifecycleTests'
+      DIAG_FOCUS_AFTER: '8'
+      DIAG_PROBE_AFTER: '30'
+      DIAG_LONG: 'testConsecutiveCapturesLeaveNoProcesses|testEndlessScriptsEndWithTheirProcesses|LibraryRestoreTransactionTests'
+      DIAG_LONG_AFTER: '90'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Environment
+        run: |
+          echo "Commit: $GITHUB_SHA"
+          echo "DIAG_DIR=$RUNNER_TEMP/diagnostics" >> "$GITHUB_ENV"
+          sw_vers
+          swift --version
+          sysctl -n hw.ncpu hw.memsize
+          echo "sudo without password: $(sudo -n true 2>/dev/null && echo yes || echo no)"
+          pmset -g | grep -E 'displaysleep|sleep' || true
+      - name: DMG layout tools
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -r scripts/requirements-dmg.txt
+      # As in the macOS workflow: the tests use the declarations of the packaged app.
+      - name: Package development DMG
+        run: |
+          LAYOUT_PYTHON="$PWD/.venv/bin/python" scripts/ci-resource-log.sh run package -- bash scripts/build-dmg.sh
+      - name: Register app document and drag types
+        run: |
+          /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$PWD/dist/Wupsy.app"
+      - name: Shared test build
+        run: |
+          rm -f "$RUNNER_TEMP/test-build.ok"
+          scripts/ci-resource-log.sh run test-build -- swift build --build-tests $OPTIONS
+          swift test list --skip-build $OPTIONS | grep '^WupsyTests\.' > "$RUNNER_TEMP/tests.txt"
+          # Every group must select the tests it is meant for.
+          for pattern in "WupsyTests\.$ENDLESS" '^WupsyTests\.WidgetWindowLifecycleTests/' "$SEQUENCE"; do
+            echo "Pattern $pattern: $(grep -cE "$pattern" "$RUNNER_TEMP/tests.txt" || true) tests"
+            grep -qE "$pattern" "$RUNNER_TEMP/tests.txt" || { echo "::error::$pattern selects no test."; exit 1; }
+          done
+          echo "Group 4 (part 2): $(grep -cvE "$TEST_PART_1" "$RUNNER_TEMP/tests.txt") tests"
+          touch "$RUNNER_TEMP/test-build.ok"
+      # Each group runs after failed tests of an earlier group, never after a failed build.
+      # The exit status of every run is printed as DIAG-RESULT and collected for the summary.
+      - name: Group 1, WebThumbnail endless scripts alone, with and without NSUnbufferedIO
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
+        run: |
+          test -f "$RUNNER_TEMP/test-build.ok" || { echo "::error::No test build."; exit 1; }
+          rc=0
+          for run in 1 2 3; do
+            for mode in unbuffered buffered; do
+              if [ "$mode" = unbuffered ]; then set -- env NSUnbufferedIO=YES; else set -- env -u NSUnbufferedIO; fi
+              "$@" scripts/ci-test-diagnostics.sh run "g1-$mode-$run" -- swift test --skip-build $OPTIONS --filter "$ENDLESS" || rc=1
+            done
+          done
+          echo "g1 exit=$rc" >> "$RUNNER_TEMP/results.txt"
+          exit $rc
+      - name: Group 2, WidgetWindowLifecycleTests alone
+        if: ${{ !cancelled() }}
+        timeout-minutes: 6
+        env:
+          NSUnbufferedIO: 'YES'
+        run: |
+          test -f "$RUNNER_TEMP/test-build.ok" || { echo "::error::No test build."; exit 1; }
+          rc=0
+          for run in 1 2; do
+            scripts/ci-test-diagnostics.sh run "g2-lifecycle-$run" -- swift test --skip-build $OPTIONS --filter '^WupsyTests\.WidgetWindowLifecycleTests/' || rc=1
+          done
+          echo "g2 exit=$rc" >> "$RUNNER_TEMP/results.txt"
+          exit $rc
+      - name: Group 3, WebThumbnail to widget window tests in one process
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        env:
+          NSUnbufferedIO: 'YES'
+        run: |
+          test -f "$RUNNER_TEMP/test-build.ok" || { echo "::error::No test build."; exit 1; }
+          rc=0
+          scripts/ci-test-diagnostics.sh run g3-sequence -- swift test --skip-build $OPTIONS --filter "$SEQUENCE" || rc=$?
+          echo "g3 exit=$rc" >> "$RUNNER_TEMP/results.txt"
+          exit $rc
+      # Last, because it is the run most likely to end the runner: part 2 exactly as
+      # in the macOS workflow, where both failures and the last abort happened.
+      - name: Group 4, part 2 of the macOS workflow
+        if: ${{ !cancelled() }}
+        timeout-minutes: 35
+        env:
+          NSUnbufferedIO: 'YES'
+        run: |
+          test -f "$RUNNER_TEMP/test-build.ok" || { echo "::error::No test build."; exit 1; }
+          rc=0
+          scripts/ci-test-diagnostics.sh run g4-part-2 -- swift test --skip-build $OPTIONS --skip "$TEST_PART_1" || rc=$?
+          echo "g4 exit=$rc" >> "$RUNNER_TEMP/results.txt"
+          exit $rc
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: |
+          echo "Results (exit status per group; missing = not run or ended by a timeout):"
+          cat "$RUNNER_TEMP/results.txt" 2>/dev/null || echo "none"
+      - name: Upload diagnostics
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: runner-diagnostics
+          path: ${{ runner.temp }}/diagnostics
+          retention-days: 7
+          if-no-files-found: ignore
