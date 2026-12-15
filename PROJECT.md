@@ -201,17 +201,13 @@ Binding for all agents and contributors:
 
 ## Current state
 
-Latest release: [Wupsy 0.9.1 (Build 6)](https://github.com/Minischatten/Wupsy/releases/tag/v0.9.1). Wupsy
-0.10.0 (Build 7) is feature complete. The version change passed technical review and manual acceptance.
-Release validation is complete for the product state of commit `22a839a`; later commits change only
-documentation. The macOS 26 VM checks with Swift 6.3.3 and the full local suite with mandatory Metal
-presentation on a physical Mac (2,886 tests, no failures, 30 skips) passed, as did the remaining
-compatibility and backup checks against the 0.9.1 sources and the manual release acceptance. No
-product findings are open. Accepted limitations: macOS 14 and 15 are not practically verified, the
-VM and CI cannot confirm on-screen Metal presentation, and wired multi-display setups are tested only
-as listed under known limitations. The deployment target stays macOS 14; no test environments for 14
-or 15 are set up for 0.10.0. Next: the GitHub CI run, then the artifact checks including the update
-from 0.9.1.
+Latest release: [Wupsy 0.10.0 (Build 7)](https://github.com/Minischatten/Wupsy/releases/tag/v0.10.0),
+published 2026-12-15. The tag `v0.10.0` points to `4a3dd8c`, the commit built by the successful CI run
+49639623240; later commits change only documentation. The original CI artifact passed the artifact
+checks on a physical Mac and in the macOS 26 VM, and the update from 0.9.1 kept library, playlists and
+settings. Accepted limitations: macOS 14 and 15 are not practically verified, the VM and CI cannot
+confirm on-screen Metal presentation, and wired multi-display setups are tested only as listed under
+known limitations. Releases stay ad-hoc signed without notarization.
 The [built-in manual](docs/MANUAL.md) is complete for 0.10.0. Its 15 chapters
 span 30 German and English files, including a dedicated Particles chapter in both languages and updated
 effect and editor guides covering image rotation. Targeted manual tests and user acceptance passed.
@@ -252,7 +248,7 @@ Automatic wallpaper playback continues without taking focus.
 Seven of nine known test compiler warnings and the K3 product warnings are fixed. The builds in the
 release validation show only the two [accepted accessibility warnings](CONTRIBUTING.md#compiler-warnings).
 
-The last complete CI run covered 0.9.1. The [compatibility check](CONTRIBUTING.md#compiler-compatibility-check)
+The last complete CI run covered 0.10.0. The [compatibility check](CONTRIBUTING.md#compiler-compatibility-check)
 has passed; later Swift changes require it again. Report coverage gaps, including the absence of
 practical verification on macOS 14 and 15.
 
@@ -260,18 +256,9 @@ practical verification on macOS 14 and 15.
 
 Open and planned work needs a separate work order and explicit approval of the project maintainer.
 
-- CI coverage is pending for the accepted path tools (P1–P2e.2), the raised Music Notes layer limit
-  (K4), staff extensions (K5/K5a) and image paste (K6).
 - A [parametric spiral generator](docs/FUTURE-IDEAS.md#easier-bézier-path-editing) remains a maintainer
   decision. [Context help](docs/FUTURE-IDEAS.md#context-help-from-the-editor) is unordered. Further path
   tools need their own order.
-- The public READMEs match `v0.9.1`. The approved 0.10.0 READMEs, bilingual release notes and website
-  are ready locally. Website effect names match the editor in each language. Finalize testing,
-  compatibility and download information based on actual results. Apply and publish the prepared
-  content only at release. Publication is pending.
-- Before 0.10.0, pass full CI and check its original artifact, including the update from 0.9.1 and the
-  web file access boundary of the real app under macOS 26.6.2
-  ([VM limitation](CONTRIBUTING.md#macos-26-test-vm)).
 - For a later version, examine whether an additional macOS 15 VM is feasible.
 
 ### Open observations and deferred work
@@ -283,6 +270,8 @@ investigation; none is marked as fixed.
   since; unexplained `EPERM` errors around temporary exports (23); one earlier failed Metal presentation test
   (25f). Details: [look-ahead](docs/ARCHITECTURE.md#playlist-video-look-ahead), [video
   cache](docs/ARCHITECTURE.md#video-cache-exports).
+- SwiftUI: one "Publishing changes from within view updates" message in 0.10.0 after the update from
+  0.9.1, while loading a missing web preview, without visible effect. Investigation after the release.
 - Test incidents never investigated: one Starfield authoring failure and two window miniaturize timeouts in
   large runs.
 - A library window once not visible after wake; a one-time return to the previous Space after **Open
