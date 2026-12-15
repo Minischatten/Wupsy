@@ -1,10 +1,13 @@
 #!/bin/bash
-# Builds and runs scripts/webkit-visibility-probe.swift for every window variant,
-# alternating the variants in each round, and prints a summary per variant.
-# Needs only the Swift compiler, no Wupsy build.
+# Builds and runs scripts/webkit-visibility-probe.swift and prints a summary per
+# measuring case. Needs only the Swift compiler, no Wupsy build.
 #
 #   scripts/webkit-visibility-probe.sh [repetitions] [work folder]
 #
+# Every round runs, each in its own new process:
+#   short   a0-on            cold process, test limits 1 s / 300 ms (reference C)
+#   warm    a0-on a1-on a0-off  warm-up page, then measure and anim (case A)
+#   product a0-on a1-on      cold process, anim with product limits 6 s / 1.5 s (case B)
 # Every probe process is ended by its own watchdog after 40 s and, failing that,
 # by this script after 50 s. Only processes this script started are signalled.
 # Bash 3.2 compatible.
@@ -29,43 +32,45 @@ results="$work/results.txt"
 : > "$results"
 failures=0
 for rep in $(seq 1 "$reps"); do
-    for variant in a0-on a001-on a0-off a001-off a1-on; do
-        "$tool" "$variant" "$rep" "$work/pages" > "$work/run.txt" 2>&1 &
+    for run in "short a0-on" "warm a0-on" "product a0-on" "warm a1-on" "product a1-on" "warm a0-off"; do
+        mode=${run% *}; variant=${run#* }
+        "$tool" "$mode" "$variant" "$rep" "$work/pages" > "$work/run.txt" 2>&1 &
         pid=$!
         waited=0
         while kill -0 "$pid" 2>/dev/null && [ "$waited" -lt 500 ]; do sleep 0.1; waited=$((waited + 1)); done
         if kill -0 "$pid" 2>/dev/null; then
-            echo "PROBE-ABORT variant=$variant rep=$rep ended by the script after 50 s"
+            echo "PROBE-ABORT mode=$mode variant=$variant rep=$rep ended by the script after 50 s"
             kill -TERM "$pid" 2>/dev/null; sleep 1; kill -KILL "$pid" 2>/dev/null
         fi
         wait "$pid"; status=$?
         cat "$work/run.txt"
         cat "$work/run.txt" >> "$results"
-        [ "$status" -eq 0 ] || { echo "PROBE-ABORT variant=$variant rep=$rep exit=$status"; failures=$((failures + 1)); }
+        [ "$status" -eq 0 ] || { echo "PROBE-ABORT mode=$mode variant=$variant rep=$rep exit=$status"; failures=$((failures + 1)); }
     done
 done
-sleep 2
-after=$(webcontent)
+# WebContent processes end on their own when their app has gone; allow up to 20 s.
+waited=0
+while :; do
+    after=$(webcontent)
+    left=$(comm -13 <(echo "$before") <(echo "$after") | tr '\n' ' ')
+    [ -z "${left// /}" ] || [ "$waited" -ge 20 ] && break
+    sleep 1; waited=$((waited + 1))
+done
 # Processes that started meanwhile and still run; other apps can also start some.
-echo "PROBE-INFO WebContent processes after: $(echo "$after" | grep -c .), new and still running: $(comm -13 <(echo "$before") <(echo "$after") | tr '\n' ' ')"
+echo "PROBE-INFO WebContent processes after: $(echo "$after" | grep -c .), new and still running after ${waited} s: $left"
 
-# One line per variant and page.
-echo "PROBE-SUMMARY variant page: pictures | picture wait ms | frames in 1.5 s | timer delay ms | visibility at start"
-awk '/^PROBE variant=/ {
-        for (i = 2; i <= NF; i++) { split($i, kv, "="); v[kv[1]] = substr($i, length(kv[1]) + 2) }
-        key = v["variant"] " " v["page"]; keys[key] = 1
-        pics[key] = pics[key] " " v["picture"]; waits[key] = waits[key] " " v["picture-wait"]
-        js = v["js"]; f = "-"; d = "-"
-        if (match(js, /"f":[0-9]+/)) f = substr(js, RSTART + 4, RLENGTH - 4)
-        if (match(js, /"d":-?[0-9]+/)) d = substr(js, RSTART + 4, RLENGTH - 4)
-        vis = "-"; if (match(js, /\[0,"[a-z]+",(true|false)\]/)) { vis = substr(js, RSTART + 4, RLENGTH - 5); gsub(/",/, "/", vis) }
-        frames[key] = frames[key] " " f; delays[key] = delays[key] " " d; viss[key] = viss[key] " " vis
+# One line per case: the values of all rounds, in round order. Times are ms after
+# the window was ordered front.
+echo "PROBE-SUMMARY case: pictures | frames at request | content process | page start | load finished | frame 1 | frame 10 | frames 1.5 s after frame 1 | median frame interval | longest interval@start | timer delay | request 1 | picture 1 done | visibility at start | first visibility change"
+awk '/^PROBE mode=/ {
+        for (i = 2; i <= NF; i++) { n = index($i, "="); v[substr($i, 1, n - 1)] = substr($i, n + 1) }
+        key = v["mode"] " " v["variant"] " " v["page"] " " v["limits"]
+        if (!(key in seen)) { seen[key] = 1; order[++count] = key }
+        split("pictures frames-at-request process page-start finish frame1 frame10 frames-1500-after-first interval-median interval-max timer-delay request1 done1 vis vis-change1", f, " ")
+        for (i = 1; i <= 15; i++) { x = (f[i] in v) ? v[f[i]] : "-"; out[key, i] = out[key, i] " " x }
         delete v }
-     END { n = asorti_keys(keys, order)
-           for (i = 1; i <= n; i++) { k = order[i]
-             printf "PROBE-SUMMARY %s:%s |%s |%s |%s |%s\n", k, pics[k], waits[k], frames[k], delays[k], viss[k] } }
-     function asorti_keys(src, dst,   k, n, i, j, t) { n = 0; for (k in src) dst[++n] = k
-           for (i = 2; i <= n; i++) { t = dst[i]; j = i - 1; while (j > 0 && dst[j] > t) { dst[j + 1] = dst[j]; j-- } dst[j + 1] = t }
-           return n }' "$results"
+     END { for (c = 1; c <= count; c++) { k = order[c]; line = "PROBE-SUMMARY " k ":"
+             for (i = 1; i <= 15; i++) line = line (i > 1 ? " |" : "") out[k, i]
+             print line } }' "$results"
 echo "PROBE-RESULT failures=$failures results=$results"
 [ "$failures" -eq 0 ]

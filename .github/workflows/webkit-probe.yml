@@ -1,13 +1,15 @@
 name: WebKit visibility probe
-# Stand-alone WebKit probe for the WebThumbnail failures (R6m): page visibility,
-# timers, animation frames and picture timing in the invisible capture window.
+# Stand-alone WebKit probe for the WebThumbnail failures (R6m): process and page
+# start, page visibility, timers, animation frames and picture timing in the
+# invisible capture window, in a cold process with the test limits and with the
+# product limits, and in a warmed-up process. About one minute per round.
 # Manual only. It builds no Wupsy product, package, DMG or test and runs no test
 # suite; its results are separate from the release verification.
 on:
   workflow_dispatch:
     inputs:
       repetitions:
-        description: Rounds over all five window variants
+        description: Rounds over all measuring cases (1-6)
         default: '4'
 permissions:
   contents: read
@@ -38,7 +40,7 @@ jobs:
           REPETITIONS: ${{ inputs.repetitions }}
         run: |
           case "$REPETITIONS" in ''|*[!0-9]*) REPETITIONS=4 ;; esac
-          [ "$REPETITIONS" -ge 1 ] && [ "$REPETITIONS" -le 10 ] || REPETITIONS=4
+          [ "$REPETITIONS" -ge 1 ] && [ "$REPETITIONS" -le 6 ] || REPETITIONS=4
           scripts/webkit-visibility-probe.sh "$REPETITIONS" "$RUNNER_TEMP/webkit-probe"
       - name: Remaining WebKit processes
         if: ${{ always() }}
