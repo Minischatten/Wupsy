@@ -18,6 +18,11 @@
 #   DIAG_LONG         regex of tests that regularly run long; sampled after DIAG_LONG_AFTER
 #   DIAG_LONG_AFTER   seconds, default 90
 #   DIAG_LOG_LINES    maximum system message lines per run, default 300
+#   DIAG_WINDOWS      process name (e.g. xctest) whose windows are counted read-only
+#                     with ci-window-watch.swift (compiled into DIAG_DIR); off if empty
+#   DIAG_WINDOWS_INTERVAL  seconds between window polls, default 0.5
+#   DIAG_WINDOWS_REPORT    regex of the test whose start prints the full window
+#                     inventory, default DIAG_FOCUS
 # Bash 3.2 compatible (macOS /bin/bash).
 
 if [ "$1" != run ] || [ -z "$2" ] || [ "$3" != -- ] || [ -z "$4" ]; then
@@ -34,6 +39,9 @@ focus_after=${DIAG_FOCUS_AFTER:-8}
 long=${DIAG_LONG:-}
 long_after=${DIAG_LONG_AFTER:-90}
 log_lines=${DIAG_LOG_LINES:-300}
+windows=${DIAG_WINDOWS:-}
+windows_interval=${DIAG_WINDOWS_INTERVAL:-0.5}
+windows_report=${DIAG_WINDOWS_REPORT:-${focus:-^$}}
 state=$(mktemp -d "${TMPDIR:-/tmp}/ci-diag.XXXXXX") || exit 70
 # Stack samples are kept after the run; the working state is removed.
 out=${DIAG_DIR:-}
@@ -152,7 +160,8 @@ follow() {
         case $line in
             "Test Case '-["*"]' started.")
                 name=${line#*-[}; name=${name%%]*}; name=${name/ /.}
-                echo "$(date +%s) $name" > "$state/current" ;;
+                echo "$(date +%s) $name" > "$state/current"
+                echo "$(date +%s) $name" >> "$state/tests" ;;
             "Test Case '-["*"]' passed ("* | "Test Case '-["*"]' skipped ("*)
                 count=$((count + 1)); : > "$state/current" ;;
             "Test Case '-["*"]' failed ("*)
@@ -163,8 +172,13 @@ follow() {
 }
 
 children=""
+watcher=""
 stop() {
     touch "$state/stop" 2>/dev/null
+    # The window watcher prints its summary after the stop file; give it a moment.
+    if [ -n "$watcher" ]; then
+        for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$watcher" 2>/dev/null || break; sleep 0.5; done
+    fi
     [ -e "$state/probe.pid" ] && children="$children $(cat "$state/probe.pid")"
     for pid in $children; do kill "$pid" 2>/dev/null; done
     for pid in $children; do wait "$pid" 2>/dev/null; done
@@ -186,6 +200,20 @@ echo "DIAG-INFO $label: $(sw_vers -productVersion 2>/dev/null) ($(sw_vers -build
 
 heartbeat &
 children="$children $!"
+if [ -n "$windows" ]; then
+    source_file="$(cd "$(dirname "$0")" && pwd)/ci-window-watch.swift"
+    tool="$out/ci-window-watch"
+    if [ ! -x "$tool" ] || [ "$source_file" -nt "$tool" ]; then
+        swiftc -O "$source_file" -o "$tool" > "$state/swiftc.log" 2>&1 \
+            || { note "window watcher not built: $(head -c 300 "$state/swiftc.log")"; tool=""; }
+    fi
+    if [ -n "$tool" ]; then
+        : > "$state/tests"
+        "$tool" "$windows" "$state" "$windows_interval" "$windows_report" "$label" &
+        watcher=$!
+        children="$children $watcher"
+    fi
+fi
 if command -v log > /dev/null 2>&1; then
     log stream --style compact --level default --predicate \
         '(process == "WindowServer" AND (messageType == error OR messageType == fault) AND NOT subsystem == "com.apple.CFBundle") OR (process == "Dock" AND messageType == fault) OR eventMessage CONTAINS[c] "unresponsive" OR eventMessage CONTAINS[c] "hang detected"' \

@@ -1,0 +1,46 @@
+name: WebKit visibility probe
+# Stand-alone WebKit probe for the WebThumbnail failures (R6m): page visibility,
+# timers, animation frames and picture timing in the invisible capture window.
+# Manual only. It builds no Wupsy product, package, DMG or test and runs no test
+# suite; its results are separate from the release verification.
+on:
+  workflow_dispatch:
+    inputs:
+      repetitions:
+        description: Rounds over all five window variants
+        default: '4'
+permissions:
+  contents: read
+concurrency:
+  group: webkit-probe-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    # The same runner as the macOS workflow.
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Environment
+        run: |
+          echo "Commit: $GITHUB_SHA"
+          echo "Runner image: ${ImageOS:-?} ${ImageVersion:-?}"
+          sw_vers
+          swift --version
+          echo "CPUs: $(sysctl -n hw.ncpu), memory: $(($(sysctl -n hw.memsize) / 1073741824)) GB, model: $(sysctl -n hw.model)"
+          pmset -g | grep -E 'displaysleep|sleep' || true
+          system_profiler SPDisplaysDataType 2>/dev/null || true
+      - name: Probe
+        timeout-minutes: 10
+        env:
+          REPETITIONS: ${{ inputs.repetitions }}
+        run: |
+          case "$REPETITIONS" in ''|*[!0-9]*) REPETITIONS=4 ;; esac
+          [ "$REPETITIONS" -ge 1 ] && [ "$REPETITIONS" -le 10 ] || REPETITIONS=4
+          scripts/webkit-visibility-probe.sh "$REPETITIONS" "$RUNNER_TEMP/webkit-probe"
+      - name: Remaining WebKit processes
+        if: ${{ always() }}
+        run: |
+          ps -axo pid,etime,comm | grep -E 'WebKit|webkit-visibility-probe' | grep -v grep || echo "none"
