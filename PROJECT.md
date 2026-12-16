@@ -270,8 +270,11 @@ investigation; none is marked as fixed.
   since; unexplained `EPERM` errors around temporary exports (23); one earlier failed Metal presentation test
   (25f). Details: [look-ahead](docs/ARCHITECTURE.md#playlist-video-look-ahead), [video
   cache](docs/ARCHITECTURE.md#video-cache-exports).
-- SwiftUI: one "Publishing changes from within view updates" message in 0.10.0 after the update from
-  0.9.1, while loading a missing web preview, without visible effect. Investigation after the release.
+- SwiftUI: one "Publishing changes from within view updates" message in 0.10.0 (macOS 26 VM, R7), cosmetic.
+  T1a/T1a.2 traced it to the teardown of the last scene hero host (`dismantleNSView` -> `select(nil)` ->
+  `request(offset:)` published `state = .loading`); reproduced in the VM only. T1b: `request` publishes
+  `.loading` only while a wallpaper is selected; `state` is meaningful only with `wallpaperID`. Regression
+  tests in `WSSLibraryLivePreviewTests`. Done, manually accepted, no CI.
 - Test incidents never investigated: one Starfield authoring failure and two window miniaturize timeouts in
   large runs.
 - A library window once not visible after wake; a one-time return to the previous Space after **Open

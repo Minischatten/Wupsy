@@ -327,6 +327,87 @@ import XCTest
         await owner.shutdownAndDrain()
     }
 
+    /// T1b: removing the last host runs inside a SwiftUI view update (`dismantleNSView`).
+    /// Publishing `@Published state` there is a runtime warning on macOS 26. The teardown still
+    /// releases everything; a later mount starts from `.loading` again. The check counts
+    /// publications, so it does not depend on the SwiftUI console message.
+    func testHeroRemovalReleasesWithoutPublishingAndPreviewActivatesAgain() async throws {
+        let owner = WSSLibraryPreviewOwner()
+        let policy = WSSPreviewRenderPolicy.library(profile: .balanced, resolution: .hiDPI, fps: 30)
+        let hosting = NSHostingView(
+            rootView: AnyView(
+                WSSLibraryLivePreview(item: helper.item, fit: false, policy: policy, owner: owner)))
+        let window = NSWindow(
+            contentRect: CGRect(x: 0, y: 0, width: 800, height: 245),
+            styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = hosting
+        window.orderFront(nil)
+        func wait(_ what: String, _ condition: () -> Bool) async throws {
+            let deadline = ProcessInfo.processInfo.systemUptime + 5
+            while !condition() && ProcessInfo.processInfo.systemUptime < deadline {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            XCTAssertTrue(condition(), what)
+        }
+        try await wait("live") { owner.state == .live }
+        let player = try XCTUnwrap(owner.surface?.player)
+        var publications = 0
+        let subscription = owner.objectWillChange.sink { publications += 1 }
+        defer { subscription.cancel() }
+
+        hosting.rootView = AnyView(EmptyView())
+        try await wait("surface released") { owner.surface == nil }
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertNil(owner.wallpaperID)
+        XCTAssertNil(player.view.delegate)
+        XCTAssertEqual(publications, 0, "teardown must not publish from inside the view update")
+
+        hosting.rootView = AnyView(
+            WSSLibraryLivePreview(item: helper.item, fit: false, policy: policy, owner: owner))
+        try await wait("live again") { owner.state == .live && owner.surface != nil }
+        XCTAssertEqual(owner.wallpaperID, helper.item.id)
+        XCTAssertFalse(owner.surface?.player === player)
+        XCTAssertGreaterThan(publications, 0)
+        window.contentView = nil
+        window.close()
+        await owner.shutdownAndDrain()
+    }
+
+    func testLastHostRemovalKeepsNoStaleRequestAndNewSelectionStartsLoading() async throws {
+        let owner = WSSLibraryPreviewOwner()
+        let host = WSSLibraryPreviewHost(owner: owner)
+        var publications = 0
+        let subscription = owner.objectWillChange.sink { publications += 1 }
+        defer { subscription.cancel() }
+        // Removal while the first request is still running: its result must not come back.
+        owner.select(helper.item)
+        let afterSelect = publications
+        XCTAssertGreaterThan(afterSelect, 0)
+        host.shutdown()
+        XCTAssertEqual(publications, afterSelect)
+        await owner.waitForPreparation()
+        XCTAssertNil(owner.surface)
+        XCTAssertNil(owner.wallpaperID)
+        XCTAssertNotEqual(owner.state, .live)
+
+        // A new selection resets the state before anything can observe it.
+        let newHost = WSSLibraryPreviewHost(owner: owner)
+        owner.select(helper.item)
+        XCTAssertEqual(owner.state, .loading)
+        await owner.waitForPreparation()
+        XCTAssertEqual(owner.state, .live)
+        XCTAssertTrue(owner.surface?.superview === newHost)
+
+        // And once more after a live preview.
+        let before = publications
+        newHost.shutdown()
+        XCTAssertEqual(publications, before)
+        XCTAssertNil(owner.surface)
+        XCTAssertNil(owner.wallpaperID)
+        await owner.shutdownAndDrain()
+    }
+
     func testManagedMusicNotesHeroAdvancesFramesAndResumes() async throws {
         try await checkManagedHeroAdvancesFramesAndResumes(rotation: nil)
     }

@@ -6,6 +6,7 @@ import SwiftUI
 // synchronous decode must finish before the replaceable latest request starts.
 @MainActor final class WSSLibraryPreviewOwner: ObservableObject {
     enum State: Equatable { case loading, live, staticPreview, failed }
+    /// Only meaningful while `wallpaperID` is set; it keeps its last value after the selection ends.
     @Published private(set) var state: State = .loading
     private(set) var wallpaperID: UUID?
     private(set) var projectIdentity: WSSProjectDiskBasis.Identity?
@@ -113,7 +114,10 @@ import SwiftUI
         fingerprint = nil
         projectIdentity = nil
         diagnostic = nil
-        state = .loading
+        // `state` describes the selected wallpaper. Without a selection nobody reads it, and
+        // the last host is removed from inside a SwiftUI view update (dismantleNSView), where
+        // publishing is not allowed. The next selection resets it before anything observes it.
+        if item != nil { state = .loading }
         playhead = offset
         guard !terminal, !frozen, !windowClosed, let item else { return }
         guard item.kind == .scene, item.managed != nil else {
