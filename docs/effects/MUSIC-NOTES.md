@@ -165,14 +165,22 @@ by at most the smaller of 0.25 units and 8% of an interval. Otherwise it tries
 12% of the interval. At an authored join, the deviation may reach the smaller
 of 2 units and 49% of the interval. This allows sharp corners, which can still
 reduce local speed within that interval. Paths exceeding these bounds fail
-validation, except that a closed path can additionally try 1025 and 2049
-entries. In those tables the joins and return segment can deviate by up
-to half an interval, capped at two units, and allow shorter chords at tight turns. This preserves the authored return segment across sharp
-joins. The check compares both interpolants at the same cumulative distance.
+validation, except that a path can additionally try finer tables when the
+smaller ones fail: 1025 and 2049 entries for a closed path, 1025, 2049 and 4097
+for an open one (the same tables serve Slime and Particles). In those tables the
+joins and the return segment of a closed path can deviate by up to half an
+interval (factor 0.500001), capped at two units, and shorter chords are allowed
+at tight turns. This preserves the authored return segment across sharp joins.
+Open paths use the same factor at their joins. The smallest table that meets the
+bounds is used, so no valid path changes its table. The check compares both
+interpolants at the same cumulative distance. The sampling check is a fidelity
+test of a uniform table, not a resource limit: the corner deviation of two
+units stays the limit, which is why a very long path with sharp corners can
+still be rejected after the 4097 entries.
 
 Each entry occupies 16 bytes (two Float32 position components and two
 Float32 unit tangent components). The original tables use 4,112 or 8,208 bytes and remain unchanged when they
-meet the bounds. Refined tables use 16,400 or 32,784 bytes. In all cases origin
+meet the bounds. Refined tables use 16,400, 32,784 or (open paths only) 65,552 bytes. In all cases origin
 and length are stored separately. Positions are offsets
 from the first anchor in logical canvas units. The table origin is relative
 to the movement region. Tangents are estimated from adjacent samples, with
@@ -337,12 +345,19 @@ paths; no change to the scene format, renderer or limits.
   keeps the proportions. A gesture is computed from the state at its start and is
   one Undo step.
 - A result the path, region or scene rejects (rectangle limits, sampling budget,
-  Slime emission interval) changes nothing.
+  Slime emission interval) changes nothing. A refusal of the path itself (too long,
+  too complex, invalid movement rectangle, anchors too close) is explained as such,
+  in the wording of the action (drawing or change), and never as a damaged scene file.
 
 **Refusals.** A path operation started with a button or menu (transform
 buttons, path templates, Paste Path) reports a refusal in a warning sheet with
 one OK button (`showingRefusal`). Gestures and pen drawing open no sheet: a
 frame drag keeps the last valid state, and the pen bar shows its own hint.
+An anchor or grip released at a position the path calculation refuses keeps the last
+valid shape (including valid steps of the same gesture) and shows the reason in a
+non-modal line above the canvas, with a hint on what to do. The line stays until the
+next successful change of that path or until the layer or the mode is left. Escape
+cancels without a message. Slime, Music Notes and Particles share this display.
 
 ## Path clipboard
 

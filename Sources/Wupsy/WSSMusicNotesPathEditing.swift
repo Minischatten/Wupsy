@@ -234,7 +234,62 @@ struct WSSMusicNotesPathGesture {
     var lastChecked: WSSMusicNotesPath
 }
 
+/// The reason a released anchor or grip was refused, shown above the canvas while the
+/// path still has the shape it had then and the layer is still being edited.
+struct WSSPathGestureNotice: Equatable {
+    let layer: WSSLayerID
+    let path: WSSMusicNotesPath?
+    let message: String
+}
+
 extension WSSEditorDocument {
+    /// The error the path or the scene gives for a draft, nil if both accept it.
+    func pathDraftError(_ path: WSSMusicNotesPath, layer id: WSSLayerID) -> Error? {
+        guard var layer = pathLayer(id) else { return nil }
+        do { _ = try path.prepare(in: layer.region) } catch { return error }
+        guard layer.validatesDraftsInScene,
+            let index = identity.layers.firstIndex(where: { $0.id == id })
+        else { return nil }
+        layer.path = path
+        var model = state.workingModel
+        model.layers[index].content = layer.content
+        do { _ = try model.scene() } catch { return error }
+        return nil
+    }
+
+    /// The notice while it still applies: same layer being edited, path as it was.
+    var visiblePathGestureNotice: WSSPathGestureNotice? {
+        guard let notice = pathGestureNotice, musicNotesPathGesture == nil,
+            notice.layer == musicNotesPathEditLayer, pathLayer(notice.layer)?.path == notice.path
+        else { return nil }
+        return notice
+    }
+
+    private func noticeMessage(for error: Error, layer id: WSSLayerID) -> String {
+        if case WSSSceneError.invalid(let detail) = error,
+            let reason = WSSPathRejection.reason(ofDetail: detail)
+        {
+            let named = pathLayer(id)?.pathErrorDetail(detail) ?? detail
+            return EditorErrorPresentation.message(
+                WSSPathRejection(reason: reason, context: .gesture, detail: named))
+        }
+        return EditorErrorPresentation.message(error)
+    }
+
+    /// After a gesture: the reason if the released shape was refused, else no notice.
+    private func updatePathGestureNotice(_ gesture: WSSMusicNotesPathGesture) {
+        if let error = pathDraftError(gesture.draft, layer: gesture.layer) {
+            let message = noticeMessage(for: error, layer: gesture.layer)
+            pathGestureNotice = .init(
+                layer: gesture.layer, path: pathLayer(gesture.layer)?.path, message: message)
+            NSAccessibility.post(
+                element: NSApp as Any, notification: .announcementRequested,
+                userInfo: [.announcement: message])
+        } else if gesture.original != state.workingModel {
+            pathGestureNotice = nil
+        }
+    }
+
     func changeMusicNotesPath(
         _ id: WSSLayerID, name: String, change: (inout WSSMusicNotesPath?) throws -> Void
     ) throws {
@@ -245,7 +300,9 @@ extension WSSEditorDocument {
         try layer.changePath(change)
         var model = state.workingModel
         model.layers[index].content = layer.content
-        try mutate(model, name: name)
+        do { try mutate(model, name: name) } catch {
+            throw WSSPathRejection.wrapping(error, in: .change)
+        }
     }
 
     func setMusicNotesPathEnabled(_ enabled: Bool, layer id: WSSLayerID) throws {
@@ -281,6 +338,7 @@ extension WSSEditorDocument {
 
     func leaveMusicNotesPathEditing(restoreTransform: Bool) {
         finishMusicNotesPathGesture()
+        pathGestureNotice = nil
         guard let id = musicNotesPathEditLayer else { return }
         musicNotesPathEditLayer = nil
         musicNotesPathAnchor = nil
@@ -288,6 +346,12 @@ extension WSSEditorDocument {
     }
 
     func reconcileMusicNotesPathEditing() {
+        if let notice = pathGestureNotice,
+            notice.layer != musicNotesPathEditLayer
+                || pathLayer(notice.layer)?.path != notice.path
+        {
+            pathGestureNotice = nil
+        }
         guard let id = musicNotesPathEditLayer else { return }
         if selection != .layer(id) || pathLayer(id)?.visible != true
             || pathLayer(id)?.usesActivePath != true
@@ -371,13 +435,9 @@ extension WSSEditorDocument {
         } else {
             if (try? gesture.draft.prepare(in: gesture.region)) != nil {
                 installMusicNotesPathDraft(gesture.draft, layer: gesture.layer)
-                // The released curve was rejected by a limit.
-                if let layer = pathLayer(gesture.layer), layer.validatesDraftsInScene,
-                    layer.path != gesture.draft
-                {
-                    NSSound.beep()
-                }
             }
+            // The released curve was refused: the path keeps its last valid shape.
+            updatePathGestureNotice(gesture)
             if gesture.original != state.workingModel {
                 registerModelUndo(gesture.original, name: WSSMusicNotesText.text("editPath"))
             }

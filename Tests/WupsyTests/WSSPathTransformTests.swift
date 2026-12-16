@@ -358,14 +358,23 @@ import simd
         try check(.mirrorVertically, id) { p, c in SIMD2(p.x, 2 * c.y - p.y) }
     }
 
+    func testAFlatStretchIsSampledByAFinerTable() throws {
+        // Rejected before the refinement of open paths: so flat that the 513 sample
+        // table could not follow it within two units. Now a finer table does.
+        let id = try notes()
+        let before = doc.state.workingModel
+        try doc.transformPath(.scale(x: 3, y: 0.5), layer: id)
+        XCTAssertNotEqual(doc.state.workingModel, before)
+        doc.undoManager.undo()
+        XCTAssertEqual(doc.state.workingModel, before)
+    }
+
     func testInvalidResultsChangeNothing() throws {
         let id = try notes()
         let before = doc.state.workingModel
         for change: WSSPathTransform in [
             .scale(x: 20, y: 20), .scale(x: 0.001, y: 1), .scale(x: 0, y: 1),
             .scale(x: -1, y: 1), .move(x: 2_000_000, y: 0), .rotate(degrees: .infinity),
-            // So flat that the curve can no longer be sampled accurately enough.
-            .scale(x: 3, y: 0.5),
         ] {
             XCTAssertThrowsError(try doc.transformPath(change, layer: id), "\(change)")
             XCTAssertEqual(doc.state.workingModel, before)

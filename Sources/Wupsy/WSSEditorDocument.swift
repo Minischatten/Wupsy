@@ -30,6 +30,8 @@ import SwiftUI
     @Published var highlightedDepthChange: WSSDepthChangeFocus?
     let pathPickerActions = WSSPathPickerActions()
     var musicNotesPathGesture: WSSMusicNotesPathGesture?
+    /// Why the last anchor or grip gesture was not taken over. Editor state only.
+    @Published var pathGestureNotice: WSSPathGestureNotice?
     var depthDrag: WSSDepthDrag?
     @Published var pathTransformInput = WSSPathTransformInput()
     /// Where paths are copied to and pasted from. Tests inject a private one.

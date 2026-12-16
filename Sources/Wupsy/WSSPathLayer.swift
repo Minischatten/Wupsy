@@ -43,6 +43,10 @@ extension WSSPathLayer {
         do {
             try change(&candidate)
         } catch WSSSceneError.invalid(let detail) {
+            if let reason = WSSPathRejection.reason(ofDetail: detail) {
+                throw WSSPathRejection(
+                    reason: reason, context: .change, detail: pathErrorDetail(detail))
+            }
             throw WSSSceneError.invalid(pathErrorDetail(detail))
         }
         guard allowsClosedPath || candidate?.closed != true else {

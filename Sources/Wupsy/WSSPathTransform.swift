@@ -239,6 +239,10 @@ extension WSSSceneDocumentV1.Layer.Content {
             return try replacingPath(
                 result.path, region: result.region, stretched: change.stretches)
         } catch WSSSceneError.invalid(let detail) {
+            if let reason = WSSPathRejection.reason(ofDetail: detail) {
+                throw WSSPathRejection(
+                    reason: reason, context: .change, detail: layer.pathErrorDetail(detail))
+            }
             throw WSSSceneError.invalid(layer.pathErrorDetail(detail))
         }
     }
@@ -268,7 +272,9 @@ extension WSSEditorDocument {
         endCanvasTransform()
         var model = state.workingModel
         model.layers[index].content = try model.layers[index].content.transformingPath(change)
-        try mutate(model, name: WSSPathTransformText.text(change.undoKey))
+        do { try mutate(model, name: WSSPathTransformText.text(change.undoKey)) } catch {
+            throw WSSPathRejection.wrapping(error, in: .change)
+        }
     }
 }
 

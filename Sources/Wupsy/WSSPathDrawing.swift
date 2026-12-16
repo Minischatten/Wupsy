@@ -188,7 +188,9 @@ struct WSSPathDrawing: Equatable {
                 x: Float(x), y: Float(y), width: Float(maximumX - x),
                 height: Float(maximumY - y))
         }
-        try WSSMusicNotesLayer.validateRegion(target)
+        do { try WSSMusicNotesLayer.validateRegion(target) } catch {
+            throw WSSPathRejection.wrapping(error, in: .drawing)
+        }
         let origin = SIMD2(Double(target.x), Double(target.y))
         let size = SIMD2(Double(target.width), Double(target.height))
         func unit(_ point: SIMD2<Double>) -> SIMD2<Double> {
@@ -218,7 +220,9 @@ struct WSSPathDrawing: Equatable {
         }
         let path = WSSMusicNotesPath(
             enabled: true, closed: closed, direction: base.direction, anchors: list)
-        _ = try path.prepare(in: target)
+        do { _ = try path.prepare(in: target) } catch {
+            throw WSSPathRejection.wrapping(error, in: .drawing)
+        }
         return (path, target)
     }
 

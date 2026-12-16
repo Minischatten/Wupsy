@@ -10,6 +10,8 @@ struct WSSMusicNotesPath: Codable, Equatable {
     static let standardSampleCount = 257
     static let maximumSampleCount = 513
     static let maximumClosedSampleCount = 2049
+    /// Refinement stages of open paths, tried only after 257 and 513 samples fail.
+    static let openRefinementSampleCounts = [1025, 2049, 4097]
 
     enum Direction: String, Codable { case forward, reverse }
 
@@ -169,6 +171,15 @@ struct WSSMusicNotesPath: Codable, Equatable {
         return try preparation.table(for: key) { try makeTable(scale: scale) }
     }
 
+    /// An uncached table with a given set of open-path refinement stages, so tests
+    /// can compare against the earlier behavior (no stages) and check that the
+    /// smallest sufficient stage is used.
+    func table(in region: WSSSceneDocumentV1.Region, openStages: [Int]) throws -> Table {
+        try WSSMusicNotesLayer.validateRegion(region)
+        return try makeTable(
+            scale: SIMD2(Double(region.width), Double(region.height)), openStages: openStages)
+    }
+
     private func flattened(scale: SIMD2<Double>) throws -> (
         origin: SIMD2<Double>, vertices: [Vertex], joins: [Double]
     ) {
@@ -223,7 +234,9 @@ struct WSSMusicNotesPath: Codable, Equatable {
         )
     }
 
-    private func makeTable(scale: SIMD2<Double>) throws -> Table {
+    private func makeTable(
+        scale: SIMD2<Double>, openStages: [Int] = WSSMusicNotesPath.openRefinementSampleCounts
+    ) throws -> Table {
         let (origin, vertices, joins) = try flattened(scale: scale)
         let length = vertices[vertices.count - 1].distance
         let standard = Self.resample(vertices, length: length, count: Self.standardSampleCount)
@@ -246,6 +259,18 @@ struct WSSMusicNotesPath: Codable, Equatable {
             {
                 // Refine only closures the old tables cannot describe. Existing
                 // valid tables keep their original positions and tangents.
+                fine = refined
+            } else if !closed,
+                let refined = openStages.lazy.map({
+                    Self.resample(vertices, length: length, count: $0)
+                }).first(where: {
+                    Self.fits(
+                        $0, vertices: vertices, length: length, joins: joins, halfInterval: true)
+                })
+            {
+                // Sharp corners on long open paths: the smallest finer table that
+                // keeps the corner error within the same two units. Paths that
+                // fit 257 or 513 samples never get here and keep their tables.
                 fine = refined
             } else {
                 throw WSSSceneError.invalid("musicNotes path sampling budget")
@@ -297,7 +322,7 @@ struct WSSMusicNotesPath: Codable, Equatable {
 
     private static func fits(
         _ points: [SIMD2<Double>], vertices: [Vertex], length: Double, joins: [Double]?,
-        closingStart: Double? = nil
+        closingStart: Double? = nil, halfInterval: Bool = false
     ) -> Bool {
         let intervals = points.count - 1
         let step = length / Double(intervals)
@@ -319,7 +344,7 @@ struct WSSMusicNotesPath: Codable, Equatable {
         let tolerance = joins == nil ? min(0.25, step * 0.08) : min(1, step * 0.12)
         // Arc-length interpolation across a reversal can deviate by half
         // a sample interval. The fallback still caps error at two units.
-        let joinTolerance = min(2, step * (closingStart == nil ? 0.49 : 0.500001))
+        let joinTolerance = min(2, step * (closingStart == nil && !halfInterval ? 0.49 : 0.500001))
         return vertices.allSatisfy { vertex in
             let index = vertex.distance / length * Double(intervals)
             let lower = min(intervals - 1, Int(index))

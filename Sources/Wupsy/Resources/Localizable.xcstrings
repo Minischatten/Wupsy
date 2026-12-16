@@ -9476,13 +9476,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Pfad ist für den Bewegungsrahmen dieser Ebene zu lang oder zu stark gekrümmt."
+            "value": "Der Pfad ist für die Pfadberechnung im Bewegungsrahmen dieser Ebene zu lang, hat zu scharfe Ecken oder ist zu stark gekrümmt."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The path is too long or too tightly curved for this layer’s movement rectangle."
+            "value": "The path is too long, has corners too sharp, or is too tightly curved for the path calculation in this layer’s movement rectangle."
           }
         }
       }
@@ -26779,6 +26779,210 @@
           "stringUnit": {
             "state": "translated",
             "value": "Resize Birth Region"
+          }
+        }
+      }
+    },
+    "editor.path.reject.sampling.drawing": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pfad wurde noch nicht übernommen: Er ist für die Pfadberechnung zu lang oder hat zu scharfe Ecken. Nimm den letzten Punkt zurück, setze die Punkte enger zusammen oder ziehe an einem Punkt eine Kurve, um die Ecke abzurunden. Die Szene ist unverändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The path was not applied yet: it is too long or has corners too sharp for the path calculation. Remove the last point, place the points closer together, or drag on a point to round the corner. The scene is unchanged."
+          }
+        }
+      }
+    },
+    "editor.path.reject.sampling.change": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pfad wäre danach für die Pfadberechnung zu lang oder hätte zu scharfe Ecken. Wähle eine kleinere Änderung oder runde die Ecken mit Griffen ab. Der Pfad ist unverändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afterwards the path would be too long or have corners too sharp for the path calculation. Choose a smaller change or round the corners with grips. The path is unchanged."
+          }
+        }
+      }
+    },
+    "editor.path.reject.complexity.drawing": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pfad wurde noch nicht übernommen: Er ist für die Pfadberechnung zu stark gekrümmt oder zu verwickelt. Nimm den letzten Punkt zurück oder verwende weniger enge, flachere Kurven. Die Szene ist unverändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The path was not applied yet: it is too tightly curved or too intricate for the path calculation. Remove the last point or use wider, flatter curves. The scene is unchanged."
+          }
+        }
+      }
+    },
+    "editor.path.reject.complexity.change": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pfad wäre danach für die Pfadberechnung zu stark gekrümmt oder zu verwickelt. Wähle eine kleinere Änderung oder flachere Kurven. Der Pfad ist unverändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afterwards the path would be too tightly curved or too intricate for the path calculation. Choose a smaller change or flatter curves. The path is unchanged."
+          }
+        }
+      }
+    },
+    "editor.path.reject.region.drawing": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pfad wurde noch nicht übernommen: Sein Bewegungsrahmen wäre zu groß (höchstens 8192 Pixel je Seite und 32 Millionen Pixel Fläche). Setze die Punkte näher zusammen. Die Szene ist unverändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The path was not applied yet: its movement rectangle would be too large (at most 8192 pixels per side and 32 million pixels in area). Place the points closer together. The scene is unchanged."
+          }
+        }
+      }
+    },
+    "editor.path.reject.region.change": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Bewegungsrahmen des Pfades wäre danach zu groß (höchstens 8192 Pixel je Seite und 32 Millionen Pixel Fläche). Wähle eine kleinere Änderung. Der Pfad ist unverändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afterwards the path’s movement rectangle would be too large (at most 8192 pixels per side and 32 million pixels in area). Choose a smaller change. The path is unchanged."
+          }
+        }
+      }
+    },
+    "editor.path.reject.tooClose.drawing": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pfad wurde noch nicht übernommen: Zwei aufeinanderfolgende Punkte liegen zu dicht beieinander. Setze den nächsten Punkt weiter entfernt. Die Szene ist unverändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The path was not applied yet: two neighboring points are too close together. Place the next point farther away. The scene is unchanged."
+          }
+        }
+      }
+    },
+    "editor.path.reject.tooClose.change": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danach lägen zwei aufeinanderfolgende Punkte des Pfades zu dicht beieinander. Wähle eine kleinere Änderung. Der Pfad ist unverändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afterwards two neighboring points of the path would be too close together. Choose a smaller change. The path is unchanged."
+          }
+        }
+      }
+    },
+    "editor.path.reject.sampling.gesture": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pfad bleibt auf der letzten gültigen Form: Mit dieser Position wäre er für die Pfadberechnung zu lang oder hätte zu scharfe Ecken. Ziehe den Punkt weniger weit, runde die Ecke mit Griffen ab oder verkleinere den Bewegungsrahmen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The path stays at its last valid shape: at this position it would be too long or have corners too sharp for the path calculation. Drag the point less far, round the corner with grips, or make the movement rectangle smaller."
+          }
+        }
+      }
+    },
+    "editor.path.reject.complexity.gesture": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pfad bleibt auf der letzten gültigen Form: Mit dieser Position wäre er für die Pfadberechnung zu stark gekrümmt oder zu verwickelt. Ziehe den Punkt oder Griff weniger weit oder verwende flachere Kurven."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The path stays at its last valid shape: at this position it would be too tightly curved or too intricate for the path calculation. Drag the point or grip less far, or use flatter curves."
+          }
+        }
+      }
+    },
+    "editor.path.reject.region.gesture": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pfad bleibt auf der letzten gültigen Form: Sein Bewegungsrahmen wäre zu groß (höchstens 8192 Pixel je Seite und 32 Millionen Pixel Fläche). Ziehe den Punkt näher an die übrigen Punkte."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The path stays at its last valid shape: its movement rectangle would be too large (at most 8192 pixels per side and 32 million pixels in area). Drag the point closer to the other points."
+          }
+        }
+      }
+    },
+    "editor.path.reject.tooClose.gesture": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pfad bleibt auf der letzten gültigen Form: Zwei aufeinanderfolgende Punkte lägen zu dicht beieinander. Ziehe den Punkt weiter vom Nachbarpunkt weg."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The path stays at its last valid shape: two neighboring points would be too close together. Drag the point farther from its neighbor."
           }
         }
       }

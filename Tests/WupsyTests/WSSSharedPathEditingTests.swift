@@ -71,8 +71,13 @@ import simd
         XCTAssertEqual(
             detail { try notes.changePath(invalid) }, "musicNotes path anchor insertion")
         let region = WSSSceneDocumentV1.Region(x: 0, y: 0, width: 0, height: 10)
-        XCTAssertEqual(
-            detail { try other.changePath { _ = try $0?.prepare(in: region) } }, "slime region")
+        // A preparation limit is a path rejection of an interactive change, still
+        // naming this layer in its technical detail.
+        XCTAssertThrowsError(try other.changePath { _ = try $0?.prepare(in: region) }) {
+            XCTAssertEqual(
+                $0 as? WSSPathRejection,
+                WSSPathRejection(reason: .region, context: .change, detail: "slime region"))
+        }
         XCTAssertEqual(other.pathErrorDetail("canvas size"), "canvas size")
         try notes.changePath { try $0?.setClosed(true, in: other.region) }
         XCTAssertEqual(notes.path?.closed, true)

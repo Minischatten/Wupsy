@@ -127,6 +127,13 @@ extension WSSEditorDocument {
             restoreModeAfterDrawing(drawing)
             return true
         } catch {
+            var error = error
+            // The technical detail names the layer, not Music Notes, where it began.
+            if let rejection = error as? WSSPathRejection, let layer = pathLayer(drawing.layer) {
+                error = WSSPathRejection(
+                    reason: rejection.reason, context: rejection.context,
+                    detail: layer.pathErrorDetail(rejection.detail))
+            }
             drawing.hint = .invalid
             drawing.failure = EditorErrorPresentation.message(error)
             pathDrawing = drawing
@@ -235,5 +242,20 @@ extension WSSEditorDocument {
             ?? particlesLayer(id)?.perspective
         guard let perspective else { return false }
         return perspective.enabled && perspective.start != perspective.end
+    }
+}
+
+/// Shown above the canvas while a refused anchor or grip gesture explains itself.
+struct WSSPathGestureNoticeBar: View {
+    @ObservedObject var document: WSSEditorDocument
+
+    var body: some View {
+        if let notice = document.visiblePathGestureNotice {
+            Label(notice.message, systemImage: "exclamationmark.triangle")
+                .wupsyFont(.caption).fontWeight(.semibold).foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+                .wupsyPadding(.horizontal, 10).wupsyPadding(.bottom, 8)
+                .accessibilityIdentifier("wss.path.notice")
+        }
     }
 }

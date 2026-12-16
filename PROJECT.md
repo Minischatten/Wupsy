@@ -287,8 +287,12 @@ investigation; none is marked as fixed.
   `request(offset:)` published `state = .loading`); reproduced in the VM only. T1b: `request` publishes
   `.loading` only while a wallpaper is selected; `state` is meaningful only with `wallpaperID`. Regression
   tests in `WSSLibraryLivePreviewTests`. Done, manually accepted, no CI.
-- Found in the macOS 15 check, also on macOS 27, to be investigated in a separate work package: after a rejected
-  path extension (Slime, "sampling budget") path points stop moving; the error text names `musicNotes` for Slime.
+- Path sampling and gesture feedback (T4, B1) done, manually accepted (Mac, macOS 15 VM), no CI: open paths try
+  1025/2049/4097 table entries after 513 (limits and 2 px cap unchanged, closed paths untouched, no 4097 for
+  them); refused path edits show path-specific de/en texts, refused anchor/grip releases a non-modal reason line.
+  Stage costs were measured only with another Wupsy running and 2560 px drawables: valid for comparison only.
+  Open observation: a canvas move mode that once hung is not reliably reproduced; investigate only with new
+  concrete evidence (Space/focus handling untouched).
 - Test incidents never investigated: one Starfield authoring failure and two window miniaturize timeouts in
   large runs.
 - A library window once not visible after wake; a one-time return to the previous Space after **Open

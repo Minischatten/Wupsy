@@ -56,6 +56,7 @@ struct WSSEditorView: View {
                 WSSMaskCanvasTools(document: document)
                 WSSDirectionBrushTools(document: document)
                 WSSPathDrawingBar(document: document)
+                WSSPathGestureNoticeBar(document: document)
                 WSSCanvasView(document: document, zoom: $zoom)
                     .id(ObjectIdentifier(document))
                     .focusable().focused($canvasFocused)

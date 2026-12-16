@@ -163,6 +163,7 @@ struct WSSPathClipboard: Equatable {
             if detail.hasSuffix("sampling budget") || detail.contains(" subdivision ") {
                 throw WSSPathClipboardError.tooComplex
             }
+            if detail.hasSuffix(" region") { throw WSSPathClipboardError.frame }
             throw WSSSceneError.invalid(detail)
         }
     }

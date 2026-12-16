@@ -139,7 +139,7 @@ unchanged, if any rule fails.
 | Number of anchors | 2 to 16 |
 | Every coordinate | finite, 0 to 1 inclusive |
 | Neighboring anchors | at least 0.01 pixels apart, also across the closure of a closed path |
-| Curve complexity | very long curves with sharp turns or reversals can exceed the sampling budget of the renderer and are rejected |
+| Curve complexity | very long curves with sharp turns or reversals can exceed the sampling accuracy of the path table (finest table: 4097 entries for open paths) and are rejected; a movement rectangle outside the limits is reported as such |
 
 The geometry is checked twice: in the frame of the text and again in the movement
 rectangle of the target layer. The usual checks of the scene apply as well.
