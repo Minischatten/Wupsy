@@ -205,7 +205,7 @@ Latest release: [Wupsy 0.10.0 (Build 7)](https://github.com/Minischatten/Wupsy/r
 published 2026-12-15. The tag `v0.10.0` points to `4a3dd8c`, the commit built by the successful CI run
 49639623240; later commits change only documentation. The original CI artifact passed the artifact
 checks on a physical Mac and in the macOS 26 VM, and the update from 0.9.1 kept library, playlists and
-settings. Accepted limitations: macOS 14 and 15 are not practically verified, the VM and CI cannot
+settings. Accepted limitations: macOS 14 is not practically verified (macOS 15 was, see the release plan), the VM and CI cannot
 confirm on-screen Metal presentation, and wired multi-display setups are tested only as listed under
 known limitations. Releases stay ad-hoc signed without notarization.
 The [built-in manual](docs/MANUAL.md) is complete for 0.10.0. Its 15 chapters
@@ -250,7 +250,7 @@ release validation show only the two [accepted accessibility warnings](CONTRIBUT
 
 The last complete CI run covered 0.10.0. The [compatibility check](CONTRIBUTING.md#compiler-compatibility-check)
 has passed; later Swift changes require it again. Report coverage gaps, including the absence of
-practical verification on macOS 14 and 15.
+practical verification on macOS 14.
 
 ## Release plan
 
@@ -259,13 +259,15 @@ Open and planned work needs a separate work order and explicit approval of the p
 - A [parametric spiral generator](docs/FUTURE-IDEAS.md#easier-bézier-path-editing) remains a maintainer
   decision. [Context help](docs/FUTURE-IDEAS.md#context-help-from-the-editor) is unordered. Further path
   tools need their own order.
-- macOS 15: no concrete incompatibility found (T2a). Building with older Swift is not a requirement
-  (Swift 6.2.4 fails to type-check six expressions; not fixed by decision, see
-  [toolchain](CONTRIBUTING.md#development-and-checks)). The manual workflow `macos15-compat.yml`
-  ([artifact check](CONTRIBUTING.md#macos-15-artifact-check)) checks a development DMG built on
-  macos-26 (run id input) on macOS 15, with no XCTest run; implemented and checked locally, the actual
-  GitHub run is pending. The macOS 15 VM exists; its practical check (T2c) needs an order. GitHub has no macOS 14
-  runner since 2026-11-02.
+- macOS 15 check completed (accepted): no incompatibility found. The [artifact check](CONTRIBUTING.md#macos-15-artifact-check) of the
+  released 0.10.0 DMG (build 7, SDK 26.5, minos 14.0) passed on macOS 15.8.3 (no compile, no XCTest). A
+  practical check in the macOS 15.8.4 VM with a development build including the T1 fix (wallpaper types,
+  playback, playlists, widgets, editor, backup/restore, preview teardown, quit and restart) found no macOS 15
+  defect and no crash; the T1 message did not appear (no comparison with the uncorrected build). It was a
+  manual representative check on a virtual GPU, not a full release acceptance. Building with older Swift is not a requirement (Swift
+  6.2.4 fails to type-check six expressions; not fixed by decision, see
+  [toolchain](CONTRIBUTING.md#development-and-checks)). Not covered: macOS 14, on-screen Metal, real
+  displays, performance. GitHub has no macOS 14 runner since 2026-11-02.
 
 ### Open observations and deferred work
 
@@ -281,6 +283,9 @@ investigation; none is marked as fixed.
   `request(offset:)` published `state = .loading`); reproduced in the VM only. T1b: `request` publishes
   `.loading` only while a wallpaper is selected; `state` is meaningful only with `wallpaperID`. Regression
   tests in `WSSLibraryLivePreviewTests`. Done, manually accepted, no CI.
+- Found in the macOS 15 check, also on macOS 27, to be investigated in separate work packages: after a rejected path extension (Slime, "sampling
+  budget") path points stop moving; the error text names `musicNotes` for Slime; a library item with a
+  decomposed (non-NFC) file name makes the backup fail with "Unsafe or oversized backup path".
 - Test incidents never investigated: one Starfield authoring failure and two window miniaturize timeouts in
   large runs.
 - A library window once not visible after wake; a one-time return to the previous Space after **Open
