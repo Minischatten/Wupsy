@@ -259,7 +259,11 @@ Open and planned work needs a separate work order and explicit approval of the p
 - A [parametric spiral generator](docs/FUTURE-IDEAS.md#easier-bézier-path-editing) remains a maintainer
   decision. [Context help](docs/FUTURE-IDEAS.md#context-help-from-the-editor) is unordered. Further path
   tools need their own order.
-- For a later version, examine whether an additional macOS 15 VM is feasible.
+- macOS 15: the T2a analysis found no concrete incompatibility. T2b added the manual workflow
+  `macos15-compat.yml` ([compatibility check](CONTRIBUTING.md#macos-15-compatibility-check)), prepared and
+  checked locally; the actual macOS 15 CI run is still pending. T2c (a macOS 15 VM, first checking whether
+  a restore image can still be installed) needs its own order. GitHub has no macOS 14 runner since
+  2026-11-02.
 
 ### Open observations and deferred work
 

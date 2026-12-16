@@ -112,6 +112,47 @@ swift test --skip-build … --skip   '^WupsyTests\.([A-V]|WSS[A-E])'   # part 2
 - The first full CI run with this build took about 37 instead of 69 minutes (a single
   run, not a guaranteed run time).
 
+### macOS 15 compatibility check
+
+`.github/workflows/macos15-compat.yml` ("macOS 15 compatibility check") is started manually
+and is independent of the macOS workflow and its release gate. It is **no release
+evidence**; it uploads logs only, never an app, and publishes nothing. It runs on the
+standard `macos-15` runner (ARM64, 3 cores, 7 GB) with Xcode 26.3 (Swift 6.2.x), the
+newest toolchain of that image; every job fails at once if the OS, the architecture or
+the toolchain differs. Standard runners are free for this public repository (larger
+runners are billed and are not used). The image will be retired on 2027-11-29.
+
+- **Build job:** the regular `scripts/build-app.sh` (no DMG), then
+  `scripts/ci-compat-app.sh check` (arm64, `minos 14.0`, SDK, Info.plist, ad-hoc
+  signature) and `scripts/ci-compat-app.sh smoke`: an isolated benchmark-mode start
+  with an empty synthetic library. It proves that the program loads under macOS 15,
+  reaches the isolated initialization and runs for 15 s without a crash report. It is
+  not an interactive start: menu bar, wallpapers, windows and rendering are not
+  checked. A quit through an Apple event is reported separately; the SIGTERM fallback
+  is a warning, not a pass.
+- **Input `scope`:** `representative` (default) builds the tests with the options of the
+  macOS workflow and runs the classes of `scripts/ci-compat-classes.txt`
+  (`scripts/ci-compat-select.sh`). A class without a test, an empty selection or a
+  different number of reported tests fails the job. `full` runs the whole suite in the
+  two parts of the macOS workflow with its unchanged scripts; the last job checks that
+  both parts are disjoint and complete. A class list needs maintenance when classes
+  are renamed.
+- **Records:** every job writes provenance (commit, run, image, OS, Xcode, Swift, SDK,
+  options, hardware) and a stage table (`scripts/ci-compat-env.sh`) into the job summary
+  and the artifact `macos15-compat-*`. The table names the first failing stage and
+  what kind of cause it points to: provisioning or toolchain, compiler or build
+  system, metadata, program start, test selection, or tests. A failing test needs its
+  own cause analysis.
+- **Limits:** a build error under Swift 6.2 says nothing about a Wupsy built with a newer
+  toolchain, and a pass does not cover Metal presentation, GPU performance, the menu
+  bar, real displays or macOS 14. The test options are those of the macOS workflow;
+  a toolchain that rejects one of them fails the job instead of dropping it.
+- **Later variant (not implemented):** to check an app built with the regular newer
+  toolchain on macOS 15, add a job on `macos-15` that downloads the artifact `Wupsy-development` of an earlier
+  macOS workflow run (input `run-id`, permission `actions: read`, artifacts are kept for
+  7 days), verifies its checksum and provenance file, mounts the DMG and runs
+  `scripts/ci-compat-app.sh check` and `smoke` on the app. It needs no Swift 6.2 build.
+
 ### Compiler warnings
 
 Product and test sources should compile without warnings. Fix the cause instead
