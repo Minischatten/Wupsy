@@ -1,8 +1,11 @@
 #!/bin/bash
-# Release build checks and isolated start of the macOS 15 compatibility workflow
+# Checks of the built app and isolated start in the macOS 15 artifact check
 # (.github/workflows/macos15-compat.yml). Never part of the release gate.
 #
-#   ci-compat-app.sh check <Wupsy.app>            independent checks of the built bundle
+#   ci-compat-app.sh check <Wupsy.app>            independent checks of the built bundle; expected
+#                                                 version and build come from EXPECT_VERSION and
+#                                                 EXPECT_BUILD (the artifact's provenance), the
+#                                                 deployment target from scripts/config.sh
 #   ci-compat-app.sh smoke <Wupsy.app> <workdir>  isolated benchmark-mode start
 #
 # The start is the isolated benchmark launch of CONTRIBUTING.md with an empty synthetic
@@ -20,18 +23,20 @@ mkdir -p "$DIR"
 
 check() {
     local app="$1" bin="$1/Contents/MacOS/Wupsy" plist="$1/Contents/Info.plist" failed=0
-    local sdk
-    sdk=$(xcrun --sdk macosx --show-sdk-version)
-    echo "SDK of this toolchain: $sdk"
+    [ -x "$bin" ] && [ -f "$plist" ] || { echo "::error::$app is not an app bundle with Contents/MacOS/Wupsy and Info.plist."; return 1; }
     echo "archs: $(xcrun lipo -archs "$bin")"
     xcrun vtool -show-build "$bin"
     [ "$(xcrun lipo -archs "$bin")" = "arm64" ] || { echo "::error::Not an arm64-only executable."; failed=1; }
-    if ! xcrun vtool -show-build "$bin" | awk -v min="$MACOS_DEPLOYMENT_TARGET" -v sdk="$sdk" '
+    # The SDK is the one the app was built with, not the one of this runner.
+    local app_sdk
+    app_sdk=$(xcrun vtool -show-build "$bin" | awk '$1 == "sdk" { print $2; exit }')
+    echo "app_sdk=$app_sdk" > "$DIR/app-info.txt"
+    if ! xcrun vtool -show-build "$bin" | awk -v min="$MACOS_DEPLOYMENT_TARGET" '
         $1 == "platform" && $2 == "MACOS" { p++ }
         $1 == "minos" && ($2 == min || $2 == min ".0") { m++ }
-        $1 == "sdk" && index($2, sdk) == 1 { s++ }
+        $1 == "sdk" && $2 ~ /^[0-9]+(\.[0-9]+)*$/ { s++ }
         END { exit !(p == 1 && m == 1 && s == 1) }'; then
-        echo "::error::Mach-O build version differs from minos $MACOS_DEPLOYMENT_TARGET / SDK $sdk."
+        echo "::error::Mach-O build version is not exactly one macOS platform with minos $MACOS_DEPLOYMENT_TARGET and an SDK."
         failed=1
     fi
     local minimum version build
@@ -40,8 +45,11 @@ check() {
     build=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")
     echo "Info.plist: LSMinimumSystemVersion=$minimum version=$version build=$build"
     [ "$minimum" = "$MACOS_DEPLOYMENT_TARGET" ] || { echo "::error::LSMinimumSystemVersion differs from $MACOS_DEPLOYMENT_TARGET."; failed=1; }
-    [ "$version" = "$VERSION" ] || { echo "::error::Version differs from VERSION."; failed=1; }
-    [ "$build" = "$BUILD_NUMBER" ] || { echo "::error::Build number differs from $BUILD_NUMBER."; failed=1; }
+    [ "$version" = "${EXPECT_VERSION:-$VERSION}" ] || { echo "::error::Version differs from the expected ${EXPECT_VERSION:-$VERSION}."; failed=1; }
+    [ "$build" = "${EXPECT_BUILD:-$BUILD_NUMBER}" ] || { echo "::error::Build number differs from the expected ${EXPECT_BUILD:-$BUILD_NUMBER}."; failed=1; }
+    echo "app_version=$version" >> "$DIR/app-info.txt"
+    echo "app_build=$build" >> "$DIR/app-info.txt"
+    echo "app_minos=$MACOS_DEPLOYMENT_TARGET" >> "$DIR/app-info.txt"
     local signature
     signature=$(codesign -dv --verbose=2 "$app" 2>&1)
     echo "$signature" | grep -E "^(Identifier|Signature|CodeDirectory|Format)" || true

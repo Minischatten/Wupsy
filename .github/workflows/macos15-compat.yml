@@ -1,25 +1,25 @@
-name: macOS 15 compatibility check
-# Manual compatibility check on macOS 15 with Xcode 26.3 (Swift 6.2.x), the newest toolchain
-# of the macos-15 runner image. It builds the release app, checks it, starts it in the
-# isolated benchmark mode and runs the tests of the chosen scope. It is NO release evidence:
-# it is independent of the macOS workflow (ci.yml) and its release gate, uploads only logs
-# and no app, and never publishes anything. See CONTRIBUTING.md, "macOS 15 compatibility
-# check".
-run-name: macOS 15 compatibility check (${{ inputs.scope }}, ${{ github.ref_name }})
+name: macOS 15 artifact check
+# Manual check of an already built development artifact on macOS 15. It takes the DMG
+# that the macOS workflow (ci.yml) built with the regular toolchain, verifies its origin
+# and checksum, checks the app's metadata and starts it once in the isolated benchmark mode.
+# It compiles nothing and runs no XCTest suite, it is NO release evidence and no
+# replacement for an interactive check, it uploads only logs and publishes nothing.
+# See CONTRIBUTING.md, "macOS 15 artifact check".
+run-name: macOS 15 artifact check (run ${{ inputs.run_id }}, ${{ github.ref_name }})
 on:
   workflow_dispatch:
     inputs:
-      scope:
+      run_id:
         description: >-
-          representative: about 50 test classes chosen for OS-dependent behavior.
-          full: the whole suite in the two parts of the macOS workflow.
-        type: choice
-        options:
-          - representative
-          - full
-        default: representative
+          Run id of a completed macOS workflow (ci.yml) run of this repository. The
+          number at the end of its address. The run must still hold its artifact
+          Wupsy-development (kept for 7 days).
+        type: string
+        required: true
 permissions:
   contents: read
+  # Needed to read the run and to download the artifact of another run.
+  actions: read
 # Its own group: never cancels, and is never cancelled by, a run of the macOS workflow.
 concurrency:
   group: macos15-compat-${{ github.ref }}
@@ -28,46 +28,71 @@ defaults:
   run:
     shell: bash
 env:
-  # Xcode 26.3 is the newest Xcode of the macos-15 image (Swift 6.2.3, SDK macOS 26.2).
-  # The image default is Xcode 16.4, so the version is selected explicitly. The first step
-  # of every job fails if the OS, the architecture or the toolchain is not the expected one.
-  DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
   EXPECT_MACOS_MAJOR: '15'
-  EXPECT_XCODE: '26.3'
-  EXPECT_SWIFT_PREFIX: '6\.2'
-  SCOPE: ${{ inputs.scope }}
-  # Same options and the same part pattern as the macOS workflow (ci.yml). No option is
-  # dropped or replaced: if Swift 6.2 does not support one, the job fails and says so.
-  TEST_PART_1: '^WupsyTests\.([A-V]|WSS[A-E])'
-  TEST_OPTIONS: '--build-system swiftbuild --jobs 2 -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug'
+  ARTIFACT_RUN_ID: ${{ inputs.run_id }}
 jobs:
-  build:
-    name: Release build and isolated start (macOS 15)
-    runs-on: macos-15
-    timeout-minutes: 90
-    env:
-      JOB_TIMEOUT_MINUTES: '90'
+  resolve:
+    name: Select and validate the run and its artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Provenance and toolchain check
-        run: scripts/ci-compat-env.sh provenance build
-      # The regular release build; no DMG, no signing identity (ad hoc).
-      - name: Release build
+      - name: Validate run and artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          scripts/ci-compat-env.sh stage build -- bash -o pipefail -c \
-            'scripts/ci-resource-log.sh run build -- env DIST_DIR="$PWD/dist/compat" bash scripts/build-app.sh 2>&1 | tee "$RUNNER_TEMP/compat/build.log"'
-      - name: Check the built app
+          set -o pipefail
+          scripts/ci-compat-artifact.sh resolve "$ARTIFACT_RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  check:
+    name: Check the artifact on macOS 15
+    needs: resolve
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Runner check
+        run: scripts/ci-compat-env.sh provenance artifact-check
+      # The run was validated by the first job; this job validates it again, because its
+      # records belong into the artifact of this job, and downloads exactly that artifact.
+      - name: Select the run again
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          scripts/ci-compat-env.sh stage resolve -- bash -o pipefail -c \
+            'scripts/ci-compat-artifact.sh resolve "$ARTIFACT_RUN_ID" 2>&1 | tee "$RUNNER_TEMP/compat/resolve.log"'
+      # By name: the selection above has shown that this run holds exactly one such artifact.
+      - name: Download the artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Wupsy-development
+          run-id: ${{ inputs.run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/artifact
+      - name: Verify checksum, content and provenance
+        run: |
+          scripts/ci-compat-env.sh stage artifact-verify -- bash -o pipefail -c \
+            'scripts/ci-compat-artifact.sh verify "$RUNNER_TEMP/artifact" 2>&1 | tee "$RUNNER_TEMP/compat/verify.log"'
+          cat "$RUNNER_TEMP/compat/expect.env" >> "$GITHUB_ENV"
+      - name: Open the disk image
+        run: |
+          scripts/ci-compat-env.sh stage artifact-mount -- bash -o pipefail -c \
+            'scripts/ci-compat-artifact.sh mount "$RUNNER_TEMP/artifact" "$RUNNER_TEMP/unpacked" 2>&1 | tee "$RUNNER_TEMP/compat/mount.log"'
+      - name: Check the app
         run: |
           scripts/ci-compat-env.sh stage app-check -- bash -o pipefail -c \
-            'scripts/ci-compat-app.sh check dist/compat/Wupsy.app 2>&1 | tee "$RUNNER_TEMP/compat/app-check.log"'
+            'scripts/ci-compat-app.sh check "$RUNNER_TEMP/unpacked/app/Wupsy.app" 2>&1 | tee "$RUNNER_TEMP/compat/app-check.log"'
       # Isolated benchmark-mode start with an empty synthetic library. Not an interactive
       # start of the app; see scripts/ci-compat-app.sh for what it does and does not prove.
       - name: Isolated start
         run: |
           scripts/ci-compat-env.sh stage smoke-start -- bash -o pipefail -c \
-            'scripts/ci-compat-app.sh smoke dist/compat/Wupsy.app "$RUNNER_TEMP/compat-smoke" 2>&1 | tee "$RUNNER_TEMP/compat/smoke.log"'
+            'scripts/ci-compat-app.sh smoke "$RUNNER_TEMP/unpacked/app/Wupsy.app" "$RUNNER_TEMP/compat-smoke" 2>&1 | tee "$RUNNER_TEMP/compat/smoke.log"'
       - name: Collect crash reports
         if: ${{ always() }}
         run: |
@@ -75,156 +100,18 @@ jobs:
           cp ~/Library/Logs/DiagnosticReports/Wupsy* "$RUNNER_TEMP/compat/" 2>/dev/null || true
       - name: Summary
         if: ${{ always() }}
-        run: scripts/ci-compat-env.sh summary "$RUNNER_TEMP/compat" >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload logs
-        if: ${{ always() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: macos15-compat-build
-          path: ${{ runner.temp }}/compat
-          retention-days: 7
-          if-no-files-found: warn
-          overwrite: true
-
-  tests-representative:
-    name: Tests, representative scope (macOS 15)
-    if: ${{ inputs.scope == 'representative' }}
-    runs-on: macos-15
-    timeout-minutes: 90
-    env:
-      NSUnbufferedIO: 'YES'
-      JOB_TIMEOUT_MINUTES: '90'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Provenance and toolchain check
-        run: scripts/ci-compat-env.sh provenance tests-representative
-      - name: Register app document and drag types
-        run: scripts/ci-compat-env.sh stage register -- scripts/register-test-app.sh
-      - name: Test build
         run: |
-          scripts/ci-compat-env.sh stage test-build -- bash -o pipefail -c \
-            'scripts/ci-resource-log.sh run test-build -- swift build --build-tests $TEST_OPTIONS 2>&1 | tee "$RUNNER_TEMP/compat/test-build.log"'
-      - name: Test selection
-        run: scripts/ci-compat-env.sh stage test-select -- scripts/ci-compat-select.sh select "$RUNNER_TEMP/compat/selection"
-      - name: Tests, representative scope
-        run: scripts/ci-compat-env.sh stage tests -- scripts/ci-compat-select.sh run "$RUNNER_TEMP/compat/selection"
-      - name: Summary
-        if: ${{ always() }}
-        run: |
-          cp "$RUNNER_TEMP/compat/selection/result.txt" "$RUNNER_TEMP/compat/result.txt" 2>/dev/null || true
-          cp "$RUNNER_TEMP/compat/selection/source.txt" "$RUNNER_TEMP/compat/source.txt" 2>/dev/null || true
           scripts/ci-compat-env.sh summary "$RUNNER_TEMP/compat" >> "$GITHUB_STEP_SUMMARY"
+          if grep -qs '^quit=SIGTERM' "$RUNNER_TEMP/compat/smoke-result.txt"; then
+            echo "::warning::Regular program quit NOT verified: the isolated start ended only through the SIGTERM fallback."
+            echo "**Regular program quit NOT verified:** the isolated start ended only through the SIGTERM fallback." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Upload logs
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: macos15-compat-tests-representative
+          name: macos15-compat-check
           path: ${{ runner.temp }}/compat
           retention-days: 7
           if-no-files-found: warn
           overwrite: true
-
-  tests-full:
-    name: Tests, full suite, part ${{ matrix.part }} of 2 (macOS 15)
-    if: ${{ inputs.scope == 'full' }}
-    runs-on: macos-15
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1, 2]
-    env:
-      NSUnbufferedIO: 'YES'
-      JOB_TIMEOUT_MINUTES: '90'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Provenance and toolchain check
-        run: scripts/ci-compat-env.sh provenance tests-full-part-${{ matrix.part }}
-      - name: Register app document and drag types
-        run: scripts/ci-compat-env.sh stage register -- scripts/register-test-app.sh
-      - name: Test build
-        run: |
-          scripts/ci-compat-env.sh stage test-build -- bash -o pipefail -c \
-            'scripts/ci-resource-log.sh run test-build -- swift build --build-tests $TEST_OPTIONS 2>&1 | tee "$RUNNER_TEMP/compat/test-build.log"'
-      # The unchanged scripts and part pattern of the macOS workflow.
-      - name: Test selection
-        run: scripts/ci-compat-env.sh stage test-select -- scripts/ci-test-part.sh select ${{ matrix.part }} "$RUNNER_TEMP/compat/selection"
-      - name: Tests, part ${{ matrix.part }} of 2
-        run: scripts/ci-compat-env.sh stage tests -- scripts/ci-test-part.sh run ${{ matrix.part }} "$RUNNER_TEMP/compat/selection"
-      - name: Summary
-        if: ${{ always() }}
-        run: |
-          cp "$RUNNER_TEMP/compat/selection/source.txt" "$RUNNER_TEMP/compat/source.txt" 2>/dev/null || true
-          scripts/ci-compat-env.sh summary "$RUNNER_TEMP/compat" >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload logs
-        if: ${{ always() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: macos15-compat-tests-part-${{ matrix.part }}
-          path: ${{ runner.temp }}/compat
-          retention-days: 7
-          if-no-files-found: warn
-          overwrite: true
-
-  # Not the release gate: it only collects the records, checks that the full suite was
-  # covered completely and exactly once, and sets the result of the run.
-  summary:
-    name: Summary and result
-    needs: [build, tests-representative, tests-full]
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Download records
-        continue-on-error: true
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: macos15-compat-*
-          path: ${{ runner.temp }}/records
-      - name: Summary
-        run: |
-          shopt -s nullglob
-          scripts/ci-compat-env.sh summary "$RUNNER_TEMP"/records/* | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Coverage of the full suite
-        if: ${{ inputs.scope == 'full' }}
-        run: |
-          R="$RUNNER_TEMP/records"
-          A="$R/macos15-compat-tests-part-1/selection"
-          B="$R/macos15-compat-tests-part-2/selection"
-          for f in "$A/all.txt" "$A/part.txt" "$B/all.txt" "$B/part.txt"; do
-              [ -s "$f" ] || { echo "::error::Missing selection record: $f"; exit 1; }
-          done
-          cmp -s "$A/all.txt" "$B/all.txt" || { echo "::error::The two jobs listed different suites."; exit 1; }
-          [ -z "$(sort "$A/part.txt" "$B/part.txt" | uniq -d)" ] || { echo "::error::The parts overlap."; exit 1; }
-          [ "$(sort "$A/part.txt" "$B/part.txt" | wc -l)" -eq "$(wc -l < "$A/all.txt")" ] \
-              || { echo "::error::The parts do not cover the suite."; exit 1; }
-          echo "Full suite: $(wc -l < "$A/all.txt" | tr -d ' ') tests, parts $(wc -l < "$A/part.txt" | tr -d ' ') and $(wc -l < "$B/part.txt" | tr -d ' '), disjoint and complete." | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Result of the run
-        env:
-          BUILD: ${{ needs.build.result }}
-          REPRESENTATIVE: ${{ needs.tests-representative.result }}
-          FULL: ${{ needs.tests-full.result }}
-        run: |
-          echo "scope=$SCOPE build=$BUILD representative=$REPRESENTATIVE full=$FULL"
-          ok=1
-          [ "$BUILD" = success ] || ok=0
-          if [ "$SCOPE" = full ]; then
-              [ "$FULL" = success ] && [ "$REPRESENTATIVE" = skipped ] || ok=0
-          else
-              [ "$REPRESENTATIVE" = success ] && [ "$FULL" = skipped ] || ok=0
-          fi
-          if [ "$ok" -ne 1 ]; then
-              echo "::error::The macOS 15 compatibility check failed or is incomplete. See the stage table for the first failing stage and its classification."
-              exit 1
-          fi
-          if grep -rqs '^quit=SIGTERM' "$RUNNER_TEMP"/records; then
-              echo "::warning::Regular program quit NOT verified: the isolated start ended only through the SIGTERM fallback." | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
-          echo "All stages of the macOS 15 compatibility check passed. This is no release evidence."

@@ -259,11 +259,13 @@ Open and planned work needs a separate work order and explicit approval of the p
 - A [parametric spiral generator](docs/FUTURE-IDEAS.md#easier-bézier-path-editing) remains a maintainer
   decision. [Context help](docs/FUTURE-IDEAS.md#context-help-from-the-editor) is unordered. Further path
   tools need their own order.
-- macOS 15: the T2a analysis found no concrete incompatibility. T2b added the manual workflow
-  `macos15-compat.yml` ([compatibility check](CONTRIBUTING.md#macos-15-compatibility-check)), prepared and
-  checked locally; the actual macOS 15 CI run is still pending. T2c (a macOS 15 VM, first checking whether
-  a restore image can still be installed) needs its own order. GitHub has no macOS 14 runner since
-  2026-11-02.
+- macOS 15: no concrete incompatibility found (T2a). Building with older Swift is not a requirement
+  (Swift 6.2.4 fails to type-check six expressions; not fixed by decision, see
+  [toolchain](CONTRIBUTING.md#development-and-checks)). The manual workflow `macos15-compat.yml`
+  ([artifact check](CONTRIBUTING.md#macos-15-artifact-check)) checks a development DMG built on
+  macos-26 (run id input) on macOS 15, with no XCTest run; implemented and checked locally, the actual
+  GitHub run is pending. The macOS 15 VM exists; its practical check (T2c) needs an order. GitHub has no macOS 14
+  runner since 2026-11-02.
 
 ### Open observations and deferred work
 

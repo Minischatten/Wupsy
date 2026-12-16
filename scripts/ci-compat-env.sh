@@ -1,9 +1,9 @@
 #!/bin/bash
-# Provenance, stage records and summary of the macOS 15 compatibility workflow
+# Provenance, stage records and summary of the macOS 15 artifact check
 # (.github/workflows/macos15-compat.yml). Never part of the release gate.
 #
 #   ci-compat-env.sh provenance <job>        prints and records the environment, checks
-#                                            the expected OS, architecture and toolchain
+#                                            the expected OS and architecture
 #   ci-compat-env.sh stage <name> -- <cmd>   runs a command, records outcome and seconds
 #   ci-compat-env.sh summary <dir>...        Markdown summary of downloaded job records
 #
@@ -17,7 +17,7 @@ provenance() {
     mkdir -p "$DIR"
     {
         echo "job=$job"
-        echo "workflow_scope=${SCOPE:-n/a}"
+        echo "artifact_run_id=${ARTIFACT_RUN_ID:-}"
         echo "commit=$(git rev-parse HEAD 2>/dev/null)"
         echo "github_sha=${GITHUB_SHA:-}"
         echo "ref=${GITHUB_REF_NAME:-}"
@@ -33,12 +33,11 @@ provenance() {
         echo "memory_gib=$(( $(sysctl -n hw.memsize 2>/dev/null || echo 0) / 1073741824 ))"
         echo "developer_dir=${DEVELOPER_DIR:-$(xcode-select -p 2>/dev/null)}"
         echo "xcode=$(xcodebuild -version 2>/dev/null | tr '\n' ' ')"
-        echo "swift=$(swift --version 2>&1 | tr '\n' ' ')"
         echo "sdk=$(xcrun --sdk macosx --show-sdk-version 2>/dev/null) $(xcrun --sdk macosx --show-sdk-path 2>/dev/null)"
-        echo "test_options=${TEST_OPTIONS:-}"
         echo "timeout_minutes=${JOB_TIMEOUT_MINUTES:-}"
     } | tee "$out"
-    # Expectations: the job tests macOS 15 on ARM64 with Xcode 26.3 (Swift 6.2.x).
+    # Expectations: the job runs on macOS 15, ARM64. Xcode only provides the inspection tools
+    # (vtool, codesign, hdiutil); nothing is compiled, so its version is recorded, not checked.
     local major
     major=$(sw_vers -productVersion 2>/dev/null | cut -d. -f1)
     if [ "$major" != "${EXPECT_MACOS_MAJOR:-15}" ]; then
@@ -47,14 +46,6 @@ provenance() {
     fi
     if [ "$(uname -m)" != "arm64" ]; then
         echo "::error::Expected an arm64 runner. Runner provisioning, not a Wupsy result."
-        failed=1
-    fi
-    if ! xcodebuild -version 2>/dev/null | head -1 | grep -qx "Xcode ${EXPECT_XCODE:-26.3}"; then
-        echo "::error::Expected Xcode ${EXPECT_XCODE:-26.3} at ${DEVELOPER_DIR:-?}. Toolchain selection, not a Wupsy result."
-        failed=1
-    fi
-    if ! swift --version 2>&1 | grep -qE "Swift version ${EXPECT_SWIFT_PREFIX:-6\\.2}\\."; then
-        echo "::error::Expected a Swift ${EXPECT_SWIFT_PREFIX:-6.2}.x toolchain. Toolchain selection, not a Wupsy result."
         failed=1
     fi
     if [ -n "${GITHUB_SHA:-}" ] && [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
@@ -81,21 +72,20 @@ stage() {
 
 classify() {
     case "$1" in
-        provenance) echo "Runner provisioning or toolchain selection (infrastructure, not a product result)" ;;
-        build) echo "Compiler, linker or build system under Swift 6.2.x (toolchain question; says nothing about a Wupsy built with a newer toolchain)" ;;
-        app-check) echo "Release build metadata (architecture, deployment target, signature)" ;;
-        smoke-start) echo "Program start: the built program did not reach its isolated initialization" ;;
-        test-build) echo "Test build under Swift 6.2.x (toolchain question)" ;;
-        test-select) echo "Test selection (workflow configuration, not a product result)" ;;
-        tests) echo "Test failure: needs a cause analysis; never assume a runner problem" ;;
+        provenance) echo "Runner provisioning (infrastructure, not a product result)" ;;
+        resolve) echo "Run or artifact selection (wrong run id, expired or ambiguous artifact; not a product result)" ;;
+        artifact-verify) echo "Artifact integrity or origin (checksum, content, provenance); the artifact is rejected" ;;
+        artifact-mount) echo "Disk image could not be verified or opened (artifact or runner problem)" ;;
+        app-check) echo "Metadata of the built app (architecture, deployment target, signature, version)" ;;
+        smoke-start) echo "Program start under macOS 15: the built program did not reach its isolated initialization" ;;
         *) echo "Unclassified" ;;
     esac
 }
 
 summary() {
-    echo "## macOS 15 compatibility check"
+    echo "## macOS 15 artifact check"
     echo
-    echo "This run is a compatibility check on macOS 15 with Xcode 26.3. It is **no release evidence**."
+    echo "This run checks an already built development artifact on macOS 15. It compiles nothing, runs no XCTest suite and is **no release evidence**."
     local d
     for d in "$@"; do
         [ -f "$d/provenance.txt" ] || { echo; echo "### $(basename "$d"): no record (job did not start or was cancelled)"; continue; }
@@ -103,7 +93,7 @@ summary() {
         echo "### $(grep '^job=' "$d/provenance.txt" | head -1 | cut -d= -f2-)"
         echo
         echo '```'
-        grep -E '^(commit|ref|run_id|run_attempt|runner_image|macos|machine|cpu|memory_gib|xcode|swift|sdk|test_options)=' "$d/provenance.txt"
+        grep -E '^(commit|ref|run_id|run_attempt|artifact_run_id|runner_image|macos|machine|cpu|memory_gib|xcode)=' "$d/provenance.txt"
         echo '```'
         echo
         echo "| Stage | Result | Exit | Seconds | If it fails |"
@@ -114,7 +104,7 @@ summary() {
                 echo "| $name | $result | $code | $secs | $note |"
             done < "$d/stages.txt"
         fi
-        for f in result.txt smoke-result.txt source.txt; do
+        for f in origin.txt app-info.txt smoke-result.txt; do
             if [ -f "$d/$f" ]; then
                 echo
                 echo "**$f**"

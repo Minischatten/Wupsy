@@ -4,7 +4,9 @@ Wupsy is a native macOS app derived from Ambient. Keep upstream copyright and li
 
 ## Development and checks
 
-Use Xcode with a Swift 6 toolchain, selected by xcode-select. The package uses Swift 5 language mode and system frameworks. Python is needed only for the packaging layout tools (3.11+) and the standalone procedural fixture generators (3.10+).
+Use Xcode with a Swift 6 toolchain, selected by xcode-select. The package uses Swift 5 language mode and system frameworks.
+
+**Development toolchain.** Known to build the project: Swift 6.3.3 (Xcode 26.6, the macOS 26 test VM) and Swift 6.4.2 (Xcode 27.2, the development Mac), and the regular macOS workflow on `macos-26`. A minimum compiler version has not been established, and older Swift compilers need not be supported. One older toolchain was tried: Swift 6.2.4 (Xcode 26.3 on a `macos-15` runner, December 2026) stops with "the compiler is unable to type-check this expression in reasonable time" at six expressions (`WSSColorClipboard.swift:47`, `WSSRippleEffect.swift:53` and `:71`, `WSSSlimePuddleField.swift:225` and `:235`, `WSSStaticResources.swift:1172`). By decision these are not rewritten for it. The development toolchain and the deployment target are separate: the deployment target is macOS 14.0 (`Package.swift`, `scripts/config.sh`) and says which systems the finished app runs on; it says nothing about which compiler builds it, and an app built with the regular toolchain is the thing whose macOS 14 and 15 compatibility is checked. Python is needed only for the packaging layout tools (3.11+) and the standalone procedural fixture generators (3.10+).
 
 ```sh
 bash scripts/format.sh --check
@@ -112,46 +114,40 @@ swift test --skip-build … --skip   '^WupsyTests\.([A-V]|WSS[A-E])'   # part 2
 - The first full CI run with this build took about 37 instead of 69 minutes (a single
   run, not a guaranteed run time).
 
-### macOS 15 compatibility check
+### macOS 15 artifact check
 
-`.github/workflows/macos15-compat.yml` ("macOS 15 compatibility check") is started manually
-and is independent of the macOS workflow and its release gate. It is **no release
-evidence**; it uploads logs only, never an app, and publishes nothing. It runs on the
-standard `macos-15` runner (ARM64, 3 cores, 7 GB) with Xcode 26.3 (Swift 6.2.x), the
-newest toolchain of that image; every job fails at once if the OS, the architecture or
-the toolchain differs. Standard runners are free for this public repository (larger
-runners are billed and are not used). The image will be retired on 2027-11-29.
+`.github/workflows/macos15-compat.yml` ("macOS 15 artifact check") checks a development
+build on macOS 15 that the macOS workflow has already built with the regular toolchain.
+It compiles nothing and runs **no XCTest suite**. It is started manually, is independent of
+the macOS workflow and its release gate, uploads logs only and publishes nothing, so it is
+**no release evidence**. It runs on standard runners only (free for this public repository);
+the `macos-15` image is retired on 2027-11-29.
 
-- **Build job:** the regular `scripts/build-app.sh` (no DMG), then
-  `scripts/ci-compat-app.sh check` (arm64, `minos 14.0`, SDK, Info.plist, ad-hoc
-  signature) and `scripts/ci-compat-app.sh smoke`: an isolated benchmark-mode start
-  with an empty synthetic library. It proves that the program loads under macOS 15,
-  reaches the isolated initialization and runs for 15 s without a crash report. It is
-  not an interactive start: menu bar, wallpapers, windows and rendering are not
-  checked. A quit through an Apple event is reported separately; the SIGTERM fallback
-  is a warning, not a pass.
-- **Input `scope`:** `representative` (default) builds the tests with the options of the
-  macOS workflow and runs the classes of `scripts/ci-compat-classes.txt`
-  (`scripts/ci-compat-select.sh`). A class without a test, an empty selection or a
-  different number of reported tests fails the job. `full` runs the whole suite in the
-  two parts of the macOS workflow with its unchanged scripts; the last job checks that
-  both parts are disjoint and complete. A class list needs maintenance when classes
-  are renamed.
-- **Records:** every job writes provenance (commit, run, image, OS, Xcode, Swift, SDK,
-  options, hardware) and a stage table (`scripts/ci-compat-env.sh`) into the job summary
-  and the artifact `macos15-compat-*`. The table names the first failing stage and
-  what kind of cause it points to: provisioning or toolchain, compiler or build
-  system, metadata, program start, test selection, or tests. A failing test needs its
-  own cause analysis.
-- **Limits:** a build error under Swift 6.2 says nothing about a Wupsy built with a newer
-  toolchain, and a pass does not cover Metal presentation, GPU performance, the menu
-  bar, real displays or macOS 14. The test options are those of the macOS workflow;
-  a toolchain that rejects one of them fails the job instead of dropping it.
-- **Later variant (not implemented):** to check an app built with the regular newer
-  toolchain on macOS 15, add a job on `macos-15` that downloads the artifact `Wupsy-development` of an earlier
-  macOS workflow run (input `run-id`, permission `actions: read`, artifacts are kept for
-  7 days), verifies its checksum and provenance file, mounts the DMG and runs
-  `scripts/ci-compat-app.sh check` and `smoke` on the app. It needs no Swift 6.2 build.
+- **Start:** Actions, "macOS 15 artifact check", input `run_id`: the number at the end of the
+  address of a completed run of the macOS workflow (`ci.yml`) of this repository. The run
+  must still hold its artifact `Wupsy-development` (kept for 7 days); the run itself may have
+  failed tests, which the summary then states.
+- **Selection and origin** (`scripts/ci-compat-artifact.sh`): rejected are a run of another
+  repository, fork or workflow, a run that is not completed, a missing, expired, empty or
+  ambiguous artifact, content other than DMG, checksum and provenance file, a wrong or
+  different checksum, a provenance file whose commit, repository, run, attempt, version or
+  file name contradicts the run, and a disk image that does not verify.
+- **App** (`scripts/ci-compat-app.sh check`): arm64 only, exactly one macOS platform, minos 14.0,
+  the SDK the app was built with (recorded, not compared with the runner's), Info.plist version
+  and build as in the provenance, ad-hoc signature, strict `codesign` verification, linked
+  libraries and weak imports in the log. The deployment target is read from `scripts/config.sh`
+  of the checked-out commit.
+- **Isolated start** (`smoke`): the isolated benchmark launch above with an empty synthetic
+  library. It shows that the program loads under macOS 15 (no missing library or symbol),
+  reaches its isolated initialization, keeps running for 15 s and leaves no crash report. A
+  quit through an Apple event is reported as controlled; if only SIGTERM ends the program,
+  the summary says "regular program quit NOT verified" and it is not counted as a pass.
+- **Not covered:** an interactive start (menu bar, wallpapers, windows, rendering), GPU
+  behavior, real displays, and macOS 14. A pass does not replace the manual check in a
+  macOS 15 VM.
+- **Records:** artifact `macos15-compat-check` with provenance of the runner (image, OS),
+  origin of the artifact, stage table with the kind of cause for the first failing stage, logs
+  and crash reports; the same in the job summary.
 
 ### Compiler warnings
 
