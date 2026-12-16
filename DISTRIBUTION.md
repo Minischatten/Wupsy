@@ -103,20 +103,37 @@ already built. It starts no product build and no test run, and it leaves the DMG
 its checksum file and the checkout unchanged. It creates no replacement app or DMG.
 Run it in the macOS 26 VM from a clean checkout of the release commit (see
 [source synchronization](CONTRIBUTING.md#source-synchronization)); the script comes
-from that checkout.
+from that checkout. The final release check requires a confirmed manual acceptance
+file; a purely technical check must be requested explicitly and is never a release
+approval ([acceptance file](#manual-release-acceptance)).
 
 ```sh
+# 1. Purely technical check; also writes an unconfirmed acceptance template (exit 4 on success)
 scripts/verify-release-vm.sh --artifact /path/to/Wupsy-0.9.1.dmg \
     --sha256-datei /path/to/Wupsy-0.9.1.dmg.sha256 \
     --layout-python ~/WupsyVM/venvs/release-layout/bin/python \
+    --nur-technisch --abnahme-vorlage /path/to/abnahme-0.9.1.json \
+    <full commit SHA> 0.9.1 <build>
+
+# 2. The maintainer performs the manual checks and edits the template by hand
+#    (areas, overall result, confirming person, date).
+
+# 3. Final release check; exit 0 only with technical and manual checks passed
+scripts/verify-release-vm.sh --artifact /path/to/Wupsy-0.9.1.dmg \
+    --sha256-datei /path/to/Wupsy-0.9.1.dmg.sha256 \
+    --layout-python ~/WupsyVM/venvs/release-layout/bin/python \
+    --abnahme /path/to/abnahme-0.9.1.json \
     <full commit SHA> 0.9.1 <build>
 ```
 
 Options: `--sha256 <hex>` instead of or beside `--sha256-datei` (two values must
 agree); `--layout-python` names a Python with the packages of
-`scripts/requirements-dmg.txt`. Commit SHA, version and build are all required. The
-expected checksum should come from the published release or the CI run, not from a file
-next to the DMG alone.
+`scripts/requirements-dmg.txt`. Exactly one of `--abnahme <file>` and `--nur-technisch`
+is required; `--abnahme-vorlage <new file>` belongs to the technical check, refuses an
+existing file and writes only after the technical check passed. Commit SHA, version and
+build are all required. The expected checksum should come from the published release or
+the CI run, not from a file next to the DMG alone. `--require-manual` of `verify-app.py`
+is unrelated: it concerns the built-in manual.
 
 The checks, in order: inputs (regular file, name `Wupsy-<version>.dmg`, well-formed
 values); source state (macOS, arm64, checkout HEAD equals the SHA, no changed tracked
@@ -124,8 +141,9 @@ files, `VERSION` and build number equal the expected values); SHA-256; `hdiutil
 verify`; read-only mount; layout and contents of the image (`verify-dmg.py`); app
 identity, resources, notices byte-identical to the checkout, arm64, ad-hoc signature
 (`verify-app.py` and the signature checks of the full mode); macOS minimum 14.0 in the
-executable; image detached; DMG and checksum file unchanged; checkout unchanged. Its
-own temporary files are removed.
+executable; image detached; DMG and checksum file unchanged; checkout unchanged; then
+step 12 reads the manual acceptance file (skipped with `--nur-technisch`). Its own
+temporary files are removed.
 
 #### Python environment for the layout check
 
@@ -157,16 +175,49 @@ Proof run on the unchanged 0.9.0 CI DMG (version 0.9.0, build 5, source
 environment: exit 0, all eleven steps passed, layout check executed, no build, no
 test run, DMG and checkout unchanged, nothing left mounted or in temporary folders.
 
-Exit codes: 0 everything ran and passed; 1 a check failed or inputs are invalid;
-2 wrong call; 3 passed, but the layout check could not run because its Python
-packages are missing (reported as not verified, never as passed). The full mode is
-unchanged.
+Exit codes: 0 technical and manual checks passed; 1 a check failed, or the acceptance is
+pending, failed, invalid, incomplete or does not match the candidate; 2 wrong call
+(missing, duplicate or conflicting options, existing template file); 3 passed, but the
+layout check could not run because its Python packages are missing (reported as not
+verified, never as passed); 4 only with `--nur-technisch`: the technical check passed, no
+release approval. A technical failure or a bad acceptance is always exit 1: exit 3 never hides it
+and a passed acceptance never upgrades exit 3, which is no release approval. Only exit 0 is a
+complete one. The full mode keeps its
+exit codes (0 or 1) and its summary states that it is no complete release approval.
+
+### Manual release acceptance
+
+The acceptance file is JSON (`format` `wupsy-release-acceptance-1`) kept with the local
+release evidence. It is never versioned or published automatically and is never created,
+confirmed or derived by a script: `--abnahme-vorlage` writes only an unconfirmed template
+(overall result `pending`, all areas `pending`, no person, no date) from the checked
+candidate data. Fields: `candidate` (`commit`, `version`, `build`, `dmgSha256`, all
+lowercase strings and equal to the checked candidate, the checksum being the one verified
+in step 03), `result` (`pending`, `passed` or `failed`), `confirmedBy`, `confirmedOn`
+(`YYYY-MM-DD`) and `areas` (`id`, `title`, `result`, optional `reason` and `note`).
+Area results are `pending`, `passed`, `failed` and `not-applicable`.
+
+Binding base areas, none of which may be removed: `installation-start` (installation,
+launch, basic operation), `wiedergabe-editor` (wallpaper playback and editor),
+`kompatibilitaet-darstellung` (compatibility and display on the target system),
+`update-benutzerdaten` (update and preservation of existing user data) and
+`release-spezifisch` (functions named in the release notes). Further areas may be added;
+each counts as required. An area may be `not-applicable` only with a non-empty `reason`.
+
+Accepted only if: all fields valid and unknown fields absent, candidate equal in all four
+values, all base areas present, no area `pending` or `failed`, at least one `passed`,
+overall result `passed` with person and date. Any contradiction (for example overall
+`passed` with a failed area) is invalid. A blanket overall result without the individual
+area results does not suffice. Reusing a file for another candidate fails on the commit,
+version, build or checksum. The check code is `scripts/release-acceptance.py`; its tests
+are `python3 scripts/test-release-acceptance.py`.
 
 What it does not prove: the artifact contains no commit information. The source state
 rests on the SHA given by the caller, the matching checkout, version, build and notice
 files, and the verified release checksum. It does not replace the complete CI
-test run, a check on physical Apple silicon, the manual acceptance, the update test or
-the VoiceOver checks, and a pass is not a release acceptance.
+test run, a check on physical Apple silicon, the update test or the VoiceOver checks. It
+reads the manual acceptance but cannot judge whether the manual checks were really done:
+that rests on the confirming person. The release approval stays with the maintainer.
 
 ### Building a release candidate
 

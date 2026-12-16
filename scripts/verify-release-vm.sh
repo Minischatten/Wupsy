@@ -2,9 +2,12 @@
 # Run from the transferred checkout on an Apple silicon macOS VM.
 # Full check (build, release checks, complete test run):
 #   verify-release-vm.sh <full commit SHA> [version] [build]
-# Artifact check (existing release DMG only; no build, no test run):
+# Artifact check (existing release DMG only; no build, no test run). The final
+# release check needs a confirmed manual acceptance file; a purely technical
+# check must be requested explicitly and is never a release approval:
 #   verify-release-vm.sh --artifact <Wupsy-version.dmg> \
 #       (--sha256 <hex> | --sha256-datei <file>) [--layout-python <python>] \
+#       (--abnahme <file> | --nur-technisch) [--abnahme-vorlage <new file>] \
 #       <full commit SHA> <version> <build>
 set -u
 set -o pipefail
@@ -22,15 +25,24 @@ usage() {
         printf 'Aufruf Vollprüfung:\n  %s <vollständiger Commit-SHA> [Version] [Build]\n' "$0"
         printf 'Aufruf Artefaktprüfung (kein Build, kein Testlauf):\n'
         printf '  %s --artifact <Wupsy-Version.dmg> (--sha256 <Hex> | --sha256-datei <Datei>) \\\n' "$0"
-        printf '      [--layout-python <Python>] <vollständiger Commit-SHA> <Version> <Build>\n'
-        printf 'Exit-Codes Artefaktprüfung: 0 alles geprüft und bestanden, 1 Prüfung fehlgeschlagen,\n'
-        printf '  2 Aufruf fehlerhaft, 3 bestanden, aber Teile nicht verifiziert (Layoutprüfung).\n'
+        printf '      [--layout-python <Python>] (--abnahme <Datei> | --nur-technisch) \\\n'
+        printf '      [--abnahme-vorlage <neue Datei>] <vollständiger Commit-SHA> <Version> <Build>\n'
+        printf '  --abnahme <Datei>: Abschlussprüfung, verlangt die bestätigte manuelle Abnahme.\n'
+        printf '  --nur-technisch: nur technische Prüfung, nie eine Release-Freigabe (Exit 4 bei Erfolg).\n'
+        printf '  --abnahme-vorlage <Datei>: schreibt nach erfolgreicher technischer Prüfung eine\n'
+        printf '    unbestätigte Vorlage (nur mit --nur-technisch; überschreibt nie eine Datei).\n'
+        printf 'Exit-Codes Artefaktprüfung: 0 technisch und manuell bestanden, 1 Prüfung fehlgeschlagen oder\n'
+        printf '  Abnahme ungültig/unvollständig/nicht passend, 2 Aufruf fehlerhaft, 3 bestanden, aber Teile\n'
+        printf '  nicht verifiziert (Layoutprüfung), 4 nur technische Prüfung bestanden, keine Freigabe.\n'
+        printf 'Der Vollmodus ist keine Release-Freigabe (keine manuelle Abnahme).\n'
     } >&2
     exit 2
 }
 
 MODE=full
 ARTIFACT="" ARTIFACT_SHA256="" ARTIFACT_SHA256_FILE="" LAYOUT_PYTHON_BIN="python3"
+ACCEPTANCE_FILE="" ACCEPTANCE_TEMPLATE="" TECHNICAL_ONLY=0
+absolute() { case "$1" in /*) printf '%s' "$1" ;; *) printf '%s/%s' "$PWD" "$1" ;; esac; }
 if [ "${1:-}" = "--artifact" ]; then
     MODE=artifact
     shift
@@ -40,9 +52,14 @@ if [ "${1:-}" = "--artifact" ]; then
     positional=()
     while [ $# -gt 0 ]; do
         case "$1" in
-            --sha256|--sha256-datei|--layout-python)
+            --nur-technisch)
+                [ "$TECHNICAL_ONLY" -eq 0 ] || usage '--nur-technisch doppelt angegeben.'
+                TECHNICAL_ONLY=1; shift ;;
+            --sha256|--sha256-datei|--layout-python|--abnahme|--abnahme-vorlage)
                 [ $# -ge 2 ] || usage "Wert für $1 fehlt."
                 case "$1" in
+                    --abnahme) [ -z "$ACCEPTANCE_FILE" ] || usage '--abnahme doppelt angegeben.'; ACCEPTANCE_FILE="$(absolute "$2")" ;;
+                    --abnahme-vorlage) [ -z "$ACCEPTANCE_TEMPLATE" ] || usage '--abnahme-vorlage doppelt angegeben.'; ACCEPTANCE_TEMPLATE="$(absolute "$2")" ;;
                     --sha256) [ -z "$ARTIFACT_SHA256" ] || usage '--sha256 doppelt angegeben.'; ARTIFACT_SHA256="$2" ;;
                     --sha256-datei) [ -z "$ARTIFACT_SHA256_FILE" ] || usage '--sha256-datei doppelt angegeben.'; ARTIFACT_SHA256_FILE="$2" ;;
                     --layout-python) LAYOUT_PYTHON_BIN="$2" ;;
@@ -58,6 +75,21 @@ if [ "${1:-}" = "--artifact" ]; then
     EXPECTED_BUILD="${positional[2]}"
     if [ -z "$ARTIFACT_SHA256" ] && [ -z "$ARTIFACT_SHA256_FILE" ]; then
         usage 'Erwartete Prüfsumme fehlt (--sha256 oder --sha256-datei).'
+    fi
+    if [ -n "$ACCEPTANCE_FILE" ] && [ "$TECHNICAL_ONLY" -eq 1 ]; then
+        usage '--abnahme und --nur-technisch schließen sich aus.'
+    fi
+    if [ -n "$ACCEPTANCE_FILE" ] && [ -n "$ACCEPTANCE_TEMPLATE" ]; then
+        usage '--abnahme-vorlage gehört zur technischen Prüfung und passt nicht zu --abnahme.'
+    fi
+    if [ -z "$ACCEPTANCE_FILE" ] && [ "$TECHNICAL_ONLY" -eq 0 ]; then
+        usage 'Die Abschlussprüfung braucht --abnahme <Datei>; eine rein technische Prüfung muss --nur-technisch ausdrücklich angeben.'
+    fi
+    if [ -n "$ACCEPTANCE_TEMPLATE" ]; then
+        if [ -e "$ACCEPTANCE_TEMPLATE" ] || [ -L "$ACCEPTANCE_TEMPLATE" ]; then
+            usage "Die Abnahmevorlage existiert bereits und wird nicht überschrieben: $ACCEPTANCE_TEMPLATE"
+        fi
+        [ -d "$(dirname "$ACCEPTANCE_TEMPLATE")" ] || usage 'Der Ordner der Abnahmevorlage existiert nicht.'
     fi
 else
     [ -n "${1:-}" ] || usage
@@ -313,7 +345,7 @@ artifact_preflight() (
         printf 'Der Checkout hat Änderungen an verfolgten Dateien; die Quellstandzuordnung wäre nicht belastbar:\n%s\n' "$dirty" >&2
         exit 1
     fi
-    for path in VERSION scripts/config.sh scripts/verify-app.py scripts/verify-dmg.py; do
+    for path in VERSION scripts/config.sh scripts/verify-app.py scripts/verify-dmg.py scripts/release-acceptance.py; do
         if [ ! -r "$path" ]; then
             printf 'Datei fehlt oder ist nicht lesbar: %s\n' "$path" >&2
             exit 1
@@ -432,26 +464,54 @@ if [ "$MODE" = artifact ]; then
     if [ "$attached" -eq 1 ]; then run 09-dmg-aushaengen artifact_detach; else skip 09-dmg-aushaengen 'Das Image wurde nicht eingebunden.'; fi
     if [ -f "$LOG_DIR/dmg-vorher.txt" ]; then run 10-artefakt-unveraendert artifact_unchanged; else skip 10-artefakt-unveraendert 'Es liegt kein Zustand vor der Prüfung vor.'; fi
     run 11-checkout-unveraendert artifact_checkout_clean
+    # Manual acceptance: only read, never created or derived from the technical checks.
+    # It must belong to exactly this candidate (SHA-256 as verified in step 03).
+    if [ -n "$ACCEPTANCE_FILE" ]; then
+        if [ -s "$LOG_DIR/erwartete-sha256.txt" ]; then
+            run 12-manuelle-abnahme python3 scripts/release-acceptance.py check "$ACCEPTANCE_FILE" \
+                "$EXPECTED_HEAD" "$EXPECTED_VERSION" "$EXPECTED_BUILD" "$(cat "$LOG_DIR/erwartete-sha256.txt")"
+        else
+            skip 12-manuelle-abnahme 'Es liegt keine geprüfte Prüfsumme des Kandidaten vor.'
+            failed=1
+        fi
+    else
+        skip 12-manuelle-abnahme 'Nicht geprüft (--nur-technisch).'
+    fi
+    if [ -n "$ACCEPTANCE_TEMPLATE" ]; then
+        if [ "$failed" -eq 0 ] && [ "$unverified" -eq 0 ]; then
+            run 13-abnahmevorlage python3 scripts/release-acceptance.py template "$ACCEPTANCE_TEMPLATE" \
+                "$EXPECTED_HEAD" "$EXPECTED_VERSION" "$EXPECTED_BUILD" "$(cat "$LOG_DIR/erwartete-sha256.txt")"
+        else
+            skip 13-abnahmevorlage 'Die technische Prüfung ist nicht vollständig bestanden.'
+        fi
+    fi
+    if [ "$TECHNICAL_ONLY" -eq 1 ]; then verdict_mode=technisch; else verdict_mode=abnahme; fi
+    result="$(python3 scripts/release-acceptance.py verdict --failed "$failed" --unverified "$unverified" --mode "$verdict_mode")"
+    verdict_code=$?
+    if [ -z "$result" ] || [ "$verdict_code" -eq 2 ]; then result='FEHLGESCHLAGEN (Gesamtauswertung nicht möglich)'; verdict_code=1; fi
     {
         printf '\n%-30s %s\n' 'Prüfschritt' 'Exit-Code'
         for ((i=0; i<${#steps[@]}; i++)); do
             printf '%-30s %s\n' "${steps[$i]}" "${codes[$i]}"
         done
-        if [ "$failed" -ne 0 ]; then result='FEHLGESCHLAGEN (Exit-Code 1)'
-        elif [ "$unverified" -ne 0 ]; then result='Bestanden, aber nicht vollständig verifiziert (Exit-Code 3)'
-        else result='Bestanden (Exit-Code 0)'; fi
         printf '%-30s %s\n' 'Gesamtergebnis' "$result"
+        if [ "$TECHNICAL_ONLY" -eq 1 ]; then
+            printf '\nKEINE RELEASE-FREIGABE: Die manuelle Abnahme wurde nicht geprüft (--nur-technisch).\n'
+        fi
+        if [ "$unverified" -ne 0 ]; then
+            printf '\nKEINE VOLLSTÄNDIGE FREIGABE: Das DMG-Layout ist nicht verifiziert. Auch eine bestandene\n'
+            printf 'manuelle Abnahme wertet das nicht auf; Layoutwerkzeuge bereitstellen und neu prüfen.\n'
+        fi
         printf '\nUmfang: Diese Prüfung betrachtet nur das übergebene Artefakt. Sie startete weder einen\n'
         printf 'Produkt-Build noch einen Testlauf und ersetzt weder den CI-Testlauf noch die Prüfung auf\n'
-        printf 'physischer Apple-Silicon-Hardware, die manuelle Abnahme, den Update-Test oder die\n'
-        printf 'VoiceOver-Prüfungen. Sie ist keine vollständige Release-Abnahme.\n'
+        printf 'physischer Apple-Silicon-Hardware, den Update-Test oder die VoiceOver-Prüfungen. Die\n'
+        printf 'manuelle Abnahme wird nur gelesen (Schritt 12), nie erzeugt. Die Freigabe bleibt beim\n'
+        printf 'Projektverantwortlichen.\n'
         printf 'Quellstand: Das Artefakt enthält keine Commit-Angabe. Belegt sind nur der erwartete SHA\n'
         printf '(Checkout-HEAD), Version und Build der Konfiguration, die Hinweisdateien (byteidentisch\n'
         printf 'zum Checkout) und die übergebene Prüfsumme. Ein Beweis des Bauquellstands ist das nicht.\n'
     } | tee "$LOG_DIR/00-zusammenfassung.log"
-    [ "$failed" -eq 0 ] || exit 1
-    [ "$unverified" -eq 0 ] || exit 3
-    exit 0
+    exit "$verdict_code"
 fi
 
 printf 'Protokolle %s\n' "$LOG_DIR"
@@ -491,6 +551,8 @@ run 09-git-status git status --short --branch --untracked-files=normal
         printf '%-30s %s\n' "${steps[$i]}" "${codes[$i]}"
     done
     printf '%-30s %s\n' 'Gesamtergebnis' "$failed"
+    printf '\nKEINE VOLLSTÄNDIGE RELEASE-FREIGABE: Dieser Vollmodus ist eine Entwicklungs- und VM-Prüfung.\n'
+    printf 'Er prüft weder ein CI-Artefakt noch die manuelle Abnahme (siehe --artifact).\n'
     printf '\nProtokolle %s\n' "$LOG_DIR"
     if [ -d "$APP" ]; then printf 'Release-App %s\n' "$APP"; fi
 } | tee "$LOG_DIR/00-zusammenfassung.log" || failed=1

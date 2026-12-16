@@ -231,14 +231,18 @@ python3 scripts/sync-vm.py --check
   build if the copy or the source may have changed since.
 - The incremental `.build` folder can keep removed bundle resources; delete it
   after removing or renaming resource files.
-- Tests without a VM: `python3 scripts/test-sync-vm.py`.
+- Tests without a VM: `python3 scripts/test-sync-vm.py`; tests of the manual-acceptance logic and its
+  connection to `verify-release-vm.sh`: `python3 scripts/test-release-acceptance.py` (synthetic data, no DMG).
 - The synchronized copy is no Git checkout and serves checks of the working tree.
   `scripts/verify-release-vm.sh` needs a Git checkout: run it in a separate
   checkout of the release commit beside it, never in `~/WupsyVM/Wupsy`
   (`sync-vm.py` refuses a destination with `.git`). Pass the full commit SHA as
   the first argument; version and build default to the release being prepared.
   The same script has an artifact mode for an existing CI release DMG, without a
-  build or test run ([usage](DISTRIBUTION.md#checking-a-ci-release-artifact)). Its
+  build or test run ([usage](DISTRIBUTION.md#checking-a-ci-release-artifact)). The final
+  release check requires a manual acceptance file (`--abnahme`); `--nur-technisch` is never
+  a release approval; the full mode is a development check only
+  ([acceptance](DISTRIBUTION.md#manual-release-acceptance)). Its
   layout check uses a separate Python 3.13 environment in `~/WupsyVM/venvs/release-layout`
   ([setup](DISTRIBUTION.md#python-environment-for-the-layout-check)).
 

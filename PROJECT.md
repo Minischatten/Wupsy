@@ -277,6 +277,14 @@ Open and planned work needs a separate work order and explicit approval of the p
   path normalizes names to NFC ([format](BACKUP-FORMAT.md#limits-and-security)). For the release notes of the
   next release: new backups with such names cannot be restored by older Wupsy versions.
 
+- T6 (binding manual release acceptance) is complete and accepted: the final check
+  `verify-release-vm.sh --artifact` needs `--abnahme <file>` with a confirmed JSON acceptance bound to
+  commit, version, build and DMG checksum; `--nur-technisch` ends with exit 4 and is no release approval;
+  exit 3 (unverified layout) is none either; the full mode is a development check
+  ([acceptance](DISTRIBUTION.md#manual-release-acceptance)). `--require-manual` concerns only the built-in
+  manual. Tests: `scripts/test-release-acceptance.py` (39, synthetic, with substitute tools). Still open: the
+  first full use with a real release DMG must be checked at the next release.
+
 ### Open observations and deferred work
 
 Open observations are not defects with a proven cause. Only recurrence, or an order above, opens an
