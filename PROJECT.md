@@ -269,6 +269,10 @@ Open and planned work needs a separate work order and explicit approval of the p
   [toolchain](CONTRIBUTING.md#development-and-checks)). Not covered: macOS 14, on-screen Metal, real
   displays, performance. GitHub has no macOS 14 runner since 2026-11-02.
 
+- T3 (backup of file names with decomposable characters) is complete and manually accepted, no CI: the read
+  path normalizes names to NFC ([format](BACKUP-FORMAT.md#limits-and-security)). For the release notes of the
+  next release: new backups with such names cannot be restored by older Wupsy versions.
+
 ### Open observations and deferred work
 
 Open observations are not defects with a proven cause. Only recurrence, or an order above, opens an
@@ -283,9 +287,8 @@ investigation; none is marked as fixed.
   `request(offset:)` published `state = .loading`); reproduced in the VM only. T1b: `request` publishes
   `.loading` only while a wallpaper is selected; `state` is meaningful only with `wallpaperID`. Regression
   tests in `WSSLibraryLivePreviewTests`. Done, manually accepted, no CI.
-- Found in the macOS 15 check, also on macOS 27, to be investigated in separate work packages: after a rejected path extension (Slime, "sampling
-  budget") path points stop moving; the error text names `musicNotes` for Slime; a library item with a
-  decomposed (non-NFC) file name makes the backup fail with "Unsafe or oversized backup path".
+- Found in the macOS 15 check, also on macOS 27, to be investigated in a separate work package: after a rejected
+  path extension (Slime, "sampling budget") path points stop moving; the error text names `musicNotes` for Slime.
 - Test incidents never investigated: one Starfield authoring failure and two window miniaturize timeouts in
   large runs.
 - A library window once not visible after wake; a one-time return to the previous Space after **Open

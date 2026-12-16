@@ -164,6 +164,15 @@ and manifest overhead. The same-volume combination of snapshot and destination
 can still exhaust disk despite separate preflight checks; failure preserves the old
 backup. Paths must be NFC relative paths, without dot/empty components, backslash,
 colon or controls. Case-fold/Unicode and file-vs-directory collisions fail closed.
+
+Unicode normalization: archive and manifest paths are always written in NFC, and raw ZIP names
+and manifest paths must be NFC, otherwise they are rejected. The system libarchive returns
+entry names decomposed (NFD) when reading, whatever bytes the archive holds. The read path
+(`LibraryBackupArchive.read`) therefore normalizes the returned name to NFC before the unchanged
+checks; no format value changes. Backups made with the correction can contain file names with
+canonically decomposable characters (for example ä, é, Й, Hangul). Wupsy versions without the
+correction cannot verify or restore such a backup and reject it as an unsafe path; earlier
+backups restore as before. Note this for the release that ships the correction.
 Only regular single-link files are accepted; symlinks, aliases, special files,
 xattrs, ownership and resource forks are not emitted. Extraction is restricted to private restore staging.
 

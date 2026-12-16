@@ -206,8 +206,11 @@ enum LibraryBackupArchive {
             let code = archive_read_next_header(a, &entry)
             if code == 1 { break }
             try check(code, a)
+            // The system libarchive returns ZIP names decomposed (NFD) whatever bytes the
+            // archive holds, while Wupsy writes NFC. Compare the NFC form; the strict NFC
+            // requirement for the raw ZIP bytes and the manifest paths is unchanged.
             guard let entry, let raw = archive_entry_pathname(entry),
-                let path = String(validatingUTF8: raw),
+                let path = String(validatingUTF8: raw)?.precomposedStringWithCanonicalMapping,
                 normalized.insert(try LibraryBackupLimits.path(path)).inserted,
                 seen.insert(path).inserted, seen.count <= LibraryBackupLimits.files,
                 path == "backup.json" || inventory[path] != nil
