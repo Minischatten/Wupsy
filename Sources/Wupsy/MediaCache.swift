@@ -244,7 +244,14 @@ actor ImageLoader {
         return NSImage(cgImage: cg, size: .zero)
     }
     func thumbnail(_ item: Wallpaper, maxPixel: Int = 480) async -> NSImage? {
-        guard !Task.isCancelled, let (initial, _) = try? source(item, maxPixel: maxPixel) else {
+        guard !Task.isCancelled, let (initial, initialURL) = try? source(item, maxPixel: maxPixel)
+        else {
+            return nil
+        }
+        // A web page without its own optional picture is the normal case, not a failed decode.
+        if item.kind == .web, !item.isGIF,
+            !FileManager.default.fileExists(atPath: initialURL.path)
+        {
             return nil
         }
         if let image = cached(initial) {

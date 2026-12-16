@@ -269,6 +269,10 @@ Open and planned work needs a separate work order and explicit approval of the p
   [toolchain](CONTRIBUTING.md#development-and-checks)). Not covered: macOS 14, on-screen Metal, real
   displays, performance. GitHub has no macOS 14 runner since 2026-11-02.
 
+- T5 (repeated `preview.jpg` console messages for web wallpapers without their own picture, T2c O1) is
+  complete and manually accepted, no CI: `ImageLoader.thumbnail` returns `nil` without a decode attempt for a
+  web page (no GIF) without `preview.jpg`; generation is unchanged. Tests: `WebPreviewDecodeTests`.
+
 - T3 (backup of file names with decomposable characters) is complete and manually accepted, no CI: the read
   path normalizes names to NFC ([format](BACKUP-FORMAT.md#limits-and-security)). For the release notes of the
   next release: new backups with such names cannot be restored by older Wupsy versions.
@@ -293,6 +297,8 @@ investigation; none is marked as fixed.
   Stage costs were measured only with another Wupsy running and 2560 px drawables: valid for comparison only.
   Open observation: a canvas move mode that once hung is not reliably reproduced; investigate only with new
   concrete evidence (Space/focus handling untouched).
+- A single message when a web wallpaper is removed (cache file vanishes under the view) was seen once in a
+  VM log and is not reproduced; investigate only on recurrence.
 - Test incidents never investigated: one Starfield authoring failure and two window miniaturize timeouts in
   large runs.
 - A library window once not visible after wake; a one-time return to the previous Space after **Open
