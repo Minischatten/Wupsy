@@ -316,6 +316,16 @@ Zwischenablage nicht, sind die Einfügen-Einträge deaktiviert.
 
 ## Ungültige Eingaben
 
+Ein Wert im zulässigen Bereich, den eine Schleimeinstellung wegen einer anderen
+Einstellung nicht annehmen kann, zählt hier nicht als ungültige Eingabe. Nach der
+Bestätigung (Return, Tab oder Verlassen des Feldes) kehrt das Feld sofort zum
+bisherigen Wert zurück und lässt sich normal verlassen. Wupsy bietet dann an, das
+Emissionsintervall zusammen mit deinem Wert anzupassen
+([Schleim](SCHLEIM.md#emissionsintervall-und-abhängige-einstellungen)), oder nennt
+den Grund in einer roten Zeile direkt unter dem Feld, das den Wert abgelehnt hat, ohne Dialog. Im
+Dokument ändert sich nichts, und die Undo-Liste bleibt unverändert. Tippfehler und
+Werte außerhalb des Bereichs verhalten sich wie unten beschrieben. Die Radiusfelder der Blasen funktionieren genauso: Würde der kleinste Radius den größten übersteigen (oder umgekehrt), bietet Wupsy an, beide auf den eingegebenen Wert zu setzen ([Blasen](BLASEN.md)).
+
 Solange ein Zahlenfeld eine ungültige Eingabe enthält, wird das Dokument nicht
 verändert. Möglich sind die Korrektur, Textbearbeitung in diesem Feld und das
 Verwerfen der Änderungen. Wiedergabe, Einzelbildschritte, Vorschaugröße,

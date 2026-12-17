@@ -345,6 +345,12 @@ struct WSSBubblesParameterControls: View {
                                 $0[keyPath: field.keyPath] = newValue
                             }
                         },
+                        onRefusal: name == "sizeMin" || name == "sizeMax"
+                            ? { _, entry, typed in
+                                document.resolveBubblesSizeRefusal(
+                                    layer: layer, title: title, shown: value, entry: entry,
+                                    typed: typed, field: name == "sizeMin" ? .minimum : .maximum)
+                            } : nil,
                         commit: { newValue in
                             try document.changeBubbles(layer, name: title) {
                                 $0[keyPath: field.keyPath] = Double(newValue)
@@ -352,6 +358,7 @@ struct WSSBubblesParameterControls: View {
                         }
                     ).wupsyControlFrame(width: 100)
                 }
+                WSSFieldNoticeView(document: document, layer: layer, field: title)
                 if !Self.typedOnly.contains(name) {
                     WSSFineSlider(
                         position: Binding(

@@ -852,6 +852,22 @@ enum WSSSlimeTimingError: LocalizedError {
 
     var errorDescription: String? { localized() }
 
+    /// The neutral line under the interval field while the settings are valid.
+    func hint(language: String? = nil) -> String {
+        switch self {
+        case .minimum(let seconds), .flowMinimum(let seconds):
+            guard seconds <= WSSSlimeConfiguration.intervalRange.upperBound else {
+                return localized(language: language)
+            }
+            return String(
+                format: Localization.string(
+                    key: "editor.slime.intervalMinimumHint", language: language),
+                locale: language.map(Locale.init(identifier:)) ?? .current,
+                arguments: [Double(seconds)])
+        default: return localized(language: language)
+        }
+    }
+
     func localized(language: String? = nil) -> String {
         switch self {
         case .minimum(let seconds):

@@ -300,6 +300,15 @@ the paste items are disabled.
 
 ## Rejected input
 
+A value in the valid range that a Slime setting cannot take because of another
+setting is not a rejected input in this sense. After you confirm it (Return, Tab
+or leaving the field), the field returns to its previous value at once and can be
+left normally. Wupsy then either offers to adjust the emission interval together
+with your value ([Slime](SLIME.md#emission-interval-and-dependent-settings)) or
+shows the reason in a red line directly below the field that refused the value, without a dialog. Nothing
+changes in the document and nothing lands in the Undo list. Typing errors and
+values outside the range behave as described below. The bubble radius fields work the same way: if the smallest radius would exceed the largest (or the reverse), Wupsy offers to set both to the entered value ([Bubbles](BUBBLES.md)).
+
 While a numeric field holds invalid input, the document does not change. You can
 correct the input, edit text inside that field, or discard changes. Playback,
 frame stepping, preview size, scrolling and window and interface size keep

@@ -1165,6 +1165,19 @@ Implementation requirements for editor changes:
   a field with an active draft during saves or sheets, and drop a draft before
   closing its window or document.
 - Wrap every collapsible section with numeric fields in `WSSInputDisclosureGroup`.
+- A field may handle a model refusal of an in-range value through `onRefusal` (only the
+  Slime fields do). Handled means the field returns to the model value and can be left,
+  so no rejected draft exists and the document stays unlocked. The owner then offers a
+  `WSSDependentProposal` dialog (at most one, `adjustmentPending`) or publishes a
+  non-modal notice (`fieldNotice`). Confirming applies the validated candidate through
+  `mutate` after checking revision, layer and selection. Typing errors, range violations
+  and every other field keep the rejected-draft rule above. The Slime mode and timing
+  pickers use the same solver and dialog through `requestSlimeMode` and
+  `requestSlimeTiming` (`WSSChoiceOutcome`); a picker refusal leaves the previous choice and
+  shows the notice below the picker. The bubble radius fields use the same dialog through
+  `WSSBubblesSizeSolver` (`proposal` moves the other limit to the entry; `WSSDependentProposal`
+  `Parameter` has `bubblesSizeMin/Max`). A refused scene budget of Slime layers names the edited
+  layer and the shared budget in the notice, never another layer alone.
 - Controls that remove fields (such as the Slime mode, timing and spawn region
   pickers) are refused while a draft is rejected.
 - The editor window checks input on mouse down over the layer list and canvas.

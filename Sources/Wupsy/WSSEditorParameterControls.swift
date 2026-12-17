@@ -142,10 +142,23 @@ extension WSSEditorParameter {
 struct WSSParameterNumberPresentation {
     var maximumFractionDigits: Int? = nil
     var locale: Locale = .current
-    func display(_ value: Float) -> String {
-        guard let digits = maximumFractionDigits else { return String(value) }
-        return Double(value).formatted(
-            .number.grouping(.never).precision(.fractionLength(0...digits)).locale(locale))
+    func display(_ value: Float) -> String { display(Double(value)) }
+    func display(_ value: Double) -> String {
+        guard let digits = maximumFractionDigits else { return String(Float(value)) }
+        return value.formatted(
+            .number.grouping(.never)
+                .precision(.fractionLength(0...Self.digits(for: value, configured: digits)))
+                .locale(locale))
+    }
+    /// Values from 0.1 up keep the configured number of decimals. Smaller values get more, so
+    /// that at least three significant digits show, but never more than seven decimals.
+    /// Whole-number fields (no decimals) stay as they are.
+    static func digits(for value: Double, configured: Int) -> Int {
+        guard configured > 0, value.isFinite, value != 0, abs(value) < 0.1 else {
+            return configured
+        }
+        let needed = 2 - Int(floor(log10(abs(value))))
+        return min(max(configured, needed), 7)
     }
     func editing(_ value: Float) -> String {
         guard maximumFractionDigits != nil else { return String(value) }
@@ -270,6 +283,13 @@ struct WSSParameterTextField: NSViewRepresentable {
     let title: String
     var maximumFractionDigits: Int? = nil
     var locale: Locale = .current
+    func exactText(_ value: Double) -> String {
+        guard let digits = maximumFractionDigits else {
+            return value.formatted(
+                .number.grouping(.never).precision(.fractionLength(0...16)).locale(locale))
+        }
+        return presentation.display(value)
+    }
     var presentation: WSSParameterNumberPresentation {
         .init(maximumFractionDigits: maximumFractionDigits, locale: locale)
     }
@@ -285,6 +305,11 @@ struct WSSParameterTextField: NSViewRepresentable {
     /// Called after the field received the keyboard focus.
     var onFocus: (() -> Void)? = nil
     var accessibilityHelp: String? = nil
+    /// Called when the model refuses an in-range value. Returns true when the owner handled
+    /// the refusal completely (it shows its own notice or offers an adjustment): the field
+    /// then returns to the model value and may be left. Without it, or with false, the
+    /// rejected draft stays. Other validation failures never reach it.
+    var onRefusal: ((Error, String, Double) -> Bool)? = nil
     let commit: (Float) throws -> Void
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     func makeNSView(context: Context) -> NSStackView {
@@ -347,17 +372,24 @@ struct WSSParameterTextField: NSViewRepresentable {
             unchangedValue = parent.value
             unchangedExact = parent.exactValue
             if let exact = parent.exactValue {
-                unchangedText = exact.formatted(
-                    .number.grouping(.never).precision(
-                        .fractionLength(0...(parent.maximumFractionDigits ?? 16))
-                    ).locale(parent.locale))
+                unchangedText = parent.exactText(exact)
             } else {
                 unchangedText = parent.presentation.display(parent.value)
             }
         }
+        /// Set by typing only. Focusing and confirming does not set it.
+        private var userEdited = false
         func hasDraft(in field: NSTextField) -> Bool {
-            field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-                != unchangedText?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let text = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            if text != unchangedText?.trimmingCharacters(in: .whitespacesAndNewlines) {
+                return true
+            }
+            // The shown text can be a rounded form of the model value. An entry typed on
+            // purpose that equals the shown text still replaces the exact value.
+            guard userEdited else { return false }
+            let plain = text.replacingOccurrences(of: ",", with: ".")
+            if let exact = unchangedExact { return Double(plain).map { $0 != exact } ?? false }
+            return Float(plain).map { $0 != unchangedValue } ?? false
         }
         func synchronize(_ next: WSSParameterTextField, in field: NSTextField) {
             let changed =
@@ -389,10 +421,8 @@ struct WSSParameterTextField: NSViewRepresentable {
             hideHint()
         }
         func showExact(_ value: Double, in field: NSTextField) {
-            let digits = parent.maximumFractionDigits ?? 16
-            let text = value.formatted(
-                .number.grouping(.never).precision(.fractionLength(0...digits)).locale(
-                    parent.locale))
+            let text = parent.exactText(value)
+            userEdited = false
             field.stringValue = text
             field.currentEditor()?.string = text
             unchangedText = text
@@ -404,6 +434,7 @@ struct WSSParameterTextField: NSViewRepresentable {
                 return
             }
             let text = parent.presentation.display(value)
+            userEdited = false
             field.stringValue = text
             field.currentEditor()?.string = text
             unchangedText = text
@@ -420,6 +451,7 @@ struct WSSParameterTextField: NSViewRepresentable {
             }
         }
         func controlTextDidChange(_ notification: Notification) {
+            userEdited = true
             hideHint()
         }
         func controlTextDidEndEditing(_ notification: Notification) {
@@ -506,6 +538,14 @@ struct WSSParameterTextField: NSViewRepresentable {
                 hideHint()
                 return true
             } catch {
+                // The entry as the user typed it, plus its parsed value.
+                let typed = Double(text.replacingOccurrences(of: ",", with: ".")) ?? .nan
+                if parent.onRefusal?(error, text, typed) == true {
+                    rejectedText = nil
+                    restore(in: field)
+                    hideHint()
+                    return true
+                }
                 rejectedText = text
                 showHint(EditorErrorPresentation.message(error))
                 return false

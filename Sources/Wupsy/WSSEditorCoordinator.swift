@@ -919,6 +919,26 @@ final class WSSEditorWindowController: NSWindowController, NSWindowDelegate, WSS
                 alert.window.defaultButtonCell = cancel.cell as? NSButtonCell
             }
         }
+        document.chooseDependentAdjustment = { [weak self] prompt in
+            guard let window = self?.window, window.attachedSheet == nil else { return false }
+            let alert = NSAlert()
+            alert.alertStyle = .informational
+            alert.messageText = prompt.title
+            let rows = prompt.rows.map { "\($0.name): \($0.old) → \($0.new) (\($0.tag))" }
+            alert.informativeText = ([prompt.explanation] + rows).joined(separator: "\n\n")
+            // Cancel is the harmless default for Return and Escape.
+            let cancel = alert.addButton(withTitle: ProductText.cancel.text)
+            alert.addButton(withTitle: prompt.applyTitle)
+            let keys = WSSDismissKeys(frame: .zero)
+            keys.button = cancel
+            alert.accessoryView = keys
+            return await withCheckedContinuation { continuation in
+                alert.beginSheetModal(for: window) {
+                    continuation.resume(returning: $0 == .alertSecondButtonReturn)
+                }
+                alert.window.defaultButtonCell = cancel.cell as? NSButtonCell
+            }
+        }
         document.chooseFirstSaveName = { [weak self] proposedName in
             guard let window = self?.window else { return nil }
             return await WSSWallpaperNameRequest.present(

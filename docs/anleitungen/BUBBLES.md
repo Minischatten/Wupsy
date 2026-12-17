@@ -21,7 +21,7 @@ The most used settings are at the top: **Type**, **Number of bubbles**, **Opacit
 | --- | --- |
 | **Origin and source** | Whole scene, region, line, point or mask; position and size of the source. Only the fields of the chosen source are shown. |
 | **Motion** | Direction, speed, buoyancy, sway, direction changes, growth and their spread. |
-| **Size, depth and deformation** | Smallest and largest radius, size distribution, depth effect, shape wobble, flattening by speed. |
+| **Size, depth and deformation** | Smallest and largest radius, size distribution, depth effect, shape wobble, flattening by speed. The smallest radius must not be above the largest. If you enter a value that breaks this, Wupsy asks whether the other radius should be set to the same value; all bubbles then have the same size. **Apply Both Changes** applies both as one step for **Undo**, **Cancel** changes nothing. |
 | **Appearance and material** | Body opacity, rim, glow, tint, spatial look, highlights, dark rim. |
 | **Iridescence (thin film)** | Off, colour gradient (F1) or interference (F2), with strength, thickness, speed and thickness gradient. Hidden while it is off. |
 | **Light refraction** | Off, **Background image** or **Scene underneath**, with strength and lens effect. |

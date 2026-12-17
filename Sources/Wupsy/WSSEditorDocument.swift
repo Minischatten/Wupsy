@@ -313,6 +313,12 @@ import SwiftUI
     var presentInvalidInput: (() async -> Void)?
     var presentBlockedResourceAction: (() async -> Void)?
     var chooseDiscardInvalidInput: (() async -> Bool)?
+    /// Shows the adjustment dialog; true applies both changes.
+    var chooseDependentAdjustment: ((WSSAdjustmentPrompt) async -> Bool)?
+    /// A non-modal reason for the last refused field value, with the layer it belongs to.
+    @Published var fieldNotice: WSSFieldNotice?
+    var adjustmentPending = false
+    var noticeSerial = 0
     var presentMessage: ((String, String) async -> Void)?
     /// A warning with a title, a reason and a single OK button.
     var presentRefusal: ((String, String) async -> Void)?
@@ -555,6 +561,7 @@ import SwiftUI
         presentInvalidInput = nil
         presentBlockedResourceAction = nil
         chooseDiscardInvalidInput = nil
+        chooseDependentAdjustment = nil
         chooseClose = nil
         chooseMaskFile = nil
         chooseImageFile = nil

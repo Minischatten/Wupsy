@@ -874,8 +874,10 @@ minimum for the nominal interval is
 `max(ready time, fall time / 8, 0.1 s) / (1 − p)`, rounded up to milliseconds,
 and a source reserves `ceil(fall time / (I·(1−p)))` falls. The limits of eight
 per source and 64 per scene are unchanged. A change to the variation or to
-another parameter that violates them is rejected; nothing is adjusted
-automatically and no visible drop is culled. An automatic source still
+another parameter that violates them is rejected; the format and the renderer adjust
+nothing and no visible drop is culled. The editor may offer a longer interval for a
+confirmed text field entry (`WSSSlimeIntervalSolver`, only the interval of that layer,
+applied together with the entry after confirmation). An automatic source still
 reserves one fall.
 
 The inspector shows only the setting of the selected timing, the minimum and

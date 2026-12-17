@@ -56,6 +56,7 @@ extension WSSEditorDocument {
         var model = state.workingModel
         model.layers[index].content = .bubbles(layer)
         try mutate(model, name: name)
+        if fieldNotice != nil { fieldNotice = nil }
     }
 
     /// A change while a slider is dragged: the preview follows at once, and the whole drag is

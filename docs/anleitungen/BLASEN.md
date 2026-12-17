@@ -21,7 +21,7 @@ Oben stehen die häufig genutzten Einstellungen: **Art**, **Blasenanzahl**, **De
 | --- | --- |
 | **Entstehung und Quelle** | Ganze Szene, Bereich, Linie, Punkt oder Maske; Lage und Größe der Quelle. Es erscheinen nur die Felder der gewählten Quelle. |
 | **Bewegung** | Richtung, Geschwindigkeit, Auftrieb, Schwanken, Richtungswechsel, Wachstum und ihre Streuung. |
-| **Größe, Tiefe und Verformung** | Kleinster und größter Radius, Größenverteilung, Tiefenwirkung, Formschwingung, Abflachung durch Tempo. |
+| **Größe, Tiefe und Verformung** | Kleinster und größter Radius, Größenverteilung, Tiefenwirkung, Formschwingung, Abflachung durch Tempo. Der kleinste Radius darf nicht über dem größten liegen. Gibst du einen Wert ein, der das verletzt, fragt Wupsy, ob der andere Radius auf denselben Wert gesetzt werden soll; alle Blasen sind dann gleich groß. **Beide Änderungen übernehmen** setzt beide als einen Schritt für **Widerrufen**, **Abbrechen** ändert nichts. |
 | **Aussehen und Material** | Körperdeckkraft, Rand, Leuchten, Tönung, Räumlichkeit, Glanzlichter, dunkler Rand. |
 | **Schillern (Dünnschicht)** | Aus, Farbverlauf (F1) oder Interferenz (F2) mit Stärke, Schichtdicke, Geschwindigkeit und Dickenverlauf. Bei „Aus“ ausgeblendet. |
 | **Lichtbrechung** | Aus, **Hintergrundbild** oder **Darunterliegende Szene** mit Stärke und Linsenwirkung. |

@@ -3197,6 +3197,312 @@
         }
       }
     },
+    "editor.dependent.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another change is needed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Anpassung nötig"
+          }
+        }
+      }
+    },
+    "editor.dependent.explanationInterval": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With the value you entered for “%@”, the settings stay valid only if the emission interval gets longer. It is raised only as far as needed. Nothing else changes."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit dem eingegebenen Wert für „%@“ bleiben die Einstellungen nur gültig, wenn das Emissionsintervall länger wird. Es wird nur so weit erhöht, wie nötig. Sonst ändert sich nichts."
+          }
+        }
+      }
+    },
+    "editor.dependent.yourEntry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your entry"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "deine Eingabe"
+          }
+        }
+      }
+    },
+    "editor.dependent.adjusted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "adjusted"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "angepasst"
+          }
+        }
+      }
+    },
+    "editor.dependent.apply": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply Both Changes"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beide Änderungen übernehmen"
+          }
+        }
+      }
+    },
+    "editor.dependent.stale": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wallpaper changed in the meantime. Nothing was applied. Enter the value again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Wallpaper hat sich inzwischen geändert. Es wurde nichts übernommen. Gib den Wert erneut ein."
+          }
+        }
+      }
+    },
+    "editor.dependent.notApplied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The change could not be applied: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Änderung konnte nicht übernommen werden: %@"
+          }
+        }
+      }
+    },
+    "editor.slime.fieldRefused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ was rejected for “%1$@”. %3$@ The previous value was restored."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Wert %2$@ für „%1$@“ wurde abgelehnt. %3$@ Der bisherige Wert wurde wiederhergestellt."
+          }
+        }
+      }
+    },
+    "editor.slime.intervalMinimumHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Currently allowed minimum interval: %.3f s"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktuell zulässiges Mindestintervall: %.3f s"
+          }
+        }
+      }
+    },
+    "editor.slime.intervalTooShort": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ s is too short. The minimum interval is %2$@ s. The previous value was restored."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ s sind zu kurz. Das Mindestintervall beträgt %2$@ s. Der bisherige Wert wurde wiederhergestellt."
+          }
+        }
+      }
+    },
+    "editor.dependent.explanationChoice": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With the choice you made for “%@”, the settings stay valid only if the emission interval gets longer. It is raised only as far as needed. Nothing else changes."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit der gewählten Auswahl für „%@“ bleiben die Einstellungen nur gültig, wenn das Emissionsintervall länger wird. Es wird nur so weit erhöht, wie nötig. Sonst ändert sich nichts."
+          }
+        }
+      }
+    },
+    "editor.dependent.yourChoice": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "your choice"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "deine Auswahl"
+          }
+        }
+      }
+    },
+    "editor.slime.choiceRefused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%2$@” was rejected for “%1$@”. %3$@ The previous choice was restored."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Auswahl „%2$@“ für „%1$@“ wurde abgelehnt. %3$@ Die bisherige Auswahl wurde wiederhergestellt."
+          }
+        }
+      }
+    },
+    "editor.slime.budgetDrops": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Slime layers together may let at most 64 drops fall at the same time. With this change to layer “%@” the shared budget would be exceeded. Increase an interval or lower the number of drip sources, on this layer or on another one."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Schleimebenen zusammen dürfen höchstens 64 Tropfen gleichzeitig fallen lassen. Mit dieser Änderung an der Ebene „%@“ würde dieses gemeinsame Budget überschritten. Verlängere ein Intervall oder senke die Anzahl der Tropfquellen, bei dieser oder einer anderen Ebene."
+          }
+        }
+      }
+    },
+    "editor.slime.budgetFlow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Slime layers together may have at most 32 flow segments under way at the same time. With this change to layer “%@” the shared budget would be exceeded. Increase one or more intervals, on this layer or on another one."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Schleimebenen zusammen dürfen höchstens 32 Flussabschnitte gleichzeitig unterwegs haben. Mit dieser Änderung an der Ebene „%@“ würde dieses gemeinsame Budget überschritten. Verlängere mindestens ein Intervall, bei dieser oder einer anderen Ebene."
+          }
+        }
+      }
+    },
+    "editor.bubbles.explanationSizeMin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The smallest radius must not be above the largest. To set “%1$@” to %2$@, “%3$@” is raised to %2$@ as well. All bubbles of the layer then have the same size."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der kleinste Radius darf nicht über dem größten liegen. Damit „%1$@“ auf %2$@ gesetzt werden kann, wird auch „%3$@“ auf %2$@ erhöht. Alle Blasen der Ebene sind dann gleich groß."
+          }
+        }
+      }
+    },
+    "editor.bubbles.explanationSizeMax": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The largest radius must not be below the smallest. To set “%1$@” to %2$@, “%3$@” is lowered to %2$@ as well. All bubbles of the layer then have the same size."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der größte Radius darf nicht unter dem kleinsten liegen. Damit „%1$@“ auf %2$@ gesetzt werden kann, wird auch „%3$@“ auf %2$@ gesenkt. Alle Blasen der Ebene sind dann gleich groß."
+          }
+        }
+      }
+    },
+    "editor.bubbles.sizeOrder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The smallest radius must not be above the largest, and the other limit cannot be moved along."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der kleinste Radius darf nicht über dem größten liegen, und der andere Wert kann nicht mitgeführt werden."
+          }
+        }
+      }
+    },
     "editor.slime.seedInvalid": {
       "extractionState": "manual",
       "localizations": {

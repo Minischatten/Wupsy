@@ -385,6 +385,16 @@ struct WSSEditorView: View {
         }
     }
     private var inspector: some View {
+        ScrollViewReader { proxy in
+            inspectorContent
+                // A refusal below the visible part scrolls just far enough to show its reason.
+                .onChange(of: document.fieldNotice) { _, notice in
+                    guard notice != nil else { return }
+                    DispatchQueue.main.async { withAnimation { proxy.scrollTo("wss.fieldNotice") } }
+                }
+        }
+    }
+    private var inspectorContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: metrics.spacing(14)) {
                 Text(EditorText.inspector.text).wupsyFont(.headline)

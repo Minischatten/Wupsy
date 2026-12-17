@@ -89,6 +89,7 @@ extension WSSEditorDocument {
         var model = state.workingModel
         model.layers[index].content = .slime(layer)
         try mutate(model, name: name)
+        fieldNotice = nil
     }
 }
 
@@ -109,11 +110,9 @@ struct WSSSlimeParameterControls: View {
                         set: { mode in
                             // This choice removes fields: never drop a rejected draft.
                             guard document.finishEditing() else { return }
-                            do {
-                                try document.changeSlimeMode(layer, to: mode)
-                                editError = nil
-                            } catch {
-                                editError = EditorErrorPresentation.message(error)
+                            switch document.requestSlimeMode(layer, to: mode) {
+                            case .applied, .handled: editError = nil
+                            case .failed(let message): editError = message
                             }
                         }
                     )
@@ -122,6 +121,7 @@ struct WSSSlimeParameterControls: View {
                         Text(WSSSlimeText.text(mode.rawValue)).tag(mode)
                     }
                 }
+                refusalNotice(for: WSSSlimeText.text("mode"))
                 if slime.flows {
                     flowTimingControls(slime)
                     flowControls(slime)
@@ -138,6 +138,19 @@ struct WSSSlimeParameterControls: View {
             }
         }
         .disabled(!document.permitsStructureEditing)
+    }
+
+    /// The red reason below the field that refused its value, across the inspector width.
+    @ViewBuilder private func refusalNotice(for title: String) -> some View {
+        WSSFieldNoticeView(document: document, layer: layer, field: title)
+    }
+
+    /// The grey line below the interval field with the currently allowed minimum interval.
+    @ViewBuilder private func intervalHint(_ minimum: WSSSlimeTimingError?) -> some View {
+        if let minimum {
+            Text(minimum.hint()).wupsyFont(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     @ViewBuilder private func flowControls(_ slime: WSSSlimeLayer) -> some View {
@@ -311,15 +324,16 @@ struct WSSSlimeParameterControls: View {
                 set: { timing in
                     // This choice removes fields: never drop a rejected draft.
                     guard document.finishEditing() else { return }
-                    do {
-                        try document.changeSlime(layer, name: WSSSlimeText.text("timing")) {
-                            $0.configuration.timing = timing
-                        }
+                    switch document.requestSlimeTiming(layer, to: timing) {
+                    case .applied:
                         editError = nil
                         revealsInterval = false
-                    } catch {
-                        editError = EditorErrorPresentation.message(error)
+                    case .handled:
+                        editError = nil
                         // The interval has to be editable to get out of this.
+                        revealsInterval = timing == .fixedInterval
+                    case .failed(let message):
+                        editError = message
                         revealsInterval = timing == .fixedInterval
                     }
                 }
@@ -330,6 +344,7 @@ struct WSSSlimeParameterControls: View {
             Text(WSSSlimeText.text("fixedFlowInterval")).tag(
                 WSSSlimeConfiguration.Timing.fixedInterval)
         }
+        refusalNotice(for: WSSSlimeText.text("timing"))
         let fixed = slime.configuration.timing == .fixedInterval
         if fixed || revealsInterval {
             field(
@@ -341,13 +356,10 @@ struct WSSSlimeParameterControls: View {
             if let window = try? slime.flow(canvasHeight: 0).budgetWindow,
                 slime.configuration.flowSpeed > 0
             {
-                Text(
-                    WSSSlimeTimingError.flowMinimum(
-                        slime.minimumFlowInterval(lifetime: window)
-                    ).localized()
-                )
-                .wupsyFont(.caption)
-                .foregroundStyle(.secondary)
+                intervalHint(
+                    WSSSlimeTimingError.flowMinimum(slime.minimumFlowInterval(lifetime: window)))
+            } else {
+                intervalHint(nil)
             }
         }
         if fixed {
@@ -360,6 +372,7 @@ struct WSSSlimeParameterControls: View {
                 caption("spacing", interval * (1 - variation), interval * (1 + variation))
             }
         } else {
+            intervalHint(nil)
             field(
                 "extraWait", slime.configuration.extraWait, WSSSlimeConfiguration.extraWaitRange
             ) {
@@ -394,13 +407,9 @@ struct WSSSlimeParameterControls: View {
                 set: { timing in
                     // This choice removes fields: never drop a rejected draft.
                     guard document.finishEditing() else { return }
-                    do {
-                        try document.changeSlime(layer, name: WSSSlimeText.text("timing")) {
-                            $0.configuration.timing = timing
-                        }
-                        editError = nil
-                    } catch {
-                        editError = EditorErrorPresentation.message(error)
+                    switch document.requestSlimeTiming(layer, to: timing) {
+                    case .applied, .handled: editError = nil
+                    case .failed(let message): editError = message
                     }
                 }
             )
@@ -409,6 +418,7 @@ struct WSSSlimeParameterControls: View {
                 Text(WSSSlimeText.text(timing.rawValue)).tag(timing)
             }
         }
+        refusalNotice(for: WSSSlimeText.text("timing"))
         if slime.configuration.timing == .fixedInterval {
             field(
                 "dropInterval", slime.configuration.dropInterval,
@@ -422,13 +432,11 @@ struct WSSSlimeParameterControls: View {
                 $0.configuration.intervalVariation = $1 / 100
             }
             if let transform = try? slime.nativeTransform() {
-                Text(
+                intervalHint(
                     WSSSlimeTimingError.minimum(
-                        slime.fixedTiming(transform: transform).minimumInterval
-                    ).localized()
-                )
-                .wupsyFont(.caption)
-                .foregroundStyle(.secondary)
+                        slime.fixedTiming(transform: transform).minimumInterval))
+            } else {
+                intervalHint(nil)
             }
             if slime.configuration.variesTiming {
                 let interval = Double(slime.configuration.dropInterval)
@@ -437,6 +445,7 @@ struct WSSSlimeParameterControls: View {
                     "spacing", interval * (1 - variation), interval * (1 + variation))
             }
         } else {
+            intervalHint(nil)
             field(
                 "extraWait", slime.configuration.extraWait,
                 WSSSlimeConfiguration.extraWaitRange
@@ -614,24 +623,36 @@ struct WSSSlimeParameterControls: View {
     private func formationsField(_ formations: Int) -> some View {
         let title = WSSSlimeText.text("formations")
         let range = WSSSlimeFormation.range
-        return HStack {
-            Text(title).wupsyFont(.caption)
-            Spacer()
-            WSSParameterTextField(
-                value: Float(formations),
-                range: Float(range.lowerBound)...Float(range.upperBound), title: title,
-                maximumFractionDigits: 0, exactValue: Double(formations),
-                exactRange: Double(range.lowerBound)...Double(range.upperBound),
-                commitExact: { value in
-                    guard let count = Int(exactly: value), range.contains(count) else {
-                        throw WSSSlimeTimingError.formations
-                    }
-                    try document.changeSlime(layer, name: title) {
-                        $0.configuration.formations = count
-                    }
-                },
-                commit: { _ in throw WSSSlimeTimingError.formations }
-            ).wupsyControlFrame(width: 110)
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title).wupsyFont(.caption)
+                Spacer()
+                WSSParameterTextField(
+                    value: Float(formations),
+                    range: Float(range.lowerBound)...Float(range.upperBound), title: title,
+                    maximumFractionDigits: 0, exactValue: Double(formations),
+                    exactRange: Double(range.lowerBound)...Double(range.upperBound),
+                    commitExact: { value in
+                        guard let count = Int(exactly: value), range.contains(count) else {
+                            throw WSSSlimeTimingError.formations
+                        }
+                        try document.changeSlime(layer, name: title) {
+                            $0.configuration.formations = count
+                        }
+                    },
+                    onRefusal: { error, entry, typed in
+                        document.resolveSlimeRefusal(
+                            layer: layer, title: title, shown: Double(formations), entry: entry,
+                            typed: typed,
+                            error: error,
+                            edit: {
+                                $0.configuration.formations = Int(typed.rounded())
+                            })
+                    },
+                    commit: { _ in throw WSSSlimeTimingError.formations }
+                ).wupsyControlFrame(width: 110)
+            }
+            refusalNotice(for: title)
         }
         .help(WSSSlimeText.text("formationsHelp"))
         .accessibilityIdentifier("wss.slime.formations")
@@ -683,16 +704,24 @@ struct WSSSlimeParameterControls: View {
         change: @escaping (inout WSSSlimeLayer, Float) -> Void
     ) -> some View {
         let title = WSSSlimeText.text(key)
-        return HStack {
-            Text(title).wupsyFont(.caption)
-            Spacer()
-            WSSParameterTextField(
-                value: value, range: range, title: title, maximumFractionDigits: 3
-            ) {
-                newValue in
-                try document.changeSlime(layer, name: title) { change(&$0, newValue) }
-            }.wupsyControlFrame(width: 100)
-            if let unit { Text(unit).wupsyFont(.caption) }
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title).wupsyFont(.caption)
+                Spacer()
+                WSSParameterTextField(
+                    value: value, range: range, title: title, maximumFractionDigits: 3,
+                    onRefusal: { error, entry, typed in
+                        document.resolveSlimeRefusal(
+                            layer: layer, title: title, shown: Double(value), entry: entry,
+                            typed: typed, error: error, edit: { change(&$0, Float(typed)) })
+                    }
+                ) {
+                    newValue in
+                    try document.changeSlime(layer, name: title) { change(&$0, newValue) }
+                }.wupsyControlFrame(width: 100)
+                if let unit { Text(unit).wupsyFont(.caption) }
+            }
+            refusalNotice(for: title)
         }
     }
 }

@@ -103,6 +103,12 @@ With Emission Interval, the inspector shows the shortest interval possible with 
 
 With Automatic Cycle, cycle speed changes everything, including the fall. With Emission Interval, it changes only growing and pulling back; the fall keeps its pace.
 
+#### Emission interval and dependent settings
+
+Some values only work together with a longer interval, for example a lower cycle speed, a larger interval variation, a longer fall distance, more drip sources or, for Surface Flow, a lower flow speed. If you confirm such a value in a number field, Wupsy opens a dialog. It shows your value and the interval it would need, each with the old and the new value. **Apply Both Changes** applies both as one step for **Undo**, **Cancel** (also **Return** and **Escape**) changes nothing. Wupsy raises the interval only as far as needed and never changes anything else.
+
+Wupsy shows no dialog when no single interval fits: when you enter a too short interval yourself, when other Slime layers already use the drop limits, or when the interval would have to exceed 3600 s. The field then returns to its previous value, and a red line directly below the field that refused your entry names the value you typed and the reason, and says that the previous value was restored. If the shared drop or flow budget of the scene is the reason, the line names the layer you edited and the budget, and tells you to increase an interval or lower the drip sources on this or another layer; it never blames one other layer alone. It stays until your next successful change; the inspector scrolls just far enough to show it. The grey line **Currently allowed minimum interval** stays below the interval field. Nothing changes. The same applies to the **Mode** and **Timing** menus: if the chosen option only works with a longer interval, Wupsy shows the dialog with the old and the new choice; if no interval helps, the previous choice stays and a red line directly below the menu names the reason. Other menus, such as the drip source region, and dragging on the canvas do not offer this dialog yet; they refuse as before.
+
 ### Size, offset and random pattern
 
 - **Drop Size Variation (±%)** (`0` to `50`) gives each drop its own size around Drop Size. The inspector shows the actual range. Timing stays practically the same.
