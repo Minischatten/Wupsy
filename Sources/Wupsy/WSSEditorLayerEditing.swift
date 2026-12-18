@@ -302,6 +302,9 @@ extension WSSEditorDocument {
         if case .image(let image) = removed.content {
             model = model.retargetingBubbleImages(from: image.asset, to: nil)
         }
+        // The other members of a path group keep their link; one left alone loses it in
+        // the same step.
+        if let group = removed.pathLink { _ = model.dissolvingSingleMember(of: group) }
         // The next layer below in the list is the previous one in the model; the
         // bottom layer selects the one above it.
         let next =

@@ -45,6 +45,10 @@ recovery/<Recovery-ID>/...
 features or versions fail closed. Required features: `sha256`,
 `portable-library-v1`, `zip64`. Creation time uses Foundation Codable Date semantics
 (seconds since 2001-01-01 UTC). App/build strings are optional when unavailable.
+Scenes with [path groups](WSS-SCENE-FORMAT.md#path-groups) keep `wssSceneSchemaVersion: 1`
+and are stored byte for byte like any scene; restore checks their groups like loading
+does. Wupsy versions up to 0.10.0 reject such a scene under strict field validation and
+can therefore reject a backup that contains one; nothing removes or converts links.
 
 `library.json` is an ordered portable array, not a raw copy of the runtime library.
 Each record preserves UUID, title, kind, original ownership, managed relative location and native scene source. source mappings identify actual payloads. Native projects use source/ and entry scene.wss.json, with sceneSource nativeWSS and no playback mode. The current writer emits no native/ derived payload (native is nil, missingSource is false). Restore rejects missing sources, non-native scene metadata and non-nil derived payloads rather than converting them. Absolute external path/root strings are not emitted by the library representation; original user files can themselves contain private metadata.

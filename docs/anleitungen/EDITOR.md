@@ -216,7 +216,9 @@ with a layer selected and focus outside a text field. The copy appears
 directly above the source row in the list, in front of it, and becomes selected.
 The copy retains the source placement and settings. Changes to a shared
 image, mask or field use the usual independent asset generations. Undo and
-Redo restore the layer and selection together.
+Redo restore the layer and selection together. The copy of a layer with a
+[linked path](MUSIC-NOTES.md#link-paths) belongs to the same group; linking and
+unlinking are in the layer row's context menu as well.
 
 ## Resource limits
 

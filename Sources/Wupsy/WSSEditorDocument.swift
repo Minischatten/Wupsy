@@ -32,6 +32,9 @@ import SwiftUI
     var musicNotesPathGesture: WSSMusicNotesPathGesture?
     /// Why the last anchor or grip gesture was not taken over. Editor state only.
     @Published var pathGestureNotice: WSSPathGestureNotice?
+    /// Why the last draft of the running canvas frame gesture was refused; nil once a
+    /// later draft passes. Editor state only.
+    var canvasTransformRefusal: Error?
     var depthDrag: WSSDepthDrag?
     @Published var pathTransformInput = WSSPathTransformInput()
     /// Where paths are copied to and pasted from. Tests inject a private one.
@@ -110,6 +113,12 @@ import SwiftUI
             snapshot.selection = newValue
             if changed {
                 snapshot.drainEditLayer = nil
+                // A notice on a refused choice belongs to the layer it was made on.
+                if let notice = fieldNotice, notice.revision != nil,
+                    notice.layer != newValue?.layer
+                {
+                    fieldNotice = nil
+                }
                 selectionRevision &+= 1
                 transformModeLayer = nil
                 refreshMaskSelection(selectionChanged: true)
@@ -315,8 +324,16 @@ import SwiftUI
     var chooseDiscardInvalidInput: (() async -> Bool)?
     /// Shows the adjustment dialog; true applies both changes.
     var chooseDependentAdjustment: ((WSSAdjustmentPrompt) async -> Bool)?
+    /// Confirms an operation that unlinks a path and removes it; false cancels.
+    var choosePathUnlink: ((WSSPathUnlinkPrompt) async -> Bool)?
+    /// Display numbers of path groups for this editor session, by `pathLink` UUID. Not
+    /// published and never saved: see `pathGroupNumbers()`.
+    var rememberedPathGroupNumbers: [UUID: Int] = [:]
     /// A non-modal reason for the last refused field value, with the layer it belongs to.
     @Published var fieldNotice: WSSFieldNotice?
+    /// The serial of a notice kept on screen while a slider drag changes the model, so the
+    /// inspector does not move under the mouse; released when the interaction ends.
+    var heldFieldNotice: Int?
     var adjustmentPending = false
     var noticeSerial = 0
     var presentMessage: ((String, String) async -> Void)?
@@ -562,6 +579,7 @@ import SwiftUI
         presentBlockedResourceAction = nil
         chooseDiscardInvalidInput = nil
         chooseDependentAdjustment = nil
+        choosePathUnlink = nil
         chooseClose = nil
         chooseMaskFile = nil
         chooseImageFile = nil

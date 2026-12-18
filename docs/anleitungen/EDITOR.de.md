@@ -230,7 +230,9 @@ direkt über der Originalzeile, also davor, und wird ausgewählt.
 Position und Einstellungen werden übernommen. Bilder, Masken und Felder
 bleiben gemeinsam referenziert, bis eine Bearbeitung eine eigene
 Ressourcenversion erzeugt. Undo und Redo stellen Ebene und Auswahl gemeinsam
-wieder her.
+wieder her. Die Kopie einer Ebene mit [verknüpftem Pfad](MUSIKNOTEN.md#pfade-verknüpfen)
+gehört zur selben Gruppe; Verknüpfen und Lösen stehen ebenfalls im Kontextmenü
+der Ebenenzeile.
 
 ## Ressourcengrenzen
 

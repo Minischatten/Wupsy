@@ -156,6 +156,10 @@ Schleimpfade bleiben offen. Ein längerer Pfad braucht manchmal ein längeres Em
 
 Mit **Pfad kopieren** und **Pfad einfügen** überträgst du eine Pfadform zwischen Schleim-Oberflächenfluss, Musiknoten und Partikelebenen mit Bézierquelle, auch zwischen Wallpapern. Der Pfad wird ohne Verzerrung in deinen Bewegungsrahmen eingepasst; alle Schleimeinstellungen bleiben. Geschlossene Pfade sind beim Schleim nicht möglich, und ein deutlich längerer Pfad braucht manchmal ein längeres Emissionsintervall. Wupsy fügt dann nichts ein und nennt den Grund. Mehr dazu in der [Anleitung der Musiknoten](MUSIKNOTEN.md#pfad-kopieren-und-einfügen). Über den Pfeil neben **Pfad einfügen** übernimmt **An Originalposition einsetzen** auch Position und Größe des Quellrahmens. Über **Mit Einstellungen einsetzen …** wählst du Platzierung, Perspektive und Tiefenwechsel getrennt.
 
+### Pfad mit anderen Ebenen verknüpfen
+
+Der Pfad eines Oberflächenflusses kann mit Musiknoten und Partikeln mit Bézierquelle oder mit weiteren Schleimebenen verknüpft werden. Verknüpfen und Lösen wählst du im Kontextmenü der Ebenenliste. Formänderungen gelten dann für alle Ebenen der Gruppe, alle Schleimeinstellungen bleiben bei jeder Ebene. Eine Gruppe mit Schleim bleibt immer offen. Wechselt die Ebene in einen Tropfmodus, bleibt ihr Pfad gespeichert und verknüpft; der Inspektor zeigt die Gruppe dann über den Tropfeinstellungen. Braucht der gemeinsame Pfad ein längeres Emissionsintervall, ändert Wupsy keine Ebene und nennt den Grund. Alles Weitere steht unter [Pfade verknüpfen](MUSIKNOTEN.md#pfade-verknüpfen).
+
 ### Den ganzen Pfad verändern
 
 Solange der Bewegungsrahmen sichtbar ist, verschiebst du den Pfad durch Ziehen im Rahmen, änderst die Größe an Seiten und Ecken (mit **Umschalt** an einer Ecke bleiben die Proportionen) und drehst ihn am runden Griff. **Ganzen Pfad transformieren** im Inspektor bietet genaue Winkel, 90°-Drehungen, Spiegeln, Skalieren und Verschieben. Die Tiefenwechsel bleiben an ihrer Stelle auf der Kurve. Ein deutlich längerer Pfad braucht manchmal ein längeres Emissionsintervall; Wupsy lehnt die Änderung dann ab und nennt den Grund.

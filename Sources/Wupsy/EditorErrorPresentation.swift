@@ -25,6 +25,10 @@ enum EditorErrorPresentation {
             return error.localized(language: presentationLanguage)
         case let error as WSSPathRejection:
             return detail(error.localized(language: presentationLanguage), error.detail)
+        case let error as WSSPathGroupRefusal:
+            return error.localized(language: presentationLanguage)
+        case let error as WSSPathLinkRefusal:
+            return error.localized(language: presentationLanguage)
         case let error as WSSPathClipboardError:
             return error.localized(language: presentationLanguage)
         case let error as WSSBubblesEditError:
@@ -126,6 +130,31 @@ enum EditorErrorPresentation {
             }
             return EditorText.errorOperation.format(
                 error.localizedDescription, language: presentationLanguage)
+        }
+    }
+
+    /// The message of an error without its technical details, and those details where
+    /// the message has them, for presentations that add their own sentences before the
+    /// details. `message(_:language:)` is the explanation followed by the details.
+    static func parts(_ error: Error, language: String? = nil) -> (
+        explanation: String, detail: String?
+    ) {
+        let presentationLanguage = language.map {
+            Localization.bundle.path(forResource: $0, ofType: "lproj") == nil ? "en" : $0
+        }
+        switch error {
+        case let error as WSSPathRejection:
+            return (error.localized(language: presentationLanguage), error.detail)
+        case let error as WSSEditorLimitError:
+            return (error.localized(language: presentationLanguage), error.technicalDetail)
+        case is WSSSceneError, is WSSDocumentError:
+            // The same split `message` shows through its default presentation.
+            if let wss = WSSFailurePresentation(error, language: presentationLanguage) {
+                return (wss.explanation, wss.technicalDetails)
+            }
+            return (message(error, language: language), nil)
+        default:
+            return (message(error, language: language), nil)
         }
     }
 

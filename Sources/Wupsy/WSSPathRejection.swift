@@ -22,6 +22,9 @@ struct WSSPathRejection: Error, Equatable {
         /// An anchor or grip released at a position the preparation refuses; the path
         /// keeps its last valid shape, which may include earlier steps of the gesture.
         case gesture
+        /// A movement frame released on the canvas at a change that is refused; the
+        /// path keeps its last valid frame, which may include earlier steps.
+        case frame
     }
 
     let reason: Reason

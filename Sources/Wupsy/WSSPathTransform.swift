@@ -220,7 +220,7 @@ extension WSSSceneDocumentV1.Layer.Content {
     /// Notes are drawn at most 48 % as large as the shorter side of their
     /// rectangle. A refitted rectangle keeps enough of that side that no note is
     /// drawn smaller or larger. 1 where nothing depends on it.
-    private var shortestSideKeepingNoteSize: Double {
+    var shortestSideKeepingNoteSize: Double {
         guard case .musicNotes(let notes) = self else { return 1 }
         let perspective = notes.activePerspective?.factors
         let largest =
@@ -248,6 +248,38 @@ extension WSSSceneDocumentV1.Layer.Content {
     }
 }
 
+extension WSSSceneDocumentV1.Layer.Content {
+    /// For a member of a path group: the layer with its whole path changed, its own
+    /// places left where they are, and the map that moves the places of every member
+    /// where the change stretches the path. `shortestSide` comes from the whole group.
+    func transformedPathForGroup(_ change: WSSPathTransform, shortestSide: Double) throws -> (
+        content: Self, places: ((Float) -> Float)?
+    ) {
+        guard let layer = pathLayer, let path = layer.path else { return (self, nil) }
+        do {
+            let result = try path.transformed(change, in: layer.region, shortestSide: shortestSide)
+            let content = try replacingPath(result.path, region: result.region, stretched: false)
+            guard change.stretches else { return (content, nil) }
+            let places = try result.path.stretchMap(
+                from: SIMD2(Double(layer.region.width), Double(layer.region.height)),
+                to: SIMD2(Double(result.region.width), Double(result.region.height)))
+            return (content, places)
+        } catch WSSSceneError.invalid(let detail) {
+            throw WSSSceneError.invalid(layer.pathErrorDetail(detail))
+        }
+    }
+}
+
+extension WSSSceneDocumentV1 {
+    /// The shortest side a refitted movement rectangle of the layer at `index` keeps: in a
+    /// path group the largest any Music Notes member needs, so that no member's notes
+    /// are drawn smaller. Members share the rectangle, so their own values compare.
+    func pathShortestSide(at index: Int) -> Double {
+        pathGroupMembers(of: index).map { layers[$0].content.shortestSideKeepingNoteSize }
+            .max() ?? 1
+    }
+}
+
 /// The values typed into the inspector. They belong to the editor, not the scene.
 struct WSSPathTransformInput: Equatable {
     var moveX: Float = 0
@@ -271,10 +303,43 @@ extension WSSEditorDocument {
         finishMusicNotesPathGesture()
         endCanvasTransform()
         var model = state.workingModel
+        if model.layers[index].pathLink != nil {
+            // The whole group as one candidate: the shared geometry, one map for the
+            // places of every member, the rectangle wide enough for every member's notes.
+            let changed: (content: WSSSceneDocumentV1.Layer.Content, places: ((Float) -> Float)?)
+            do {
+                changed = try model.layers[index].content.transformedPathForGroup(
+                    change, shortestSide: model.pathShortestSide(at: index))
+            } catch {
+                throw pathGroupGeometryRefusal(error, at: index, context: .change)
+            }
+            guard
+                let linked = try linkedPathModel(
+                    at: index, content: changed.content, places: changed.places,
+                    context: .change)
+            else { return }
+            try mutate(linked, name: WSSPathTransformText.text(change.undoKey))
+            return
+        }
         model.layers[index].content = try model.layers[index].content.transformingPath(change)
         do { try mutate(model, name: WSSPathTransformText.text(change.undoKey)) } catch {
             throw WSSPathRejection.wrapping(error, in: .change)
         }
+    }
+}
+
+extension WSSEditorDocument {
+    /// A path the member's own preparation refuses, worded as a refusal of the shape all
+    /// members share. Other errors stay as they are.
+    func pathGroupGeometryRefusal(
+        _ error: Error, at index: Int, context: WSSPathRejection.Context
+    ) -> Error {
+        guard case WSSSceneError.invalid(let detail) = error else { return error }
+        return WSSPathGroupRefusal(
+            rejection: .init(
+                cause: .geometry(WSSPathRejection.reason(ofDetail: detail)), layers: [],
+                members: state.workingModel.pathGroupMembers(of: index), underlying: error),
+            context: context, names: [])
     }
 }
 

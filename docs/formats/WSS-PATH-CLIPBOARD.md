@@ -61,6 +61,12 @@ Single symbols cannot import these groups. Free single symbols cannot use this d
 Geometry and selected groups, including any new image ID, pass full scene validation
 together and form one undo operation. No automatic adjustment of other settings occurs.
 
+Neither version carries a [path group](../../WSS-SCENE-FORMAT.md#path-groups): a path copied
+from a linked layer is an ordinary path, and pasting never creates, extends or removes a
+group. Pasting into a linked layer writes the geometry to every member of its group and
+validates them together; the selected groups and the pasted direction stay with the
+target layer. A refusal changes no member.
+
 The UUID is a hint, never proof of origin. Only the copying editor can automatically
 resolve it, with the same wallpaper, pasteboard generation and data, editor layer ID,
 unchanged image asset and unique matching visible source-over image. Text, duplicates,

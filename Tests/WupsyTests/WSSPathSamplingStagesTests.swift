@@ -317,7 +317,7 @@ final class WSSPathSamplingStagesTests: XCTestCase {
                 }
             }
         }
-        XCTAssertEqual(texts.count, 24, "Every reason, context and language has its own text")
+        XCTAssertEqual(texts.count, 32, "Every reason, context and language has its own text")
     }
 
     func testLoadingAnInvalidSceneKeepsTheFileMessage() {

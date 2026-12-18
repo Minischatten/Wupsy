@@ -61,7 +61,7 @@ extension WSSEditorDocument {
                     try document.setMusicNotesPathEnabled(enabled, layer: layer)
                 case .closed(let closed):
                     guard let value = document.pathLayer(layer), value.usesActivePath,
-                        value.allowsClosedPath
+                        document.pathAllowsClosing(layer)
                     else { return }
                     try document.changeMusicNotesPath(
                         layer, name: WSSMusicNotesText.text("pathType")
@@ -124,8 +124,9 @@ struct WSSPathControls<Hint: View>: View {
         let path = value.path
         let enabled = path?.enabled == true
         let editing = document.musicNotesPathEditLayer == layer
+        WSSPathLinkIndicator(document: document, layer: layer)
         if let path, enabled {
-            if value.allowsClosedPath {
+            if document.pathAllowsClosing(layer) {
                 Picker(
                     WSSMusicNotesText.text("pathType"),
                     selection: Binding(
@@ -200,7 +201,7 @@ struct WSSPathControls<Hint: View>: View {
         }
         if enabled {
             Menu(WSSMusicNotesText.text("pathTemplates")) {
-                ForEach(value.pathTemplates, id: \.self) { template in
+                ForEach(document.pathTemplates(layer), id: \.self) { template in
                     Button(WSSMusicNotesText.text(template.rawValue)) {
                         perform {
                             document.showingRefusal(
@@ -227,13 +228,7 @@ struct WSSPathControls<Hint: View>: View {
         .help(WSSPathClipboardText.text("help"))
         if path != nil && value.allowsPathRemoval {
             Button(WSSMusicNotesText.text("deletePath")) {
-                perform {
-                    try document.changeMusicNotesPath(
-                        layer, name: WSSMusicNotesText.text("deletePath")
-                    ) {
-                        $0 = nil
-                    }
-                }
+                perform { try document.requestMusicNotesPathRemoval(layer) }
             }
         }
     }

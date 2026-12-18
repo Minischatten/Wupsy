@@ -391,6 +391,65 @@ identifiers from the shared geometry carry the subject of the edited layer
 instead of `musicNotes`. Moving and resizing the movement rectangle still use
 the layer's canvas transform and are not part of this contract.
 
+Path groups: the optional layer key `pathLink` links Music Notes, Slime and
+Bézier Particles layers that share one path geometry; the invariant and its
+validation (`WSSPathLink.swift`) are in the [scene format](../../WSS-SCENE-FORMAT.md#path-groups).
+The path tools edit a whole group (`WSSPathGroupChange.swift`): dragging anchors
+and grips, inserting, removing and smoothing anchors, templates, opening and
+closing, and drawing or extending with the pen write the new anchors, `closed`
+and movement rectangle to every member and validate the complete scene before
+anything is installed, also for each draft of a canvas gesture. Direction,
+enablement, perspective, depth and all other settings stay with each member; a
+pen extension moves the depth change points and the anchored single-symbol place
+of every member by the same map. Groups with Slime offer no closed shapes.
+Refusals name the member a conflict belongs to, and a shared scene budget as a
+shared cause. Whole-path transforms (move, turn, scale, stretch, mirror) and
+moving, resizing and turning the movement rectangle on the canvas change the
+whole group the same way: an uneven stretch moves every member's depth change
+points and anchored single-symbol place by one map from the start of the
+gesture, and a free turn refits the rectangle to the shortest side the largest
+notes of any Music Notes member need. A free single symbol moves on its own and
+keeps its position when the shared rectangle moves; Linear Music Notes move
+within the shared rectangle. A pasted path (fitted, at its original position or
+with settings) becomes the geometry of the whole group in one Undo step; selected
+perspective and depth settings, and the pasted direction, apply to the target
+layer only, and a refusal changes no member. Switching a linked Bézier Particles
+source between open and closed path changes the group like the path type picker.
+
+Group lifecycle (`WSSPathLinkLifecycle.swift`), each change one Undo step that
+restores and redoes the exact UUIDs. Linking gives a target the geometry and
+movement rectangle of a source and adds it to the source's group, or creates a
+new UUID where the source has none; the target keeps all its other settings,
+and linking two layers of the same group changes nothing. A target in another
+group, the same layer, a layer type without groups or a layer without path data
+is refused; groups are never merged. Unlinking removes `pathLink` from one
+layer and keeps its path, rectangle and settings. Deleting a member keeps the
+others. Whenever a group is left with one member, the same step removes its
+`pathLink`; stored single-member groups still load unchanged. A duplicated
+member stays in the group. Deleting a member's Music Notes path or switching a
+member's Particles source away from a Bézier path needs the member unlinked
+first; an explicitly confirmed combined operation unlinks and changes in one
+step. Disabling a path, hiding a layer and mode changes that keep the path
+keep the link.
+
+In the editor (`WSSPathLinkControls.swift`) links are managed only from the
+context menu of a layer list row; the clicked layer is the target, whatever is
+selected. An unlinked layer with path data offers **Link with Another Path**: it
+takes the path of the chosen layer. The submenu lists every other layer with path
+data by its list name, numbered by list position where names repeat, with group
+number and size of an existing group; a closed path is not selectable for a layer
+that allows no closed path. A linked layer offers **Unlink Path (Group n)**. This
+includes layers with an inactive path, Slime outside surface flow and hidden
+layers; their mode, path state and visibility stay. The path templates menu holds
+templates only. Group numbers and colors are presentation only and never saved: a
+group keeps its number for the editor session while it exists (also through
+Undo), a new group takes the smallest free number, and opening a scene numbers
+groups in list order; colors repeat after eight groups, numbers do not. The layer
+list and the path controls show the number in the group color; the path controls
+also name the other members and offer no link action. **Delete Path** and a
+Particles source without a path ask before the combined operation (Cancel is the
+default) and run it only for the unchanged layer, selection and model.
+
 ## Stage 3.1 staff data and geometry
 
 A Music Notes layer can carry an optional layer-level `staff` object alongside

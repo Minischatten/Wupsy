@@ -250,7 +250,7 @@ In **Settings → Library**:
 - **Back Up Library…** writes a `.wssbackup` file. It contains your wallpapers, playlists, favorites, the saved playback settings and your widget setup. Only **saved** changes are included, not open editor drafts or Undo history. Interface size, login item and display positions are not included, nor are the optimized video copies.
 - **Restore Library…** replaces the current library with the backup after you confirm. Playback stops during the restore, open editors are dealt with first (unsaved changes are asked about), and Wupsy must be restarted afterwards. Restored wallpapers and playlists start inactive.
 
-A backup is **not encrypted** and may contain private images, web sources and metadata, so store it privately. Backup fails if wallpaper source data is missing from the library. An optimized copy cannot replace it. Restore backups containing new scene features such as particles or image rotation in a version that supports those features. While a backup or restore runs, other library changes wait.
+A backup is **not encrypted** and may contain private images, web sources and metadata, so store it privately. Backup fails if wallpaper source data is missing from the library. An optimized copy cannot replace it. Restore backups containing new scene features such as particles, image rotation or linked paths in a version that supports those features. While a backup or restore runs, other library changes wait.
 
 ## Frequently asked questions
 

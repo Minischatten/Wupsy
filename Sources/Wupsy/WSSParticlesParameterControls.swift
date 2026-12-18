@@ -73,8 +73,11 @@ struct WSSParticlesParameterControls: View {
         picker(
             "sourceType", value: kind, options: WSSParticlesSourceKind.allCases, prefix: "source."
         ) {
-            try document.changeParticlesSource(layer, to: $0)
+            document.requestParticlesSource(layer, to: $0)
         }
+        WSSFieldNoticeView(
+            document: document, layer: layer, field: WSSParticlesText.text("sourceType"),
+            identifier: "wss.particles.sourceNotice")
         if value.lightBand != nil || value.perspective != nil || value.depth != nil {
             Text(WSSParticlesText.text("bandSourceHint"))
                 .wupsyFont(.caption).foregroundStyle(.secondary)

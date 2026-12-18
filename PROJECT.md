@@ -233,9 +233,15 @@ retraces](docs/effects/PARTICLES.md#light-band) and minor pixel differences with
 [Path transfer](docs/formats/WSS-PATH-CLIPBOARD.md) passed manual testing on a real wallpaper.
 Proportional fitting remains available. Exact placement copies the full geometry, including frame
 origin and size. Perspective and depth changes transfer independently, with verified image identity
-or explicit target selection. Effects stay independent. Persistent links are deferred to a later version.
-WSS and backup formats, rendering and cache architecture are unchanged. Path transfer adds no
-persistent render resources or background tasks.
+or explicit target selection. Effects stay independent. WSS and backup formats, rendering and
+cache architecture are unchanged. Path transfer adds no persistent render resources or background tasks.
+
+[Linked paths](WSS-SCENE-FORMAT.md#path-groups): Music Notes, Slime and Bézier Particles layers form a
+group through a scene-local `pathLink`.
+Every member stores its complete path, and geometric group changes are atomic. Effect settings stay
+per member, playback synchronizes nothing, and only the existing effect budgets limit a group. Links are
+managed only from the layer list context menu ([contract](docs/effects/MUSIC-NOTES.md)). Group numbers and
+colors are presentation only. Accepted limitation: the native source submenu shows no chain symbols.
 
 The investigated SwiftUI publishing causes are fixed. Targeted checks and manual Release tests passed.
 The original window state behind four warnings could not be reproduced exactly. A controlled test
@@ -284,6 +290,10 @@ Open and planned work needs a separate work order and explicit approval of the p
   ([acceptance](DISTRIBUTION.md#manual-release-acceptance)). `--require-manual` concerns only the built-in
   manual. Tests: `scripts/test-release-acceptance.py` (39, synthetic, with substitute tools). Still open: the
   first full use with a real release DMG must be checked at the next release.
+
+- T10, editor responsiveness, is planned. Its first step is a reproducible cause analysis of the
+  main-thread load during geometric editing in large scenes, which also occurs without links. No
+  optimization is decided yet.
 
 ### Open observations and deferred work
 

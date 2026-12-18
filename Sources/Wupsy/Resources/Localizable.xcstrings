@@ -1089,6 +1089,23 @@
         }
       }
     },
+    "editor.particles.sourceNotChanged": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Quellenart wurde nicht geändert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The source type was not changed."
+          }
+        }
+      }
+    },
     "editor.particles.spacing": {
       "extractionState": "manual",
       "localizations": {
@@ -9823,6 +9840,245 @@
           "stringUnit": {
             "state": "translated",
             "value": "Path Not Changed"
+          }
+        }
+      }
+    },
+    "editor.path.group.keep.gesture": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All linked paths stay at their last valid shape."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle verknüpften Pfade bleiben auf der letzten gültigen Form."
+          }
+        }
+      }
+    },
+    "editor.path.group.keep.change": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None of the linked paths was changed."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keiner der verknüpften Pfade wurde geändert."
+          }
+        }
+      }
+    },
+    "editor.path.group.keep.drawing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The drawing has not been applied yet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zeichnung ist noch nicht übernommen."
+          }
+        }
+      }
+    },
+    "editor.path.group.shared": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The path shape is shared by all linked layers."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Pfadform gilt für alle verknüpften Ebenen gemeinsam."
+          }
+        }
+      }
+    },
+    "editor.path.group.closedWithSlime": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The path is linked with Slime (%@). Slime only follows open paths, so the whole group stays open."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pfad ist mit Schleim verknüpft (%@). Schleim folgt nur offenen Pfaden, deshalb bleibt die ganze Gruppe offen."
+          }
+        }
+      }
+    },
+    "editor.path.group.member": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The linked layer “%1$@” does not allow this path shape: %2$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die verknüpfte Ebene „%1$@“ lässt diese Pfadform nicht zu: %2$@"
+          }
+        }
+      }
+    },
+    "editor.path.group.scene": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With this path shape, the linked layers together exceed a limit of the scene: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit dieser Pfadform überschreiten die verknüpften Ebenen gemeinsam eine Grenze der Szene: %@"
+          }
+        }
+      }
+    },
+    "editor.path.group.invalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The linked paths cannot take this shape: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die verknüpften Pfade können diese Form nicht annehmen: %@"
+          }
+        }
+      }
+    },
+    "editor.path.gesture.refused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The requested end position was refused."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die gewünschte Endposition wurde abgelehnt."
+          }
+        }
+      }
+    },
+    "editor.path.gesture.partial": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instead, the last valid intermediate state reached while dragging was applied. Press ⌘Z to undo the whole movement."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stattdessen wurde der letzte gültige Zwischenstand während des Ziehens übernommen. Mit ⌘Z kannst du die gesamte Bewegung rückgängig machen."
+          }
+        }
+      }
+    },
+    "editor.path.gesture.unchanged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The path stays unchanged."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pfad bleibt unverändert."
+          }
+        }
+      }
+    },
+    "editor.path.gesture.member": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The refusal comes from the linked layer “%@”."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ablehnung kommt von der verknüpften Ebene „%@“."
+          }
+        }
+      }
+    },
+    "editor.path.gesture.scene": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With this path shape, the linked layers together exceed a limit of the scene."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit dieser Pfadform überschreiten die verknüpften Ebenen gemeinsam eine Grenze der Szene."
+          }
+        }
+      }
+    },
+    "editor.path.frame.flip": {
+      "comment": "Editor path refusal: a movement frame released on the canvas at a change the path or scene refuses. Presentation only.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Rahmen kann nicht über seine gegenüberliegende Seite hinaus gezogen werden. Ziehe die Ecke oder Kante weniger weit nach innen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The frame cannot be dragged past its opposite side. Drag the corner or edge less far inwards."
           }
         }
       }
@@ -27231,13 +27487,31 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Pfad bleibt auf der letzten gültigen Form: Mit dieser Position wäre er für die Pfadberechnung zu lang oder hätte zu scharfe Ecken. Ziehe den Punkt weniger weit, runde die Ecke mit Griffen ab oder verkleinere den Bewegungsrahmen."
+            "value": "Mit dieser Position wäre der Pfad für die Pfadberechnung zu lang oder hätte zu scharfe Ecken. Ziehe den Punkt weniger weit, runde die Ecke mit Griffen ab oder verkleinere den Bewegungsrahmen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The path stays at its last valid shape: at this position it would be too long or have corners too sharp for the path calculation. Drag the point less far, round the corner with grips, or make the movement rectangle smaller."
+            "value": "At this position the path would be too long or have corners too sharp for the path calculation. Drag the point less far, round the corner with grips, or make the movement rectangle smaller."
+          }
+        }
+      }
+    },
+    "editor.path.reject.sampling.frame": {
+      "comment": "Editor path refusal: a movement frame released on the canvas at a change the path or scene refuses. Presentation only.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit dieser Rahmenänderung wäre der Pfad für die Pfadberechnung zu lang oder hätte zu scharfe Ecken. Ziehe den Rahmen weniger weit oder verkleinere ihn."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With this frame change the path would be too long or have corners too sharp for the path calculation. Drag the frame less far or make it smaller."
           }
         }
       }
@@ -27248,13 +27522,31 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Pfad bleibt auf der letzten gültigen Form: Mit dieser Position wäre er für die Pfadberechnung zu stark gekrümmt oder zu verwickelt. Ziehe den Punkt oder Griff weniger weit oder verwende flachere Kurven."
+            "value": "Mit dieser Position wäre der Pfad für die Pfadberechnung zu stark gekrümmt oder zu verwickelt. Ziehe den Punkt oder Griff weniger weit oder verwende flachere Kurven."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The path stays at its last valid shape: at this position it would be too tightly curved or too intricate for the path calculation. Drag the point or grip less far, or use flatter curves."
+            "value": "At this position the path would be too tightly curved or too intricate for the path calculation. Drag the point or grip less far, or use flatter curves."
+          }
+        }
+      }
+    },
+    "editor.path.reject.complexity.frame": {
+      "comment": "Editor path refusal: a movement frame released on the canvas at a change the path or scene refuses. Presentation only.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit dieser Rahmenänderung wäre der Pfad für die Pfadberechnung zu stark gekrümmt oder zu verwickelt. Ziehe den Rahmen weniger weit."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With this frame change the path would be too tightly curved or too intricate for the path calculation. Drag the frame less far."
           }
         }
       }
@@ -27265,13 +27557,31 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Pfad bleibt auf der letzten gültigen Form: Sein Bewegungsrahmen wäre zu groß (höchstens 8192 Pixel je Seite und 32 Millionen Pixel Fläche). Ziehe den Punkt näher an die übrigen Punkte."
+            "value": "Mit dieser Position wäre der Bewegungsrahmen des Pfades zu groß (höchstens 8192 Pixel je Seite und 32 Millionen Pixel Fläche). Ziehe den Punkt näher an die übrigen Punkte."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The path stays at its last valid shape: its movement rectangle would be too large (at most 8192 pixels per side and 32 million pixels in area). Drag the point closer to the other points."
+            "value": "At this position the path’s movement rectangle would be too large (at most 8192 pixels per side and 32 million pixels in area). Drag the point closer to the other points."
+          }
+        }
+      }
+    },
+    "editor.path.reject.region.frame": {
+      "comment": "Editor path refusal: a movement frame released on the canvas at a change the path or scene refuses. Presentation only.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit dieser Rahmenänderung wäre der Bewegungsrahmen des Pfades zu groß oder zu klein (1 bis 8192 Pixel je Seite, höchstens 32 Millionen Pixel Fläche). Ziehe den Rahmen weniger weit."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With this frame change the path’s movement rectangle would be too large or too small (1 to 8192 pixels per side, at most 32 million pixels in area). Drag the frame less far."
           }
         }
       }
@@ -27282,13 +27592,490 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Pfad bleibt auf der letzten gültigen Form: Zwei aufeinanderfolgende Punkte lägen zu dicht beieinander. Ziehe den Punkt weiter vom Nachbarpunkt weg."
+            "value": "Mit dieser Position lägen zwei aufeinanderfolgende Punkte zu dicht beieinander. Ziehe den Punkt weiter vom Nachbarpunkt weg."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The path stays at its last valid shape: two neighboring points would be too close together. Drag the point farther from its neighbor."
+            "value": "At this position two neighboring points would be too close together. Drag the point farther from its neighbor."
+          }
+        }
+      }
+    },
+    "editor.path.reject.tooClose.frame": {
+      "comment": "Editor path refusal: a movement frame released on the canvas at a change the path or scene refuses. Presentation only.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit dieser Rahmenänderung lägen zwei aufeinanderfolgende Punkte des Pfades zu dicht beieinander. Verkleinere den Rahmen weniger stark."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With this frame change two neighboring points of the path would be too close together. Shrink the frame less."
+          }
+        }
+      }
+    },
+    "editor.path.link.link": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link Path"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfad verknüpfen"
+          }
+        }
+      }
+    },
+    "editor.path.link.unlink": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlink Path"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verknüpfung lösen"
+          }
+        }
+      }
+    },
+    "editor.path.link.menu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link with Another Path"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit anderem Pfad verknüpfen"
+          }
+        }
+      }
+    },
+    "editor.path.link.takesPath": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” takes the path shape and frame of:"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ übernimmt Form und Rahmen des Pfads von:"
+          }
+        }
+      }
+    },
+    "editor.path.link.noSources": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No other layer with a suitable path"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine andere Ebene mit geeignetem Pfad"
+          }
+        }
+      }
+    },
+    "editor.path.link.source.linked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (group %2$d, %3$d layers)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (Gruppe %2$d, %3$d Ebenen)"
+          }
+        }
+      }
+    },
+    "editor.path.link.source.closed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ – closed path, not possible here"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ – geschlossener Pfad, hier nicht möglich"
+          }
+        }
+      }
+    },
+    "editor.path.link.source.position": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (layer %2$d)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (Ebene %2$d)"
+          }
+        }
+      }
+    },
+    "editor.path.link.notLinked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Path Not Linked"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfad wurde nicht verknüpft"
+          }
+        }
+      }
+    },
+    "editor.path.link.members.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no other layers"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "keine weiteren Ebenen"
+          }
+        }
+      }
+    },
+    "editor.path.link.members.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 other layer"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 weitere Ebene"
+          }
+        }
+      }
+    },
+    "editor.path.link.members.many": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d other layers"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%d weitere Ebenen"
+          }
+        }
+      }
+    },
+    "editor.path.link.confirm.removePath.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlink and Delete Path?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verknüpfung lösen und Pfad löschen?"
+          }
+        }
+      }
+    },
+    "editor.path.link.confirm.removePath.explanation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This layer’s path is linked with other layers. To delete it, the link must be removed. The paths of the other layers are kept."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pfad dieser Ebene ist mit anderen Ebenen verknüpft. Zum Löschen muss die Verknüpfung gelöst werden. Die Pfade der anderen Ebenen bleiben erhalten."
+          }
+        }
+      }
+    },
+    "editor.path.link.confirm.removePath.action": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlink and Delete"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lösen und löschen"
+          }
+        }
+      }
+    },
+    "editor.path.link.confirm.source.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlink and Change Source Type?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verknüpfung lösen und Quellenart ändern?"
+          }
+        }
+      }
+    },
+    "editor.path.link.confirm.source.explanation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This layer’s path is linked with other layers. A source type without a path requires removing the link. The paths of the other layers are kept."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pfad dieser Ebene ist mit anderen Ebenen verknüpft. Für eine Quellenart ohne Pfad muss die Verknüpfung gelöst werden. Die Pfade der anderen Ebenen bleiben erhalten."
+          }
+        }
+      }
+    },
+    "editor.path.link.confirm.source.action": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlink and Change"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lösen und ändern"
+          }
+        }
+      }
+    },
+    "editor.path.link.refusal.sameLayer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A layer cannot be linked with itself."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Ebene kann nicht mit sich selbst verknüpft werden."
+          }
+        }
+      }
+    },
+    "editor.path.link.refusal.unsupportedLayer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only Music Notes, Particles with a Bézier path and Slime can link paths."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Musiknoten, Partikel mit Bézierpfad und Schleim können Pfade verknüpfen."
+          }
+        }
+      }
+    },
+    "editor.path.link.refusal.missingPath": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The layer has no path that can be linked."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ebene hat keinen Pfad, der verknüpft werden kann."
+          }
+        }
+      }
+    },
+    "editor.path.link.refusal.otherGroup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The layer is already linked with other paths. Unlink it first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ebene ist bereits mit anderen Pfaden verknüpft. Löse zuerst diese Verknüpfung."
+          }
+        }
+      }
+    },
+    "editor.path.link.refusal.linked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The path is linked. Unlink it first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Pfad ist verknüpft. Löse zuerst die Verknüpfung."
+          }
+        }
+      }
+    },
+    "editor.path.link.refusal.stale": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The layer or the scene has changed in the meantime. Nothing was changed."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ebene oder die Szene hat sich inzwischen geändert. Es wurde nichts geändert."
+          }
+        }
+      }
+    },
+    "editor.path.link.groupLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linked path (group %d)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verknüpfter Pfad (Gruppe %d)"
+          }
+        }
+      }
+    },
+    "editor.path.link.unlinkGroup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlink Path (Group %d)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verknüpfung lösen (Gruppe %d)"
+          }
+        }
+      }
+    },
+    "editor.path.group.keep.link": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The link was not created. No layer was changed."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Verknüpfung wurde nicht erstellt. Keine Ebene wurde geändert."
           }
         }
       }

@@ -19,6 +19,10 @@ Wähle die **Quellenart** und ziehe die Griffe auf der Arbeitsfläche. Positione
 
 Zum Zeichnen, Verlängern und Übertragen einer Kurve dienen die [gemeinsamen Pfadwerkzeuge](MUSIKNOTEN.md#einen-eigenen-bézierpfad-zeichnen). Nur Bézierquellen tauschen Pfade aus. Beim Quellenwechsel wird eine unzulässige Bewegung **Statisch**. Ohne Linie oder Kurve entfallen Lichtband, Perspektive und Tiefenwechsel samt Einstellungen. **⌘Z** stellt sie wieder her.
 
+### Pfad mit anderen Ebenen verknüpfen
+
+Eine Partikelebene mit **Offener Bézierpfad** oder **Geschlossener Bézierpfad** kann ihren Pfad mit Musiknoten, Schleim oder anderen Partikelebenen teilen. Verknüpfen und Lösen wählst du im Kontextmenü der Ebenenliste. Formänderungen gelten dann für alle Ebenen der Gruppe, Anzahl, Farben, Lichtband, Perspektive und Tiefenwechsel bleiben bei jeder Ebene. Der Wechsel zwischen offenem und geschlossenem Bézierpfad ändert die ganze Gruppe; eine Gruppe mit Schleim bleibt offen. Eine **Quellenart** ohne Pfad fragt zuerst, ob die Verknüpfung gelöst werden soll. Alles Weitere steht unter [Pfade verknüpfen](MUSIKNOTEN.md#pfade-verknüpfen).
+
 ## Verteilung
 
 Die **Partikelanzahl** (0–1.024) bestimmt die Dichte. **Gleichmäßig** lässt kleine Abweichungen zu, vermeidet aber größere Lücken. **Zufällig** lässt auch Gruppen entstehen. Bei Quellradius null erscheint die Wahl nur für einen zweifarbigen Verlauf ohne gerichtete Bewegung. Die **Partikelbandbreite** (0–200 px) verteilt die Punkte quer zur Linie oder Kurve. Bei null liegen ihre Mittelpunkte auf dem Pfad.

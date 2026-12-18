@@ -647,6 +647,66 @@ final class LibraryRestoreTests: XCTestCase {
         XCTAssertEqual(prepared.plan.favorites, [item.id])
         XCTAssertEqual(prepared.plan.playlists, playlists)
     }
+    /// A scene with two path groups survives backup and restore byte for byte and
+    /// still passes the group check; the backup format stays unchanged.
+    func testLinkedPathSceneSurvivesBackupAndRestoreByteForByte() async throws {
+        let item = try fixture.native("Wallpapers/WSS/PathGroups")
+        typealias Tests = WSSPathLinkFormatTests
+        var document = try Tests.unlinkedScene()
+        let first = UUID()
+        let second = UUID()
+        for (index, id) in [(0, first), (2, first), (4, first), (1, second), (3, second)] {
+            document.layers[index].pathLink = id
+        }
+        let bytes = try document.encoded()
+        try bytes.write(to: item.url)
+        try fixture.save([item])
+        let prepared = try await prepare(backup())
+        defer { try? prepared.discard() }
+        try prepared.validate()
+        XCTAssertEqual(prepared.plan.manifest.backupFormatVersion, 1)
+        XCTAssertEqual(prepared.plan.manifest.wssSceneSchemaVersion, 1)
+        let restored = try ManagedWallpaperStore(
+            storage: prepared.newRoot.appendingPathComponent("library.json")
+        ).load()
+        let copy = URL(fileURLWithPath: try XCTUnwrap(restored.first).root)
+            .appendingPathComponent("scene.wss.json")
+        XCTAssertEqual(try Data(contentsOf: copy), bytes)
+        let decoded = try WSSSceneDocumentV1.decode(data: Data(contentsOf: copy))
+        XCTAssertEqual(
+            decoded.layers.map(\.pathLink), [first, second, first, second, first, nil, nil])
+    }
+
+    /// A broken path group fails the backup of the project and, when changed inside an
+    /// archive, the restore as a whole.
+    func testBrokenPathGroupFailsBackupAndRestore() async throws {
+        let item = try fixture.native("Wallpapers/WSS/BrokenGroup")
+        var document = try WSSPathLinkFormatTests.unlinkedScene()
+        let id = UUID()
+        document.layers[0].pathLink = id
+        document.layers[2].pathLink = id
+        let valid = try document.encoded()
+        func broken(_ bytes: Data) throws -> Data {
+            var object = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+            var layers = try XCTUnwrap(object["layers"] as? [[String: Any]])
+            var region = try XCTUnwrap(layers[0]["region"] as? [String: Any])
+            region["width"] = 123
+            layers[0]["region"] = region
+            object["layers"] = layers
+            return try JSONSerialization.data(withJSONObject: object)
+        }
+        try broken(valid).write(to: item.url)
+        try fixture.save([item])
+        XCTAssertThrowsError(try fixture.snapshot())
+        try valid.write(to: item.url)
+        let path = "payloads/" + item.id.uuidString + "/source/scene.wss.json"
+        await rejected(
+            try mutated { files in
+                files[path] = try broken(XCTUnwrap(files[path]))
+                try rehash(&files)
+            })
+    }
+
     func testVectorFieldRoundtrip() async throws {
         let item = try fixture.native("Wallpapers/WSS/Field")
         var json = WSSNativeSceneTests().document()

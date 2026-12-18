@@ -939,6 +939,16 @@ final class WSSEditorWindowController: NSWindowController, NSWindowDelegate, WSS
                 alert.window.defaultButtonCell = cancel.cell as? NSButtonCell
             }
         }
+        document.choosePathUnlink = { [weak self] prompt in
+            guard let window = self?.window, window.attachedSheet == nil else { return false }
+            let alert = WSSEditorCoordinator.pathUnlinkAlert(prompt)
+            return await withCheckedContinuation { continuation in
+                alert.beginSheetModal(for: window) {
+                    continuation.resume(returning: $0 == .alertSecondButtonReturn)
+                }
+                alert.window.defaultButtonCell = alert.buttons.first?.cell as? NSButtonCell
+            }
+        }
         document.chooseFirstSaveName = { [weak self] proposedName in
             guard let window = self?.window else { return nil }
             return await WSSWallpaperNameRequest.present(
@@ -1148,6 +1158,7 @@ final class WSSEditorWindowController: NSWindowController, NSWindowDelegate, WSS
         editorDocument.endRainSlider()
         editorDocument.endSlider()
         editorDocument.endImageSlider()
+        editorDocument.releaseFieldNotice()
     }
     override func close() {
         if approvedClose || editorDocument.closed {
@@ -1355,6 +1366,23 @@ final class WSSEditorNativeWindow: NSWindow {
 }
 
 /// Return and Escape press the harmless button of a warning.
+extension WSSEditorCoordinator {
+    /// Cancel first and as the default for Return and Escape; the combined operation
+    /// is the second, destructive button.
+    static func pathUnlinkAlert(_ prompt: WSSPathUnlinkPrompt) -> NSAlert {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = prompt.title
+        alert.informativeText = prompt.explanation
+        let cancel = alert.addButton(withTitle: ProductText.cancel.text)
+        alert.addButton(withTitle: prompt.confirm).hasDestructiveAction = true
+        let keys = WSSDismissKeys(frame: .zero)
+        keys.button = cancel
+        alert.accessoryView = keys
+        return alert
+    }
+}
+
 private final class WSSDismissKeys: NSView {
     weak var button: NSButton?
     override func performKeyEquivalent(with event: NSEvent) -> Bool {

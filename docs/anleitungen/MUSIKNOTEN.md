@@ -90,6 +90,65 @@ Griffe. Der Anker selbst bleibt an seinem Platz. Die Aktion ist freiwillig
 und lässt sich rückgängig machen. Wölbungen, die von Griffen der
 Nachbaranker ausgehen, können bestehen bleiben.
 
+## Pfade verknüpfen
+
+Mit einer Verknüpfung folgen mehrere Ebenen derselben Kurve, zum Beispiel Noten, ein Lichtband aus Partikeln und ein Schleimfluss. Änderst du die Form an einer Ebene, ändert sie sich an allen verknüpften Ebenen gleich. Die Effekte selbst bleiben getrennt einstellbar.
+
+Verknüpfen lassen sich Musiknoten, [Partikel](PARTIKEL.md#pfad-mit-anderen-ebenen-verknüpfen) mit **Offener Bézierpfad** oder **Geschlossener Bézierpfad** und [Schleim](SCHLEIM.md#pfad-mit-anderen-ebenen-verknüpfen) mit einem Pfad. Die Ebene braucht einen gespeicherten Pfad. Ausgeblendete Ebenen, Musiknoten auf **Linear** und Schleim in einem Tropfmodus mit erhaltenem Pfad kannst du ebenfalls verknüpfen.
+
+### Eine Verknüpfung erstellen
+
+1. Klicke in der Ebenenliste mit der rechten Maustaste (oder bei gedrückter **ctrl**-Taste) auf die Ebene, die eine andere Form übernehmen soll.
+2. Wähle **Mit anderem Pfad verknüpfen**. Über der Liste steht „*Name* übernimmt Form und Rahmen des Pfads von:“.
+3. Wähle die Ebene, deren Pfad gelten soll.
+
+Die angeklickte Ebene übernimmt Anker, Griffe, offen oder geschlossen und den Bewegungsrahmen der gewählten Ebene. Die gewählte Ebene bleibt unverändert. Welche Ebene gerade ausgewählt ist, spielt keine Rolle.
+
+Weitere Ebenen fügst du genauso hinzu: Wähle als Quelle eine Ebene, die schon verknüpft ist. Sie steht im Untermenü als „*Name* (Gruppe *n*, *m* Ebenen)“. Kommt ein Name mehrfach vor, nennt das Menü zusätzlich die Position in der Liste. Eine Ebene, die schon zu einer Gruppe gehört, bietet **Mit anderem Pfad verknüpfen** nicht an. Löse sie zuerst, wenn sie in eine andere Gruppe wechseln soll. Zwei Gruppen werden nie zusammengelegt.
+
+### Gemeinsam bearbeiten, einzeln einstellen
+
+Diese Änderungen gelten für alle Ebenen einer Gruppe:
+- Anker und Griffe ziehen, einfügen, entfernen und glätten
+- **Pfadvorlagen** und der **Pfadtyp** **Offen** oder **Geschlossen**
+- **Neuen Pfad zeichnen** und **Pfad verlängern**
+- **Ganzen Pfad transformieren** sowie Verschieben, Größe ändern und Drehen des Bewegungsrahmens auf der Arbeitsfläche
+- **Pfad einfügen**
+- bei Partikeln der Wechsel zwischen offenem und geschlossenem Bézierpfad
+
+Jede dieser Änderungen ist ein gemeinsamer Schritt für **Widerrufen** (⌘Z) und **Wiederholen** (⇧⌘Z).
+
+Jede Ebene behält ihre eigenen Einstellungen: Richtung, **Linear** oder **Pfad**, Farbe, Anzahl, Tempo, Perspektive, Tiefenwechsel und Sichtbarkeit. Tiefenwechsel und ein am Pfad befestigtes Symbol bleiben beim Strecken und Verlängern an ihrer Stelle auf der Kurve, wie bei einer einzelnen Ebene. Ein frei platziertes Symbol bewegt sich nicht mit dem Rahmen.
+
+Ein kopierter Pfad ist immer ein einfacher Pfad ohne Verknüpfung. Einfügen erstellt oder löst keine Verknüpfung. Die Einstellungen aus **Mit Einstellungen einsetzen …** gelten nur für die Zielebene.
+
+### Gruppen erkennen
+
+Verknüpfte Ebenen zeigen in der Ebenenliste ein farbiges Kettensymbol mit einer Gruppennummer. Oben in den Pfadeinstellungen des Inspektors steht „Verknüpfter Pfad (Gruppe *n*)“ mit der Zahl und den Namen der übrigen Ebenen. Im Kontextmenü steht die Gruppe als Text, zum Beispiel „Gruppe 2, 3 Ebenen“.
+
+Nummern und Farben dienen nur der Übersicht im Editor und werden nicht gespeichert. Nach dem erneuten Öffnen kann eine Gruppe eine andere Nummer haben. Nach acht Gruppen wiederholen sich die Farben, die Nummern bleiben eindeutig.
+
+### Eine Verknüpfung lösen
+
+Klicke mit der rechten Maustaste auf die Ebene und wähle **Verknüpfung lösen (Gruppe *n*)**. Die Ebene behält ihren Pfad, ihren Rahmen und ihre Einstellungen und lässt sich danach wieder einzeln bearbeiten. Bleibt nur eine Ebene in der Gruppe übrig, wird auch ihre Verknüpfung gelöst.
+
+- **Ebene duplizieren:** Die Kopie gehört zur selben Gruppe.
+- **Ebene löschen:** Die übrigen Ebenen bleiben verknüpft. Bleibt nur eine übrig, ist sie danach wieder einzeln.
+- **Pfad löschen** bei einer verknüpften Musiknotenebene fragt zuerst „Verknüpfung lösen und Pfad löschen?“.
+- Bei Partikeln fragt eine **Quellenart** ohne Pfad zuerst „Verknüpfung lösen und Quellenart ändern?“.
+
+In beiden Fragen ist **Abbrechen** vorausgewählt. **Lösen und löschen** oder **Lösen und ändern** löst die Ebene und ändert sie in einem Schritt für **Widerrufen**. Die Pfade der anderen Ebenen bleiben erhalten.
+
+### Schleim und geschlossene Pfade
+
+Schleim folgt nur offenen Pfaden. Eine Gruppe mit Schleim bleibt deshalb offen. Ihr fehlen der Pfadtyp **Geschlossen** und die geschlossenen Vorlagen. Im Untermenü einer Schleimebene steht ein geschlossener Pfad mit dem Zusatz „geschlossener Pfad, hier nicht möglich“ und lässt sich nicht wählen. Umgekehrt darf eine geschlossene Partikelebene den offenen Pfad einer Schleimgruppe übernehmen.
+
+### Wenn eine Änderung nicht passt
+
+Wupsy prüft jede gemeinsame Änderung für alle Ebenen der Gruppe. Passt die neue Form zu einer Ebene nicht, wird keine Ebene geändert. Das ist etwa der Fall, wenn ein längerer Schleimpfad ein längeres Emissionsintervall braucht oder die Ebenen zusammen eine Grenze der Szene überschreiten. Die Meldung nennt die betroffene Ebene oder die gemeinsame Grenze. Beim Ziehen bleibt die letzte gültige Form stehen, und ein Hinweis über der Arbeitsfläche erklärt den Grund.
+
+Jede Ebene speichert ihren vollständigen Pfad. Bei der Wiedergabe gleicht Wupsy nichts ab. Szenen mit verknüpften Pfaden und Backups, die solche Szenen enthalten, lassen sich mit älteren Wupsy-Versionen (bis 0.10.0) nicht öffnen.
+
 ## Notenlinien, Schweben und Drehung
 
 ### Fünf Notenlinien gestalten

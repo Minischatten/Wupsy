@@ -88,6 +88,65 @@ If the curve has a kink, select that anchor in **Edit Path** and click
 too long. The anchor stays in place. Smoothing is optional and you can undo
 it. Bulges caused by grips at neighboring anchors may remain.
 
+## Link paths
+
+A link lets several layers follow the same curve, for example notes, a Particles light band and a Slime flow. When you change the shape on one layer, it changes the same way on every linked layer. The effects themselves keep their own settings.
+
+You can link Music Notes, [Particles](PARTICLES.md#link-the-path-with-other-layers) with **Open Bézier Path** or **Closed Bézier Path**, and [Slime](SLIME.md#link-the-path-with-other-layers) with a path. The layer needs a stored path. Hidden layers, Music Notes set to **Linear** and Slime in a dripping mode that kept its path can be linked too.
+
+### Create a link
+
+1. In the layer list, right-click (or Control-click) the layer that should take on another shape.
+2. Choose **Link with Another Path**. Above the list it says “*Name* takes the path shape and frame of:”.
+3. Choose the layer whose path should apply.
+
+The clicked layer takes the anchors, grips, open or closed state and movement frame of the chosen layer. The chosen layer stays unchanged. It does not matter which layer is selected.
+
+Add more layers the same way: choose a layer that is already linked as the source. The submenu shows it as “*Name* (group *n*, *m* layers)”. If a name appears more than once, the menu also gives the list position. A layer that already belongs to a group does not offer **Link with Another Path**. Unlink it first if it should move to another group. Two groups are never merged.
+
+### Edit together, set up individually
+
+These changes apply to every layer of a group:
+- dragging, adding, removing and smoothing anchors and grips
+- **Path templates** and the **Path type** **Open** or **Closed**
+- **Draw New Path** and **Extend Path**
+- **Transform Whole Path** and moving, resizing and turning the movement frame on the canvas
+- **Paste Path**
+- for Particles, switching between an open and a closed Bézier path
+
+Each of these changes is one shared step for **Undo** (⌘Z) and **Redo** (⇧⌘Z).
+
+Every layer keeps its own settings: direction, **Linear** or **Path**, color, count, speed, perspective, depth changes and visibility. Depth change points and a symbol attached to the path stay at their place on the curve when you stretch or extend it, as with a single layer. A freely placed symbol does not move with the frame.
+
+A copied path is always a plain path without a link. Pasting never creates or removes a link. The settings from **Paste with Settings…** apply to the target layer only.
+
+### Recognize groups
+
+Linked layers show a colored chain symbol with a group number in the layer list. At the top of the inspector's path settings, “Linked path (group *n*)” shows how many other layers there are and their names. The context menu shows the group as text, for example “group 2, 3 layers”.
+
+Numbers and colors only help you keep track in the editor and are not saved. After reopening, a group can have a different number. Colors repeat after eight groups; numbers stay unique.
+
+### Unlink a path
+
+Right-click the layer and choose **Unlink Path (Group *n*)**. The layer keeps its path, frame and settings and can then be edited on its own again. If only one layer is left in the group, its link is removed too.
+
+- **Duplicate Layer:** the copy belongs to the same group.
+- **Delete Layer:** the other layers stay linked. If only one is left, it is on its own again.
+- **Delete Path** on a linked Music Notes layer first asks “Unlink and Delete Path?”.
+- For Particles, a **Source Type** without a path first asks “Unlink and Change Source Type?”.
+
+In both questions **Cancel** is preselected. **Unlink and Delete** or **Unlink and Change** unlinks the layer and changes it in one step for **Undo**. The paths of the other layers are kept.
+
+### Slime and closed paths
+
+Slime follows only open paths, so a group with Slime stays open. It does not offer the **Closed** path type or closed templates. In a Slime layer's submenu, a closed path carries the note “closed path, not possible here” and cannot be chosen. A closed Particles layer can, however, take the open path of a Slime group.
+
+### When a change does not fit
+
+Wupsy checks every shared change for all layers of the group. If the new shape does not fit one layer, no layer changes. This happens, for example, when a longer Slime path needs a longer emission interval, or when the layers together exceed a scene limit. The message names the affected layer or the shared limit. While dragging, the last valid shape stays, and a note above the canvas explains why.
+
+Every layer stores its complete path, and playback does not synchronize anything. Scenes with linked paths, and backups that contain such scenes, cannot be opened by older Wupsy versions (up to 0.10.0).
+
 ## Staff lines, floating, and rotation
 
 ### Style the five staff lines

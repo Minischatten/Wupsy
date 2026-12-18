@@ -151,6 +151,8 @@ extension WSSSceneDocumentV1.Layer {
             _ = try WallpaperTitle.normalized(name)
             try c.encode(name, forKey: .name)
         }
+        // Written only for a member of a path group, so unlinked layers keep their bytes.
+        try c.encodeIfPresent(pathLink, forKey: .pathLink)
         switch content {
         case .image(let image):
             try c.encode("image", forKey: .type)

@@ -551,7 +551,9 @@ struct WSSCanvasView: NSViewRepresentable {
             }
             try document.updateCanvasTransform(transform)
         } catch {
-            // Keep the last valid transform when a drag exceeds the WSS bounds.
+            // Keep the last valid transform when a drag exceeds the WSS bounds; the
+            // document tells why once the gesture is released there.
+            document.refuseCanvasTransform(error)
             value.snap = pending?.snap
         }
         pending = value

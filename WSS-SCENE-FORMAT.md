@@ -374,6 +374,39 @@ staff on active open paths. Inactive settings remain stored.
 See the [Music Notes contract](docs/effects/MUSIC-NOTES.md) for fields, bounds,
 playback status and older-reader compatibility.
 
+## Path groups
+
+Music Notes, Slime and Particles layers may carry the optional layer key
+`pathLink`, a UUID string beside `type` and `name`. Layers with the same UUID
+form a path group that shares one path geometry. The UUID has meaning only
+inside its scene; it is no general layer identifier and no path object of its
+own: every member keeps its complete `path` and movement rectangle as before.
+The key is written only for a member, so scenes without groups keep their
+encoded bytes. WSS remains version 1.
+
+A member needs path data: a Music Notes `path`, a Slime `path` with its
+`region`, or a Particles `source` of type `bezier`. Every member of a group must
+store exactly the same anchors (positions and both grips, same count and order),
+the same `closed` value and the same movement rectangle (`x`, `y`, `width`,
+`height`; for Particles the `region` of the source). `direction`, `enabled`,
+`perspective`, `depth`, single-symbol positions and all other settings stay
+individual. A group with a Slime member stays open, as Slime paths are always
+open. Hidden and inactive members (Linear Music Notes, Slime in a falling mode)
+are checked the same way. One member alone is valid and has no effect; the
+editor removes the key of a member left alone in the same change that leaves it
+alone, but keeps a stored single member when loading.
+
+Invalid, and never aligned or repaired on load: an explicit null, a value that
+is not a UUID string, the key on any other layer type, a member without path
+data or with another Particles source, a closed path in a group with Slime,
+and any difference in the shared geometry. The usual checks of each effect
+apply to every member unchanged.
+
+Wupsy versions up to 0.10.0 reject a scene that contains `pathLink` as a whole
+under strict field validation; there is no conversion for older versions.
+Backups store the scene bytes unchanged and check groups on restore like on
+load. The path clipboard never carries a group.
+
 ## Bubbles
 
 Additive native `bubbles` layer with strict fields and a seed. Its only asset is the optional

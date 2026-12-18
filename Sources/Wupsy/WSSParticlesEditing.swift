@@ -112,6 +112,20 @@ extension WSSParticlesLayer: WSSPathLayer {
         motion.kind = kind
         if !source.followsPath || kind == .directed { motion.crossEnabled = false }
     }
+
+    /// The source type picker's change: the new source and the settings it keeps.
+    mutating func changeSource(to kind: WSSParticlesSourceKind, canvas: WSSSceneDocumentV1.Canvas)
+        throws
+    {
+        source = try kind.source(
+            replacing: source, canvas: SIMD2(Float(canvas.width), Float(canvas.height)))
+        if !source.followsPath {
+            lightBand = nil
+            perspective = nil
+            depth = nil
+        }
+        setMovement(kind.movements.contains(motion.kind) ? motion.kind : .stationary)
+    }
 }
 
 extension WSSEditorDocument {
@@ -160,6 +174,7 @@ extension WSSEditorDocument {
             particlesLayer(id) != nil
         else { return false }
         particlesSlider = (id, key, state.workingModel)
+        holdFieldNotice()
         return true
     }
 
@@ -183,6 +198,7 @@ extension WSSEditorDocument {
             registerModelUndo(drag.original, name: WSSParticlesText.text(drag.key))
             objectWillChange.send()
         }
+        releaseFieldNotice()
     }
 
     func changeParticlesSource(_ id: WSSLayerID, to kind: WSSParticlesSourceKind) throws {
@@ -190,18 +206,35 @@ extension WSSEditorDocument {
             return
         }
         let canvas = state.workingModel.canvas
-        try changeParticles(id, name: WSSParticlesText.text("sourceType")) { layer in
+        // Open and closed Bézier sources differ only in the path geometry a path group
+        // shares: a linked layer changes its whole group, as with the path type picker.
+        let paths: [WSSParticlesSourceKind] = [.openPath, .closedPath]
+        if paths.contains(kind), paths.contains(.init(old.source)), permitsStructureEditing,
+            let index = identity.layers.firstIndex(where: { $0.id == id }),
+            state.workingModel.layers[index].pathLink != nil
+        {
+            var layer = old
             layer.source = try kind.source(
-                replacing: layer.source,
-                canvas: SIMD2(Float(canvas.width), Float(canvas.height)))
-            if !layer.source.followsPath {
-                layer.lightBand = nil
-                layer.perspective = nil
-                layer.depth = nil
+                replacing: layer.source, canvas: SIMD2(Float(canvas.width), Float(canvas.height)))
+            var model = state.workingModel
+            model.layers[index].content = .particles(layer)
+            if let linked = try linkedPathModel(
+                at: index, content: .particles(layer), context: .change)
+            {
+                model = linked
             }
-            layer.setMovement(
-                kind.movements.contains(layer.motion.kind) ? layer.motion.kind : .stationary)
+            try mutate(model, name: WSSParticlesText.text("sourceType"))
+            return
         }
+        try changeParticles(id, name: WSSParticlesText.text("sourceType")) { layer in
+            try layer.changeSource(to: kind, canvas: canvas)
+        }
+        finishParticlesSourceChange(id)
+    }
+
+    /// After a source change: leave path editing without a path, and keep the transform
+    /// mode matching what the new source can do.
+    func finishParticlesSourceChange(_ id: WSSLayerID) {
         if particlesLayer(id)?.path == nil && musicNotesPathEditLayer == id {
             leaveMusicNotesPathEditing(restoreTransform: true)
         }
@@ -212,6 +245,48 @@ extension WSSEditorDocument {
                 leaveTransformMode()
             }
         }
+    }
+
+    /// The source type picker: the change, or else the reason directly below the picker.
+    /// Nothing else changes on a refusal; the general error line stays empty.
+    func requestParticlesSource(_ id: WSSLayerID, to kind: WSSParticlesSourceKind) {
+        let field = WSSParticlesText.text("sourceType")
+        let revision = state.workingRevision
+        // Away from the path of a linked layer: ask, then unlink and change in one step.
+        let asked = confirmingPathUnlink(
+            id, .particlesSource(kind),
+            perform: { [weak self] in
+                guard let self else { return }
+                try changeParticlesSource(id, to: kind, unlinking: true)
+                if fieldNotice?.layer == id, fieldNotice?.field == field { fieldNotice = nil }
+            },
+            failed: { [weak self] error in
+                guard let self else { return }
+                publishFieldNotice(
+                    id, field, Self.particlesSourceRefusal(error),
+                    revision: state.workingRevision)
+            })
+        guard !asked else { return }
+        do {
+            try changeParticlesSource(id, to: kind)
+            if fieldNotice?.layer == id, fieldNotice?.field == field { fieldNotice = nil }
+        } catch {
+            guard state.workingRevision == revision else { return }
+            publishFieldNotice(
+                id, field, Self.particlesSourceRefusal(error), revision: revision)
+        }
+    }
+
+    /// What stayed unchanged first, then the reason, with any technical details last.
+    static func particlesSourceRefusal(_ error: Error, language: String? = nil) -> String {
+        let outcome =
+            language.map {
+                Localization.string(key: "editor.particles.sourceNotChanged", language: $0)
+            } ?? Localization.string(key: "editor.particles.sourceNotChanged")
+        let reason =
+            (error as? WSSPathGroupRefusal)?.localized(language: language)
+            ?? EditorErrorPresentation.message(error, language: language)
+        return outcome + "\n" + reason
     }
 
     func rerollParticlesSeed(_ id: WSSLayerID) throws {

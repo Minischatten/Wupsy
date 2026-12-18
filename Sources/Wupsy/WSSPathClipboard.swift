@@ -380,6 +380,17 @@ extension WSSEditorDocument {
         if let settings {
             try settings.apply(to: &model, index: index, document: self)
         }
+        // A linked layer: the pasted shape becomes the geometry of its whole path group,
+        // checked as one candidate. Settings and direction stay with this layer.
+        if model.layers[index].pathLink != nil {
+            var base = model
+            base.layers[index].content = before.layers[index].content
+            if let linked = try linkedPathModel(
+                at: index, content: model.layers[index].content, context: .change, base: base)
+            {
+                model = linked
+            }
+        }
         if original {
             let warnings = pasted.warnings(in: model.canvas)
             if !warnings.isEmpty {

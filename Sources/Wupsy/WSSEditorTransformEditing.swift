@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 struct WSSCanvasTransformTransaction {
     let layer: WSSLayerID
@@ -112,16 +112,41 @@ extension WSSEditorDocument {
         canvasTransform = WSSCanvasTransformTransaction(
             layer: layer, kind: kind, model: state.workingModel, identity: identity,
             selection: selection)
+        canvasTransformRefusal = nil
         return true
     }
+    /// Installs the draft, or keeps the last valid one and remembers why this one was
+    /// refused, for the notice when the gesture is released here.
     func updateCanvasTransform(_ transform: WSSSceneDocumentV1.Transform) throws {
+        guard canvasTransform != nil else { return }
+        do {
+            try installCanvasTransformDraft(transform)
+            canvasTransformRefusal = nil
+        } catch {
+            canvasTransformRefusal = error
+            throw error
+        }
+    }
+    /// A draft the gesture itself refuses before it reaches the document, such as a
+    /// corner dragged past the opposite side.
+    func refuseCanvasTransform(_ error: Error) {
+        guard canvasTransform != nil else { return }
+        canvasTransformRefusal = error
+    }
+    private func installCanvasTransformDraft(_ transform: WSSSceneDocumentV1.Transform) throws {
         guard let transaction = canvasTransform, !closed, !interactionLocked,
             let index = identity.layers.firstIndex(where: { $0.id == transaction.layer })
         else { return }
         _ = try transform.native()
         var model = state.workingModel
-        if let content = try pathGestureContent(transform, transaction) {
-            model.layers[index].content = content
+        if let changed = try pathGestureContent(transform, transaction) {
+            if let linked = try linkedCanvasModel(
+                index, changed.content, places: changed.places, transaction)
+            {
+                installMutation(linked, ids: nil, selected: nil)
+                return
+            }
+            model.layers[index].content = changed.content
             _ = try model.scene()
             installMutation(model, ids: nil, selected: nil)
             return
@@ -198,14 +223,45 @@ extension WSSEditorDocument {
             model.layers[index].content = .storm(layer)
         default: return
         }
+        if let linked = try linkedCanvasModel(
+            index, model.layers[index].content, places: nil, transaction)
+        {
+            installMutation(linked, ids: nil, selected: nil)
+            return
+        }
         _ = try model.scene()
         installMutation(model, ids: nil, selected: nil)
     }
+    /// For a member of a path group: the draft for the whole group, from the model the
+    /// gesture began with, so that every member gets the same validated geometry and
+    /// places move once. Where the geometry is as it began (a free symbol moved, a pad
+    /// moved, the frame dragged back), only the layer itself changes. Nil for a layer
+    /// without a group. Throws `WSSPathGroupRefusal`; the last draft then stays.
+    private func linkedCanvasModel(
+        _ index: Int, _ content: WSSSceneDocumentV1.Layer.Content,
+        places: ((Float) -> Float)?, _ transaction: WSSCanvasTransformTransaction
+    ) throws -> WSSSceneDocumentV1? {
+        guard transaction.model.layers.indices.contains(index),
+            transaction.model.layers[index].pathLink != nil
+        else { return nil }
+        if let linked = try linkedPathModel(
+            at: index, content: content, places: places, context: .gesture,
+            base: transaction.model)
+        {
+            return linked
+        }
+        var model = transaction.model
+        model.layers[index].content = content
+        _ = try model.scene()
+        return model
+    }
     /// Turning or resizing the movement rectangle of a path, always computed from
     /// the layer as it was when the gesture began. Nil for every other gesture.
+    /// In a path group the places of every member move by `places`, and a rotated
+    /// rectangle keeps the shortest side every Music Notes member needs.
     private func pathGestureContent(
         _ transform: WSSSceneDocumentV1.Transform, _ transaction: WSSCanvasTransformTransaction
-    ) throws -> WSSSceneDocumentV1.Layer.Content? {
+    ) throws -> (content: WSSSceneDocumentV1.Layer.Content, places: ((Float) -> Float)?)? {
         guard
             let index = transaction.identity.layers.firstIndex(where: { $0.id == transaction.layer }
             )
@@ -215,25 +271,39 @@ extension WSSEditorDocument {
         if case .musicNotes(let notes) = original, notes.placementMode == .freeSingle {
             return nil
         }
+        let linked = transaction.model.layers[index].pathLink != nil
         switch transaction.kind {
         case .move: return nil
         case .rotate:
-            return try original.transformingPath(
-                .rotate(degrees: Double(transform.rotation) * 180 / .pi))
+            let change = WSSPathTransform.rotate(degrees: Double(transform.rotation) * 180 / .pi)
+            if linked {
+                return try original.transformedPathForGroup(
+                    change, shortestSide: transaction.model.pathShortestSide(at: index))
+            }
+            return (try original.transformingPath(change), nil)
         case .scale, .scaleEdge:
             let width = transform.size[0] * transform.scale[0]
             let height = transform.size[1] * transform.scale[1]
-            return try original.replacingPath(
-                path,
-                region: .init(
-                    x: transform.center[0] - width / 2, y: transform.center[1] - height / 2,
-                    width: width, height: height),
-                stretched: true)
+            let region = WSSSceneDocumentV1.Region(
+                x: transform.center[0] - width / 2, y: transform.center[1] - height / 2,
+                width: width, height: height)
+            guard linked else {
+                return (try original.replacingPath(path, region: region, stretched: true), nil)
+            }
+            // The same map `replacingPath` uses for one layer, for every member.
+            let places = try path.stretchMap(
+                from: SIMD2(Double(layer.region.width), Double(layer.region.height)),
+                to: SIMD2(Double(width), Double(height)))
+            return (try original.replacingPath(path, region: region, stretched: false), places)
         }
     }
     func endCanvasTransform(cancel: Bool = false) {
         guard let transaction = canvasTransform else { return }
         canvasTransform = nil
+        let refusal = canvasTransformRefusal
+        canvasTransformRefusal = nil
+        // After the Undo step, so the notice tells what the model holds now.
+        defer { if !cancel { updateFrameGestureNotice(transaction, refusal: refusal) } }
         guard state.workingModel != transaction.model else { return }
         if cancel {
             installMutation(
@@ -273,5 +343,29 @@ extension WSSEditorDocument {
                 transaction.model, name: undoName, ids: transaction.identity,
                 selected: transaction.selection)
         }
+    }
+    /// After a frame gesture of a path layer: the reason if the released frame was
+    /// refused, in the notice of refused path gestures; else no notice once the
+    /// gesture changed something. A free single symbol has no frame of its own.
+    private func updateFrameGestureNotice(
+        _ transaction: WSSCanvasTransformTransaction, refusal: Error?
+    ) {
+        guard let index = identity.layers.firstIndex(where: { $0.id == transaction.layer }),
+            pathLayer(transaction.layer) != nil,
+            musicNotesLayer(transaction.layer)?.placementMode != .freeSingle
+        else { return }
+        let changed = transaction.model != state.workingModel
+        guard let refusal else {
+            if changed { pathGestureNotice = nil }
+            return
+        }
+        let message = pathGestureNoticeMessage(
+            for: refusal, layer: transaction.layer, adopted: changed, context: .frame)
+        pathGestureNotice = .init(
+            layer: transaction.layer, path: pathLayer(transaction.layer)?.path, message: message,
+            frame: state.workingModel.layers[index].content)
+        NSAccessibility.post(
+            element: NSApp as Any, notification: .announcementRequested,
+            userInfo: [.announcement: message])
     }
 }

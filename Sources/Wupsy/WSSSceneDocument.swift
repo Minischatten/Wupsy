@@ -440,6 +440,9 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             case trail(WSSTrailConfiguration, visible: Bool)
         }
         var content: Content
+        /// Path group of a Music Notes, Slime or Bézier Particles layer: the layers with
+        /// the same UUID share their path geometry, see `WSSPathLink`. Scene local.
+        var pathLink: UUID?
         // Image, Storm and Starfield already store the same metadata in their payloads.
         private var otherName: String?
         init(content: Content) { self.content = content }
@@ -493,7 +496,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 placement,
                 freeSymbol, anchoredSymbol, freePosition,
                 anchorPosition, alignToPath, depth, depthID, perspective, puddle, shape,
-                drainMask, drain, puddleID, animation
+                drainMask, drain, puddleID, animation, pathLink
             case source, distribution, count, seed, bandWidth, motion, appearance, lightBand
         }
         init(from decoder: Decoder) throws {
@@ -533,7 +536,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             } else if type == "slime" {
                 try decoder.fields([
                     "type", "name", "visible", "transform", "slime", "region", "path",
-                    "perspective", "depth",
+                    "perspective", "depth", "pathLink",
                 ])
                 var layer = WSSSlimeLayer(
                     transform: try c.decode(Transform.self, forKey: .transform),
@@ -568,7 +571,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 try decoder.fields([
                     "type", "name", "visible", "source", "distribution", "count", "seed",
                     "bandWidth",
-                    "motion", "appearance", "perspective", "depth", "lightBand",
+                    "motion", "appearance", "perspective", "depth", "lightBand", "pathLink",
                 ])
                 var layer = WSSParticlesLayer()
                 if c.contains(.perspective) {
@@ -596,7 +599,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 try decoder.fields([
                     "type", "name", "visible", "region", "musicNotes", "path", "staff", "placement",
                     "freeSymbol", "anchoredSymbol", "freePosition", "anchorPosition", "alignToPath",
-                    "depth", "perspective",
+                    "depth", "perspective", "pathLink",
                 ])
                 let layer = WSSMusicNotesLayer(
                     visible: try c.decodeIfPresent(Bool.self, forKey: .visible) ?? true,
@@ -715,6 +718,11 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 throw WSSDocumentError.unknownLayer(type, path: decoder.wssObjectPath)
             }
             self.name = name
+            // Only path layer types list the key; an explicit null is invalid. Group
+            // membership is checked over the whole scene in `scene()`.
+            if c.contains(.pathLink) {
+                pathLink = try c.decode(UUID.self, forKey: .pathLink)
+            }
         }
         func makeNative() throws -> WSSSceneLayer {
             switch content {
@@ -779,6 +787,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             width: canvas.width, height: canvas.height,
             background: SIMD3(background[0], background[1], background[2]), layers: mapped)
         try result.validate()
+        try WSSPathLink.validate(layers)
         return result
     }
     func assetSource(root: URL) throws -> WSSNativeAssets {

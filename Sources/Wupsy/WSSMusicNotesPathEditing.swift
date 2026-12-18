@@ -235,21 +235,32 @@ struct WSSMusicNotesPathGesture {
 }
 
 /// The reason a released anchor or grip was refused, shown above the canvas while the
-/// path still has the shape it had then and the layer is still being edited.
+/// path still has the shape it had then and the layer is still being edited. For a
+/// released movement frame `frame` holds the layer as it was then: the notice stays
+/// while the layer is unchanged and its frame is shown.
 struct WSSPathGestureNotice: Equatable {
     let layer: WSSLayerID
     let path: WSSMusicNotesPath?
     let message: String
+    var frame: WSSSceneDocumentV1.Layer.Content? = nil
 }
 
 extension WSSEditorDocument {
     /// The error the path or the scene gives for a draft, nil if both accept it.
     func pathDraftError(_ path: WSSMusicNotesPath, layer id: WSSLayerID) -> Error? {
-        guard var layer = pathLayer(id) else { return nil }
-        do { _ = try path.prepare(in: layer.region) } catch { return error }
-        guard layer.validatesDraftsInScene,
+        guard var layer = pathLayer(id),
             let index = identity.layers.firstIndex(where: { $0.id == id })
         else { return nil }
+        if state.workingModel.layers[index].pathLink != nil {
+            // The whole group answers, also for a shape no path can take.
+            layer.path = path
+            do {
+                _ = try linkedPathModel(at: index, content: layer.content, context: .gesture)
+            } catch { return error }
+            return nil
+        }
+        do { _ = try path.prepare(in: layer.region) } catch { return error }
+        guard layer.validatesDraftsInScene else { return nil }
         layer.path = path
         var model = state.workingModel
         model.layers[index].content = layer.content
@@ -259,27 +270,97 @@ extension WSSEditorDocument {
 
     /// The notice while it still applies: same layer being edited, path as it was.
     var visiblePathGestureNotice: WSSPathGestureNotice? {
-        guard let notice = pathGestureNotice, musicNotesPathGesture == nil,
+        guard let notice = pathGestureNotice else { return nil }
+        if notice.frame != nil {
+            guard canvasTransform == nil, frameNoticeApplies(notice) else { return nil }
+            return notice
+        }
+        guard musicNotesPathGesture == nil,
             notice.layer == musicNotesPathEditLayer, pathLayer(notice.layer)?.path == notice.path
         else { return nil }
         return notice
     }
 
-    private func noticeMessage(for error: Error, layer id: WSSLayerID) -> String {
-        if case WSSSceneError.invalid(let detail) = error,
-            let reason = WSSPathRejection.reason(ofDetail: detail)
-        {
-            let named = pathLayer(id)?.pathErrorDetail(detail) ?? detail
-            return EditorErrorPresentation.message(
-                WSSPathRejection(reason: reason, context: .gesture, detail: named))
+    /// A frame notice holds while its frame is shown and the layer is as it was.
+    private func frameNoticeApplies(_ notice: WSSPathGestureNotice) -> Bool {
+        guard musicNotesPathEditLayer == nil, transformModeLayer == notice.layer,
+            let index = identity.layers.firstIndex(where: { $0.id == notice.layer })
+        else { return false }
+        return state.workingModel.layers[index].content == notice.frame
+    }
+
+    /// The notice for a released gesture whose end position `error` refused: the
+    /// outcome, what the model holds now (`adopted`: valid steps of the gesture were
+    /// taken over), the reason with its advice, the path group where there is one, and
+    /// the technical details last.
+    func pathGestureNoticeMessage(
+        for error: Error, layer id: WSSLayerID, adopted: Bool, language: String? = nil,
+        context: WSSPathRejection.Context = .gesture
+    ) -> String {
+        let language = language.map {
+            Localization.bundle.path(forResource: $0, ofType: "lproj") == nil ? "en" : $0
         }
-        return EditorErrorPresentation.message(error)
+        func text(_ key: String) -> String {
+            if let language { return Localization.string(key: key, language: language) }
+            return Localization.string(key: key)
+        }
+        func format(_ key: String, _ argument: String) -> String {
+            String(
+                format: text(key), locale: language.map(Locale.init(identifier:)) ?? .current,
+                argument)
+        }
+        // A path preparation reason in the gesture's own wording, named for this layer.
+        func parts(_ error: Error) -> (explanation: String, detail: String?) {
+            if case WSSSceneError.invalid(let detail) = error,
+                let reason = WSSPathRejection.reason(ofDetail: detail)
+            {
+                let named = pathLayer(id)?.pathErrorDetail(detail) ?? detail
+                let rejection = WSSPathRejection(reason: reason, context: context, detail: named)
+                return (rejection.localized(language: language), named)
+            }
+            if context == .frame, error as? WSSDocumentError == WSSCanvasGesture.crossingZero {
+                return (text("editor.path.frame.flip"), nil)
+            }
+            return EditorErrorPresentation.parts(error, language: language)
+        }
+        var reason: (explanation: String, detail: String?)
+        var group: [String] = []
+        if let refusal = error as? WSSPathGroupRefusal {
+            reason = parts(refusal.rejection.underlying)
+            switch refusal.rejection.cause {
+            case .effect:
+                group.append(format("editor.path.gesture.member", refusal.names.first ?? ""))
+            case .scene:
+                group.append(text("editor.path.gesture.scene"))
+            case .closedWithSlime:
+                reason = (
+                    format(
+                        "editor.path.group.closedWithSlime",
+                        refusal.names.joined(separator: ", ")), nil
+                )
+            case .geometry, .missingPath:
+                break
+            }
+            group.append(text("editor.path.group.shared"))
+        } else {
+            reason = parts(error)
+        }
+        let outcome =
+            text("editor.path.gesture.refused") + " "
+            + text(adopted ? "editor.path.gesture.partial" : "editor.path.gesture.unchanged")
+        let message = outcome + "\n" + ([reason.explanation] + group).joined(separator: " ")
+        guard let detail = reason.detail else { return message }
+        return EditorText.errorWithDetail.format(message, detail, language: language)
     }
 
     /// After a gesture: the reason if the released shape was refused, else no notice.
+    /// Called once the gesture's last valid draft is installed, so the model tells
+    /// whether anything of the gesture was taken over.
     private func updatePathGestureNotice(_ gesture: WSSMusicNotesPathGesture) {
         if let error = pathDraftError(gesture.draft, layer: gesture.layer) {
-            let message = noticeMessage(for: error, layer: gesture.layer)
+            let message = pathGestureNoticeMessage(
+                for: error, layer: gesture.layer,
+                adopted: gesture.original != state.workingModel)
             pathGestureNotice = .init(
                 layer: gesture.layer, path: pathLayer(gesture.layer)?.path, message: message)
             NSAccessibility.post(
@@ -300,6 +381,10 @@ extension WSSEditorDocument {
         try layer.changePath(change)
         var model = state.workingModel
         model.layers[index].content = layer.content
+        // A linked path changes its whole group, or nothing.
+        if let linked = try linkedPathModel(at: index, content: layer.content, context: .change) {
+            model = linked
+        }
         do { try mutate(model, name: name) } catch {
             throw WSSPathRejection.wrapping(error, in: .change)
         }
@@ -347,8 +432,10 @@ extension WSSEditorDocument {
 
     func reconcileMusicNotesPathEditing() {
         if let notice = pathGestureNotice,
-            notice.layer != musicNotesPathEditLayer
-                || pathLayer(notice.layer)?.path != notice.path
+            notice.frame != nil
+                ? !frameNoticeApplies(notice)
+                : notice.layer != musicNotesPathEditLayer
+                    || pathLayer(notice.layer)?.path != notice.path
         {
             pathGestureNotice = nil
         }
@@ -417,8 +504,17 @@ extension WSSEditorDocument {
         layer.path = path
         var model = state.workingModel
         model.layers[index].content = layer.content
-        // A curve beyond a limit keeps the last valid one.
-        if layer.validatesDraftsInScene, (try? model.scene()) == nil { return }
+        if model.layers[index].pathLink != nil {
+            // The whole group follows each valid draft; a refused one keeps the last.
+            guard
+                let linked = try? linkedPathModel(
+                    at: index, content: layer.content, context: .gesture)
+            else { return }
+            model = linked
+        } else if layer.validatesDraftsInScene, (try? model.scene()) == nil {
+            // A curve beyond a limit keeps the last valid one.
+            return
+        }
         installMutation(model, ids: nil, selected: nil)
     }
 

@@ -156,6 +156,10 @@ Slime paths stay open. A longer path may need a longer emission interval; the ba
 
 **Copy Path** and **Paste Path** carry a path shape between Slime surface flow, Music Notes and Particles Bézier layers, also between wallpapers. The path is fitted into your movement rectangle without distortion; all Slime settings stay. Slime does not support closed paths, and a much longer path may need a longer emission interval. Wupsy then pastes nothing and says why. More in the [Music Notes guide](MUSIC-NOTES.md#copy-and-paste-a-path). Use **Paste at Original Position** from the arrow beside **Paste Path** to copy the source frame position and size as well. **Paste with Settings…** lets you choose placement, perspective and depth changes separately.
 
+### Link the path with other layers
+
+A surface-flow path can be linked with Music Notes and Particles Bézier layers or with other Slime layers. Link and unlink it from the context menu of the layer list. Shape changes then apply to every layer of the group, and all Slime settings stay with each layer. A group with Slime always stays open. If the layer switches to a dripping mode, its path stays stored and linked; the inspector then shows the group above the drip settings. If the shared path needs a longer emission interval, Wupsy changes no layer and says why. Everything else is in [Link paths](MUSIC-NOTES.md#link-paths).
+
 ### Transform the whole path
 
 While the movement frame shows, drag inside it to move the path, drag a side or corner to resize it (**Shift** on a corner keeps the proportions) and drag the round handle to rotate it. **Transform Whole Path** in the inspector offers exact angles, 90° turns, mirroring, scaling and moving. Depth change points stay at their places on the curve. A much longer path may need a longer emission interval; Wupsy then refuses the change and says why.

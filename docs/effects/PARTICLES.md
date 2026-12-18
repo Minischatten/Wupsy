@@ -48,6 +48,7 @@ numeric values are rejected, including on hidden layers.
 | `count`, `seed` | Integer count 0…1,024 (320) and UInt32 seed (184) |
 | `bandWidth` | Full width before lateral placement, 0…200 px (144), for line and Bézier sources |
 | `motion`, `appearance` | Parameter objects, with defaults below |
+| `pathLink` | Optional UUID of a [path group](../../WSS-SCENE-FORMAT.md#path-groups); only with a `bezier` source |
 
 `lightBand`, `perspective` and `depth` are optional objects for line and Bézier sources.
 Omitting them leaves the corresponding feature off. WSS remains at version 1. A

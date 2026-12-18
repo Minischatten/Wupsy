@@ -41,7 +41,7 @@ extension WSSEditorDocument {
             canvas: SIMD2(
                 Double(state.workingModel.canvas.width),
                 Double(state.workingModel.canvas.height)),
-            allowsClosing: layer.allowsClosedPath, wasEditing: wasEditing, extending: extending)
+            allowsClosing: pathAllowsClosing(id), wasEditing: wasEditing, extending: extending)
         focusCanvas?()
     }
 
@@ -90,6 +90,22 @@ extension WSSEditorDocument {
         do {
             let result = try drawing.result(closed: closed)
             var model = state.workingModel
+            let map = try drawing.positionMap(to: result.path, in: result.region)
+            if model.layers[index].pathLink != nil,
+                let linked = try linkedPathModel(
+                    at: index,
+                    content: model.layers[index].content.withPathGeometry(
+                        result.path, region: result.region),
+                    places: map, context: .drawing)
+            {
+                // The drawing becomes the shape of the whole group in one step.
+                pathDrawing = nil
+                try mutate(
+                    linked,
+                    name: WSSPathDrawingText.text(drawing.isExtension ? "extendUndo" : "drawUndo"))
+                restoreModeAfterDrawing(drawing)
+                return true
+            }
             switch model.layers[index].content {
             case .particles(var layer):
                 layer.source = .bezier(region: result.region, path: result.path)
@@ -245,7 +261,9 @@ extension WSSEditorDocument {
     }
 }
 
-/// Shown above the canvas while a refused anchor or grip gesture explains itself.
+/// Shown over the top of the canvas while a refused anchor or grip gesture explains
+/// itself. It takes no layout space and no clicks, so the canvas geometry and the
+/// handles under it stay where they are.
 struct WSSPathGestureNoticeBar: View {
     @ObservedObject var document: WSSEditorDocument
 
@@ -254,7 +272,11 @@ struct WSSPathGestureNoticeBar: View {
             Label(notice.message, systemImage: "exclamationmark.triangle")
                 .wupsyFont(.caption).fontWeight(.semibold).foregroundStyle(.orange)
                 .fixedSize(horizontal: false, vertical: true)
-                .wupsyPadding(.horizontal, 10).wupsyPadding(.bottom, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .wupsyPadding(.all, 8)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+                .wupsyPadding(.horizontal, 10).wupsyPadding(.top, 6)
+                .allowsHitTesting(false)
                 .accessibilityIdentifier("wss.path.notice")
         }
     }

@@ -34,21 +34,75 @@ struct WSSFieldNotice: Equatable {
     let text: String
     /// Distinguishes two identical refusals, so the inspector scrolls to each.
     let serial: Int
+    /// Set for a notice that explains one refused choice: it belongs to exactly this
+    /// document state and is gone after any other change or when another layer is selected.
+    var revision: UInt64? = nil
 }
 
-/// The red reason below the field that refused its value, across the inspector width.
+extension WSSEditorDocument {
+    /// The notice for this field of this layer, if it still applies.
+    func fieldNotice(layer: WSSLayerID, field: String) -> WSSFieldNotice? {
+        guard let notice = fieldNotice, notice.layer == layer, notice.field == field,
+            notice.revision.map({ $0 == state.workingRevision }) ?? true
+                || heldFieldNotice == notice.serial
+        else { return nil }
+        return notice
+    }
+
+    /// A slider interaction begins: a notice that still applies stays on screen until it
+    /// ends, also while the drag changes the model.
+    func holdFieldNotice() {
+        guard let notice = fieldNotice, let revision = notice.revision,
+            revision == state.workingRevision
+        else { return }
+        heldFieldNotice = notice.serial
+    }
+
+    /// The interaction ended, was cancelled or the window lost focus: the held notice goes
+    /// now if the model changed meanwhile, and stays if nothing changed.
+    func releaseFieldNotice() {
+        guard let held = heldFieldNotice else { return }
+        heldFieldNotice = nil
+        if let notice = fieldNotice, notice.serial == held,
+            notice.revision != state.workingRevision
+        {
+            fieldNotice = nil
+        }
+    }
+}
+
+/// The reason below the field that refused its value, across the inspector width: red for
+/// a refused value, and with a warning sign in the regular text color for a refused choice
+/// whose notice says what stayed unchanged.
 struct WSSFieldNoticeView: View {
     @ObservedObject var document: WSSEditorDocument
     let layer: WSSLayerID
     let field: String
+    var identifier = "wss.slime.fieldNotice"
 
     var body: some View {
-        if let notice = document.fieldNotice, notice.layer == layer, notice.field == field {
-            Text(notice.text).wupsyFont(.caption).foregroundStyle(.red)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("wss.slime.fieldNotice")
-                .id("wss.fieldNotice")
+        if let notice = document.fieldNotice(layer: layer, field: field) {
+            Group {
+                if notice.revision == nil {
+                    Text(notice.text).wupsyFont(.caption).foregroundStyle(.red)
+                } else {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                            .accessibilityHidden(true)
+                        Text(notice.text).wupsyFont(.caption).foregroundStyle(.primary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .wupsyPadding(.all, 6)
+                    .background(.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier(identifier)
+            .id("wss.fieldNotice")
         }
     }
 }
@@ -216,12 +270,16 @@ extension WSSEditorDocument {
     }
 
     // The field may be refused while SwiftUI is updating: publish on the next turn.
-    func publishFieldNotice(_ id: WSSLayerID, _ field: String, _ text: String?) {
+    func publishFieldNotice(
+        _ id: WSSLayerID, _ field: String, _ text: String?, revision: UInt64? = nil
+    ) {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             noticeSerial += 1
             fieldNotice = text.map {
-                WSSFieldNotice(layer: id, field: field, text: $0, serial: self.noticeSerial)
+                WSSFieldNotice(
+                    layer: id, field: field, text: $0, serial: self.noticeSerial,
+                    revision: revision)
             }
         }
     }

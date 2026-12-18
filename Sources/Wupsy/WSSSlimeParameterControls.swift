@@ -126,6 +126,8 @@ struct WSSSlimeParameterControls: View {
                     flowTimingControls(slime)
                     flowControls(slime)
                 } else {
+                    // A kept surface path can stay linked: its group is shown here too.
+                    WSSPathLinkIndicator(document: document, layer: layer)
                     fallControls(slime)
                 }
                 refractionControls(slime.configuration)

@@ -170,6 +170,8 @@ struct WSSCanvasGesture {
         self.start = start
         lastAngle = atan2(start.y - transform.center[1], start.x - transform.center[0])
     }
+    /// A corner or edge dragged past the opposite side.
+    static let crossingZero = WSSDocumentError.invalid("scale cannot cross zero")
     mutating func transform(at point: SIMD2<Float>) throws -> WSSSceneDocumentV1.Transform {
         var result = original
         let native = try original.native()
@@ -207,7 +209,7 @@ struct WSSCanvasGesture {
                 factor = SIMD2(repeating: simd_dot(delta, diagonal) / simd_dot(diagonal, diagonal))
             }
             guard factor.x.isFinite, factor.y.isFinite, factor.x > 0, factor.y > 0 else {
-                throw WSSDocumentError.invalid("scale cannot cross zero")
+                throw Self.crossingZero
             }
             let scale = SIMD2(original.scale[0], original.scale[1])
             // Positive scales only; both axes share one bound in proportional mode.

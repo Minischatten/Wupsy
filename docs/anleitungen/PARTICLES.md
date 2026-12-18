@@ -19,6 +19,10 @@ Choose the **Source Type** and drag the handles on the canvas. Positions are in 
 
 Use the [shared path tools](MUSIC-NOTES.md#draw-your-own-bézier-path) to draw, extend and transfer curves. Only Bézier sources exchange paths. Switching sources resets incompatible motion to **Stationary**. Leaving a line or curve for a non-path source clears light band, perspective and depth settings. **⌘Z** restores them.
 
+### Link the path with other layers
+
+A Particles layer with **Open Bézier Path** or **Closed Bézier Path** can share its path with Music Notes, Slime or other Particles layers. Link and unlink it from the context menu of the layer list. Shape changes then apply to every layer of the group; count, colors, light band, perspective and depth changes stay with each layer. Switching between an open and a closed Bézier path changes the whole group; a group with Slime stays open. A **Source Type** without a path first asks whether to unlink. Everything else is in [Link paths](MUSIC-NOTES.md#link-paths).
+
 ## Distribution
 
 **Particle Count** (0–1,024) controls density. **Even** allows slight irregularities while reducing gaps. **Random** can produce clusters. At zero source radius the choice appears only with a two-color gradient and no directed motion. **Particle Spread Width** (0–200 px) spreads points across a line or curve. At zero their centers lie on the path.

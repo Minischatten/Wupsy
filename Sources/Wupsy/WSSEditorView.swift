@@ -56,10 +56,12 @@ struct WSSEditorView: View {
                 WSSMaskCanvasTools(document: document)
                 WSSDirectionBrushTools(document: document)
                 WSSPathDrawingBar(document: document)
-                WSSPathGestureNoticeBar(document: document)
                 WSSCanvasView(document: document, zoom: $zoom)
                     .id(ObjectIdentifier(document))
                     .focusable().focused($canvasFocused)
+                    // Over the canvas, not above it: the canvas keeps its size, zoom and
+                    // scroll position while the notice comes and goes.
+                    .overlay(alignment: .top) { WSSPathGestureNoticeBar(document: document) }
             }.frame(
                 minWidth: metrics.scale == .standard ? 400 : 350, maxWidth: .infinity,
                 maxHeight: .infinity)
@@ -218,6 +220,10 @@ struct WSSEditorView: View {
                             Image(systemName: row.symbol)
                         }
                         structureTitle(row, editing: editing)
+                        if case .layer(let id) = row.id, document.isPathLinked(id) {
+                            Spacer(minLength: 0)
+                            WSSPathGroupListMark(document: document, layer: id)
+                        }
                     }
                     // The width of the parent's visibility button and kind symbol, so
                     // effects read as part of their image and cannot be taken for
@@ -233,6 +239,9 @@ struct WSSEditorView: View {
                         .disabled(
                             !document.structureCommands.canPerformFromControl(
                                 .duplicateLayer(row.id)))
+                        if case .layer(let id) = row.id {
+                            WSSPathLinkContextItems(document: document, layer: id)
+                        }
                     }
                 }
                 .onMove { sources, destination in
@@ -364,13 +373,6 @@ struct WSSEditorView: View {
                 )
                 .disabled(document.previewError != nil)
             }.padding([.horizontal, .top], 10)
-            if !document.previewIsCurrent {
-                Text(
-                    document.preparationError.map { EditorText.previewNotCurrentDetail.format($0) }
-                        ?? EditorText.updatingPreview.text
-                )
-                .wupsyFont(.caption).foregroundStyle(.secondary).wupsyPadding(.horizontal, 10)
-            }
             GeometryReader { geometry in
                 ZStack {
                     Color.black.opacity(0.85)
@@ -381,6 +383,24 @@ struct WSSEditorView: View {
                             .frame(width: geometry.size.width, height: geometry.size.height)
                     }
                 }.frame(width: geometry.size.width, height: geometry.size.height)
+            }
+            // Over the preview, not above it: the preview keeps its size and place while
+            // the status comes and goes, and takes no clicks from it.
+            .overlay(alignment: .topLeading) {
+                if !document.previewIsCurrent {
+                    Text(
+                        document.preparationError.map {
+                            EditorText.previewNotCurrentDetail.format($0)
+                        } ?? EditorText.updatingPreview.text
+                    )
+                    .wupsyFont(.caption).foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .wupsyPadding(.all, 6)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+                    .wupsyPadding(.all, 8)
+                    .allowsHitTesting(false)
+                    .accessibilityIdentifier("wss.preview.status")
+                }
             }
         }
     }

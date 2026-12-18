@@ -219,8 +219,9 @@ import simd
                 let value = WSSPathRejection(reason: reason, context: .gesture, detail: "")
                     .localized(language: language)
                 XCTAssertFalse(value.hasPrefix("editor.path.reject"), "\(reason)")
+                // The outcome comes from the notice; the reason explains and advises.
                 XCTAssertTrue(
-                    value.contains(language == "de" ? "letzten gültigen Form" : "last valid shape"))
+                    value.hasPrefix(language == "de" ? "Mit dieser Position" : "At this position"))
                 all.insert(value)
             }
         }
