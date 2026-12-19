@@ -71,6 +71,38 @@ import XCTest
         XCTAssertFalse(doc.previewResources.scene.layers[1].visible)
         XCTAssertFalse(try doc.canvasModel.scene().layers[1].visible)
     }
+    func testVisibleEyeFollowsLockUndoAndRedoWhilePreviewIsPaused() async throws {
+        doc.playing = false
+        try await settle()
+        let table = try XCTUnwrap(find(NSTableView.self, in: controller.window!.contentView!))
+        func eye() throws -> NSButton {
+            let row = try XCTUnwrap(table.rowView(atRow: 0, makeIfNecessary: true))
+            return try XCTUnwrap(find(NSButton.self, in: row))
+        }
+        let selected = doc.identity.layers[0].id
+        doc.select(.layer(selected))
+        doc.maintenanceInteractionLocked = true
+        try await settle()
+        XCTAssertFalse(try eye().isEnabled)
+        doc.maintenanceInteractionLocked = false
+        try await settle()
+        XCTAssertTrue(try eye().isEnabled)
+        try eye().performClick(nil)
+        for (step, visible) in [false, true, false].enumerated() {
+            if step == 1 { doc.undoManager.undo() }
+            if step == 2 { doc.undoManager.redo() }
+            await doc.waitForPreview()
+            try await settle()
+            XCTAssertFalse(doc.playing)
+            XCTAssertTrue(doc.previewIsCurrent)
+            XCTAssertEqual(doc.previewResources.scene.layers[1].visible, visible)
+            XCTAssertEqual(doc.selection, .layer(selected))
+            let help = visible ? EditorText.hideLayer.text : EditorText.showLayer.text
+            XCTAssertEqual(try eye().toolTip, help)
+            XCTAssertEqual(try eye().accessibilityLabel(), help)
+        }
+    }
+
     func testEyeUsesStableIDPreservesOtherSelectionAndOneUndo() throws {
         let a = doc.identity.layers[0].id
         let b = doc.identity.layers[1].id

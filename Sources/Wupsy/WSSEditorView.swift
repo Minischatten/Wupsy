@@ -115,7 +115,8 @@ struct WSSEditorView: View {
         }
     }
     private var structure: some View {
-        let rows = document.displayedStructureRows
+        let items = document.structurePresentations(metrics: metrics)
+        let rows = items.map(\.row)
         let renamingLayer = document.renamingLayer
         let session = document.state.sessionID
         let effectAddBlock = document.effectAddBlock
@@ -186,43 +187,17 @@ struct WSSEditorView: View {
                     get: { document.selection },
                     set: { document.requestListSelection($0) })
             ) {
-                ForEach(rows) { row in
+                ForEach(items) { item in
+                    let row = item.row
                     let editing = row.id == renamingLayer.map { .layer($0) }
-                    HStack(spacing: metrics.spacing(4)) {
-                        if case .layer(let id) = row.id {
-                            WSSLayerVisibilityButton(
-                                symbol: row.symbol, help: document.visibilityHelp(id),
-                                enabled: !document.interactionLocked,
-                                action: { try? document.toggleVisibility(id) }
-                            ).wupsyControlFrame(width: 26, height: 26)
-                            if let symbol = document.layerKindSymbol(id) {
-                                if document.canTransform(id) {
-                                    Image(systemName: symbol)
-                                        .wupsyControlFrame(width: 26, height: 26)
-                                        .contentShape(Rectangle())
-                                        .help(
-                                            document.transformHelp(for: .layer(id))
-                                                ?? EditorText.transformHint.text
-                                        )
-                                        .accessibilityLabel(EditorText.transformImage.text)
-                                        .simultaneousGesture(
-                                            TapGesture(count: 2).onEnded {
-                                                document.activateStructureRow(row.id)
-                                            }
-                                        )
-                                } else {
-                                    // Rain, Cursor Trail and Fog have no transform.
-                                    Image(systemName: symbol)
-                                        .wupsyControlFrame(width: 26, height: 26)
-                                }
-                            }
+                    let content = WSSStructureRowContent(item: item, document: document)
+                    // Give List one stable row even when switching to the live rename field.
+                    // A conditional Group here invalidates measured heights during selection.
+                    HStack(spacing: 0) {
+                        if editing, case .layer(let id) = row.id {
+                            content.layout { renameField(id, initialName: row.title) }
                         } else {
-                            Image(systemName: row.symbol)
-                        }
-                        structureTitle(row, editing: editing)
-                        if case .layer(let id) = row.id, document.isPathLinked(id) {
-                            Spacer(minLength: 0)
-                            WSSPathGroupListMark(document: document, layer: id)
+                            content.equatable()
                         }
                     }
                     // The width of the parent's visibility button and kind symbol, so
@@ -287,42 +262,19 @@ struct WSSEditorView: View {
             }.wupsyPadding(.all, 10).disabled(document.interactionLocked)
         }
     }
-    @ViewBuilder
-    private func structureTitle(_ row: WSSEditorStructureRow, editing: Bool) -> some View {
-        if case .layer(let id) = row.id,
-            let index = document.identity.layers.firstIndex(
-                where: { $0.id == id })
-        {
-            if editing {
-                WSSLayerNameField(initialName: document.layerDisplayName(at: index)) {
-                    name, keyboard in
-                    document.renamingLayer = nil
-                    if let name {
-                        do { try document.renameLayer(id, to: name) } catch {
-                            renameError = EditorText.invalidLayerName.text
-                        }
-                    }
-                    if keyboard { structureFocused = true }
+    private func renameField(_ id: WSSLayerID, initialName: String) -> some View {
+        WSSLayerNameField(initialName: initialName) { name, keyboard in
+            document.renamingLayer = nil
+            if let name {
+                do { try document.renameLayer(id, to: name) } catch {
+                    renameError = EditorText.invalidLayerName.text
                 }
-                .id(id)
-                .frame(maxWidth: .infinity)
-                .onAppear { renameError = nil }
-            } else {
-                structureLabel(row.title)
-                    .background(WSSLayerNameHitRegion(layer: id).allowsHitTesting(false))
             }
-        } else {
-            structureLabel(row.title)
+            if keyboard { structureFocused = true }
         }
-    }
-
-    private func structureLabel(_ title: String) -> some View {
-        Text(title)
-            .lineLimit(1)
-            .truncationMode(.tail)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .help(title)
+        .id(id)
+        .frame(maxWidth: .infinity)
+        .onAppear { renameError = nil }
     }
 
     private func previewFrameButton(_ direction: WSSPreviewFrameDirection) -> some View {
@@ -569,39 +521,5 @@ struct WSSImageOpacitySlider: View {
             Text(percent).wupsyFont(.caption).monospacedDigit().fixedSize()
                 .accessibilityHidden(true)
         }
-    }
-}
-
-struct WSSLayerVisibilityButton: NSViewRepresentable {
-    @Environment(\.wupsyMetrics) private var metrics
-    let symbol: String
-    let help: String
-    let enabled: Bool
-    let action: () -> Void
-    func makeCoordinator() -> Coordinator { Coordinator() }
-    func makeNSView(context: Context) -> NSButton {
-        let button = NSButton(
-            image: NSImage(), target: context.coordinator, action: #selector(Coordinator.click))
-        button.isBordered = false
-        button.imagePosition = .imageOnly
-        button.setButtonType(.momentaryPushIn)
-        return button
-    }
-    func updateNSView(_ button: NSButton, context: Context) {
-        context.coordinator.action = action
-        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: help)
-        button.image =
-            metrics.scale == .standard
-            ? image
-            : image?.withSymbolConfiguration(
-                .init(pointSize: metrics.points(13), weight: .regular))
-        button.controlSize = metrics.nativeControlSize
-        button.toolTip = help
-        button.setAccessibilityLabel(help)
-        button.isEnabled = enabled
-    }
-    final class Coordinator: NSObject {
-        var action: () -> Void = {}
-        @objc func click() { action() }
     }
 }

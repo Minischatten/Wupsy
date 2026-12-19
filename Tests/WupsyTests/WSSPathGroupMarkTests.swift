@@ -349,6 +349,31 @@ import XCTest
         }
     }
 
+    func testDeletingFromOneOfTwoGroupsRefreshesOnlyTheAffectedMarks() async throws {
+        let scene = mixedScene()
+        try await windows.withWindow(
+            try scenes.scene(scene.layers), size: NSSize(width: 1400, height: 900)
+        ) { editor, window in
+            let id = editor.identity.layers[4].id
+            editor.select(.layer(id))
+            try await base.settle(window)
+            let a = WSSPathLinkText.format("groupLabel", 1)
+            let b = WSSPathLinkText.format("groupLabel", 2)
+            let original: [String?] = [a, b, a, nil, b, a]
+            let deleted: [String?] = [a, a, nil, nil, a]
+            XCTAssertEqual(try listMarks(window), original)
+            try editor.deleteLayer(id)
+            try await base.settle(window)
+            XCTAssertEqual(try listMarks(window), deleted)
+            editor.undoManager.undo()
+            try await base.settle(window)
+            XCTAssertEqual(try listMarks(window), original)
+            editor.undoManager.redo()
+            try await base.settle(window)
+            XCTAssertEqual(try listMarks(window), deleted)
+        }
+    }
+
     func testSlimeOutsideSurfaceFlowShowsItsGroupOnlyAsInformation() async throws {
         let group = UUID()
         let layers = [

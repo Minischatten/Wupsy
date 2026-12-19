@@ -291,10 +291,6 @@ Open and planned work needs a separate work order and explicit approval of the p
   manual. Tests: `scripts/test-release-acceptance.py` (39, synthetic, with substitute tools). Still open: the
   first full use with a real release DMG must be checked at the next release.
 
-- T10, editor responsiveness, is planned. Its first step is a reproducible cause analysis of the
-  main-thread load during geometric editing in large scenes, which also occurs without links. No
-  optimization is decided yet.
-
 ### Open observations and deferred work
 
 Open observations are not defects with a proven cause. Only recurrence, or an order above, opens an

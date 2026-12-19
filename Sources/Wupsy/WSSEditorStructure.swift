@@ -2,11 +2,16 @@ import Foundation
 
 // Every item is an independent native List row, including effects. IDs come from
 // the session identity map, never from the rendered row's index or its title.
-struct WSSEditorStructureRow: Identifiable {
+struct WSSEditorStructureRow: Identifiable, Equatable {
     let id: WSSEditorSelection
     let title: String
     let depth: Int
-    let symbol: String
+    /// Only layer rows have visibility. Resolve it once, including workingScene's fallback.
+    let visible: Bool?
+    var symbol: String {
+        guard let visible else { return Self.effectSymbol }
+        return visible ? "eye" : "eye.slash"
+    }
 
     /// The mark of every effect, as its own layer or below an image.
     static let effectSymbol = "fx"
@@ -42,7 +47,7 @@ extension WSSEditorDocument {
             rows.append(
                 WSSEditorStructureRow(
                     id: .layer(ids.id), title: names[index],
-                    depth: 0, symbol: scene.layers[index].visible ? "eye" : "eye.slash"))
+                    depth: 0, visible: scene.layers[index].visible))
             guard case .image(let image) = layer.content else { continue }
             for (effectIndex, effect) in image.effects.enumerated() {
                 guard ids.effects.indices.contains(effectIndex) else { continue }
@@ -51,7 +56,7 @@ extension WSSEditorDocument {
                     WSSEditorStructureRow(
                         id: .effect(ids.id, ids.effects[effectIndex]),
                         title: EditorText.effectOrdinal.format(effectIndex + 1, name), depth: 1,
-                        symbol: WSSEditorStructureRow.effectSymbol))
+                        visible: nil))
             }
         }
         return rows

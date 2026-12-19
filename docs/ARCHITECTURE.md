@@ -636,6 +636,24 @@ symbol, every other layer type the FX mark of the effect rows, so a new effect
 type needs no list code. Revert keeps a surviving selection and otherwise selects
 the front layer, as opening does.
 
+### Layer list updates
+
+Each `ForEach` element must keep a single stable row root. Switch between the title
+and the rename field inside that container. A conditional `Group` at the root can
+invalidate measured row heights and move the visible list during selection.
+Keep the live rename draft and focus callbacks outside the equality check.
+
+For ordinary rows, `WSSStructureRowContent` compares document identity and the
+typed `WSSStructureRowPresentation`. Include every value that affects the row,
+including scale, enabled state, help and accessibility text. Geometry edits that
+leave these values unchanged can reuse the content. Actions resolve the stable
+layer ID against the current document. The native visibility button must refresh
+its action even when its appearance needs no update.
+
+Run the [app integration test](../scripts/editor-list/README.md) when changing
+row structure or selection. It checks native selection, visibility and transient
+scroll changes after traversing the list in overlapping steps.
+
 ### Editor resource limits
 
 Scene validation and resource preparation report an excess as invalid data, which

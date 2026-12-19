@@ -9,39 +9,73 @@ struct WSSCanvasTransformTransaction {
     /// Set for a drag of a bubble line or point source, which is no frame transform.
     var bubblesHandle: WSSBubblesSourceHandle? = nil
 }
+
+enum WSSTransformHint: Hashable {
+    case particles, freeNote, notesRegion, slimeFlow, slimeRegion, slime, puddle, starfield
+    case bubbleLine, bubblePoint, bubbleRegion, image, storm
+
+    var text: String {
+        switch self {
+        case .particles: WSSParticlesText.text("canvasHelp")
+        case .freeNote: WSSMusicNotesText.text("freeDragHelp")
+        case .notesRegion: WSSMusicNotesText.text("regionHelp")
+        case .slimeFlow: WSSSlimeText.text("flowTransformHelp")
+        case .slimeRegion: WSSSlimeText.text("regionTransformHelp")
+        case .slime: WSSSlimeText.text("transformHelp")
+        case .puddle: WSSSlimePuddleText.text("transformHelp")
+        case .starfield: WSSStarfieldText.text("help")
+        case .bubbleLine: WSSBubblesText.text("lineHelp")
+        case .bubblePoint: WSSBubblesText.text("pointHelp")
+        case .bubbleRegion: WSSBubblesText.text("regionFrameHelp")
+        case .image: EditorText.transformHint.text
+        case .storm: WSSStormText.transformHelp
+        }
+    }
+}
+
 extension WSSEditorDocument {
     func canTransform(_ layer: WSSLayerID) -> Bool {
-        guard !closed, !interactionLocked,
-            let index = identity.layers.firstIndex(where: { $0.id == layer }),
-            state.workingModel.layers[index].canvasTransform != nil
-                || bubblesLayer(layer)?.bubbles.editsSourceHandles == true
-                || particlesLayer(layer)?.source.canvasSourceShape != nil
-        else { return false }
-        return workingScene.layers[index].visible
+        guard let index = identity.layers.firstIndex(where: { $0.id == layer }) else {
+            return false
+        }
+        return supportsTransform(at: index) && workingScene.layers[index].visible
     }
+
+    /// The list already knows visibility from the scene used for its eye symbols.
+    func supportsTransform(at index: Int) -> Bool {
+        guard !closed, !interactionLocked else { return false }
+        let layer = identity.layers[index].id
+        return state.workingModel.layers[index].canvasTransform != nil
+            || bubblesLayer(layer)?.bubbles.editsSourceHandles == true
+            || particlesLayer(layer)?.source.canvasSourceShape != nil
+    }
+
     func transformHelp(for target: WSSEditorSelection) -> String? {
         guard case .layer(let id) = target, canTransform(id) else { return nil }
-        if particlesLayer(id) != nil { return WSSParticlesText.text("canvasHelp") }
+        return transformHint(for: id).text
+    }
+
+    func transformHint(for id: WSSLayerID) -> WSSTransformHint {
+        if particlesLayer(id) != nil { return .particles }
         if let notes = musicNotesLayer(id) {
-            return WSSMusicNotesText.text(
-                notes.placementMode == .freeSingle ? "freeDragHelp" : "regionHelp")
+            return notes.placementMode == .freeSingle ? .freeNote : .notesRegion
         }
         if let slime = slimeLayer(id) {
-            if slime.flows { return WSSSlimeText.text("flowTransformHelp") }
-            return WSSSlimeText.text(
-                slime.configuration.spawnsInRectangle ? "regionTransformHelp" : "transformHelp")
+            if slime.flows { return .slimeFlow }
+            return slime.configuration.spawnsInRectangle ? .slimeRegion : .slime
         }
-        if slimePuddleLayer(id) != nil { return WSSSlimePuddleText.text("transformHelp") }
-        if starfieldLayer(id) != nil { return WSSStarfieldText.text("help") }
+        if slimePuddleLayer(id) != nil { return .puddle }
+        if starfieldLayer(id) != nil { return .starfield }
         if let bubbles = bubblesLayer(id) {
             switch bubbles.bubbles.source {
-            case .line: return WSSBubblesText.text("lineHelp")
-            case .point: return WSSBubblesText.text("pointHelp")
-            default: return WSSBubblesText.text("regionFrameHelp")
+            case .line: return .bubbleLine
+            case .point: return .bubblePoint
+            default: return .bubbleRegion
             }
         }
-        return stormLayer(id) == nil ? EditorText.transformHint.text : WSSStormText.transformHelp
+        return stormLayer(id) == nil ? .image : .storm
     }
+
     @discardableResult
     func activateStructureRow(_ target: WSSEditorSelection) -> Bool {
         let wasPainting = paintBrushEnabled

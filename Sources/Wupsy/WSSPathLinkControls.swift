@@ -260,18 +260,15 @@ struct WSSPathLinkContextItems: View {
 /// The group mark of a linked layer in the layer list, with its group in help and
 /// accessibility.
 struct WSSPathGroupListMark: View {
-    @ObservedObject var document: WSSEditorDocument
-    let layer: WSSLayerID
+    let number: Int
+    let label: String
 
     var body: some View {
-        if let number = document.pathGroupNumber(of: layer) {
-            let label = WSSPathLinkText.format("groupLabel", number)
-            WSSPathGroupBadge(number: number)
-                .help(label)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(label)
-                .accessibilityIdentifier("wss.layer.pathLink")
-        }
+        WSSPathGroupBadge(number: number)
+            .help(label)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label)
+            .accessibilityIdentifier("wss.layer.pathLink")
     }
 }
 

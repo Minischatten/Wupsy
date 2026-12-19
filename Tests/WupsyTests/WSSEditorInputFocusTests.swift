@@ -213,6 +213,25 @@ import XCTest
         return editor
     }
 
+    func testRenameDraftAndFocusSurviveAnUnrelatedPreviewChange() async throws {
+        let outline = try XCTUnwrap(find(NSOutlineView.self, in: window.contentView!))
+        let layer = doc.identity.layers[0].id
+        doc.select(.layer(layer))
+        XCTAssertTrue(window.makeFirstResponder(outline))
+        try pressKey("\r", code: 36)
+        let editor = try await renameEditor()
+        editor.insertText("Draft", replacementRange: editor.selectedRange())
+        doc.playing.toggle()
+        try await settle()
+        XCTAssertIdentical(window.firstResponder, editor)
+        XCTAssertEqual(editor.string, "Draft")
+        try pressKey("\r", code: 36)
+        try await settle()
+        XCTAssertNil(renameField())
+        XCTAssertEqual(doc.state.workingModel.layers[0].name, "Draft")
+        XCTAssertIdentical(window.firstResponder, outline)
+    }
+
     func testReturnRenamesAtEveryInterfaceScaleAndEscapeCancels() async throws {
         let outline = try XCTUnwrap(find(NSOutlineView.self, in: window.contentView!))
         let original = doc.state.workingModel
