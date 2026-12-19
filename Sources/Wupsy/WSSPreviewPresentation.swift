@@ -139,7 +139,7 @@ extension WSSPreviewSurface {
         let available = (parent.screen ?? NSScreen.main)?.visibleFrame ?? parent.frame
         let size = NSSize(
             width: max(300, available.width * 0.85), height: max(220, available.height * 0.85 - 40))
-        let enlarged = NSWindow(
+        let enlarged = WSSExpandedPreviewWindow(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         enlarged.title = EditorText.previewTitle.format(document.project.handle.wallpaper.title)
@@ -227,6 +227,29 @@ extension WSSPreviewSurface {
     }
 }
 
+// Handle only keys left unclaimed by the first responder and its view hierarchy.
+@MainActor final class WSSExpandedPreviewWindow: NSWindow {
+    override func keyDown(with event: NSEvent) {
+        if event.window === self, isKeyWindow,
+            handleArrow(event.keyCode, modifiers: event.modifierFlags, keyWindow: NSApp.keyWindow)
+        {
+            return
+        }
+        super.keyDown(with: event)
+    }
+
+    func handleArrow(
+        _ code: UInt16, modifiers: NSEvent.ModifierFlags, keyWindow: NSWindow?
+    ) -> Bool {
+        guard keyWindow === self, attachedSheet == nil, NSApp.modalWindow == nil,
+            modifiers.intersection([.command, .control, .option, .shift]).isEmpty,
+            firstResponder === self || firstResponder === contentView || firstResponder is NSButton,
+            let content = contentView as? WSSExpandedPreviewContent
+        else { return false }
+        return content.handleArrow(code)
+    }
+}
+
 @MainActor private final class WSSExpandedPreviewContent: NSView {
     private let surface: WSSPreviewSurface
     private let canvas: CGSize
@@ -308,6 +331,16 @@ extension WSSPreviewSurface {
             current ? EditorText.livePreview.text : EditorText.previewNotCurrent.text
         status.toolTip = status.stringValue
     }
+    func handleArrow(_ code: UInt16) -> Bool {
+        guard let target else { return false }
+        switch code {
+        case 123 where surface.frameControls.backward: target.previousFrame(previous)
+        case 124 where surface.frameControls.forward: target.nextFrame(next)
+        default: return false
+        }
+        return true
+    }
+
     func updateFrameControls(_ controls: WSSPreviewFrameControls) {
         previous.isEnabled = controls.backward
         next.isEnabled = controls.forward

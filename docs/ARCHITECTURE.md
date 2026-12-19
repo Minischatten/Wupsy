@@ -605,8 +605,11 @@ the same on-demand renewal immediately, so the destination can present a still
 frame and support frame stepping.
 
 Paused frame stepping moves the scene clock by one interval of the editor's
-target frame rate. Every click counts although rendering may skip targets, and
+target frame rate. Every step counts although rendering may skip targets, and
 the first effective step clears the editor's transient CursorTrail history.
+Only the expanded preview's key window handles unclaimed plain Left and Right
+arrows at the end of the view responder chain. They use the frame buttons'
+actions and check live availability even while button updates are pending.
 
 A new Metal view has nothing to show until its first frame is presented. When a
 player is renewed within one window, the stopped view therefore stays in place

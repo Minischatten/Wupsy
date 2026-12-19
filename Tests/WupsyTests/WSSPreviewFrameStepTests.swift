@@ -37,6 +37,66 @@ import os
         }
     }
 
+    func testExpandedArrowsShareButtonStepsAndRespectFocusAndPlayback() async throws {
+        let project = try await fixture.project("WSS-Ripple-v1")
+        let document = WSSEditorDocument(project: project)
+        let (host, editor) = open(document, time: 0)
+        defer {
+            host.shutdown()
+            document.close()
+            editor.close()
+        }
+        host.expand()
+        let preview = try XCTUnwrap(host.expandedWindow as? WSSExpandedPreviewWindow)
+        let player = try XCTUnwrap(host.surface.player)
+        let content = try XCTUnwrap(preview.contentView)
+        let buttons = content.subviews.compactMap { $0 as? NSButton }
+        let next = try XCTUnwrap(buttons.first { $0.toolTip == EditorText.nextFrame.text })
+        let previous = try XCTUnwrap(buttons.first { $0.toolTip == EditorText.previousFrame.text })
+        func arrow(_ code: UInt16) -> Bool {
+            preview.handleArrow(code, modifiers: [.function, .numericPad], keyWindow: preview)
+        }
+        XCTAssertFalse(arrow(123))
+        XCTAssertTrue(arrow(124))
+        let step = player.elapsed
+        XCTAssertEqual(step, 1.0 / 30)
+        XCTAssertTrue(arrow(123))
+        XCTAssertEqual(player.elapsed, 0)
+        XCTAssertFalse(arrow(123))
+        next.performClick(nil)
+        XCTAssertEqual(player.elapsed, step)
+        try await wait(for: { previous.isEnabled }, "Previous frame unavailable")
+        previous.performClick(nil)
+        XCTAssertEqual(player.elapsed, 0)
+        XCTAssertFalse(document.playing)
+        XCTAssertTrue(player.view.isPaused)
+
+        XCTAssertFalse(preview.handleArrow(124, modifiers: [], keyWindow: editor))
+        XCTAssertFalse(arrow(125))
+        for flag: NSEvent.ModifierFlags in [.shift, .control, .command, .option] {
+            XCTAssertFalse(preview.handleArrow(124, modifiers: flag, keyWindow: preview))
+        }
+        let text = NSTextView(frame: .zero)
+        content.addSubview(text)
+        XCTAssertTrue(preview.makeFirstResponder(text))
+        XCTAssertFalse(arrow(124))
+        XCTAssertEqual(player.elapsed, 0)
+        XCTAssertTrue(preview.makeFirstResponder(nil))
+        XCTAssertTrue(arrow(124))
+        XCTAssertEqual(player.elapsed, step)
+
+        preview.close()
+        host.expand()
+        let reopened = try XCTUnwrap(host.expandedWindow as? WSSExpandedPreviewWindow)
+        XCTAssertFalse(arrow(124))
+        XCTAssertTrue(reopened.handleArrow(123, modifiers: [], keyWindow: reopened))
+        XCTAssertEqual(player.elapsed, 0)
+        XCTAssertFalse(document.playing)
+        host.togglePlayback(nil)
+        XCTAssertFalse(reopened.handleArrow(124, modifiers: [], keyWindow: reopened))
+        XCTAssertTrue(document.playing)
+    }
+
     private func open(
         _ document: WSSEditorDocument, time: Double
     ) -> (WSSPreviewHost, NSWindow) {
