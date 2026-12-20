@@ -106,6 +106,8 @@ Ein **Anker** ist ein Punkt, durch den die Kurve verläuft. Die **Griffe** am au
 4. Wähle einen überflüssigen Anker aus und drücke **⌫** oder **⌦**. Mindestens zwei Anker müssen erhalten bleiben. **Escape** bricht ein laufendes Ziehen ab.
 5. Klicke auf **Pfadbearbeitung beenden**, um wieder den Bewegungsrahmen zu bearbeiten. Ziehe in den Rahmen, um ihn zu verschieben. Seiten ändern jeweils eine Abmessung, Ecken beide. So kannst du die Kurve als Ganzes im Bild ausrichten.
 
+Lässt du einen Anker oder Griff an einer Stelle los, die Wupsy nicht übernehmen kann, behält der Pfad seine letzte gültige Form. Ein Hinweis über der Arbeitsfläche erklärt den Grund und schlägt eine Lösung vor.
+
 Wenn eine Kurve an einem Punkt knickt, wähle in **Pfad bearbeiten** den
 betroffenen Anker aus und klicke auf **Anker glätten**. Wupsy richtet die
 wirksamen Griffe entlang einer gemeinsamen Linie aus und kürzt zu lange

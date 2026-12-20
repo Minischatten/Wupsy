@@ -7,7 +7,7 @@ Wupsy ist eine native macOS-App für animierte Wallpaper, eigene Szenen und Desk
 
 ## Download und Installation
 
-Wupsy benötigt **Apple silicon (ARM64)**. Die technische Mindestversion ist **macOS 14**. Praktische Prüfungen fanden unter macOS 26 und 27 statt. Für macOS 14 und 15 fehlen praktische Nachweise. Der aktuelle Download ist ad-hoc signiert und hat weder eine Apple-Developer-ID-Signatur noch eine Notarisierung.
+Wupsy benötigt **Apple silicon (ARM64)**. Die technische Mindestversion ist **macOS 14.0**. Praktische Prüfungen fanden unter macOS 26 und 27 statt. Unter macOS 15 wurden der Start der veröffentlichten Version 0.10.0 und typische Arbeitsabläufe mit einem Entwicklungsbuild geprüft. Die virtuelle Grafik der Testumgebung erlaubt keine Aussage über die tatsächliche Bildausgabe auf physischen Monitoren oder die Leistung. Für macOS 14 fehlt der praktische Nachweis. Die Releaseprüfungen für 0.11.0 stehen noch aus. Der aktuelle Download ist ad-hoc signiert und hat weder eine Apple-Developer-ID-Signatur noch eine Notarisierung.
 
 1. Lade unter **Assets** die `.dmg` und die zugehörige Datei `.dmg.sha256` herunter. [Aktuelles GitHub-Release](https://github.com/Minischatten/Wupsy/releases/latest)
 2. Wechsle im Terminal in den Ordner mit beiden Dateien und führe den folgenden Befehl aus. Ersetze `<version>` durch die Version im heruntergeladenen Dateinamen. Fahre fort, sobald die Prüfung `OK` meldet.
@@ -62,9 +62,11 @@ Erstelle eine WSS-Szene, öffne ein vorhandenes Projekt oder bearbeite ein verwa
 
 Ordne Ebenen an, benenne oder dupliziere sie und blende sie ein oder aus. Die Ebenenliste zeigt die vorderste Ebene oben: Obere Zeilen liegen vor den unteren. Verschiebe, skaliere und drehe Bildebenen, passe ihre Deckkraft an und kombiniere Bildeffekte in einer festgelegten Reihenfolge. Male Masken, um die Wirkungsbereiche unterstützter Effekte festzulegen. Für Strömung kannst du zusätzlich Bewegungsrichtungen und Regionen malen. Kopiere und füge Farben zwischen Farbfeldern und Szenen ein, als HEX-Werte oder im eigenen Wupsy-Format, das die exakte Farbe erhält. Der Editor zeigt eine verständliche Meldung, wenn eine Ressourcengrenze das Hinzufügen oder Sichern verhindert. Nutze die statische Arbeitsfläche für das Layout und die Live-Vorschau zum Prüfen der Animation; angehalten kannst du sie Bild für Bild durchgehen. Rückgängig und Wiederholen helfen beim Überarbeiten. Sichern aktualisiert das Projekt, Sichern unter erstellt eine unabhängige Kopie und Zurücksetzen stellt den zuletzt gesicherten Stand wieder her. Gelegentlich übergibt das macOS-Farbpanel eine neu gewählte Sternenfeld-Farbe nicht an den Editor. [Editor-Anleitung](docs/anleitungen/EDITOR.de.md)
 
+**Vorschau und Eingaben.** In der pausierten großen Live-Vorschau gehst du mit ← und → ein Einzelbild zurück oder vor. Bei voneinander abhängigen Schleimwerten und Blasenradien bietet Wupsy passende gemeinsame Änderungen an oder erklärt, warum eine Eingabe nicht möglich ist.
+
 **Bildebenen.** Außerhalb von Text- und Zahlenfeldern fügst du mit **⌘V** ein kopiertes Bild als neue Ebene ein. Unter **Animation** lässt du es kontinuierlich oder pendelnd um X, Y oder Z rotieren. Die [Bildrotation](docs/anleitungen/EDITOR.de.md#bildrotation-bildebenen-drehen) gehört zur Bildebene.
 
-**Pfadwerkzeuge.** Zeichne und verlängere Bézierpfade, glätte Anker, verschiebe, skaliere, drehe oder spiegle die Kurve und ziehe Tiefenmarken direkt am Pfad. [Übertrage Pfade](docs/anleitungen/MUSIKNOTEN.md#pfad-kopieren-und-einfügen) zwischen Musiknoten, Partikeln und Schleim-Oberflächenfluss. Passe die Form proportional ein oder übernimm die Originalposition, auf Wunsch mit Perspektive und Tiefenwechseln. Schleim benötigt einen offenen Pfad.
+**Pfadwerkzeuge.** Zeichne und verlängere Bézierpfade, glätte Anker, verschiebe, skaliere, drehe oder spiegle die Kurve und ziehe Tiefenmarken direkt am Pfad. [Übertrage Pfade](docs/anleitungen/MUSIKNOTEN.md#pfad-kopieren-und-einfügen) zwischen Musiknoten, Partikeln und Schleim-Oberflächenfluss. Passe die Form proportional ein oder übernimm die Originalposition, auf Wunsch mit Perspektive und Tiefenwechseln. Schleim benötigt einen offenen Pfad. Über das Kontextmenü der Ebenenliste kannst du [Pfade verknüpfen](docs/anleitungen/MUSIKNOTEN.md#pfade-verknüpfen). Änderungen der Form gelten dann für die ganze Gruppe. Jede Ebene behält ihre eigenen Effekteinstellungen.
 
 **Magnetisches Ausrichten** hilft beim Platzieren von Bildern: Beim Verschieben rastet eine Bildebene an den Rändern und Mittellinien der Arbeitsfläche ein. Standardmäßig zählt nur der sichtbare Inhalt, transparente Ränder bleiben also außen vor. Du kannst auf die ganze Bildfläche umstellen, das Ausrichten mit der Magnettaste abschalten oder es beim Ziehen mit gedrückter **⌘**-Taste aussetzen.
 
@@ -79,7 +81,7 @@ Ordne Ebenen an, benenne oder dupliziere sie und blende sie ein oder aus. Die Eb
 | **Regen** | Animierter Regen in einem einstellbaren Szenenbereich |
 | **Gewitter** | Blitze mit optionaler Aufhellung der gesamten Szene |
 | **Sternenfeld** | Funkelnde, driftende Sterne, optionale Sternschnuppen und eine prozedurale Milchstraße |
-| **Musiknoten** | Animierte Noten und optionale Notenlinien auf geraden, elliptischen oder bearbeitbaren Bézierpfaden mit Tiefe relativ zu einer Bildebene und Perspektive entlang offener Pfade. Bis zu 16 Ebenen mit insgesamt 512 Noten. Auf offenen Pfaden lassen sich die Notenlinien bis zum Bildrand verlängern |
+| **Musiknoten** | Animierte Noten und optionale Notenlinien auf geraden, elliptischen oder bearbeitbaren Bézierpfaden mit Tiefe relativ zu einer Bildebene und Perspektive entlang offener Pfade. Bis zu 16 Ebenen mit insgesamt 512 Noten. Auf offenen Pfaden lassen sich die Notenlinien bis zum Bildrand verlängern. Für die Oberfläche stehen sechs Texturen und eigene Bilder zur Wahl |
 | **Partikel** | Verteile Punkte und Sterne in der Szene, in einem Rechteck, um einen Punkt oder entlang einer Linie oder Kurve. Lass sie ruhen, driften, gerichtet fliegen oder dem Pfad folgen. Ergänze Farbverlauf, Halo und Funkeln. Nutze Tiefenwechsel auf Pfaden und Perspektive auf offenen Strecken. Ein Lichtband mit optionaler Struktur funktioniert auch ohne Partikel |
 | **Blasen** | Dekorative Blasen, Luft- oder Seifenblasen aus der ganzen Szene, einem Bereich, einer Linie, einem Punkt oder einer Maske. Die Blasen können schillern, Licht brechen und beim Zerplatzen Tröpfchen versprühen |
 | **Schleim** | Zähe hängende Fäden, einzelne fallende Tropfen oder Schleim, der einem eigenen Pfad folgt |
@@ -106,6 +108,8 @@ Füge Widgets für Uhrzeit, Datum, CPU-Auslastung, geschätzte Speichernutzung u
 Wupsy verwendet `~/Library/Application Support/Wupsy`, `~/Library/Caches/Wupsy` und die Einstellungsdomain `com.wirdschonsoftware.wupsy`. Ambient-Daten werden weder gesucht noch migriert. Native Szenen liegen unter `Wallpapers/WSS/`, Medien unter `Wallpapers/Media/` und Web-Wallpaper unter `Wallpapers/Web/`.
 
 Erstelle und lade Mediathekssicherungen über die Einstellungen. Sicherungen sind unverschlüsselt und können private Medien, Web-Quelldateien und Metadaten enthalten. Bewahre sie vertraulich auf. Die Wiederherstellung ersetzt die Mediathek nach Bestätigung, klärt den Zustand offener Editoren und erfordert einen Neustart von Wupsy. Gesicherte Wallpaper und Wiedergabelisten bleiben inaktiv. Die Sicherung erfasst gespeicherte Projekte ohne ungesicherte Entwürfe oder Rückgängig-Verlauf. Zum Wiederherstellen muss Wupsy auch die enthaltenen Szenenfunktionen unterstützen. [Sicherungsformat](BACKUP-FORMAT.md) · [Sicherheit der Wiederherstellung](RESTORE-TRANSACTION.md)
+
+Bewahre vor dem Update eine Sicherung aus 0.10.0 auf. Ältere Versionen können Sicherungen mit verknüpften Pfaden oder Musiknotenoberflächen ablehnen. Bei Dateinamen mit zerlegbaren Zeichen wie ä oder é können sie neue Sicherungen weder prüfen noch wiederherstellen.
 
 ## Build
 

@@ -70,6 +70,7 @@ The editor has its own window. Some shortcuts depend on which part of it has foc
 | Esc | Cancels a running brush stroke, move, resize or rotation | During the drag |
 | ⌫ or ⌦ | Removes the selected anchor of a Bézier path if enough points remain | An anchor of the path is selected; Esc cancels a drag of it |
 | ← → ↑ ↓ | Changes the value by one step (← ↓ lower, → ↑ higher) | A slider has focus |
+| ← → | Steps back or forward one frame | The expanded Live Preview is active and paused. At the start you can only step forward. |
 
 ### Keys held during a mouse action
 

@@ -7,7 +7,7 @@ Wupsy is a native macOS app for animated desktop wallpapers, custom scenes and d
 
 ## Download and install
 
-Wupsy requires **Apple silicon (ARM64)**. The minimum system version is **macOS 14**. Wupsy has been tested on macOS 26 and 27. Practical testing on macOS 14 and 15 is still outstanding. The current download uses an ad-hoc signature and has no Apple Developer ID signature or notarization.
+Wupsy requires **Apple silicon (ARM64)**. The minimum system version is **macOS 14.0**. Wupsy has been tested on macOS 26 and 27. On macOS 15, testing covered startup of the published 0.10.0 app and representative workflows with a development build. Virtual graphics cannot confirm presentation on physical displays or performance. macOS 14 remains untested in practice. Release checks for 0.11.0 are still pending. The current download uses an ad-hoc signature and has no Apple Developer ID signature or notarization.
 
 1. Download the `.dmg` and its matching `.dmg.sha256` file from the **Assets** section. [Latest GitHub release](https://github.com/Minischatten/Wupsy/releases/latest)
 2. In Terminal, go to the folder containing both files and run the command below. Replace `<version>` with the version in the downloaded filename. Continue when the checksum reports `OK`.
@@ -62,9 +62,11 @@ Create a WSS scene, open an existing project, or open a managed static wallpaper
 
 Arrange, rename, duplicate, show or hide layers. The layer list shows the front layer at the top: upper rows appear in front of lower rows. Move, resize and rotate image layers, adjust opacity, and combine image effects in an ordered stack. Paint masks for supported effects to choose where they appear. With Flow you can also paint movement directions and regions. Copy and paste colors between color fields and scenes, as HEX values or in Wupsy's own format that keeps the exact color. The editor shows a clear message when a resource limit prevents adding or saving something. Use the static canvas to arrange the scene and Live Preview to check animation; while it is paused, you can step through it frame by frame. Undo and Redo let you revise edits. Save updates the project, Save As creates an independent copy, and Revert restores the last saved scene. The macOS color panel can occasionally fail to pass a new Starfield color to the editor. [Editor guide](docs/anleitungen/EDITOR.md)
 
+**Preview and input.** In the paused expanded Live Preview, press ← or → to step back or forward one frame. For interdependent Slime settings and bubble radii, Wupsy offers to adjust related values together or explains why a change is unavailable.
+
 **Image layers.** Outside text and number fields, press **⌘V** to paste a copied image as a new layer. Under **Animation**, choose continuous or pendulum motion around X, Y or Z. [Image rotation](docs/anleitungen/EDITOR.md#image-rotation-rotate-image-layers) is a property of the image layer.
 
-**Path tools.** Draw and extend Bézier paths, smooth anchors, move, scale, rotate or mirror the curve and drag depth marks directly on the path. [Transfer paths](docs/anleitungen/MUSIC-NOTES.md#copy-and-paste-a-path) between Music Notes, Particles and Slime surface flow. Fit the shape proportionally or paste it at its original position, optionally including perspective and depth changes. Slime requires an open path.
+**Path tools.** Draw and extend Bézier paths, smooth anchors, move, scale, rotate or mirror the curve and drag depth marks directly on the path. [Transfer paths](docs/anleitungen/MUSIC-NOTES.md#copy-and-paste-a-path) between Music Notes, Particles and Slime surface flow. Fit the shape proportionally or paste it at its original position, optionally including perspective and depth changes. Slime requires an open path. Use the layer list context menu to [link paths](docs/anleitungen/MUSIC-NOTES.md#link-paths). Shape changes then apply to the entire group. Each layer keeps its own effect settings.
 
 **Magnetic snapping** helps you place images: while you move an image layer, it snaps to the edges and middle lines of the canvas. By default only the visible content counts, so transparent margins are ignored. You can switch to the full image bounds, turn snapping off with the magnet button or hold **⌘** while dragging to suspend it.
 
@@ -79,7 +81,7 @@ Use the gauge in Live Preview to open optional frame, CPU and memory diagnostics
 | **Rain** | Animated rain in a configurable scene region |
 | **Storm** | Lightning, with optional illumination of the full scene |
 | **Starfield** | Stars with twinkle and drift, optional shooting stars and a procedural Milky Way |
-| **Music Notes** | Animated notes and optional staff lines on straight, elliptical or editable Bézier paths, with depth relative to an image layer and perspective along open paths. Up to 16 layers share a limit of 512 notes. Staff lines on open paths can extend to the image edge |
+| **Music Notes** | Animated notes and optional staff lines on straight, elliptical or editable Bézier paths, with depth relative to an image layer and perspective along open paths. Up to 16 layers share a limit of 512 notes. Staff lines on open paths can extend to the image edge. Choose from six textures or use your own image for the surface |
 | **Particles** | Spread dots and stars across the scene, in a rectangle, around a point or along a line or curve. Keep them still or let them drift, move in a direction or follow a path. Add gradients, halos and twinkle. Use depth changes on paths and perspective on open tracks. A light band with optional texture also works without particles |
 | **Bubbles** | Decorative, air or soap bubbles from the whole scene, a region, a line, a point or a mask. Add iridescence, refraction and bursts with optional droplets |
 | **Slime** | Gooey hanging threads, single falling drops or slime flowing along a path of your own |
@@ -106,6 +108,8 @@ Add widgets for time, date, CPU usage, estimated memory use and network activity
 Wupsy uses `~/Library/Application Support/Wupsy`, `~/Library/Caches/Wupsy` and the preference domain `com.wirdschonsoftware.wupsy`. It does not search for or migrate Ambient data. Native scenes are stored under `Wallpapers/WSS/`, media under `Wallpapers/Media/` and web wallpapers under `Wallpapers/Web/`.
 
 Create and restore library backups from Settings. Backups are unencrypted and can contain private media, web sources and metadata. Store them privately. Restore replaces the library after confirmation, handles open editor sessions and requires restarting Wupsy. It leaves backed-up wallpapers and playlists inactive. Backups capture saved projects without unsaved editor drafts or Undo history. To restore a backup, Wupsy must also support the scene features inside it. [Backup format](BACKUP-FORMAT.md) · [Restore safety](RESTORE-TRANSACTION.md)
+
+Keep a backup made with 0.10.0 before updating. Older versions may reject backups containing linked paths or Music Notes surfaces. If filenames contain decomposable characters such as ä or é, older versions cannot verify or restore new backups.
 
 ## Build
 

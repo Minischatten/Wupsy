@@ -32,7 +32,7 @@ Die technischen Dokumente für Entwickler sind getrennt und werden zur Nutzung v
 
 ## Installieren und aktualisieren
 
-**Voraussetzungen.** Wupsy läuft auf Macs mit **Apple-Chip (Apple silicon)** und ist für **macOS 14 oder neuer** gedacht. Getestet wurde es unter macOS 26 und 27. macOS 14 und 15 wurden nicht überprüft; Wupsy kann daher nicht zusagen, dass es dort funktioniert. Intel-Macs werden nicht unterstützt.
+**Voraussetzungen.** Wupsy läuft auf Macs mit **Apple-Chip (Apple silicon)** und ist für **macOS 14 oder neuer** gedacht. Getestet wurde es unter macOS 26 und 27. Einzelne Arbeitsabläufe wurden auch in einer virtuellen Maschine mit macOS 15 geprüft. Das erlaubt keine Aussage über Leistung oder Bildausgabe auf physischen Monitoren. Für macOS 14 fehlt der praktische Nachweis. Intel-Macs werden nicht unterstützt.
 
 **Installieren.**
 
@@ -251,6 +251,8 @@ Unter **Einstellungen → Mediathek**:
 - **Mediathek wiederherstellen …** ersetzt nach deiner Bestätigung die aktuelle Mediathek durch die Sicherung. Während der Wiederherstellung endet die Wiedergabe, offene Editoren werden zuerst geklärt (bei ungesicherten Änderungen fragt Wupsy nach), und danach muss Wupsy neu gestartet werden. Wiederhergestellte Hintergrundbilder und Playlists sind zunächst nicht aktiv.
 
 Eine Sicherung ist **nicht verschlüsselt** und kann private Bilder, Web-Quellen und Metadaten enthalten; bewahre sie daher privat auf. Fehlen Quelldaten eines Hintergrundbilds in der Mediathek, scheitert die Sicherung. Eine optimierte Kopie reicht nicht aus. Eine Sicherung mit neuen Szenenfunktionen wie Partikeln, Bildrotation oder verknüpften Pfaden solltest du in einer Version wiederherstellen, die diese Funktionen unterstützt. Während eine Sicherung oder Wiederherstellung läuft, warten andere Änderungen an der Mediathek.
+
+**Vor dem Update** behalte eine Sicherung aus deiner bisherigen Version. Wupsy 0.10.0 und älter können Sicherungen mit verknüpften Pfaden oder Musiknotenoberflächen ablehnen, selbst bei ausgeblendeten Ebenen oder ausgeschalteter Oberfläche. Enthalten Dateinamen zerlegbare Zeichen wie ä oder é, können diese Versionen neue Sicherungen weder prüfen noch wiederherstellen.
 
 ## Häufige Fragen
 

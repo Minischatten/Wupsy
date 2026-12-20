@@ -63,9 +63,9 @@ import XCTest
 
     func testBuildMetadataDefaults() throws {
         XCTAssertEqual(
-            try source("VERSION").trimmingCharacters(in: .whitespacesAndNewlines), "0.10.0")
+            try source("VERSION").trimmingCharacters(in: .whitespacesAndNewlines), "0.11.0")
         XCTAssertTrue(
-            try source("scripts/config.sh").contains("BUILD_NUMBER=\"${BUILD_NUMBER:-7}\""))
+            try source("scripts/config.sh").contains("BUILD_NUMBER=\"${BUILD_NUMBER:-8}\""))
         // The release build writes its Info.plist through the shared script.
         XCTAssertTrue(
             try source("scripts/app-info-plist.sh").contains(

@@ -70,6 +70,7 @@ Der Editor hat ein eigenes Fenster. Manche Kurzbefehle hängen davon ab, welcher
 | Esc | Bricht einen laufenden Pinselstrich, eine Verschiebung, Größenänderung oder Drehung ab | Während des Ziehens |
 | ⌫ oder ⌦ | Entfernt den gewählten Ankerpunkt eines Bézierpfads, sofern genug Punkte bleiben | Ein Ankerpunkt des Pfads ist gewählt; Esc bricht das Ziehen ab |
 | ← → ↑ ↓ | Ändert den Wert um einen Schritt (← ↓ weniger, → ↑ mehr) | Ein Schieberegler hat den Fokus |
+| ← → | Geht ein Einzelbild zurück oder vor | Die große Live-Vorschau ist aktiv und pausiert. Am Anfang geht es nur vorwärts. |
 
 ### Gehaltene Tasten bei einer Mausaktion
 

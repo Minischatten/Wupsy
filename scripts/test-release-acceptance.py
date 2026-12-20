@@ -355,7 +355,7 @@ class ShellSuccessPaths(unittest.TestCase):
     synthetic DMG and fake macOS tools on PATH. No real DMG, no real mount, no product build.
     The script has no bypass option; only the environment is replaced."""
 
-    BUILD_NUMBER = '7'
+    BUILD_NUMBER = '8'
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

@@ -106,6 +106,8 @@ An **anchor** is a point the curve passes through. The **grips** on the selected
 4. Select an anchor you no longer need and press **⌫** or **⌦**. Keep at least two anchors. Press **Escape** to cancel a drag in progress.
 5. Click **Finish Path Editing** to return to the movement frame. Drag inside the frame to move it. Drag a side to resize one dimension or a corner to resize both. This lets you reposition or resize the entire curve in the image.
 
+If you release an anchor or grip at a position Wupsy cannot use, the path keeps its last valid shape. A message above the canvas explains why and suggests what to try.
+
 If the curve has a kink, select that anchor in **Edit Path** and click
 **Smooth Anchor**. Wupsy lines up the active grips and shortens any that are
 too long. The anchor stays in place. Smoothing is optional and you can undo

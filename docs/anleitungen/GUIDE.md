@@ -32,7 +32,7 @@ The technical documents for developers are separate and are not needed to use Wu
 
 ## Install and update
 
-**Requirements.** Wupsy runs on Macs with **Apple silicon** and targets **macOS 14 or later**. It has been tested on macOS 26 and 27. macOS 14 and 15 have not been verified, so Wupsy cannot promise that it works there. Intel Macs are not supported.
+**Requirements.** Wupsy runs on Macs with **Apple silicon** and targets **macOS 14 or later**. It has been tested on macOS 26 and 27. Selected workflows were also tested in a macOS 15 virtual machine. This does not confirm performance or output on physical displays. macOS 14 remains untested in practice. Intel Macs are not supported.
 
 **Install.**
 
@@ -251,6 +251,8 @@ In **Settings → Library**:
 - **Restore Library…** replaces the current library with the backup after you confirm. Playback stops during the restore, open editors are dealt with first (unsaved changes are asked about), and Wupsy must be restarted afterwards. Restored wallpapers and playlists start inactive.
 
 A backup is **not encrypted** and may contain private images, web sources and metadata, so store it privately. Backup fails if wallpaper source data is missing from the library. An optimized copy cannot replace it. Restore backups containing new scene features such as particles, image rotation or linked paths in a version that supports those features. While a backup or restore runs, other library changes wait.
+
+**Before updating**, keep a backup made with your current version. Wupsy 0.10.0 and earlier may reject backups containing linked paths or Music Notes surfaces, even on hidden layers or with the surface turned off. If filenames contain decomposable characters such as ä or é, these versions cannot verify or restore new backups.
 
 ## Frequently asked questions
 
