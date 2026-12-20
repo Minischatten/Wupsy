@@ -49,7 +49,13 @@ final class WSSMusicNotesSurfaceRenderingTests: XCTestCase {
             assets: assets, device: WSSStaticTests().device())
     }
 
-    func staticScene() throws -> WSSStaticResources { try resources([note()]) }
+    func staticScene(
+        configuring configure: (inout WSSMusicNotesLayer) -> Void = { _ in }
+    ) throws -> WSSStaticResources {
+        var layer = note()
+        configure(&layer)
+        return try resources([layer])
+    }
 
     // Transparent BGRA8 target so coverage can be checked independently of color.
     private func frame(_ r: WSSStaticResources, _ time: Double = 0) throws -> [UInt8] {

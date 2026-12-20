@@ -12,11 +12,11 @@ import XCTest
         let window: NSWindow
         private(set) var frames = 0
 
-        init(_ resources: WSSStaticResources) throws {
+        init(_ resources: WSSStaticResources, maxDimension: Int = 2560) throws {
             let screen = try XCTUnwrap(NSScreen.main)
             let size = CGSize(width: 128, height: 128)
             player = WSSStaticPlayer(
-                resources: resources, size: size, scale: 1, maxDimension: 2560, fps: 30,
+                resources: resources, size: size, scale: 1, maxDimension: maxDimension, fps: 30,
                 resolution: .standard, offset: 0, desktopPlayback: true, onError: { XCTFail($0) })
             window = NSWindow(
                 contentRect: CGRect(origin: screen.visibleFrame.origin, size: size),
@@ -98,6 +98,97 @@ import XCTest
         playback.player.play()
         try await settle()
         XCTAssertEqual(playback.frames, count + 1)
+    }
+
+    func testStaticNotesStartAndRestartWithoutAnActiveSurface() async throws {
+        let fixtures = WSSMusicNotesSurfaceRenderingTests()
+        for scene in [
+            try fixtures.staticScene { $0.surface = nil },
+            try fixtures.staticScene { $0.surface?.enabled = false },
+            try fixtures.staticScene { $0.surface?.intensity = 0 },
+        ] {
+            XCTAssertFalse(scene.isAnimated)
+            for _ in 0..<2 {
+                let playback = try Playback(scene)
+                let observer = PresentationObserver(playback.player)
+                defer {
+                    observer.detach()
+                    playback.close()
+                    XCTAssertFalse(playback.window.isVisible)
+                    XCTAssertFalse(playback.window.isMiniaturized)
+                }
+                playback.player.play()
+                XCTAssertTrue(playback.player.view.isPaused)
+                XCTAssertTrue(playback.player.view.enableSetNeedsDisplay)
+                try await settle()
+                let count = observer.counts.submitted
+                XCTAssertGreaterThan(count, 0, observer.counts.summary)
+                try await settle()
+                let idle = observer.counts
+                XCTAssertEqual(idle.submitted, count, idle.summary)
+                XCTAssertEqual(idle.completed, count, idle.summary)
+            }
+        }
+    }
+
+    func testPausedStartUsesLimitedRenderTargetsAndFreshResumeDrawable() async throws {
+        for restoring in [false, true] {
+            let playback = try Playback(resources(), maxDimension: 64)
+            let player = playback.player
+            let view = player.view
+            defer {
+                playback.close()
+                XCTAssertFalse(playback.window.isVisible)
+                XCTAssertFalse(playback.window.isMiniaturized)
+                XCTAssertNil(view.delegate)
+            }
+            XCTAssertEqual(view.bounds.size, CGSize(width: 128, height: 128))
+            var limit = 64
+            var ids: [Int] = []
+            let encoded = player.onFrameEncoded
+            player.onFrameEncoded = { [weak view] time, command, texture in
+                encoded?(time, command, texture)
+                MainActor.assumeIsolated {
+                    guard let view, let drawable = view.currentDrawable,
+                        let attachment = view.currentRenderPassDescriptor?.colorAttachments[0]
+                            .texture
+                    else { return XCTFail("Missing render target") }
+                    let size = CGSize(width: limit, height: limit)
+                    XCTAssertEqual(view.drawableSize, size)
+                    XCTAssertEqual((view.layer as? CAMetalLayer)?.drawableSize, size)
+                    for target in [attachment, drawable.texture, texture] {
+                        XCTAssertEqual(target.width, limit)
+                        XCTAssertEqual(target.height, limit)
+                    }
+                    ids.append(Int(drawable.drawableID))
+                }
+            }
+            player.pauseDesktop()
+            let frozen = player.elapsed
+            if restoring {
+                player.requestInitialDesktopStill()
+            } else {
+                player.requestDesktopRecovery()
+            }
+            try await settle()
+            let initial = ids.count
+            XCTAssertGreaterThan(initial, 0)
+            if !restoring { XCTAssertEqual(initial, 1) }
+            try await settle(200)
+            XCTAssertEqual(ids.count, initial)
+            XCTAssertEqual(player.elapsed, frozen)
+            let previous = try XCTUnwrap(ids.last)
+            player.play()
+            try await settle()
+            XCTAssertEqual(ids.count, initial + 1)
+            XCTAssertNotEqual(ids.last, previous)
+            limit = 96
+            player.setDesktopSettings(maxDimension: limit, fps: 30, resolution: .standard)
+            try await settle()
+            XCTAssertEqual(ids.count, initial + 2)
+            try await settle(200)
+            XCTAssertEqual(ids.count, initial + 2)
+        }
     }
 
     func testEveryResumeSubmitsOneFrame() async throws {

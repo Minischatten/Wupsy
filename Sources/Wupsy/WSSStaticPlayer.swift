@@ -111,7 +111,7 @@ import os
     private var recoveryNeeded = false
     private var initialStill: UUID?
     private var stillAttempts = 0
-    private var drawingInitialStill = false
+    private var drawingRecovery = false
     private var recoveryAllowed = true
     private let pointerProvider: (() -> SIMD2<Float>?)?
     private var projection: WSSRenderProjection
@@ -615,17 +615,15 @@ import os
             guard desktopFrozen, !stopped, recoveryAllowed,
                 view.window?.isVisible == true
             else { return }
-            guard initialStill != nil else {
-                recoveryNeeded = !drawFrame(recovery: true)
-                return
-            }
-            // An initial drawable can be discarded while the window is being ordered.
-            // Retry only the same frozen time, never start the animation clock.
-            stillAttempts -= 1
-            drawingInitialStill = true
+            // MTKView applies the layer size and retires the drawable around its
+            // delegate call. Size the view first, including frozen geometry changes.
+            resize(recovery: true)
+            if initialStill != nil { stillAttempts -= 1 }
+            drawingRecovery = true
             view.draw()
-            drawingInitialStill = false
-            scheduleRecovery()
+            drawingRecovery = false
+            // Only restoration retries an unconfirmed still at the same frozen time.
+            if initialStill != nil { scheduleRecovery() }
         }
     }
 
@@ -655,7 +653,11 @@ import os
     }
     nonisolated func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
     nonisolated func draw(in view: MTKView) {
-        MainActor.assumeIsolated { _ = drawFrame(recovery: drawingInitialStill) }
+        MainActor.assumeIsolated {
+            let submitted = drawFrame(recovery: drawingRecovery)
+            // A skipped delegate call or a missing drawable leaves the request pending.
+            if drawingRecovery, initialStill == nil, submitted { recoveryNeeded = false }
+        }
     }
     private func drawFrame(recovery: Bool = false) -> Bool {
         guard !stopped, desktopFrozen == recovery else { return false }
@@ -763,7 +765,7 @@ import os
                 }
             }
         }
-        if drawingInitialStill, let id = initialStill {
+        if drawingRecovery, let id = initialStill {
             drawable.addPresentedHandler { [weak self] drawable in
                 guard drawable.presentedTime > 0 else { return }
                 Task { @MainActor [weak self] in

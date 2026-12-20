@@ -7,6 +7,68 @@ import XCTest
 
 @MainActor final class WallpaperTransitionTests: XCTestCase {
 
+    func testNewPausedStaticSlotDrawsOnceAndResumesWithoutContinuousWork() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let item = fixture.staticScene
+        let prepared = try await ScenePlayback.prepare(for: item)
+        let renderer = Renderer(
+            wallpaper: item, screen: fixture.screen, initiallyPaused: true,
+            scenePlayback: prepared, onError: { XCTFail($0) })
+        defer {
+            renderer.stop()
+            XCTAssertFalse(renderer.window.isVisible)
+            XCTAssertFalse(renderer.window.isMiniaturized)
+            XCTAssertFalse(renderer.hasLiveResources)
+        }
+        renderer.startDesktopSlot(offset: 7, reasons: [.manual], surfaceAvailable: true)
+        let player = try XCTUnwrap(renderer.scene as? WSSStaticPlayer)
+        let observer = PresentationObserver(player)
+        defer { observer.detach() }
+        for expected in 1...2 {
+            if expected == 2 { renderer.applyPauseReasons([], surfaceAvailable: true) }
+            for _ in 0..<150 where observer.counts.completed < expected {
+                PresentationWindows.processEvents()
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            try await Task.sleep(for: .milliseconds(350))
+            let counts = observer.counts
+            XCTAssertEqual(counts.submitted, expected, counts.summary)
+            XCTAssertEqual(counts.completed, expected, counts.summary)
+            XCTAssertEqual(player.desktopFrozen, expected == 1)
+            XCTAssertTrue(player.view.isPaused)
+            if expected == 1 { XCTAssertEqual(player.elapsed, 7) }
+        }
+    }
+
+    func testStaticTransitionRetiresItsStillOnlyAfterPositivePresentation() async throws {
+        let fixture = try Fixture()
+        defer { fixture.cleanUp() }
+        let item = fixture.staticScene
+        let prepared = try await ScenePlayback.prepare(for: item)
+        let renderer = Renderer(
+            wallpaper: item, screen: fixture.screen, initiallyPaused: true,
+            scenePlayback: prepared, onError: { XCTFail($0) })
+        defer {
+            renderer.stop()
+            XCTAssertFalse(renderer.window.isVisible)
+            XCTAssertFalse(renderer.window.isMiniaturized)
+            XCTAssertFalse(renderer.hasTransitionStill)
+        }
+        try await renderer.prepareTransition()
+        renderer.presentTransition(above: nil)
+        let player = try XCTUnwrap(renderer.scene as? WSSStaticPlayer)
+        let container = try XCTUnwrap(renderer.window.contentView)
+        let still = try XCTUnwrap(container.subviews.compactMap { $0 as? NSImageView }.first)
+        // Inject timestamps before yielding. This checks callback handling, not screen output.
+        XCTAssertNil(player.receivePresentation(at: 0))
+        XCTAssertTrue(still.superview === container)
+        let confirmation = try XCTUnwrap(player.receivePresentation(at: 1))
+        await confirmation.value
+        XCTAssertNil(still.superview)
+        XCTAssertTrue(player.view.superview === container)
+    }
+
     func testPausedRestorationPresentsFrozenScenes() async throws {
         guard PresentationWindows.isRequired else { throw XCTSkip("Needs on-screen presentation") }
         let fixture = try Fixture()
