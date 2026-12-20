@@ -82,6 +82,24 @@ import XCTest
         XCTAssertEqual(playback.frames, count, "\(label): frames while paused")
     }
 
+    func testStaticTexturedNotesSleepAndResumeOnce() async throws {
+        let playback = try Playback(WSSMusicNotesSurfaceRenderingTests().staticScene())
+        defer { playback.close() }
+        XCTAssertFalse(playback.player.resources.isAnimated)
+        playback.player.play()
+        try await settle()
+        if playback.frames == 0 { playback.player.view.draw() }
+        try await settle()
+        let count = playback.frames
+        XCTAssertGreaterThan(count, 0)
+        try await settle()
+        XCTAssertEqual(playback.frames, count)
+        try await pause(playback, "notes")
+        playback.player.play()
+        try await settle()
+        XCTAssertEqual(playback.frames, count + 1)
+    }
+
     func testEveryResumeSubmitsOneFrame() async throws {
         let playback = try await started()
         defer { playback.close() }

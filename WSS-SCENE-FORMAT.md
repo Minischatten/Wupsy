@@ -315,8 +315,7 @@ is also defined in the Starfield contract.
 
 ## Music Notes
 
-The sortable `musicNotes` layer uses built-in symbol artwork and has no scene
-asset dependency. A scene accepts up to sixteen Music Notes layers with 512
+The sortable `musicNotes` layer uses built-in symbol artwork and can optionally reference a surface image. A scene accepts up to sixteen Music Notes layers with 512
 notes together (up to Wupsy 0.9.1: eight layers; earlier readers reject more,
 the format version stays 1). Its `musicNotes.size` accepts 4…512 logical canvas units
 (default 48). The renderer caps the drawn size at 48% of the smaller region
@@ -373,6 +372,47 @@ the Inspector's starting values. It applies only to animated notes and
 staff on active open paths. Inactive settings remain stored.
 See the [Music Notes contract](docs/effects/MUSIC-NOTES.md) for fields, bounds,
 playback status and older-reader compatibility.
+
+### Music Notes surface
+
+The optional layer key `surface` applies to all symbols in every placement. Omission preserves the original
+representation. A present object requires all five fields shown below. Unknown keys, nulls, invalid types
+and unknown enum cases are rejected.
+
+```json
+{
+  "surface": {
+    "image": {
+      "asset": "assets/stone.png", "encoding": "image", "width": 1024, "height": 1024,
+      "uvScale": [1, 1], "filter": "linear", "edge": "clamp", "mipmapped": true
+    },
+    "enabled": true, "mode": "modulate", "intensity": 1, "mapping": "fill"
+  }
+}
+```
+
+The example shows the initial settings. `intensity` is finite in 0…1. Mapping is `fill` or `stretch`.
+See [surface rendering](docs/effects/MUSIC-NOTES.md#surface-rendering) for the six mode values.
+The image uses the fixed sampling and encoding fields shown above. A safe project path must resolve to
+one complete upright 8-bit PNG or JPEG matching the extension and declared dimensions. The standard
+image limits apply. Conflicting definitions of the same asset are invalid.
+
+Two optional strings describe the image. `displayName` contains the original basename including extension
+even after normalization, or the localized catalog name at import. It must contain non-whitespace text,
+fit in 1024 UTF-8 bytes and exclude path separators, control characters and the names `.` and `..`.
+`textureID` requires a display name and accepts 1…64 ASCII letters, digits, hyphens or underscores.
+Known IDs select the current translation. Unknown IDs round-trip with the saved fallback. With neither
+field, the inspector uses the project filename or a generic label for generated names. No migration
+or catalog lookup is needed to recover pixels.
+
+The editor imports both catalog and custom images as immutable project generations. The image reference
+and labels change in one undoable edit after validation. Replacement preserves all other surface settings.
+Duplicates initially share the reference. Replacing one creates a new generation and leaves the other
+and undo history intact. Save, Save As and backup include even disabled references.
+
+WSS stays at version 1. The previous strict layer allowlist rejects any `surface`, including disabled or
+zero-intensity configurations. Readers that only know the original five fields may reject the optional
+labels. Removing all surfaces removes this particular compatibility barrier.
 
 ## Path groups
 

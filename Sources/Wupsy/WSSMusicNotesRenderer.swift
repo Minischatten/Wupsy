@@ -1,11 +1,38 @@
 import MetalKit
 
+extension WSSMusicNotesLayer {
+    var drawsSymbols: Bool {
+        visible && (singleSymbol.map { $0.opacity > 0 } ?? (notes.count > 0 && notes.opacity > 0))
+    }
+
+    var activeSurface: WSSMusicNotesSurface? {
+        guard let surface, surface.enabled, surface.intensity > 0, drawsSymbols else { return nil }
+        return surface
+    }
+}
+
+extension WSSMusicNotesSurface.Mode {
+    fileprivate var shaderIndex: Float {
+        switch self {
+        case .darken: 1
+        case .modulate: 2
+        case .lightAndShadow: 3
+        case .imageColor: 4
+        case .alphaMask: 5
+        case .luminanceMask: 6
+        }
+    }
+}
+
 final class WSSMusicNotesRenderer {
     private static let atlasWidth = 256
     private static let atlasHeight = 256
     private let atlas: MTLTexture
-    private let pipeline: MTLRenderPipelineState
-    private let pathPipeline: MTLRenderPipelineState
+    private struct Pipelines {
+        let region, path: MTLRenderPipelineState
+    }
+    private let plain: Pipelines
+    private let textured: Pipelines?
     private let instances: [UInt32: MTLBuffer]
 
     var textureBytes: Int { atlas.allocatedSize }
@@ -59,7 +86,7 @@ final class WSSMusicNotesRenderer {
         return result
     }
 
-    init(scene: WSSScene, device: MTLDevice) throws {
+    init(scene: WSSScene, device: MTLDevice, needsSurfaces: Bool) throws {
         let width = Self.atlasWidth
         let height = Self.atlasHeight
         guard let url = Bundle.module.url(forResource: "MusicNotesAtlas", withExtension: "r8")
@@ -78,21 +105,27 @@ final class WSSMusicNotesRenderer {
         }
         self.atlas = atlas
 
-        let library = try device.makeLibrary(source: Self.shader, options: nil)
-        let render = MTLRenderPipelineDescriptor()
-        render.vertexFunction = library.makeFunction(name: "musicNoteQuad")
-        render.fragmentFunction = library.makeFunction(name: "musicNoteColor")
-        let attachment = render.colorAttachments[0]!
-        attachment.pixelFormat = .bgra8Unorm
-        attachment.isBlendingEnabled = true
-        attachment.sourceRGBBlendFactor = .one
-        attachment.destinationRGBBlendFactor = .oneMinusSourceAlpha
-        attachment.sourceAlphaBlendFactor = .one
-        attachment.destinationAlphaBlendFactor = .oneMinusSourceAlpha
-        pipeline = try device.makeRenderPipelineState(descriptor: render)
-        render.vertexFunction = library.makeFunction(name: "musicNotePathQuad")
-        render.fragmentFunction = library.makeFunction(name: "musicNotePathColor")
-        pathPipeline = try device.makeRenderPipelineState(descriptor: render)
+        func pipelines(surface: Bool) throws -> Pipelines {
+            let source = surface ? "#define NOTE_SURFACE 1\n" + Self.shader : Self.shader
+            let library = try device.makeLibrary(source: source, options: nil)
+            let render = MTLRenderPipelineDescriptor()
+            render.vertexFunction = library.makeFunction(name: "musicNoteQuad")
+            render.fragmentFunction = library.makeFunction(name: "musicNoteColor")
+            let attachment = render.colorAttachments[0]!
+            attachment.pixelFormat = .bgra8Unorm
+            attachment.isBlendingEnabled = true
+            attachment.sourceRGBBlendFactor = .one
+            attachment.destinationRGBBlendFactor = .oneMinusSourceAlpha
+            attachment.sourceAlphaBlendFactor = .one
+            attachment.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+            let region = try device.makeRenderPipelineState(descriptor: render)
+            render.vertexFunction = library.makeFunction(name: "musicNotePathQuad")
+            render.fragmentFunction = library.makeFunction(name: "musicNotePathColor")
+            return Pipelines(
+                region: region, path: try device.makeRenderPipelineState(descriptor: render))
+        }
+        plain = try pipelines(surface: false)
+        textured = needsSurfaces ? try pipelines(surface: true) : nil
 
         var buffers: [UInt32: MTLBuffer] = [:]
         for case .musicNotes(let layer) in scene.layers where buffers[layer.notes.seed] == nil {
@@ -116,13 +149,29 @@ final class WSSMusicNotesRenderer {
     func encode(
         _ layer: WSSMusicNotesLayer, path prepared: PreparedPath?, canvas: SIMD2<Float>,
         crop: SIMD2<Float>, time: Double,
-        encoder: MTLRenderCommandEncoder, depthSide: WSSMusicNotesDepth.Side? = nil
+        images: [WSSAssetID: WSSStaticResources.Image], encoder: MTLRenderCommandEncoder,
+        depthSide: WSSMusicNotesDepth.Side? = nil
     ) {
         let notes = layer.notes
         let single = layer.singleSymbol
-        guard let buffer = instances[notes.seed],
-            single.map({ $0.opacity > 0 }) ?? (notes.count > 0 && notes.opacity > 0)
-        else { return }
+        guard let buffer = instances[notes.seed], layer.drawsSymbols else { return }
+        let pipelines: Pipelines
+        if let surface = layer.activeSurface {
+            guard let textured, let image = images[WSSAssetID(value: surface.image.asset)] else {
+                assertionFailure("Missing prepared note surface")
+                return
+            }
+            pipelines = textured
+            var settings = SIMD4<Float>(
+                surface.mode.shaderIndex, Float(surface.intensity),
+                Float(surface.image.width) / Float(surface.image.height),
+                surface.mapping == .fill ? 1 : 0)
+            encoder.setFragmentBytes(&settings, length: MemoryLayout<SIMD4<Float>>.stride, index: 1)
+            encoder.setFragmentTexture(image.texture, index: 1)
+            encoder.setFragmentSamplerState(image.sampler, index: 0)
+        } else {
+            pipelines = plain
+        }
         let region = layer.region
         let size =
             single != nil
@@ -170,7 +219,7 @@ final class WSSMusicNotesRenderer {
                 uniforms.region = .init(center.x, center.y, 0, 0)
             }
             var counts = SIMD2(UInt32(1), UInt32(table.map { $0.sampleCount - 1 } ?? 0))
-            encoder.setRenderPipelineState(pathPipeline)
+            encoder.setRenderPipelineState(pipelines.path)
             // With zero table intervals the shader never reads this binding.
             encoder.setVertexBuffer(table?.buffer ?? buffer, offset: 0, index: 2)
             encoder.setVertexBytes(&counts, length: MemoryLayout<SIMD2<UInt32>>.stride, index: 3)
@@ -191,14 +240,14 @@ final class WSSMusicNotesRenderer {
             uniforms.region.w = prepared.origin.y
             uniforms.shape.w = path.direction == .reverse ? 1 : 0
             var counts = SIMD2(UInt32(notes.count), UInt32(prepared.sampleCount - 1))
-            encoder.setRenderPipelineState(pathPipeline)
+            encoder.setRenderPipelineState(pipelines.path)
             encoder.setVertexBuffer(prepared.buffer, offset: 0, index: 2)
             encoder.setVertexBytes(&counts, length: MemoryLayout<SIMD2<UInt32>>.stride, index: 3)
             instanceCount = notes.count
         } else {
             // All active paths are prepared before the snapshot is published.
             assert(path == nil)
-            encoder.setRenderPipelineState(pipeline)
+            encoder.setRenderPipelineState(pipelines.region)
         }
         if single != nil || prepared != nil && path != nil {
             var depth = WSSMusicNotesDepth.Uniforms(
@@ -241,9 +290,51 @@ final class WSSMusicNotesRenderer {
             return (float2(symbol * 64, 0) + uv * 64.0) / 256.0;
         }
 
+        #ifdef NOTE_SURFACE
+        // Coordinates in the original, unprojected quad. Signed spin width mirrors
+        // the picture together with the atlas without a division at edge-on poses.
+        float3 noteCoordinates(uint symbol, float2 corner) {
+            return float3(corner.x, 1.0 - corner.y, symbol == 3 ? 0.5 : 1.0);
+        }
+
+        float4 shadeNote(float3 base, float alpha, float3 coordinates, float4 settings,
+                         texture2d<float> image, sampler filtering) {
+            float2 uv = coordinates.xy;
+            if (settings.w > 0) {
+                float ratio = coordinates.z / settings.z;
+                uv = 0.5 + (uv - 0.5) * min(float2(1), float2(ratio, 1.0 / ratio));
+            }
+            float4 p = image.sample(filtering, uv);
+            int mode = int(settings.x);
+            float strength = settings.y;
+            // Both the mip chain and interpolation operate on premultiplied samples.
+            constexpr float3 weights = float3(0.2126, 0.7152, 0.0722);
+            if (mode >= 5) {
+                float mask = mode == 5 ? p.a : dot(p.rgb, weights);
+                alpha *= mix(1.0f, mask, strength);
+                return float4(base * alpha, alpha);
+            }
+            float3 color = p.rgb;
+            if (mode != 4) {
+                float y = dot(clamp(p.rgb / max(p.a, 1e-7f), 0.0, 1.0), weights);
+                constexpr float mid = 128.0 / 255.0;
+                float d = (y - mid) / (y < mid ? mid : 1.0 - mid);
+                if (mode == 1) color = base * y;
+                else if (mode == 2) color = base * (1.0 + d);
+                else color = mix(base, float3(d > 0 ? 1 : 0), abs(d));
+                color *= p.a;
+            }
+            float3 result = base * (1.0 - strength * p.a) + strength * color;
+            return float4(clamp(result, 0.0, 1.0) * alpha, alpha);
+        }
+        #endif
+
         struct NoteVertex {
             float4 position [[position]];
             float2 uv, local;
+        #ifdef NOTE_SURFACE
+            float3 coordinates;
+        #endif
         };
 
         vertex NoteVertex musicNoteQuad(
@@ -276,24 +367,39 @@ final class WSSMusicNotesRenderer {
             float2 local = center + float2(c * offset.x - s * offset.y, s * offset.x + c * offset.y);
             float2 clip = ((local + u.region.xy) / u.projection.xy * 2.0 - 1.0) / u.projection.zw;
             float2 uv = musicSymbolUV(symbol, corner);
+        #ifdef NOTE_SURFACE
+            return {float4(clip, 0, 1), uv, local, noteCoordinates(symbol, corner)};
+        #else
             return {float4(clip, 0, 1), uv, local};
+        #endif
         }
 
         fragment float4 musicNoteColor(
             NoteVertex in [[stage_in]], constant NotesUniforms &u [[buffer(0)]],
+        #ifdef NOTE_SURFACE
+            constant float4 &settings [[buffer(1)]], texture2d<float> image [[texture(1)]],
+            sampler filtering [[sampler(0)]],
+        #endif
             texture2d<float> atlas [[texture(0)]]
         ) {
             constexpr sampler sampleAtlas(coord::normalized, address::clamp_to_edge, filter::linear);
             float2 edge = min(in.local, u.region.zw - in.local);
             float fade = smoothstep(0.0, u.shape.x * 0.14, min(edge.x, edge.y));
             float alpha = atlas.sample(sampleAtlas, in.uv).r * fade * u.color.a;
+        #ifdef NOTE_SURFACE
+            return shadeNote(u.color.rgb, alpha, in.coordinates, settings, image, filtering);
+        #else
             return float4(u.color.rgb * alpha, alpha);
+        #endif
         }
 
         struct PathVertex {
             float4 position [[position]];
             float2 uv;
             float fade [[flat]];
+        #ifdef NOTE_SURFACE
+            float3 coordinates;
+        #endif
         };
 
         struct NoteDepth {
@@ -382,16 +488,28 @@ final class WSSMusicNotesRenderer {
                 / u.projection.zw;
             float2 uv = musicSymbolUV(symbol, corner);
             float fade = u.phase.y > 0 ? smoothstep(0.0, max(u.phase.y, 1e-7), min(travel, 1.0 - travel)) : 1.0;
+        #ifdef NOTE_SURFACE
+            return {float4(clip, 0, 1), uv, fade, noteCoordinates(symbol, corner)};
+        #else
             return {float4(clip, 0, 1), uv, fade};
+        #endif
         }
 
         fragment float4 musicNotePathColor(
             PathVertex in [[stage_in]], constant NotesUniforms &u [[buffer(0)]],
+        #ifdef NOTE_SURFACE
+            constant float4 &settings [[buffer(1)]], texture2d<float> image [[texture(1)]],
+            sampler filtering [[sampler(0)]],
+        #endif
             texture2d<float> atlas [[texture(0)]]
         ) {
             constexpr sampler sampleAtlas(coord::normalized, address::clamp_to_edge, filter::linear);
             float alpha = atlas.sample(sampleAtlas, in.uv).r * in.fade * u.color.a;
+        #ifdef NOTE_SURFACE
+            return shadeNote(u.color.rgb, alpha, in.coordinates, settings, image, filtering);
+        #else
             return float4(u.color.rgb * alpha, alpha);
+        #endif
         }
         """
 }

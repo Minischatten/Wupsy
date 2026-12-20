@@ -102,6 +102,68 @@ editing Canvas shows the notes at rest, and the Live Preview shows their motion
 Reset to Defaults restores the notes and staff settings and switches to linear movement.
 It retains the movement rectangle, layer order, visibility and any saved curve.
 
+## Surface rendering
+
+The [optional surface](../../WSS-SCENE-FORMAT.md#music-notes-surface) uses the same local coordinates
+in regional and path draws, including free and anchored symbols. Atlas coverage remains independent.
+Use the original quad corners with Y flipped. `stretch` uses that full UV range. For `fill`, scale the
+offset from the center by (min(1,r), min(1,1/r)), where r is symbol aspect (clef 0.5, others 1) divided
+by image aspect. Rotation, perspective and signed spin width transform the quad with its texture.
+Both depth sides use the note layer's image. Staff lines and the depth target are independent.
+
+Let b be note RGB, h the existing atlas coverage times fade and opacity, s the intensity and (p,a)
+the filtered premultiplied RGBA sample. Use the existing color space without extra linearization.
+For brightness y use the dot product of clamped unpremultiplied RGB (guard zero alpha) with
+(0.2126, 0.7152, 0.0722). Normalize the deviation d from 128/255 separately toward black (−1)
+and white (+1).
+
+- `darken`, `modulate` and `lightAndShadow` target b × y, b × (1 + d) and b blended toward black
+  or white by |d| respectively. Blend the target into b by s × a.
+- `imageColor` gives b × (1 − s × a) + s × p. All four color modes clamp RGB and premultiply by h,
+  preserving h as output alpha. Transparent texture pixels retain the note color.
+- `alphaMask` and `luminanceMask` multiply h by 1 − s + s × mask. Use a or the weighted sum of p
+  respectively, counting alpha once. Premultiply b by the resulting alpha.
+
+### Preparation and lifetime
+
+Charge the complete logical RGBA8 mip chain down to 1 × 1 once per distinct stored image against the
+128 MiB scene budget, even when hidden or disabled. Halve each dimension rounding down to at least one.
+Count the base only once if shared with a compatible image layer. Admission includes CPU validation
+and does not reserve Metal storage. Preparation with active surfaces also checks actual image allocations
+including mips against the budget alongside existing resources.
+
+Only visible, enabled surfaces with positive intensity and drawable symbols require the textured
+pipeline pair and image binding. Check single-symbol opacity or positive count and note opacity.
+Transient fades and edge-on frames do not change demand. Compatible immutable images share an entry
+within the prepared resource set. Filter premultiplied pixels linearly across texels and mip levels
+with clamped edges. Preparation builds the mips. Drawing adds no pass or draw call.
+
+The fast update requires unchanged image definitions, seeds and active image set alongside the existing
+geometry checks. Mode, mapping and positive intensity changes reuse textures. Demand changes trigger
+preparation. Replaced snapshots follow player and in-flight command ownership. Stop releases player
+bindings independently of document and undo ownership. Static canvas and paused editor redraw on demand.
+Desktop pause retains the frozen scene. Surfaces introduce no clock or continuous frame requests.
+
+### Bundled texture sources
+
+Run `swift scripts/generate-note-textures.swift NEW_DIRECTORY` on macOS with Swift and AppKit.
+The [generator](../../scripts/generate-note-textures.swift) produces the six original Wupsy
+`NoteTexture-<id>.png` files at 1024 × 1024 using only pixel indices, normalized pixel centers
+and fixed constants. No input artwork, random state, downloads or additional packages are needed.
+
+| ID | Construction |
+| --- | --- |
+| waves | Three phase-shifted sine channels with a sinusoidal horizontal offset |
+| metal | Horizontal brightness variation with deterministic row and column grain |
+| weave | Crossed sine waves and a lower-frequency product |
+| grid | White lines on transparent pixels from modular row and column tests |
+| marble | Nested sine waves with narrow veins shaped by a twelfth power |
+| fade | White with alpha increasing across the horizontal axis |
+
+Compare generated files with the checked-in resources before considering any update. AppKit PNG
+encoding may vary across system versions. Builds use the checked-in files directly. The picker caches
+small ImageIO thumbnails on the CPU. The catalog ID only controls labeling after import.
+
 ## Static Canvas display
 
 The editing Canvas pictures every visible Music Notes layer, selected or not,

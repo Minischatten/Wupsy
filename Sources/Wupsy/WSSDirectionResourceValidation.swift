@@ -74,6 +74,7 @@ enum WSSDirectionResourceValidation {
         _ = try WSSFogMasks(scene: scene, assets: assets, device: device, upload: false)
         var images: Set<WSSAssetID> = []
         var decodedBytes = fieldBytes + regionBytes + maskTextureBytes
+        try WSSMusicNotesSurface.validateAssets(in: scene, assets: assets, budget: &decodedBytes)
         for layer in scene.imageLayers where images.insert(layer.asset).inserted {
             try Task.checkCancellation()
             let image = try assets.image(for: layer.asset)

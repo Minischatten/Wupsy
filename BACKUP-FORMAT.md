@@ -212,6 +212,10 @@ limit could reject valid writer output. Organization can contain at most the
 100,000-file inventory's worth of distinct UUID references. Existing WSS resource
 and semantic validators retain their own limits. Payloads remain 1 MiB streams.
 
+Music Notes [surface images](WSS-SCENE-FORMAT.md#music-notes-surface) belong to the WSS resource
+closure even when disabled or hidden. Archive version 1 is unchanged. An older reader that rejects
+the scene can also reject restoration of the backup. Keep a compatible backup before upgrading.
+
 All restored wallpapers become managed under locally constructed UUID folders: WSS for native scenes, Media for images/videos/GIF, Web for web trees. Fixed transaction slots still include Packages and Loose as empty directories, not as supported payload categories. Recovery projects go to Wallpapers/NativeProjects/<UUID>, remain outside the Library and cannot collide with Library UUIDs. WSS resource closure must exactly match its declared references and pass the read-only loader. Unknown/removed effects and legacy derived representations are rejected, with no regeneration or migration.
 
 Staging uses `.restore/staging/<locally generated UUID>/owner.json` and `new/`.

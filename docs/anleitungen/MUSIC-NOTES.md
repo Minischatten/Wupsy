@@ -17,6 +17,29 @@ A wallpaper can hold up to 16 Music Notes layers with 512 notes together; hidden
 
 The **Seed** near the bottom of the inspector decides which note shows which symbol and how the notes’ floating and rocking are offset from each other. In **Linear** mode it also decides where each note flies; on a path the spacing stays even. The dice next to it shuffles them again ([details](EDITOR.md#seed-and-dice)). For a single symbol the field appears only while floating or rocking is on, because there the seed only shifts where that motion starts. **Reset to Defaults** resets the seed too.
 
+## Give notes a texture
+
+1. Select the Music Notes layer and open **Surface** → **Choose Texture …** in the inspector.
+2. Compare the thumbnails and choose **Color Waves**, **Brushed Metal**, **Woven Fabric**, **Grid**, **Marble**, or **Transparency Gradient**. Use **Choose Custom Image / Texture …** to open a single PNG, JPEG, HEIC, or TIFF image.
+3. Check the preview, name, and pixel dimensions in the inspector. The texture moves with each symbol on the layer. Staff lines stay unchanged.
+
+Choose how the image affects the notes under **Mode**.
+
+| Mode | Effect |
+| --- | --- |
+| **Darken** | Dark areas darken the note color. White leaves it unchanged. |
+| **Brightness Modulation** | Mid-gray preserves the color. Darker and lighter areas reduce or boost its brightness. |
+| **Light and Shadow** | Shifts the color toward black or white according to brightness. |
+| **Image Colors** | Uses the colors of the image. |
+| **Alpha Mask** | Transparent areas hide the note. A fully opaque image has no effect. |
+| **Luminance Mask** | Dark or transparent areas make the note more transparent. |
+
+Adjust **Intensity (%)** from 0 to 100%. Under **Mapping**, **Center Fill** preserves proportions and crops the edges as needed. **Stretch** fits the entire image to the symbol rectangle and can distort it.
+
+Turn **Use Surface** off and on to compare. **Replace Texture …** keeps the enabled state, mode, intensity, and mapping. Duplicating the layer copies all settings. You can then replace each texture independently. **Remove Surface** clears the texture. **Reset to Defaults** also clears it and resets the note settings.
+
+The wallpaper stores its own image copy. Custom images keep their original filename on display. Large images can exceed the scene memory limit. Older versions without surface support reject these scenes even when the surface is turned off. Keep a copy without surfaces if needed.
+
 ## Move in a straight direction, along a line, or around a loop
 
 | How you want the notes to move | What to set in the inspector |

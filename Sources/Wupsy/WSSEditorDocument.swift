@@ -233,6 +233,7 @@ import SwiftUI
         (
             layer: WSSLayerID, parameter: WSSMusicNotesLayer.MotionParameter, original: Double?
         )?
+    var musicNotesIntensityDrag: (layer: WSSLayerID, original: Double)?
     var musicNotesStaffOpacityDrag: (layer: WSSLayerID, opacity: Float)?
     var finishCanvasInteraction: (() -> Void)?
     private var previewModel: WSSSceneDocumentV1
@@ -423,6 +424,11 @@ import SwiftUI
             {
                 return true
             }
+            if let drag = self.musicNotesIntensityDrag,
+                self.musicNotesLayer(drag.layer)?.surface?.intensity != drag.original
+            {
+                return true
+            }
             if let drag = self.musicNotesStaffOpacityDrag,
                 self.musicNotesLayer(drag.layer)?.staff?.opacity != drag.opacity
             {
@@ -444,6 +450,7 @@ import SwiftUI
             self?.endBubblesSlider()
             self?.endMusicNotesStaffOpacity()
             self?.endMusicNotesMotion()
+            self?.endMusicNotesIntensity()
         }
         undoManager.interceptUndo = { [weak self] in
             guard let self, pathDrawing != nil else { return false }
@@ -680,6 +687,7 @@ import SwiftUI
         endBubblesSlider()
         endMusicNotesStaffOpacity()
         endMusicNotesMotion()
+        endMusicNotesIntensity()
         return true
     }
     func setParameter(
@@ -1145,7 +1153,11 @@ import SwiftUI
                 sections += effectSections
             }
             if image.effects.isEmpty { section(.effects, "Effects", [.init(.count, "0")]) }
-        case .starfield, .fog, .musicNotes, .particles, .bubbles, .slime, .slimePuddle: break
+        case .musicNotes:
+            if let image = dto.surfaceImage {
+                section(.imageAsset, "Image asset", Self.assetRows(image.asset, image))
+            }
+        case .starfield, .fog, .particles, .bubbles, .slime, .slimePuddle: break
         case .storm: break  // Dedicated editable storm inspector.
         case .rain(let layer):
             let r = layer.rain
@@ -1188,6 +1200,7 @@ import SwiftUI
             for path in paths {
                 let owners = state.workingModel.layers.enumerated().compactMap {
                     l, node -> String? in
+                    if node.surfaceImage?.asset == path { return layerNames[l] }
                     guard case .image(let image) = node.content else { return nil }
                     if image.asset == path
                         || image.effects.contains(where: {

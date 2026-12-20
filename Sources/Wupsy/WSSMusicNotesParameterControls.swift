@@ -52,6 +52,7 @@ extension WSSEditorDocument {
         layer.staff = nil
         layer.depth = nil
         layer.perspective = nil
+        layer.surface = nil
         layer.placement = nil
         layer.freeSymbol = nil
         layer.anchoredSymbol = nil
@@ -158,6 +159,10 @@ struct WSSMusicNotesParameterControls: View {
             if let value = document.musicNotesLayer(layer) {
                 let notes = value.notes
                 placementPicker(value)
+                WSSMusicNotesSurfaceControls(
+                    document: document, layer: layer, surface: value.surface
+                )
+                .id(layer)
                 if value.placementMode == .animatedPath {
                     pathControls(value)
                     perspectiveControls(value)

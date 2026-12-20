@@ -281,11 +281,14 @@ final class WSSStaticResources: @unchecked Sendable {
                 return false
             } ? WSSStarfieldRenderer(scene: scene, device: device) : nil
         particles = try WSSParticlesRenderer.prepare(scene: scene, device: device)
+        let surfaceIDs = scene.activeNoteImages
         musicNotes =
             try scene.layers.contains {
                 if case .musicNotes = $0 { return true }
                 return false
-            } ? WSSMusicNotesRenderer(scene: scene, device: device) : nil
+            }
+            ? WSSMusicNotesRenderer(
+                scene: scene, device: device, needsSurfaces: !surfaceIDs.isEmpty) : nil
         musicNotesPaths = try WSSMusicNotesRenderer.preparePaths(scene: scene, device: device)
         musicNotesStaffs = try WSSMusicNotesStaffRenderer.prepare(scene: scene, device: device)
         musicNotesStaffRenderer =
@@ -354,18 +357,10 @@ final class WSSStaticResources: @unchecked Sendable {
             (vectorFields?.textureBytes ?? 0) + (flow?.regionTextureBytes ?? 0)
             + (rain?.textureBytes ?? 0) + (musicNotes?.textureBytes ?? 0)
             + Self.puddleBytes(slimePuddles)
-        for layer in scene.imageLayers where loaded[layer.asset] == nil {
-            try Task.checkCancellation()
-            let asset = try assets.image(for: layer.asset)
-            guard (1...8192).contains(asset.width), (1...8192).contains(asset.height),
-                asset.uvScale.x.isFinite, asset.uvScale.y.isFinite,
-                asset.uvScale.x > 0, asset.uvScale.x <= 1, asset.uvScale.y > 0, asset.uvScale.y <= 1
-            else { throw WSSSceneError.invalid("image dimensions or UV bounds") }
-            budget += asset.width * asset.height * 4
-            guard budget <= 128 * 1024 * 1024 else {
-                throw WSSSceneError.decodedImageBudget
-            }
-            let texture = try Self.upload(asset, device: device, queue: queue)
+        let nonImageBytes = budget
+        let uploadQueue = queue
+        func prepareImage(_ asset: WSSImageAsset) throws -> Image {
+            let texture = try Self.upload(asset, device: device, queue: uploadQueue)
             let settings = MTLSamplerDescriptor()
             settings.minFilter = asset.filter == .linear ? .linear : .nearest
             settings.magFilter = settings.minFilter
@@ -376,7 +371,42 @@ final class WSSStaticResources: @unchecked Sendable {
             guard let sampler = device.makeSamplerState(descriptor: settings) else {
                 throw WSSSceneError.preparationFailed("image sampler")
             }
-            loaded[layer.asset] = Image(texture: texture, sampler: sampler, uvScale: asset.uvScale)
+            return Image(texture: texture, sampler: sampler, uvScale: asset.uvScale)
+        }
+        // One immutable generation per ID in this snapshot. Native contract validation
+        // rejects incompatible uses before this point. Never cache across projects.
+        try WSSMusicNotesSurface.validateAssets(in: scene, assets: assets, budget: &budget) {
+            id, image in
+            guard surfaceIDs.contains(id) else { return }
+            guard image.mipmapped, image.filter == .linear, image.edge == .clamp,
+                image.uvScale == SIMD2<Float>(repeating: 1)
+            else {
+                throw WSSDocumentError.invalidResource(id.value)
+            }
+            loaded[id] = try prepareImage(image)
+        }
+        var charged = Set<WSSAssetID>()
+        for layer in scene.imageLayers where charged.insert(layer.asset).inserted {
+            if let shared = loaded[layer.asset] {
+                budget += shared.texture.width * shared.texture.height * 4
+                guard budget <= 128 * 1024 * 1024 else { throw WSSSceneError.decodedImageBudget }
+                continue
+            }
+            try Task.checkCancellation()
+            let asset = try assets.image(for: layer.asset)
+            guard (1...8192).contains(asset.width), (1...8192).contains(asset.height),
+                asset.uvScale.x.isFinite, asset.uvScale.y.isFinite,
+                asset.uvScale.x > 0, asset.uvScale.x <= 1, asset.uvScale.y > 0, asset.uvScale.y <= 1
+            else { throw WSSSceneError.invalid("image dimensions or UV bounds") }
+            budget += asset.width * asset.height * 4
+            guard budget <= 128 * 1024 * 1024 else {
+                throw WSSSceneError.decodedImageBudget
+            }
+            loaded[layer.asset] = try prepareImage(asset)
+        }
+        if !surfaceIDs.isEmpty {
+            let actual = loaded.values.reduce(nonImageBytes) { $0 + $1.texture.allocatedSize }
+            guard actual <= 128 * 1024 * 1024 else { throw WSSSceneError.decodedImageBudget }
         }
         images = loaded
         for (index, node) in scene.layers.enumerated() {
@@ -627,7 +657,8 @@ final class WSSStaticResources: @unchecked Sendable {
             if case .musicNotes(let old) = previous.layers[index].content,
                 case .musicNotes(let new) = normalized.layers[index].content
             {
-                guard old.notes.seed == new.notes.seed else { return nil }
+                guard old.notes.seed == new.notes.seed, old.surface?.image == new.surface?.image
+                else { return nil }
                 updated.layers[index] = .musicNotes(new)
                 normalized.layers[index].content = previous.layers[index].content
                 continue
@@ -693,7 +724,9 @@ final class WSSStaticResources: @unchecked Sendable {
                 normalized.layers[index].content = .image(new)
             }
         }
-        guard normalized == previous else { return nil }
+        guard normalized == previous, updated.activeNoteImages == scene.activeNoteImages else {
+            return nil
+        }
         try updated.validate(allowEmpty: staticCanvas)
         // Moving a puddle or a source, or changing a source, changes its plan.
         let (replanned, planStates) = try WSSSlimeTargetPlanner.plan(
@@ -1227,7 +1260,7 @@ final class WSSStaticResources: @unchecked Sendable {
                 }
                 musicNotes?.encode(
                     layer, path: musicNotesPaths[source], canvas: canvas, crop: crop,
-                    time: time, encoder: encoder, depthSide: side)
+                    time: time, images: images, encoder: encoder, depthSide: side)
             }
         }
         // A nil value stored in this frame's cache marks an exactly edge-on image.
@@ -1264,7 +1297,7 @@ final class WSSStaticResources: @unchecked Sendable {
                 musicNotes?.encode(
                     layer, path: musicNotesPaths[index],
                     canvas: SIMD2(Float(scene.width), Float(scene.height)), crop: crop,
-                    time: time, encoder: encoder)
+                    time: time, images: images, encoder: encoder)
                 continue
             }
             if case .slime(let layer) = node {
@@ -1712,4 +1745,16 @@ final class WSSStaticResources: @unchecked Sendable {
             return pixel * t.sampling.z;
         }
         """
+}
+
+extension WSSScene {
+    fileprivate var activeNoteImages: Set<WSSAssetID> {
+        var ids = Set<WSSAssetID>()
+        for case .musicNotes(let layer) in layers {
+            if let surface = layer.activeSurface {
+                ids.insert(WSSAssetID(value: surface.image.asset))
+            }
+        }
+        return ids
+    }
 }

@@ -478,6 +478,10 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             if case .image(let image) = content { return image.transform }
             return nil
         }
+        var surfaceImage: WSSNativeImageDefinition? {
+            guard case .musicNotes(let layer) = content else { return nil }
+            return layer.surface?.image
+        }
         var maskDefinitions: [WSSNativeImageDefinition] {
             if case .image(let image) = content {
                 return image.effects.compactMap(\.maskDefinition)
@@ -496,7 +500,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 placement,
                 freeSymbol, anchoredSymbol, freePosition,
                 anchorPosition, alignToPath, depth, depthID, perspective, puddle, shape,
-                drainMask, drain, puddleID, animation, pathLink
+                drainMask, drain, puddleID, animation, pathLink, surface
             case source, distribution, count, seed, bandWidth, motion, appearance, lightBand
         }
         init(from decoder: Decoder) throws {
@@ -599,7 +603,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 try decoder.fields([
                     "type", "name", "visible", "region", "musicNotes", "path", "staff", "placement",
                     "freeSymbol", "anchoredSymbol", "freePosition", "anchorPosition", "alignToPath",
-                    "depth", "perspective", "pathLink",
+                    "depth", "perspective", "pathLink", "surface",
                 ])
                 let layer = WSSMusicNotesLayer(
                     visible: try c.decodeIfPresent(Bool.self, forKey: .visible) ?? true,
@@ -618,7 +622,8 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                     alignToPath: try c.decodeIfPresent(Bool.self, forKey: .alignToPath),
                     depth: try c.decodeIfPresent(WSSMusicNotesDepth.self, forKey: .depth),
                     perspective: try c.decodeIfPresent(
-                        WSSMusicNotesPerspective.self, forKey: .perspective))
+                        WSSMusicNotesPerspective.self, forKey: .perspective),
+                    surface: try c.decodeIfPresent(WSSMusicNotesSurface.self, forKey: .surface))
                 try WSSMusicNotesLayer.validateRegion(layer.region)
                 content = .musicNotes(layer)
             } else if type == "bubbles" {
@@ -802,9 +807,18 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 }
                 definitions[id] = definition
             }
-            guard case .image(let image) = layer.content else { continue }
-            let imageID = WSSAssetID(value: image.asset)
-            if let definition = layer.imageDefinition {
+            let imageID: WSSAssetID
+            let definition: WSSNativeImageDefinition?
+            if let surface = layer.surfaceImage {
+                imageID = WSSAssetID(value: surface.asset)
+                definition = surface
+            } else if case .image(let image) = layer.content {
+                imageID = WSSAssetID(value: image.asset)
+                definition = image.definition
+            } else {
+                continue
+            }
+            if let definition {
                 guard !implicit.contains(imageID),
                     definitions[imageID].map({ $0 == definition }) ?? true
                 else { throw WSSDocumentError.invalid("conflicting native image contracts") }

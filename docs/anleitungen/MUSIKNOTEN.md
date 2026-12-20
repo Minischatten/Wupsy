@@ -17,6 +17,29 @@ Ein Wallpaper kann bis zu 16 Musiknotenebenen mit zusammen 512 Noten enthalten; 
 
 Der **Seed** unten im Inspektor entscheidet, welche Note welches Symbol zeigt und wie versetzt die Noten schweben und schaukeln. Bei **Linear** bestimmt er außerdem, wo die einzelnen Noten fliegen; auf einem Pfad bleiben die Abstände gleichmäßig. Der Würfel daneben mischt neu ([Details](EDITOR.de.md#seed-und-würfel)). Bei einem einzelnen Symbol erscheint das Feld nur mit eingeschaltetem Schweben oder Schaukeln, weil der Seed dort nur den Startpunkt dieser Bewegung verschiebt. **Auf Standardwerte zurücksetzen** setzt auch den Seed zurück.
 
+## Noten mit einer Textur gestalten
+
+1. Wähle die Musiknotenebene und öffne im Inspektor **Oberfläche** → **Textur auswählen …**.
+2. Vergleiche die kleinen Vorschaubilder und wähle **Farbwellen**, **Gebürstetes Metall**, **Gewebe**, **Gitter**, **Marmor** oder **Transparenzverlauf**. Über **Eigenes Bild / eigene Textur …** kannst du ein einzelnes PNG-, JPEG-, HEIC- oder TIFF-Bild öffnen.
+3. Prüfe Vorschau, Namen und Pixelmaße im Inspektor. Die Textur bewegt sich mit jedem Symbol der Ebene. Die Notenlinien bleiben unverändert.
+
+Unter **Modus** legst du fest, wie das Bild wirkt.
+
+| Modus | Wirkung |
+| --- | --- |
+| **Abdunklung** | Dunkle Bildstellen dunkeln die Notenfarbe ab. Weiß lässt sie unverändert. |
+| **Helligkeitsmodulation** | Mittleres Grau erhält die Farbe. Dunklere und hellere Stellen verringern oder verstärken ihre Helligkeit. |
+| **Licht und Schatten** | Verschiebt die Farbe je nach Helligkeit in Richtung Schwarz oder Weiß. |
+| **Bildfarben** | Übernimmt die Farben des Bildes. |
+| **Alphamaske** | Durchsichtige Bildstellen lassen die Note verschwinden. Ein deckendes Bild hat keine Wirkung. |
+| **Helligkeitsmaske** | Dunkle oder durchsichtige Bildstellen machen die Note durchsichtiger. |
+
+Mit **Intensität (%)** regelst du die Wirkung von 0 bis 100 %. Unter **Abbildung** behält **Zentriert füllen** die Proportionen bei und schneidet bei Bedarf die Ränder ab. **Strecken** passt das ganze Bild an das Symbolrechteck an und kann es verzerren.
+
+Schalte **Oberfläche verwenden** zum Vergleichen aus und wieder ein. **Textur ersetzen …** behält den Schaltzustand, Modus, Intensität und Abbildung bei. Beim Duplizieren übernimmt die Kopie alle Einstellungen. Danach kannst du die Texturen getrennt ersetzen. **Oberfläche entfernen** löscht die Zuordnung. **Auf Standardwerte zurücksetzen** entfernt sie ebenfalls und setzt die Noteneinstellungen zurück.
+
+Das Wallpaper speichert eine eigene Bildkopie. Der ursprüngliche Dateiname bleibt bei eigenen Bildern sichtbar. Große Bilder können das Speicherlimit der Szene überschreiten. Ältere Versionen ohne Oberflächenunterstützung lehnen solche Szenen auch bei ausgeschalteter Oberfläche ab. Bewahre bei Bedarf eine Kopie ohne Oberflächen auf.
+
 ## Geradeaus, auf einer Linie oder im Kreis
 
 | Gewünschte Bewegung | Einstellung im Inspektor |

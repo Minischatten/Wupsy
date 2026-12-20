@@ -147,28 +147,7 @@ extension WSSEditorDocument {
                 ids.layers.append(layer)
                 selected = .layer(layer.id)
             }
-            let used = state.sessionAssets.values.reduce(0) { $0 + $1.fingerprint.byteCount }
-            guard generation.fingerprint.byteCount <= WSSImageImporter.stagingLimit - used else {
-                throw WSSImageImportError.stagingBudget
-            }
-            var catalog = state.resourceCatalog
-            guard catalog[generation.path] == nil else { throw WSSImageImportError.storage }
-            catalog[generation.path] = generation.fingerprint
-            var generations = state.sessionAssets
-            generations[generation.path] = generation
-            let basis = WSSProjectDiskBasis(
-                identity: state.diskBasis.identity, manifest: state.diskBasis.manifest,
-                assets: catalog)
-            do {
-                _ = try model.encoded()
-                _ = try await imagePreparation.prepare(
-                    model, basis: basis, handle: project.handle, sessionAssets: generations)
-            } catch let error as WSSSaveError { throw error } catch let error as WSSSceneError {
-                if error == .decodedImageBudget {
-                    throw WSSImageImportError.decodedBudget
-                }
-                throw WSSImageImportError.incompatible
-            } catch { throw WSSImageImportError.incompatible }
+            try await prepareImageCandidate(model, generation: generation)
             guard !closed, !interactionLocked, revision == state.workingRevision else {
                 throw WSSImageImportError.stale
             }
@@ -181,6 +160,178 @@ extension WSSEditorDocument {
             installMutation(model, ids: ids, selected: selected)
 
         }
+    }
+    private func prepareImageCandidate(_ model: WSSSceneDocumentV1, generation: WSSImageGeneration)
+        async throws
+    {
+        let used = state.sessionAssets.values.reduce(0) { $0 + $1.fingerprint.byteCount }
+        guard generation.fingerprint.byteCount <= WSSImageImporter.stagingLimit - used else {
+            throw WSSImageImportError.stagingBudget
+        }
+        var catalog = state.resourceCatalog
+        guard catalog[generation.path] == nil else { throw WSSImageImportError.storage }
+        catalog[generation.path] = generation.fingerprint
+        var generations = state.sessionAssets
+        generations[generation.path] = generation
+        let basis = WSSProjectDiskBasis(
+            identity: state.diskBasis.identity, manifest: state.diskBasis.manifest,
+            assets: catalog)
+        do {
+            _ = try model.encoded()
+            _ = try await imagePreparation.prepare(
+                model, basis: basis, handle: project.handle, sessionAssets: generations)
+        } catch let error as WSSSaveError { throw error } catch let error as WSSSceneError {
+            if error == .decodedImageBudget {
+                throw WSSImageImportError.decodedBudget
+            }
+            throw WSSImageImportError.incompatible
+        } catch { throw WSSImageImportError.incompatible }
+    }
+
+    func chooseMusicNotesSurface(
+        _ id: WSSLayerID, texture: WSSNoteTexture? = nil, bundle: Bundle = .module
+    ) async {
+        guard permitsStructureEditing, !saving, selection?.layer == id,
+            musicNotesLayer(id) != nil, finishEditing()
+        else { return }
+        let revision = state.workingRevision
+        do {
+            let url: URL
+            if let texture {
+                url = try texture.url(in: bundle)
+            } else {
+                importingImage = true
+                defer { importingImage = false }
+                guard let selected = await chooseImageFile?() else { return }
+                url = selected
+            }
+            guard !closed, !Task.isCancelled, selection?.layer == id,
+                revision == state.workingRevision
+            else { return }
+            try await importMusicNotesSurface(url, layer: id, texture: texture)
+        } catch is CancellationError {
+            return
+        } catch {
+            guard !closed else { return }
+            await presentMessage?(
+                EditorText.imageImportError.text, EditorErrorPresentation.message(error))
+        }
+    }
+
+    func importMusicNotesSurface(_ url: URL, layer id: WSSLayerID, texture: WSSNoteTexture? = nil)
+        async throws
+    {
+        guard permitsStructureEditing, finishEditing(), permitsStructureEditing,
+            let index = identity.layers.firstIndex(where: { $0.id == id }),
+            var layer = musicNotesLayer(id)
+        else { throw WSSImageImportError.stale }
+        let targetSelection = selection
+        let revision = state.workingRevision
+        let session = state.sessionID
+        importingImage = true
+        beginResourceOperation()
+        defer {
+            endResourceOperation()
+            importingImage = false
+        }
+        try await maintenance.withMutationAsync {
+            let generation = try await imageImporter.load(
+                url, remainingBudget: remainingImageStagingBudget)
+            try Task.checkCancellation()
+            guard !closed, state.sessionID == session, revision == state.workingRevision else {
+                throw WSSImageImportError.stale
+            }
+            let original = state.workingModel
+            var model = original
+            let replacing = layer.surface != nil
+            if replacing {
+                layer.surface?.image = generation.definition
+            } else {
+                layer.surface = WSSMusicNotesSurface(image: generation.definition)
+            }
+            layer.surface?.displayName = texture?.title() ?? url.lastPathComponent
+            layer.surface?.textureID = texture?.rawValue
+            model.layers[index].content = .musicNotes(layer)
+            try await prepareImageCandidate(model, generation: generation)
+            try Task.checkCancellation()
+            guard !closed, !interactionLocked, state.sessionID == session,
+                revision == state.workingRevision, selection == targetSelection,
+                permitsDocumentChange()
+            else {
+                throw WSSImageImportError.stale
+            }
+            try retainImageGeneration(generation)
+            registerModelUndo(
+                original, name: WSSMusicNotesSurface.text(replacing ? "replace" : "add"))
+            installMutation(model, ids: nil, selected: nil)
+        }
+    }
+
+    func changeMusicNotesSurface(
+        _ id: WSSLayerID, name: String,
+        change: (inout WSSMusicNotesSurface) -> Void
+    ) throws {
+        guard permitsStructureEditing, finishParameterInteractions(),
+            var surface = musicNotesLayer(id)?.surface
+        else { return }
+        let original = surface
+        change(&surface)
+        guard original.image == surface.image, original.displayName == surface.displayName,
+            original.textureID == surface.textureID
+        else { throw WSSImageImportError.stale }
+        try setMusicNotesSurface(surface, layer: id, name: name)
+    }
+
+    func removeMusicNotesSurface(_ id: WSSLayerID, name: String) throws {
+        guard permitsStructureEditing, finishEditing() else { return }
+        try setMusicNotesSurface(nil, layer: id, name: name)
+    }
+
+    func beginMusicNotesIntensity(_ id: WSSLayerID) -> Bool {
+        guard permitsStructureEditing, finishEditing(),
+            let surface = musicNotesLayer(id)?.surface
+        else { return false }
+        musicNotesIntensityDrag = (id, surface.intensity)
+        return true
+    }
+
+    func setMusicNotesIntensity(_ id: WSSLayerID, percent: Double) throws {
+        guard (0...100).contains(percent) else {
+            throw WSSDocumentError.invalid("musicNotes.surface")
+        }
+        let drag = musicNotesIntensityDrag?.layer == id
+        guard permitsStructureEditing, drag || finishParameterInteractions(),
+            var surface = musicNotesLayer(id)?.surface, surface.intensity * 100 != percent
+        else { return }
+        surface.intensity = percent / 100
+        try setMusicNotesSurface(
+            surface, layer: id, name: WSSMusicNotesSurface.text("changeIntensity"), undo: !drag)
+    }
+
+    func endMusicNotesIntensity() {
+        guard let drag = musicNotesIntensityDrag else { return }
+        musicNotesIntensityDrag = nil
+        guard let index = identity.layers.firstIndex(where: { $0.id == drag.layer }),
+            var layer = musicNotesLayer(drag.layer), let surface = layer.surface,
+            surface.intensity != drag.original
+        else { return }
+        layer.surface?.intensity = drag.original
+        var before = state.workingModel
+        before.layers[index].content = .musicNotes(layer)
+        registerModelUndo(before, name: WSSMusicNotesSurface.text("changeIntensity"))
+        objectWillChange.send()
+    }
+
+    private func setMusicNotesSurface(
+        _ surface: WSSMusicNotesSurface?, layer id: WSSLayerID, name: String, undo: Bool = true
+    ) throws {
+        guard let index = identity.layers.firstIndex(where: { $0.id == id }),
+            var layer = musicNotesLayer(id)
+        else { return }
+        layer.surface = surface
+        var model = state.workingModel
+        model.layers[index].content = .musicNotes(layer)
+        try mutate(model, name: name, undo: undo)
     }
 }
 

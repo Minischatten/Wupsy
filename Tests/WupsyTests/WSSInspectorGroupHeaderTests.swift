@@ -137,6 +137,105 @@ import XCTest
         }
     }
 
+    func testTexturePopoverSelectionAndCancellation() async throws {
+        let doc = try await open()
+        defer { doc.close() }
+        try doc.addMusicNotes()
+        let id = try XCTUnwrap(doc.selection?.layer)
+        try await show(WSSMusicNotesParameterControls(document: doc, layer: id), height: 1900)
+        let row = try frame(WSSMusicNotesSurface.text("title"))
+        try await click(NSPoint(x: row.midX, y: row.midY))
+        func press(_ title: String) async throws {
+            let views = NSApp.windows.filter { $0.isVisible }.compactMap { $0.contentView }
+            let button = try XCTUnwrap(
+                views.flatMap { nodes($0) }.first {
+                    string($0, "accessibilityLabel") == title
+                        && string($0, "accessibilityRole") == NSAccessibility.Role.button.rawValue
+                }, title)
+            _ = button.perform(Selector(("accessibilityPerformPress")))
+            try await settle()
+        }
+        let revision = doc.state.workingRevision
+        var panels = 0
+        doc.chooseImageFile = {
+            panels += 1
+            return nil
+        }
+        try await press(WSSMusicNotesText.text("texture.choose"))
+        XCTAssertEqual(doc.state.workingRevision, revision)
+        try await press(WSSMusicNotesText.text("texture.custom"))
+        XCTAssertEqual(panels, 1)
+        XCTAssertEqual(doc.state.workingRevision, revision)
+        try await press(WSSMusicNotesText.text("texture.choose"))
+        try await press(WSSNoteTexture.marble.title())
+        for _ in 0..<100 where doc.importingImage { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(doc.musicNotesLayer(id)?.surface?.textureID, "marble")
+        XCTAssertEqual(panels, 1)
+    }
+
+    func testMusicNotesSurfaceHeaderAndPercentageField() async throws {
+        let doc = try await open()
+        defer { doc.close() }
+        try doc.addMusicNotes()
+        let id = try XCTUnwrap(doc.selection?.layer)
+        let title = WSSMusicNotesSurface.text("title")
+        let intensity = WSSMusicNotesSurface.text("intensity") + " (%)"
+        func input(_ view: NSView) -> NSTextField? {
+            if let field = view as? NSTextField, field.accessibilityLabel() == intensity {
+                return field
+            }
+            for child in view.subviews {
+                if let result = input(child) { return result }
+            }
+            return nil
+        }
+        func hasLabel(_ value: String) -> Bool {
+            nodes(window.contentView!).contains { string($0, "accessibilityLabel") == value }
+        }
+        try await show(WSSMusicNotesParameterControls(document: doc, layer: id), height: 1900)
+        let revision = doc.state.workingRevision
+        try await assertWholeRowToggles(title)
+        XCTAssertEqual(doc.state.workingRevision, revision)
+        let row = try frame(title)
+        try await click(NSPoint(x: row.maxX - 12, y: row.midY))
+        XCTAssertTrue(hasLabel(WSSMusicNotesText.text("texture.choose")))
+        XCTAssertNil(input(window.contentView!))
+        let source = lab.root.appendingPathComponent("texture.png")
+        try WSSNativeSceneTests().png().write(to: source)
+        try await doc.importMusicNotesSurface(source, layer: id)
+        try await settle()
+        XCTAssertTrue(hasLabel(WSSMusicNotesText.text("texture.replace")))
+        XCTAssertTrue(hasLabel(WSSMusicNotesSurface.text("remove")))
+        for mode in WSSMusicNotesLayer.Placement.allCases {
+            try doc.changeMusicNotesPlacement(id, name: "Placement") { $0.placement = mode }
+            try await settle()
+            XCTAssertTrue(try isExpanded(title))
+            XCTAssertNotNil(input(window.contentView!))
+        }
+        let field = try XCTUnwrap(input(window.contentView!))
+        let coordinator = try XCTUnwrap(field.delegate as? WSSParameterTextField.Coordinator)
+        field.stringValue = "101"
+        XCTAssertFalse(coordinator.accept(field))
+        XCTAssertEqual(doc.musicNotesLayer(id)?.surface?.intensity, 1)
+        XCTAssertTrue(
+            coordinator.control(
+                field, textView: NSTextView(),
+                doCommandBy: #selector(NSResponder.cancelOperation(_:))))
+        XCTAssertEqual(field.stringValue, "100")
+        field.stringValue = "42.5"
+        XCTAssertTrue(
+            coordinator.control(
+                field, textView: NSTextView(), doCommandBy: #selector(NSResponder.insertNewline(_:))
+            ))
+        XCTAssertEqual(doc.musicNotesLayer(id)?.surface?.intensity, 0.425)
+        doc.undoManager.undo()
+        XCTAssertEqual(doc.musicNotesLayer(id)?.surface?.intensity, 1)
+        try doc.removeMusicNotesSurface(id, name: WSSMusicNotesSurface.text("remove"))
+        try await settle()
+        XCTAssertNil(input(window.contentView!))
+        XCTAssertTrue(hasLabel(WSSMusicNotesText.text("texture.choose")))
+    }
+
     func testRippleAdvancedHeaderTogglesOverItsWholeRow() async throws {
         let doc = try await open()
         defer { doc.close() }

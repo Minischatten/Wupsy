@@ -33,6 +33,7 @@ struct WSSMusicNotesLayer: Equatable {
     var alignToPath: Bool?
     var depth: WSSMusicNotesDepth?
     var perspective: WSSMusicNotesPerspective?
+    var surface: WSSMusicNotesSurface?
     private let staffPreparation = WSSMusicNotesStaff.Preparation()
 
     static func == (lhs: Self, rhs: Self) -> Bool {
@@ -42,6 +43,7 @@ struct WSSMusicNotesLayer: Equatable {
             && lhs.anchoredSymbol == rhs.anchoredSymbol && lhs.freePosition == rhs.freePosition
             && lhs.anchorPosition == rhs.anchorPosition && lhs.alignToPath == rhs.alignToPath
             && lhs.depth == rhs.depth && lhs.perspective == rhs.perspective
+            && lhs.surface == rhs.surface
     }
 
     var isAnimated: Bool {
@@ -168,6 +170,7 @@ struct WSSMusicNotesLayer: Equatable {
 
     func validate() throws {
         try notes.validate()
+        try surface?.validate()
         try staff?.validate()
         try validatePlacement()
         try depth?.validate()
