@@ -11,8 +11,6 @@ import simd
     typealias Document = WSSSceneDocumentV1
     typealias Path = WSSMusicNotesPath
 
-    let scenes = WSSPathGroupChangeTests()
-
     static let region = Document.Region(x: 140, y: 110, width: 1000, height: 500)
 
     /// Corner at the frame's lower left, peak in the middle, end at the lower right.
@@ -159,11 +157,10 @@ import simd
     func withWindow(
         linked: Bool, size: NSSize, _ body: (Harness) async throws -> Void
     ) async throws {
-        try await scenes.withDocument(try Self.scene(linked: linked)) { editor in
-            let controller = WSSEditorWindowController(document: editor, onClose: {})
-            controller.showWindow(nil)
-            let window = try XCTUnwrap(controller.window)
-            window.setContentSize(size)
+        try await NoticeGeometryEditor.withWindow(
+            try Self.scene(linked: linked), size: size, folderName: "PathGroups",
+            title: "Path groups"
+        ) { editor, window in
             let content = try XCTUnwrap(window.contentView)
             content.layoutSubtreeIfNeeded()
             func find(_ view: NSView) -> WSSCanvasScrollView? {
@@ -176,7 +173,24 @@ import simd
             editor.beginMusicNotesPathEditing(harness.layer)
             try await settle(harness)
             try await body(harness)
-            controller.close()
+        }
+    }
+
+    func testThrowAfterOpeningClosesTheEditor() async throws {
+        enum Expected: Error { case stop }
+        var opened: Harness?
+        do {
+            try await withWindow(linked: true, size: NSSize(width: 1400, height: 900)) { h in
+                opened = h
+                XCTAssertTrue(h.window.isVisible)
+                throw Expected.stop
+            }
+            XCTFail("The window helper swallowed the error")
+        } catch Expected.stop {
+            let h = try XCTUnwrap(opened)
+            XCTAssertTrue(h.editor.closed)
+            XCTAssertFalse(h.window.isVisible)
+            XCTAssertFalse(h.window.isMiniaturized)
         }
     }
 

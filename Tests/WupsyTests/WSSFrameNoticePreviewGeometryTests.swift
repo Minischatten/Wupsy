@@ -4,6 +4,58 @@ import simd
 
 @testable import Wupsy
 
+@MainActor enum NoticeGeometryEditor {
+    /// Opens `document` in an editor window. `preparePreview` replaces the preview
+    /// preparation, so a test decides when the preview is current.
+    static func withWindow(
+        _ document: WSSSceneDocumentV1, size: NSSize, folderName: String, title: String,
+        preparePreview: WSSEditorDocument.PreviewPrepare? = nil,
+        _ body: (WSSEditorDocument, NSWindow) async throws -> Void
+    ) async throws {
+        let fixtures = WSSNativeSceneTests()
+        try fixtures.setUpWithError()
+        defer { try? fixtures.tearDownWithError() }
+        let object = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: document.encoded()) as? [String: Any])
+        let folder = try fixtures.fixture(object, name: "Wallpapers/WSS/\(folderName)")
+        let item = Wallpaper(
+            title: title, path: folder.appendingPathComponent("scene.wss.json").path,
+            root: folder.path, kind: .scene,
+            managed: .init(directory: "WSS/\(folderName)", entry: "scene.wss.json"),
+            sceneSource: .nativeWSS)
+        let loaded = try await WSSEditorProjectLoader().load(item)
+        let editor = WSSEditorDocument(
+            project: loaded, save: { _ in throw CancellationError() },
+            preparePreview: preparePreview)
+        let controller = WSSEditorWindowController(document: editor, onClose: {})
+        controller.showWindow(nil)
+        let opened = controller.window
+        var failure: Error?
+        do {
+            let window = try XCTUnwrap(opened)
+            window.setContentSize(size)
+            try await body(editor, window)
+        } catch {
+            failure = error
+        }
+
+        // Keep the fixture alive through preview cleanup, even when the body throws.
+        editor.close()
+        controller.close()
+        func checkClosed() {
+            XCTAssertTrue(editor.closed)
+            XCTAssertFalse(opened?.isVisible ?? false)
+            XCTAssertFalse(opened?.isMiniaturized ?? false)
+        }
+        checkClosed()
+        await Task.yield()
+        checkClosed()
+        await editor.waitForDraftCleanup()
+        checkClosed()
+        if let failure { throw failure }
+    }
+}
+
 /// Notices must not move what they lie over: the frame notice on the canvas and the
 /// update status on the live preview. Real editor windows; mouse events go to the view
 /// AppKit's hit testing finds; positions are measured in window coordinates. Synthetic
@@ -16,38 +68,19 @@ import simd
 
     // MARK: Window
 
-    /// Opens `document` in an editor window. `preparePreview` replaces the preview
-    /// preparation, so a test decides when the preview is current.
     func withWindow(
         _ document: Document, size: NSSize,
         preparePreview: WSSEditorDocument.PreviewPrepare? = nil,
         _ body: (WSSEditorDocument, NSWindow) async throws -> Void
     ) async throws {
-        let fixtures = WSSNativeSceneTests()
-        try fixtures.setUpWithError()
-        defer { try? fixtures.tearDownWithError() }
-        let object = try XCTUnwrap(
-            JSONSerialization.jsonObject(with: document.encoded()) as? [String: Any])
-        let folder = try fixtures.fixture(object, name: "Wallpapers/WSS/NoticeGeometry")
-        let item = Wallpaper(
-            title: "Notice geometry", path: folder.appendingPathComponent("scene.wss.json").path,
-            root: folder.path, kind: .scene,
-            managed: .init(directory: "WSS/NoticeGeometry", entry: "scene.wss.json"),
-            sceneSource: .nativeWSS)
-        let loaded = try await WSSEditorProjectLoader().load(item)
-        let editor = WSSEditorDocument(
-            project: loaded, save: { _ in throw CancellationError() },
-            preparePreview: preparePreview)
-        let controller = WSSEditorWindowController(document: editor, onClose: {})
-        controller.showWindow(nil)
-        let window = try XCTUnwrap(controller.window)
-        window.setContentSize(size)
-        window.contentView?.layoutSubtreeIfNeeded()
-        try await settle(window)
-        try await body(editor, window)
-        controller.close()
-        editor.close()
-        await editor.waitForDraftCleanup()
+        try await NoticeGeometryEditor.withWindow(
+            document, size: size, folderName: "NoticeGeometry", title: "Notice geometry",
+            preparePreview: preparePreview
+        ) { editor, window in
+            window.contentView?.layoutSubtreeIfNeeded()
+            try await settle(window)
+            try await body(editor, window)
+        }
     }
 
     func settle(_ window: NSWindow) async throws {
@@ -156,6 +189,7 @@ import simd
         try await withWindow(
             try Self.scene(width: canvas.0, height: canvas.1), size: size, preparePreview: prepare
         ) { editor, window in
+            defer { gate.open() }
             resources = editor.project.resources
             await editor.waitForPreview()
             try await settle(window)
