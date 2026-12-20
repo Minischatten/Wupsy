@@ -197,13 +197,12 @@ import XCTest
     }
 
     func testArrowButtonsMoveInTheListDirection() async throws {
+        let editor = WSSWindowTestSession(doc, in: self)
         _ = try added { try doc.addRain() }
         let listed = listedLayers
-        let controller = WSSEditorWindowController(document: doc, onClose: {})
-        defer { controller.close() }
-        controller.showWindow(nil)
+        let window = try editor.showEditor()
         enableEnhancedUserInterface()
-        let content = try XCTUnwrap(controller.window?.contentView)
+        let content = try XCTUnwrap(window.contentView)
         func settle() async throws {
             content.layoutSubtreeIfNeeded()
             try await Task.sleep(for: .milliseconds(150))

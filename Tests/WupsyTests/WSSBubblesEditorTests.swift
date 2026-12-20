@@ -302,21 +302,43 @@ import XCTest
         XCTAssertEqual(WSSBubblesText.text("title", language: "en"), "Bubbles")
     }
 
+    func testInspectorClosesAfterThrow() async throws {
+        enum InspectorFailure: Error { case expected }
+        _ = NSApplication.shared
+        let doc = try await open()
+        var opened: NSWindow?
+        // The helper registers last, so this check runs after its teardown.
+        addTeardownBlock { @MainActor in
+            let window = try XCTUnwrap(opened)
+            XCTAssertTrue(doc.closed)
+            XCTAssertNil(window.contentView)
+            XCTAssertFalse(window.isVisible)
+            XCTAssertFalse(window.isMiniaturized)
+            XCTAssertNil(window.attachedSheet)
+        }
+        let editor = WSSWindowTestSession(doc, in: self)
+        func inspect() throws {
+            let window = editor.showInspector(
+                NSView(frame: NSRect(x: 0, y: 0, width: 320, height: 200)))
+            opened = window
+            XCTAssertTrue(window.isVisible)
+            throw InspectorFailure.expected
+        }
+        XCTAssertThrowsError(try inspect()) { XCTAssertTrue($0 is InspectorFailure) }
+    }
+
     /// Every group header is one button over the full row width that toggles once per click.
     func testGroupHeadersAreFullWidthButtons() async throws {
         _ = NSApplication.shared
         enableEnhancedUserInterface()
         let doc = try await open()
-        defer { doc.close() }
+        let editor = WSSWindowTestSession(doc, in: self)
         try doc.addBubbles()
         let id = try XCTUnwrap(doc.selection?.layer)
         let host = NSHostingView(
             rootView: WSSBubblesParameterControls(document: doc, layer: id).frame(width: 320))
         host.frame = NSRect(x: 0, y: 0, width: 320, height: 1200)
-        let window = NSWindow(
-            contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.contentView = host
-        window.orderFrontRegardless()
+        editor.showInspector(host)
         host.layoutSubtreeIfNeeded()
         for _ in 0..<5 { try await Task.sleep(for: .milliseconds(80)) }
         func buttons(_ any: Any, _ depth: Int) -> [NSObject] {
@@ -453,7 +475,7 @@ import XCTest
         _ = NSApplication.shared
         enableEnhancedUserInterface()
         let doc = try await open()
-        defer { doc.close() }
+        let editor = WSSWindowTestSession(doc, in: self)
         try doc.addBubbles()
         let id = try XCTUnwrap(doc.selection?.layer)
         try doc.changeBubbles(id, name: "e") { $0.end = .tearDroplets }
@@ -461,10 +483,7 @@ import XCTest
             rootView: WSSBubblesParameterControls(document: doc, layer: id, expandsGroups: true)
                 .frame(width: 320))
         host.frame = NSRect(x: 0, y: 0, width: 320, height: 4000)
-        let window = NSWindow(
-            contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        window.contentView = host
-        window.orderFrontRegardless()
+        editor.showInspector(host)
         host.layoutSubtreeIfNeeded()
         for _ in 0..<5 { try await Task.sleep(for: .milliseconds(80)) }
         func fields(_ view: NSView) -> [String] {

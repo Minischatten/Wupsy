@@ -4,13 +4,74 @@ import simd
 
 @testable import Wupsy
 
+/// Keep the original window through the checks, even if AppKit detaches its controller.
+/// XCTest runs teardown blocks before the fixture's async tearDown, including on throw.
+@MainActor final class WSSWindowTestSession {
+    private let document: WSSEditorDocument
+    private var controller: WSSEditorWindowController?
+    private var opened: NSWindow?
+
+    init(_ document: WSSEditorDocument) {
+        self.document = document
+    }
+
+    convenience init(_ document: WSSEditorDocument, in test: XCTestCase) {
+        self.init(document)
+        test.addTeardownBlock { @MainActor in await self.close() }
+    }
+
+    func showEditor() throws -> NSWindow {
+        let controller = WSSEditorWindowController(document: document, onClose: {})
+        self.controller = controller
+        controller.showWindow(nil)
+        opened = controller.window
+        return try XCTUnwrap(opened)
+    }
+
+    @discardableResult func showInspector(_ host: NSView) -> NSWindow {
+        let window = NSWindow(
+            contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        opened = window
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderFrontRegardless()
+        return window
+    }
+
+    func close() async {
+        let window = opened
+        XCTAssertNil(window?.attachedSheet)
+        document.close()
+        if let controller {
+            controller.close()
+        } else {
+            window?.contentView = nil
+            window?.close()
+        }
+        func checkClosed() {
+            XCTAssertTrue(document.closed)
+            XCTAssertFalse(document.isResolvingClose)
+            XCTAssertNil(window?.attachedSheet)
+            XCTAssertFalse(window?.isVisible ?? false)
+            XCTAssertFalse(window?.isMiniaturized ?? false)
+        }
+        checkClosed()
+        await Task.yield()
+        checkClosed()
+        await document.waitForDraftCleanup()
+        checkClosed()
+        controller = nil
+        opened = nil
+    }
+}
+
 /// Editing depth change points directly on the static canvas. Mouse and key events
 /// are sent to the view that AppKit's hit testing finds in a real editor window.
 @MainActor final class WSSDepthCanvasEditingTests: XCTestCase {
     private typealias Side = WSSMusicNotesDepth.Side
     private var fixtures: WSSEditorLivePreviewTests!
     private var doc: WSSEditorDocument!
-    private var controller: WSSEditorWindowController!
+    private var editor: WSSWindowTestSession?
     private var window: NSWindow!
     private var canvas: WSSCanvasScrollView!
 
@@ -18,8 +79,13 @@ import simd
     private var overlay: WSSMusicNotesPathOverlay { canvas.surface.musicNotesPathOverlay }
 
     override func setUp() async throws {
-        fixtures = WSSEditorLivePreviewTests()
+        try await prepare { _ in }
+    }
+
+    fileprivate func prepare(afterOpening: (NSWindow) throws -> Void) async throws {
+        let fixtures = WSSEditorLivePreviewTests()
         try await fixtures.setUp()
+        self.fixtures = fixtures
         let loaded = try await fixtures.project("WSS-Slime-Surface-Flow-Depth-v1")
         let storage = fixtures.helper.root.appendingPathComponent("library.json")
         try JSONEncoder().encode([loaded.handle.wallpaper]).write(to: storage)
@@ -31,9 +97,10 @@ import simd
                     snapshot, handle: loaded.handle)
                 return try await store.commitWSSManifest(candidate)
             })
-        controller = WSSEditorWindowController(document: doc, onClose: {})
-        controller.showWindow(nil)
-        window = try XCTUnwrap(controller.window)
+        let editor = WSSWindowTestSession(doc)
+        self.editor = editor
+        window = try editor.showEditor()
+        try afterOpening(window)
         window.setContentSize(NSSize(width: 1400, height: 900))
         let content = try XCTUnwrap(window.contentView)
         content.layoutSubtreeIfNeeded()
@@ -46,11 +113,20 @@ import simd
         refresh()
     }
 
+    fileprivate var hasSetupState: Bool {
+        canvas != nil || window != nil || editor != nil || doc != nil || fixtures != nil
+    }
+
     override func tearDown() async throws {
-        controller.close()
-        doc.close()
-        await doc.waitForDraftCleanup()
-        try await fixtures.tearDown()
+        defer { XCTAssertFalse(hasSetupState) }
+        await editor?.close()
+        canvas = nil
+        window = nil
+        editor = nil
+        doc = nil
+        let fixture = fixtures
+        fixtures = nil
+        try await fixture?.tearDown()
     }
 
     private func refresh(zoom: CGFloat? = nil) {
@@ -481,5 +557,32 @@ import simd
             XCTAssertNotEqual(de, en, key)
             XCTAssertNotEqual(de, "Wupsy", key)
         }
+    }
+}
+
+@MainActor final class WSSDepthCanvasSetupTests: XCTestCase {
+    func testFailureAfterOpeningBeforeCanvasLookup() async throws {
+        enum SetupFailure: Error { case expected }
+        let harness = WSSDepthCanvasEditingTests()
+        var opened: NSWindow?
+        do {
+            try await harness.prepare { window in
+                opened = window
+                XCTAssertTrue(window.isVisible)
+                throw SetupFailure.expected
+            }
+            XCTFail("Setup unexpectedly completed")
+        } catch SetupFailure.expected {
+            // Exercise the same teardown as XCTest after a failed setUp.
+        } catch {
+            try await harness.tearDown()
+            throw error
+        }
+        try await harness.tearDown()
+        XCTAssertFalse(harness.hasSetupState)
+        let window = try XCTUnwrap(opened)
+        XCTAssertFalse(window.isVisible)
+        XCTAssertFalse(window.isMiniaturized)
+        XCTAssertNil(window.attachedSheet)
     }
 }

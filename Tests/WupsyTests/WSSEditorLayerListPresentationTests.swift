@@ -217,18 +217,16 @@ import XCTest
 
     func testEffectRowsAreIndentedUnderTheirImageOnly() async throws {
         let doc = try await document("WSS-Flow-Ripple-v1")
-        defer { doc.close() }
+        let editor = WSSWindowTestSession(doc, in: self)
         try doc.addSlime()
         try doc.addSlimePuddle()
         // Rain, Cursor Trail and Fog now carry a mark as well and share the column.
         try doc.addRain()
         try doc.addTrail()
         try doc.addFog()
-        let controller = WSSEditorWindowController(document: doc, onClose: {})
-        defer { controller.close() }
-        controller.showWindow(nil)
+        let window = try editor.showEditor()
         enableEnhancedUserInterface()
-        let content = try XCTUnwrap(controller.window?.contentView)
+        let content = try XCTUnwrap(window.contentView)
         for _ in 0..<5 {
             await doc.waitForPreview()
             content.layoutSubtreeIfNeeded()

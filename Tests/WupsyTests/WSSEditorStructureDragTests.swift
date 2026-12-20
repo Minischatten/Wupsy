@@ -9,7 +9,10 @@ import XCTest
         reorder = WSSEditorEffectReorderTests()
         try await reorder.setUp()
     }
-    override func tearDown() async throws { try await reorder.tearDown() }
+    override func tearDown() async throws {
+        defer { reorder = nil }
+        try await reorder.tearDown()
+    }
     func nativeMove(
         _ doc: WSSEditorDocument, source: WSSEditorSelection, before target: WSSEditorSelection
     ) throws -> Bool {
@@ -92,12 +95,16 @@ import XCTest
     }
     func layersDocument() throws -> WSSEditorDocument {
         let doc = try reorder.document(definitions())
+        try configureLayers(doc)
+        return doc
+    }
+
+    private func configureLayers(_ doc: WSSEditorDocument) throws {
         var model = doc.state.workingModel
         model.layers += model.layers
         model.layers[2].content = .trail(WSSTrailTests().configuration(), visible: true)
         try doc.mutate(model, name: "Setup", ids: WSSEditorIdentity(model))
         doc.undoManager.removeAllActions()
-        return doc
     }
     func testLayerInsertionBoundariesMixedTypes() throws {
         for (from, target, after, order) in [
@@ -299,12 +306,11 @@ import XCTest
         XCTAssertFalse(doc.undoManager.canUndo)
     }
     func testNativeListInstallsPasteboardMoveWriter() throws {
-        let doc = try layersDocument()
-        defer { doc.close() }
-        let controller = WSSEditorWindowController(document: doc, onClose: {})
-        defer { controller.close() }
-        controller.showWindow(nil)
-        let content = try XCTUnwrap(controller.window?.contentView)
+        let doc = try reorder.document(definitions())
+        let editor = WSSWindowTestSession(doc, in: self)
+        try configureLayers(doc)
+        let window = try editor.showEditor()
+        let content = try XCTUnwrap(window.contentView)
         content.layoutSubtreeIfNeeded()
         func findTable(_ view: NSView) -> NSTableView? {
             if let table = view as? NSTableView { return table }
