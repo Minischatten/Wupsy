@@ -8,36 +8,24 @@ implementation, without import profiles or emulation of an external wallpaper ru
 
 ## Documentation rule
 
-Binding for all contributors and agents:
+Binding for all contributors and agents. Keep PROJECT.md a compact entry point for rules, current state
+and open work. Aim for 150–250 lines, with complete rules taking priority.
 
-- PROJECT.md is only the compact entry point: an overview of binding rules, the current project state and
-  open work.
-- Technical details are maintained only in the owning document.
-- User guides, technical contracts and historical records stay separate, in all documents. User guides
-  contain no historical test statistics.
-- Completed work is not appended here as a development history.
-- Keep internal analyses, progress and acceptance records, temporary guides and measurement
-  data in the ignored local directories `docs/analysis/`, `docs/history/` or `dist/`.
-  Share them for review when needed. Track lasting technical documentation, required
-  resources and reusable development and test tools.
-- Update or replace existing status information instead of adding historical paragraphs.
-- Remove completed tasks from the open work.
-- No redundant technical descriptions in several places.
-- At the end of every development task, check the documentation for currency and unnecessary growth.
-- A request to update PROJECT.md does not mean inserting the final report here.
-- Public repository documentation contains no absolute, machine- or user-specific paths to private working
-  files, measurement data, builds or external archives. Such paths may appear in local work and completion
-  reports, not in published project documentation.
-
-Orientation for size: about 150 to 250 lines. Completeness of binding rules comes first.
+- Keep technical details in the owning document. Separate user guides, contracts and historical records.
+  Never include historical test statistics in user guides.
+- Keep internal analyses, progress and acceptance records, temporary guides and measurements in ignored
+  `docs/analysis/`, `docs/history/` or `dist/`. Share for review as needed. Track lasting technical
+  documentation, required resources and reusable development and test tools.
+- Replace stale status, remove completed work and avoid duplication. Never append development history here,
+  including when asked to update PROJECT.md. Review documentation for accuracy and size after each task.
+- Keep machine-specific absolute paths to private files, builds, measurements and external archives
+  out of public repository documentation. They may appear in local reports.
 
 ## Read only what the task needs
 
-Nur die für den aktuellen Auftrag erforderlichen Dokumente lesen. Zusätzliche Dokumentation ausschließlich
-bei konkretem Bedarf. Nicht vorsorglich alle Effektverträge laden. For an effect task, use the index, then
-open only the relevant effect contract and, if needed, its shared or specialist links. Codex does not load
-this guide automatically. The repository map is in
-[contributing](CONTRIBUTING.md#code-and-documentation-map).
+Read only documents needed for the task. Use the [repository map](CONTRIBUTING.md#code-and-documentation-map).
+For effect work start with the index and relevant contract, following only needed shared or specialist links.
+Codex does not load this guide automatically.
 
 ## User files, resources and safety
 
@@ -115,9 +103,7 @@ format](WSS-SCENE-FORMAT.md).
 
 ## User-facing text and localization
 
-Binding development rule. Every new or changed user-facing text must be localized completely, with the same
-meaning, in both supported languages, German and English. This also applies when a task suggests the wording
-in only one of the two.
+Fully localize all user-facing changes in German and English with identical meaning, even for single-language requests.
 
 ## Inspector units
 
@@ -155,7 +141,11 @@ only where a release changes stated facts, such as the number of effects, and pr
 GitHub in the release notes. After the FTP upload, have the project maintainer verify the public site in both
 languages before closing the release.
 
-A complete GitHub CI run is mandatory before every release. See the [distribution procedure](DISTRIBUTION.md#github-releases).
+Follow the [distribution procedure](DISTRIBUTION.md#github-releases). Verify the original CI DMG in a
+clean checkout of the exact candidate. Final [manual acceptance](DISTRIBUTION.md#manual-release-acceptance)
+requires `verify-release-vm.sh --artifact` with `--abnahme <file>` bound to commit, version, build and DMG
+checksum. Only exit 0 qualifies. Exit 3 leaves layout unverified and `--nur-technisch` exits 4 on technical
+success. Full mode is for development. `--require-manual` checks only the built-in manual.
 
 ## Testing and GitHub CI
 
@@ -187,8 +177,6 @@ A complete GitHub CI run is mandatory before every release. See the [distributio
 
 ## Performance measurement rules
 
-Binding for all agents and contributors:
-
 - Prefer short, targeted measurements.
 - Limit the duration before starting.
 - Agree long measurements first: more than 30 minutes needs the project maintainer's explicit prior approval.
@@ -202,137 +190,43 @@ Binding for all agents and contributors:
 
 ## Current state
 
-Latest release: [Wupsy 0.10.0 (Build 7)](https://github.com/Minischatten/Wupsy/releases/tag/v0.10.0),
-published 2026-12-15. The tag `v0.10.0` points to `4a3dd8c`, the commit built by the successful CI run
-49639623240; later commits change only documentation. The original CI artifact passed the artifact
-checks on a physical Mac and in the macOS 26 VM, and the update from 0.9.1 kept library, playlists and
-settings. Accepted limitations: macOS 14 is not practically verified (macOS 15 was, see the release plan), the VM and CI cannot
-confirm on-screen Metal presentation, and wired multi-display setups are tested only as listed under
-known limitations. Releases stay ad-hoc signed without notarization.
-The [built-in manual](docs/MANUAL.md) is complete for 0.10.0. Its 15 chapters
-span 30 German and English files, including a dedicated Particles chapter in both languages and updated
-effect and editor guides covering image rotation. Targeted manual tests and user acceptance passed.
+[Wupsy 0.11.0 (Build 8)](https://github.com/Minischatten/Wupsy/releases/tag/v0.11.0) is the current
+release, published 2026-12-21 at `9c1bc2cec46a822bc59230044eafe0fcc0958a0a`.
+[Linked paths](WSS-SCENE-FORMAT.md#path-groups) and [Music Notes surfaces](docs/effects/MUSIC-NOTES.md)
+use WSS version 1. Preserve the [backup compatibility rules](BACKUP-FORMAT.md) when changing storage.
+Report coverage gaps. macOS 14 has no practical verification. macOS 15 coverage is limited to the
+[0.10.0 artifact and representative development workflows](CONTRIBUTING.md#macos-15-artifact-check).
+Older Swift builds are outside the [supported toolchain](CONTRIBUTING.md#development-and-checks).
+See also [accepted compiler warnings](CONTRIBUTING.md#compiler-warnings).
 
-Other accepted work includes [historical library
-folders](BACKUP-FORMAT.md#historical-library-folders), [native JPEG](docs/WSS-JPEG-RESOURCES.md), [Slime
-drains and target drops](docs/effects/SLIME.md), [bubbles](docs/effects/BUBBLES.md), [editor
-seeds](docs/effects/COMMON.md#seeds-in-the-editor), and [Music Notes and path
-tools](docs/effects/MUSIC-NOTES.md). [Editor image paste](docs/ARCHITECTURE.md#editor-image-clipboard) is manually accepted.
-K9 editor preview transfers are manually accepted, including after screen lock and unlock. See the
-[transfer contract](docs/ARCHITECTURE.md#workspace-gestures-and-close). This includes static scenes in playback:
-they reuse the existing retry, stay on demand and add no persistent render resources or background
-mechanisms. The unchanged strict test confirms a positive presentation time on a physical Mac, and
-manual testing passed.
-Image-layer rotation is accepted for playback, editing and storage. See the [WSS format](WSS-SCENE-FORMAT.md#image-rotation).
+## Open work
 
-[Particles](docs/effects/PARTICLES.md) is accepted, including save, backup, restore and performance
-checks on physical Apple silicon. The [resource limits](docs/effects/PARTICLES.md#limits-and-preparation)
-remain in effect. Accepted rendering limits include [local band correction at tight turns and
-retraces](docs/effects/PARTICLES.md#light-band) and minor pixel differences with perspective and
-[depth compositing](docs/effects/PARTICLES.md#depth-changes).
+Each item requires a separate order and explicit maintainer approval.
 
-[Path transfer](docs/formats/WSS-PATH-CLIPBOARD.md) passed manual testing on a real wallpaper.
-Proportional fitting remains available. Exact placement copies the full geometry, including frame
-origin and size. Perspective and depth changes transfer independently, with verified image identity
-or explicit target selection. Effects stay independent. WSS and backup formats, rendering and
-cache architecture are unchanged. Path transfer adds no persistent render resources or background tasks.
+- [Parametric spirals](docs/FUTURE-IDEAS.md#easier-bézier-path-editing), further path tools and
+  [context help](docs/FUTURE-IDEAS.md#context-help-from-the-editor) await a decision.
+- Consider a specific restore message when the failure cause is certain. Keep the general fallback
+  for ambiguous failures.
+- Defer general memory work, further Slime measurements, [editor temporary file hardening](docs/EDITOR-TEMPORARY-FILES.md#deferred-hardening-options),
+  widget timer and window observer frequency, automatic fullscreen pause and GIF decoding stage 2.
+- See [future ideas](docs/FUTURE-IDEAS.md). Developer ID and notarization require a business decision.
 
-[Linked paths](WSS-SCENE-FORMAT.md#path-groups): Music Notes, Slime and Bézier Particles layers form a
-group through a scene-local `pathLink`.
-Every member stores its complete path, and geometric group changes are atomic. Effect settings stay
-per member, playback synchronizes nothing, and only the existing effect budgets limit a group. Links are
-managed only from the layer list context menu ([contract](docs/effects/MUSIC-NOTES.md)). Group numbers and
-colors are presentation only. Accepted limitation: the native source submenu shows no chain symbols.
+### Open observations
 
-The investigated SwiftUI publishing causes are fixed. Targeted checks and manual Release tests passed.
-The original window state behind four warnings could not be reproduced exactly. A controlled test
-confirmed the fix in the command observer. The separate invalid view geometry message remains a
-SwiftUI framework observation with no demonstrated product defect.
+Investigate only on recurrence or explicit request. Causes remain unconfirmed.
 
-Choosing Settings from the menu bar icon now brings the window to the front and gives it focus.
-Automatic wallpaper playback continues without taking focus.
-
-Seven of nine known test compiler warnings and the K3 product warnings are fixed. The builds in the
-release validation show only the two [accepted accessibility warnings](CONTRIBUTING.md#compiler-warnings).
-
-The last complete CI run covered 0.10.0. The [compatibility check](CONTRIBUTING.md#compiler-compatibility-check)
-has passed; later Swift changes require it again. Report coverage gaps, including the absence of
-practical verification on macOS 14.
-
-## Release plan
-
-Open and planned work needs a separate work order and explicit approval of the project maintainer.
-
-- A [parametric spiral generator](docs/FUTURE-IDEAS.md#easier-bézier-path-editing) remains a maintainer
-  decision. [Context help](docs/FUTURE-IDEAS.md#context-help-from-the-editor) is unordered. Further path
-  tools need their own order.
-- macOS 15 check completed (accepted): no incompatibility found. The [artifact check](CONTRIBUTING.md#macos-15-artifact-check) of the
-  released 0.10.0 DMG (build 7, SDK 26.5, minos 14.0) passed on macOS 15.8.3 (no compile, no XCTest). A
-  practical check in the macOS 15.8.4 VM with a development build including the T1 fix (wallpaper types,
-  playback, playlists, widgets, editor, backup/restore, preview teardown, quit and restart) found no macOS 15
-  defect and no crash; the T1 message did not appear (no comparison with the uncorrected build). It was a
-  manual representative check on a virtual GPU, not a full release acceptance. Building with older Swift is not a requirement (Swift
-  6.2.4 fails to type-check six expressions; not fixed by decision, see
-  [toolchain](CONTRIBUTING.md#development-and-checks)). Not covered: macOS 14, on-screen Metal, real
-  displays, performance. GitHub has no macOS 14 runner since 2026-11-02.
-
-- T5 (repeated `preview.jpg` console messages for web wallpapers without their own picture, T2c O1) is
-  complete and manually accepted, no CI: `ImageLoader.thumbnail` returns `nil` without a decode attempt for a
-  web page (no GIF) without `preview.jpg`; generation is unchanged. Tests: `WebPreviewDecodeTests`.
-
-- T3 (backup of file names with decomposable characters) is complete and manually accepted, no CI: the read
-  path normalizes names to NFC ([format](BACKUP-FORMAT.md#limits-and-security)). For the release notes of the
-  next release: new backups with such names cannot be restored by older Wupsy versions.
-
-- T6 (binding manual release acceptance) is complete and accepted: the final check
-  `verify-release-vm.sh --artifact` needs `--abnahme <file>` with a confirmed JSON acceptance bound to
-  commit, version, build and DMG checksum; `--nur-technisch` ends with exit 4 and is no release approval;
-  exit 3 (unverified layout) is none either; the full mode is a development check
-  ([acceptance](DISTRIBUTION.md#manual-release-acceptance)). `--require-manual` concerns only the built-in
-  manual. Tests: `scripts/test-release-acceptance.py` (39, synthetic, with substitute tools). Still open: the
-  first full use with a real release DMG must be checked at the next release.
-
-### Open observations and deferred work
-
-Open observations are not defects with a proven cause. Only recurrence, or an order above, opens an
-investigation; none is marked as fixed.
-
-- Video preparation: one first preparation without a result for more than 90 s (25f, 25g), only simulated
-  since; unexplained `EPERM` errors around temporary exports (23); one earlier failed Metal presentation test
-  (25f). Details: [look-ahead](docs/ARCHITECTURE.md#playlist-video-look-ahead), [video
-  cache](docs/ARCHITECTURE.md#video-cache-exports).
-- SwiftUI: one "Publishing changes from within view updates" message in 0.10.0 (macOS 26 VM, R7), cosmetic.
-  T1a/T1a.2 traced it to the teardown of the last scene hero host (`dismantleNSView` -> `select(nil)` ->
-  `request(offset:)` published `state = .loading`); reproduced in the VM only. T1b: `request` publishes
-  `.loading` only while a wallpaper is selected; `state` is meaningful only with `wallpaperID`. Regression
-  tests in `WSSLibraryLivePreviewTests`. Done, manually accepted, no CI.
-- Path sampling and gesture feedback (T4, B1) done, manually accepted (Mac, macOS 15 VM), no CI: open paths try
-  1025/2049/4097 table entries after 513 (limits and 2 px cap unchanged, closed paths untouched, no 4097 for
-  them); refused path edits show path-specific de/en texts, refused anchor/grip releases a non-modal reason line.
-  Stage costs were measured only with another Wupsy running and 2560 px drawables: valid for comparison only.
-  Open observation: a canvas move mode that once hung is not reliably reproduced; investigate only with new
-  concrete evidence (Space/focus handling untouched).
-- A single message when a web wallpaper is removed (cache file vanishes under the view) was seen once in a
-  VM log and is not reproduced; investigate only on recurrence.
-- Test incidents never investigated: one Starfield authoring failure and two window miniaturize timeouts in
-  large runs.
-- A library window once not visible after wake; a one-time return to the previous Space after **Open
-  Editors** ([windows](docs/ARCHITECTURE.md#windows-and-activation)).
-- GIF: asynchronous apply validation and source reuse are deferred. See
-  [GIF playback limits](docs/GIF-PLAYBACK.md#verbleibende-einschränkungen).
-
-Deferred means neither fixed, discarded nor forgotten, and implies no promise for any version. Any inclusion
-needs new approval.
-
-- General memory work, further Slime measurements and hardening of temporary editor files
-  ([options](docs/EDITOR-TEMPORARY-FILES.md#deferred-hardening-options)).
-- Widget timer rate and frequent window observers, automatic
-  fullscreen pause, GIF decoding stage 2.
-- Other ideas are in [future ideas](docs/FUTURE-IDEAS.md). Developer ID and notarization are a separate
-  business decision.
+- Video preparation delays, temporary export `EPERM` and isolated Metal presentation failure
+  ([look-ahead](docs/ARCHITECTURE.md#playlist-video-look-ahead), [cache](docs/ARCHITECTURE.md#video-cache-exports)).
+- Canvas move mode getting stuck, invalid SwiftUI view geometry and a disappearing web cache file on removal.
+- Isolated Starfield authoring failure and window minimization timeouts in large test runs.
+- Library window missing after wake or a return to the previous Space after **Open Editors**
+  ([windows](docs/ARCHITECTURE.md#windows-and-activation)).
+- GIF asynchronous apply validation and source reuse remain deferred ([limits](docs/GIF-PLAYBACK.md#verbleibende-einschränkungen)).
 
 ## Known limitations
 
+- The native path source submenu omits chain symbols. Respect [particle budgets](docs/effects/PARTICLES.md#limits-and-preparation)
+  and known rendering limits at tight turns, retraces and depth changes.
 - Wired setups with several physical displays beyond the tested HDMI setup are only simulated in tests
   ([displays](docs/ARCHITECTURE.md#display-changes-and-display-loss)).
 - Editing of playlists involved in a pending activation stays locked until it completes or is cancelled
