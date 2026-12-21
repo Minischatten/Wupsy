@@ -77,31 +77,22 @@ check)
             echo "Artifact: $DMG, build $(field build "$P"), run attempt $(field run_attempt "$P")"
         fi
     fi
-    # 3. Both test parts listed the same suite of this commit; together they
-    #    select every test exactly once.
+    # 3. Keep reporting missing files even if one of the downloads failed.
     for part in 1 2; do
         D="$SELECTION/test-selection-part-$part"
         for f in all.txt part.txt source.txt; do
             [ -f "$D/$f" ] || fail "Selection of part $part lacks $f."
         done
-        [ -f "$D/source.txt" ] || continue
-        [ "$(field commit "$D/source.txt")" = "$EXPECTED" ] || fail "Part $part listed $(field commit "$D/source.txt"), not $EXPECTED."
-        [ "$(field part "$D/source.txt")" = "$part" ] || fail "Selection of part $part is marked as part $(field part "$D/source.txt")."
     done
-    S1="$SELECTION/test-selection-part-1" S2="$SELECTION/test-selection-part-2"
-    if [ -f "$S1/all.txt" ] && [ -f "$S2/all.txt" ] && [ -f "$S1/part.txt" ] && [ -f "$S2/part.txt" ]; then
-        cmp -s "$S1/all.txt" "$S2/all.txt" || fail "The two test jobs listed different suites."
-        [ "$(field pattern "$S1/source.txt")" = "$(field pattern "$S2/source.txt")" ] || fail "The test jobs used different patterns."
-        [ "$(field options "$S1/source.txt")" = "$(field options "$S2/source.txt")" ] || fail "The test jobs used different compiler options."
-        TOTAL=$(wc -l < "$S1/all.txt" | tr -d ' ')
-        ONE=$(wc -l < "$S1/part.txt" | tr -d ' ')
-        TWO=$(wc -l < "$S2/part.txt" | tr -d ' ')
-        BOTH=$(LC_ALL=C comm -12 <(LC_ALL=C sort "$S1/part.txt") <(LC_ALL=C sort "$S2/part.txt") | wc -l | tr -d ' ')
-        UNION=$(LC_ALL=C sort -u "$S1/part.txt" "$S2/part.txt")
-        [ "$TOTAL" -gt 0 ] && [ "$ONE" -gt 0 ] && [ "$TWO" -gt 0 ] || fail "A test list or part is empty."
-        [ "$BOTH" -eq 0 ] || fail "$BOTH tests are in both parts."
-        [ "$UNION" = "$(LC_ALL=C sort -u "$S1/all.txt")" ] || fail "The parts do not cover the suite exactly."
-        echo "Tests: $TOTAL, part 1: $ONE, part 2: $TWO, in both: $BOTH"
+    [ "${PART1_DOWNLOAD:-}" = success ] || fail "Selection download 1 failed."
+    [ "${PART2_DOWNLOAD:-}" = success ] || fail "Selection download 2 failed."
+    if inventory=$(python3 scripts/ci-inventory.py gate "$SELECTION" 2>&1); then
+        echo "$inventory"
+        if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            printf '%s\n\n' "$inventory" >> "$GITHUB_STEP_SUMMARY"
+        fi
+    else
+        fail "Inventory check failed: $inventory"
     fi
     if [ "$failures" -eq 0 ]; then
         echo "Release gate passed: package and both test parts succeeded for $EXPECTED in this run."

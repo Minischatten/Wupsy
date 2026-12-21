@@ -17,6 +17,23 @@ import XCTest
     let base = WSSParticlesSourceNoticeTests()
     let windows = WSSFrameNoticePreviewGeometryTests()
 
+    private var usesGerman: Bool { Localization.bundle.preferredLocalizations.first == "de" }
+
+    private var expectedSourceTitles: [String] {
+        if usesGerman {
+            return [
+                "A3 (Gruppe 1, 3 Ebenen)", "B2 (Gruppe 2, 2 Ebenen)",
+                "A2 (Gruppe 1, 3 Ebenen)", "B1 (Gruppe 2, 2 Ebenen)",
+                "A1 (Gruppe 1, 3 Ebenen)",
+            ]
+        }
+        return [
+            "A3 (group 1, 3 layers)", "B2 (group 2, 2 layers)",
+            "A2 (group 1, 3 layers)", "B1 (group 2, 2 layers)",
+            "A1 (group 1, 3 layers)",
+        ]
+    }
+
     override func setUp() async throws {
         _ = NSApplication.shared
         enableEnhancedUserInterface()
@@ -54,15 +71,12 @@ import XCTest
             XCTAssertNotEqual(WSSPathGroupStyle.color(1), WSSPathGroupStyle.color(2))
             // The same number in the inspector text and in the menu entry of a source.
             XCTAssertEqual(
-                WSSPathLinkText.format("groupLabel", 2), "Verknüpfter Pfad (Gruppe 2)")
+                WSSPathLinkText.format("groupLabel", 2),
+                usesGerman ? "Verknüpfter Pfad (Gruppe 2)" : "Linked path (group 2)")
             let sources = try XCTUnwrap(editor.pathLinkSources(for: ids[2]))
             XCTAssertEqual(
                 sources.map(\.label),
-                [
-                    "A3 (Gruppe 1, 3 Ebenen)", "B2 (Gruppe 2, 2 Ebenen)",
-                    "A2 (Gruppe 1, 3 Ebenen)", "B1 (Gruppe 2, 2 Ebenen)",
-                    "A1 (Gruppe 1, 3 Ebenen)",
-                ])
+                expectedSourceTitles)
         }
     }
 
@@ -217,9 +231,14 @@ import XCTest
                 let message = EditorErrorPresentation.message(error)
                 XCTAssertTrue(
                     message.hasSuffix(
-                        "Die Verknüpfung wurde nicht erstellt. Keine Ebene wurde geändert."),
+                        usesGerman
+                            ? "Die Verknüpfung wurde nicht erstellt. Keine Ebene wurde geändert."
+                            : "The link was not created. No layer was changed."),
                     message)
-                XCTAssertFalse(message.contains("Keiner der verknüpften Pfade"), message)
+                XCTAssertFalse(
+                    message.contains(
+                        usesGerman ? "Keiner der verknüpften Pfade" : "None of the linked paths"),
+                    message)
             }
             XCTAssertEqual(editor.state.workingModel, model)
             XCTAssertEqual(editor.state.workingRevision, revision)
@@ -294,17 +313,12 @@ import XCTest
             XCTAssertEqual(titles.first, WSSPathLinkText.format("takesPath", "frei"))
             XCTAssertEqual(
                 Array(titles.dropFirst()),
-                [
-                    "A3 (Gruppe 1, 3 Ebenen)", "B2 (Gruppe 2, 2 Ebenen)",
-                    "A2 (Gruppe 1, 3 Ebenen)", "B1 (Gruppe 2, 2 Ebenen)",
-                    "A1 (Gruppe 1, 3 Ebenen)",
-                ])
+                expectedSourceTitles)
             XCTAssertTrue(submenu.items[1].isSectionHeader || submenu.items[0].isSectionHeader)
             // Linked sources carry the chain image on the AppKit menu item.
-            XCTAssertTrue(
-                submenu.items.filter { $0.title.contains("Gruppe") }.allSatisfy {
-                    $0.image != nil
-                })
+            let linkedItems = submenu.items.filter { expectedSourceTitles.contains($0.title) }
+            XCTAssertEqual(linkedItems.count, expectedSourceTitles.count)
+            XCTAssertTrue(linkedItems.allSatisfy { $0.image != nil })
 
             // Link the clicked, not the selected row: "frei" takes the path of B2.
             let entry = try XCTUnwrap(

@@ -343,6 +343,8 @@ import XCTest
                 WSSSlimeTimingError.minimum(5000).localized()))
 
         // Scene budget used up by other layers: this layer alone cannot help.
+        let targetName = "Budget target"
+        try doc.renameLayer(layerID, to: targetName)
         let eight = try Self.reserving(8)
         let six = try Self.reserving(6)
         var model = doc.state.workingModel
@@ -373,7 +375,7 @@ import XCTest
         XCTAssertEqual(doc.state.workingModel, reference)
         assertRestored(input, editor, shown: "1")
         let text = try XCTUnwrap(doc.fieldNotice).text
-        XCTAssertTrue(text.contains(budgetDropsText(layer: "Schleim")), text)
+        XCTAssertTrue(text.contains(budgetDropsText(layer: targetName)), text)
         XCTAssertFalse(text.contains(WSSSlimeTimingError.sceneCapacity.localized()))
     }
 
@@ -984,21 +986,22 @@ import XCTest
         confirm(editor)
         try await settle()
         XCTAssertEqual(configuration.speed, 0.0014)
-        XCTAssertEqual(input.stringValue, "0,0014")
+        let expected = "0" + (Locale.current.decimalSeparator ?? ".") + "0014"
+        XCTAssertEqual(input.stringValue, expected)
         let before = doc.state.workingModel
         // Focusing and confirming without typing changes nothing.
         XCTAssertTrue(window.makeFirstResponder(input))
         confirm(try XCTUnwrap(input.currentEditor() as? NSTextView))
         try await settle()
         XCTAssertEqual(doc.state.workingModel, before)
-        XCTAssertEqual(input.stringValue, "0,0014")
+        XCTAssertEqual(input.stringValue, expected)
         doc.undoManager.undo()
         try await settle()
         XCTAssertEqual(configuration.speed, 1)
         doc.undoManager.redo()
         try await settle()
         XCTAssertEqual(configuration.speed, 0.0014)
-        XCTAssertEqual(try field("speed").stringValue, "0,0014")
+        XCTAssertEqual(try field("speed").stringValue, expected)
     }
 
     func testTypedEntryEqualToTheRoundedTextStillReplacesTheExactValue() async throws {
@@ -1013,7 +1016,7 @@ import XCTest
         }
         doc.undoManager.removeAllActions()
         let input = try field("speed")
-        XCTAssertEqual(input.stringValue, "0,00123")
+        XCTAssertEqual(input.stringValue, "0" + (Locale.current.decimalSeparator ?? ".") + "00123")
         // Only focusing and confirming: the exact value stays and no undo step appears.
         XCTAssertTrue(window.makeFirstResponder(input))
         confirm(try XCTUnwrap(input.currentEditor() as? NSTextView))

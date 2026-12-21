@@ -63,24 +63,27 @@ run about 2.4 times faster.
 
 ### Split test run and resource log in CI
 
-The CI runs the whole suite in two parallel jobs. Each job makes its own test build
-with the options above and runs one part with `--skip-build`
-(`scripts/ci-test-part.sh`):
+Run the full local regression on a physical Mac without any test filter, including
+the [desktop tests](scripts/ci-desktop-tests.txt). Each of these three tests needs
+a working synthetic mouse drag and must pass for release. A skip is insufficient.
+Keep all tests in the same target. Adding another method to the class leaves it in CI.
+Changing the desktop list requires explicit review and approval.
 
-```sh
-swift test --skip-build … --filter '^WupsyTests\.([A-V]|WSS[A-E])'   # part 1
-swift test --skip-build … --skip   '^WupsyTests\.([A-V]|WSS[A-E])'   # part 2
-```
-
-- The pattern is `TEST_PART_1` in `.github/workflows/ci.yml`. Both parts use the
-  same pattern, so together they run every test exactly once (2,886 tests, 1,232 and
-  1,654, checked against `swift test list`). A job stops if its part would be
-  empty, and fails if XCTest reports fewer or more tests than its part selects.
-  Never remove a test or skip one to move it between the parts.
-- Each job uploads its selection (`test-selection-part-1`/`-2`: the listed suite,
-  its part, commit, pattern and options). The release gate checks that both jobs
-  listed the same suite of the same commit and that the parts are disjoint and
-  complete ([release gate](DISTRIBUTION.md#github-releases)).
+- Each parallel CI job builds and lists the entire target with the optimized debug
+  options above. [ci-test-part.sh](scripts/ci-test-part.sh) uses
+  [ci-inventory.py](scripts/ci-inventory.py) to partition full SwiftPM identities
+  (`Module.Class/method`). Part 1 uses `--filter` with `TEST_PART_1` from
+  `.github/workflows/ci.yml`. Part 2 uses one `--skip` expression combining that
+  pattern and the three escaped, anchored desktop identities. Selection fails
+  if part 1 would include a desktop test or either CI part would be empty.
+- Each job uploads its full list (`all.txt`), selected list (`part.txt`) and
+  commit, part, pattern, options and counts (`source.txt`) before execution.
+  XCTest starts and completions must each match the selected names exactly once.
+  Runtime skips stay visible. The press without a value change
+  (`testAPressWithoutChangeKeepsTheNotice`) stays in CI and must pass.
+- The [release gate](DISTRIBUTION.md#github-releases) verifies both selections
+  against the checked-out desktop list. Run `python3 scripts/test-ci-inventory.py`
+  for offline selection and gate regression checks.
 - The test jobs register the app's document and drag types with
   `scripts/register-test-app.sh`: a bundle with only the Info.plist of the release
   build (`scripts/app-info-plist.sh`), checked with `scripts/check-app-types.swift`.

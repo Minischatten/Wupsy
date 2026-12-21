@@ -56,6 +56,13 @@ The `macOS` workflow in `.github/workflows/ci.yml` runs only through `workflow_d
 Before the final CI run, complete the [compiler and formatter compatibility
 checks](CONTRIBUTING.md#compiler-compatibility-check) on the compatible toolchain
 and the [physical Mac presentation checks](docs/METAL-PRESENTATION.md#tests-that-require-presentation).
+The full unfiltered local regression on a physical Mac is mandatory. In the release
+record, identify the tested commit, machine, log and passing result for each
+[desktop test](scripts/ci-desktop-tests.txt). Verify one start and one successful
+completion per identity. Missing, skipped or failed cases block release. If the
+candidate changed, document both commits and check the diff including product
+code, test helpers, fixtures and build settings. Renew the physical checks if
+relevant inputs changed or the evidence cannot be matched to the candidate.
 Repeat relevant accessibility checks with VoiceOver enabled when controls change.
 Release notes describe verified compatibility, signing and user-visible limits.
 Published release notes are kept with the [GitHub releases](https://github.com/Minischatten/Wupsy/releases).
@@ -79,13 +86,19 @@ The artifact is uploaded whatever the test jobs do. A failed check in steps 1–
 2. Register the app's document and drag types with Launch Services (`scripts/register-test-app.sh`), from the same Info.plist as the release build, so that the tests, which run outside the app bundle, find them.
 3. Build the tests with the [optimized debug test build](CONTRIBUTING.md#optimized-test-build) options (`--build-system swiftbuild --jobs 2 -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug`). Assertions and standard library debug checks stay active; never use plain `-O`.
 4. List the suite, select the part and upload the selection ([split test run](CONTRIBUTING.md#split-test-run-and-resource-log-in-ci)).
-5. Run the part. The job fails with the exit status of the tests, or if XCTest reports a different number of tests than the part selects.
+5. Run the part. Require successful execution, the expected XCTest totals and exactly one start and completion per selected identity. The slider press without a value change must pass.
 
 **Release gate** (`release-gate`, on `ubuntu-latest`) runs after the three jobs, also after failures, and fails unless all of these hold for the run's commit (`scripts/ci-release-gate.sh check`):
 
 - The package job and both test jobs succeeded.
 - The artifact holds exactly the DMG, its checksum and the provenance file; the DMG matches the checksum; the provenance names this commit, this run and this version.
-- Both test jobs listed the same suite of this commit with the same pattern and options, and their parts are disjoint and together cover the suite.
+- Both selection downloads succeeded. Each named archive goes directly into its own
+  `selection/test-selection-part-1` or `selection/test-selection-part-2` directory.
+- Both jobs listed the same complete suite for this commit and used the workflow's
+  pattern and compiler options. Each part matches its computed selection. The two
+  CI parts and the three physical desktop identities cover the inventory exactly
+  once. The gate reports those identities separately. Their successful execution
+  must be verified from the physical Mac record before release.
 
 A run qualifies for a release only when the release gate succeeded; the run is then shown as successful. **Re-run failed jobs** repeats only the failed jobs and the release gate in the same run, for the same commit; the artifact and results of successful jobs stay. A repeated package job replaces the artifact with one of the same commit and run. Never combine jobs or artifacts of different runs, and never re-run a job of a run whose commit is not the intended release commit.
 

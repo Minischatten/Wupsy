@@ -402,10 +402,25 @@ import XCTest
         XCTAssertEqual(
             Localization.string(key: prefix + "menu", language: "de"),
             "Mit anderem Pfad verknüpfen")
+        let usesGerman = Localization.bundle.preferredLocalizations.first == "de"
+        for (key, german, english) in [
+            ("groupLabel", "Verknüpfter Pfad (Gruppe 3)", "Linked path (group 3)"),
+            ("unlinkGroup", "Verknüpfung lösen (Gruppe 3)", "Unlink Path (Group 3)"),
+        ] {
+            for (language, expected) in [("de", german), ("en", english)] {
+                let template = Localization.string(key: prefix + key, language: language)
+                XCTAssertEqual(
+                    String(format: template, locale: Locale(identifier: language), 3), expected, key
+                )
+            }
+            XCTAssertEqual(WSSPathLinkText.format(key, 3), usesGerman ? german : english, key)
+        }
         XCTAssertEqual(
-            WSSPathLinkText.format("groupLabel", 3), "Verknüpfter Pfad (Gruppe 3)")
+            Localization.string(key: prefix + "menu", language: "en"), "Link with Another Path")
+        XCTAssertEqual(Localization.string(key: prefix + "unlink", language: "en"), "Unlink Path")
         XCTAssertEqual(
-            WSSPathLinkText.format("unlinkGroup", 3), "Verknüpfung lösen (Gruppe 3)")
+            Localization.string(key: "editor.path.group.keep.link", language: "en"),
+            "The link was not created. No layer was changed.")
         XCTAssertEqual(
             Localization.string(key: "editor.path.group.keep.link", language: "de"),
             "Die Verknüpfung wurde nicht erstellt. Keine Ebene wurde geändert.")
