@@ -252,7 +252,7 @@ In **Settings → Library**:
 
 A backup is **not encrypted** and may contain private images, web sources and metadata, so store it privately. Backup fails if wallpaper source data is missing from the library. An optimized copy cannot replace it. Restore backups containing new scene features such as particles, image rotation or linked paths in a version that supports those features. While a backup or restore runs, other library changes wait.
 
-**Before updating**, keep a backup made with your current version. Wupsy 0.10.0 and earlier may reject backups containing linked paths or Music Notes surfaces, even on hidden layers or with the surface turned off. If filenames contain decomposable characters such as ä or é, these versions cannot verify or restore new backups.
+Back up your library **before updating**. Keep this backup in case you want to return to your previous version of Wupsy. Older versions may be unable to restore backups made with newer versions.
 
 ## Frequently asked questions
 

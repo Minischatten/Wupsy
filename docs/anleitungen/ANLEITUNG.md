@@ -252,7 +252,7 @@ Unter **Einstellungen → Mediathek**:
 
 Eine Sicherung ist **nicht verschlüsselt** und kann private Bilder, Web-Quellen und Metadaten enthalten; bewahre sie daher privat auf. Fehlen Quelldaten eines Hintergrundbilds in der Mediathek, scheitert die Sicherung. Eine optimierte Kopie reicht nicht aus. Eine Sicherung mit neuen Szenenfunktionen wie Partikeln, Bildrotation oder verknüpften Pfaden solltest du in einer Version wiederherstellen, die diese Funktionen unterstützt. Während eine Sicherung oder Wiederherstellung läuft, warten andere Änderungen an der Mediathek.
 
-**Vor dem Update** behalte eine Sicherung aus deiner bisherigen Version. Wupsy 0.10.0 und älter können Sicherungen mit verknüpften Pfaden oder Musiknotenoberflächen ablehnen, selbst bei ausgeblendeten Ebenen oder ausgeschalteter Oberfläche. Enthalten Dateinamen zerlegbare Zeichen wie ä oder é, können diese Versionen neue Sicherungen weder prüfen noch wiederherstellen.
+Erstelle **vor einem Update** eine Sicherung deiner Mediathek. Bewahre sie auf, falls du später zur vorherigen Wupsy-Version zurückkehren möchtest. Sicherungen aus neueren Versionen lassen sich mit älteren Versionen möglicherweise nicht wiederherstellen.
 
 ## Häufige Fragen
 

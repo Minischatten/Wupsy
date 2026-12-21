@@ -19,7 +19,7 @@ The **Seed** near the bottom of the inspector decides which note shows which sym
 
 ## Give notes a texture
 
-1. Select the Music Notes layer and open **Surface** → **Choose Texture …** in the inspector.
+1. To customize the Music Notes surface, select the Music Notes layer and open **Surface** → **Choose Texture …** in the inspector.
 2. Compare the thumbnails and choose **Color Waves**, **Brushed Metal**, **Woven Fabric**, **Grid**, **Marble**, or **Transparency Gradient**. Use **Choose Custom Image / Texture …** to open a single PNG, JPEG, HEIC, or TIFF image.
 3. Check the preview, name, and pixel dimensions in the inspector. The texture moves with each symbol on the layer. Staff lines stay unchanged.
 
@@ -115,7 +115,7 @@ it. Bulges caused by grips at neighboring anchors may remain.
 
 ## Link paths
 
-A link lets several layers follow the same curve, for example notes, a Particles light band and a Slime flow. When you change the shape on one layer, it changes the same way on every linked layer. The effects themselves keep their own settings.
+Path linking lets several layers follow the same curve, for example notes, a Particles light band and a Slime flow. When you change the shape on one layer, it changes the same way on every linked layer. The effects themselves keep their own settings.
 
 You can link Music Notes, [Particles](PARTICLES.md#link-the-path-with-other-layers) with **Open Bézier Path** or **Closed Bézier Path**, and [Slime](SLIME.md#link-the-path-with-other-layers) with a path. The layer needs a stored path. Hidden layers, Music Notes set to **Linear** and Slime in a dripping mode that kept its path can be linked too.
 

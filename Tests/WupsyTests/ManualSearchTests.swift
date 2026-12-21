@@ -242,6 +242,44 @@ final class ManualSearchCoreTests: XCTestCase {
 
     // MARK: The bundled manual
 
+    func testFeatureQueriesFindBundledInstructions() throws {
+        let library = try ManualLibrary(source: XCTUnwrap(ManualSource.bundled))
+        for language in ManualLanguage.allCases {
+            let documents = try library.manifest.chapters.map {
+                try library.document(chapter: $0.id, language: language)
+            }
+            let index = ManualSearchIndex(language: language, documents: documents)
+            func check(_ chapter: String, _ section: String, _ queries: [String]) {
+                for query in queries {
+                    for input in [query, "\"\(query)\""] {
+                        let hits = ManualSearch.search(ManualSearchTerms.parse(input), in: index)
+                        XCTAssertTrue(
+                            hits.contains { $0.chapterID == chapter && $0.sectionID == section },
+                            "\(language) \(input) → \(chapter)#\(section)")
+                    }
+                }
+            }
+            switch language {
+            case .de:
+                check(
+                    "music-notes", "noten-mit-einer-textur-gestalten",
+                    ["Musiknotenoberfläche", "Textur auswählen"])
+                check("music-notes", "pfade-verknüpfen", ["Pfadverknüpfung", "Pfade verknüpfen"])
+                check(
+                    "editor", "arbeitsfläche-und-vorschau",
+                    ["Einzelbildsteuerung", "Einzelbild vor"])
+            case .en:
+                check(
+                    "music-notes", "give-notes-a-texture",
+                    ["Music Notes surface", "Choose Texture"])
+                check("music-notes", "link-paths", ["Path linking", "Link paths"])
+                check(
+                    "editor", "canvas-and-preview",
+                    ["Frame stepping", "frame-by-frame", "Next frame"])
+            }
+        }
+    }
+
     func testSearchWorksOnEveryBundledChapterInBothLanguages() throws {
         let library = try ManualLibrary(source: XCTUnwrap(ManualSource.bundled))
         for language in ManualLanguage.allCases {

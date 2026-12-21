@@ -19,7 +19,7 @@ Der **Seed** unten im Inspektor entscheidet, welche Note welches Symbol zeigt un
 
 ## Noten mit einer Textur gestalten
 
-1. Wähle die Musiknotenebene und öffne im Inspektor **Oberfläche** → **Textur auswählen …**.
+1. Um die Musiknotenoberfläche zu gestalten, wähle die Musiknotenebene und öffne im Inspektor **Oberfläche** → **Textur auswählen …**.
 2. Vergleiche die kleinen Vorschaubilder und wähle **Farbwellen**, **Gebürstetes Metall**, **Gewebe**, **Gitter**, **Marmor** oder **Transparenzverlauf**. Über **Eigenes Bild / eigene Textur …** kannst du ein einzelnes PNG-, JPEG-, HEIC- oder TIFF-Bild öffnen.
 3. Prüfe Vorschau, Namen und Pixelmaße im Inspektor. Die Textur bewegt sich mit jedem Symbol der Ebene. Die Notenlinien bleiben unverändert.
 
@@ -117,7 +117,7 @@ Nachbaranker ausgehen, können bestehen bleiben.
 
 ## Pfade verknüpfen
 
-Mit einer Verknüpfung folgen mehrere Ebenen derselben Kurve, zum Beispiel Noten, ein Lichtband aus Partikeln und ein Schleimfluss. Änderst du die Form an einer Ebene, ändert sie sich an allen verknüpften Ebenen gleich. Die Effekte selbst bleiben getrennt einstellbar.
+Mit einer Pfadverknüpfung folgen mehrere Ebenen derselben Kurve, zum Beispiel Noten, ein Lichtband aus Partikeln und ein Schleimfluss. Änderst du die Form an einer Ebene, ändert sie sich an allen verknüpften Ebenen gleich. Die Effekte selbst bleiben getrennt einstellbar.
 
 Verknüpfen lassen sich Musiknoten, [Partikel](PARTIKEL.md#pfad-mit-anderen-ebenen-verknüpfen) mit **Offener Bézierpfad** oder **Geschlossener Bézierpfad** und [Schleim](SCHLEIM.md#pfad-mit-anderen-ebenen-verknüpfen) mit einem Pfad. Die Ebene braucht einen gespeicherten Pfad. Ausgeblendete Ebenen, Musiknoten auf **Linear** und Schleim in einem Tropfmodus mit erhaltenem Pfad kannst du ebenfalls verknüpfen.
 
