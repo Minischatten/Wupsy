@@ -105,7 +105,7 @@ actor ManagedWallpaperStore {
                 detail: "Special file")
         }
     }
-    nonisolated static func inspectTree(_ root: URL) throws {
+    nonisolated static func inspectTree(_ root: URL, cancellable: Bool = true) throws {
         let keys: Set<URLResourceKey> = [.isSymbolicLinkKey, .isRegularFileKey, .isDirectoryKey]
         try inspectEntry(root)
         if try root.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true {
@@ -113,7 +113,7 @@ actor ManagedWallpaperStore {
             // accepting an incomplete enumeration.
             var pending = [root]
             while let directory = pending.popLast() {
-                try Task.checkCancellation()
+                if cancellable { try Task.checkCancellation() }
                 for child in try FileManager.default.contentsOfDirectory(
                     at: directory, includingPropertiesForKeys: Array(keys))
                 {

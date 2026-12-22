@@ -4,6 +4,25 @@ import UniformTypeIdentifiers
 
 enum LibraryBackupCheckpoint: CaseIterable { case snapshot, archive, verification, publication }
 
+/// The end of one backup. `complete` and `incomplete` both mean that the verified
+/// backup exists under its final name.
+enum LibraryBackupResult {
+    case complete(URL, LibraryBackupManifest)
+    /// Published, but marked as incomplete; not a full copy of the library.
+    case incomplete(URL, LibraryBackupManifest)
+    /// The user closed the file dialog or cancelled the running backup.
+    case cancelled
+    /// Another backup or restore is active; nothing was started.
+    case unavailable(Error)
+    case failed(LibraryBackupPhase, Error)
+
+    init(published manifest: LibraryBackupManifest, at url: URL) {
+        self =
+            manifest.completeness == "complete"
+            ? .complete(url, manifest) : .incomplete(url, manifest)
+    }
+}
+
 @MainActor final class LibraryBackupCoordinator: ObservableObject {
     @Published private(set) var running = false
     @Published private(set) var progressState = LibraryBackupProgressState(phase: .analysis)
@@ -12,17 +31,46 @@ enum LibraryBackupCheckpoint: CaseIterable { case snapshot, archive, verificatio
     private var panel: NSPanel?
     private var jobLease: MaintenanceCoordinator.Lease?
     private let maintenance: MaintenanceCoordinator
-    init(maintenance: MaintenanceCoordinator? = nil) { self.maintenance = maintenance ?? .shared }
+    private let chooseDestination: () -> URL?
+    private let perform: Perform
+    typealias Perform = (
+        _ storage: URL, _ destination: URL, _ preferences: LibraryBackupPreferences,
+        _ release: @escaping @MainActor () -> Void,
+        _ progress: @escaping @Sendable (LibraryBackupProgressState) -> Void
+    ) async throws -> LibraryBackupManifest
+    /// Tests replace the file dialog and wrap the work.
+    init(
+        maintenance: MaintenanceCoordinator? = nil,
+        chooseDestination: @escaping () -> URL? = LibraryBackupCoordinator.askForDestination,
+        perform: @escaping Perform = {
+            try await LibraryBackupCoordinator.perform(
+                storage: $0, destination: $1, preferences: $2, release: $3, progress: $4)
+        }
+    ) {
+        self.maintenance = maintenance ?? .shared
+        self.chooseDestination = chooseDestination
+        self.perform = perform
+    }
 
+    /// Backup from the settings: reports the result in the usual message.
     func start(library: Library) {
         guard !running else { return }
-        do { jobLease = try maintenance.reserve(.backup) } catch {
-            let alert = NSAlert()
-            alert.messageText = BackupText.unavailable.text
-            alert.informativeText = BackupErrorPresentation.detail(error)
-            alert.runModal()
-            return
+        begin(library: library, finished: Self.present)
+    }
+    /// Same dialog, progress and backup without a final message; the caller gets the
+    /// result. The maintenance job has already ended then. `cancel()` ends a running
+    /// backup, cancelling the calling task does not.
+    func run(library: Library) async -> LibraryBackupResult {
+        await withCheckedContinuation { continuation in
+            // The file dialog must not hold the main queue, see MessageAlert.
+            RunLoop.main.perform(inModes: [.common]) {
+                MainActor.assumeIsolated {
+                    self.begin(library: library) { continuation.resume(returning: $0) }
+                }
+            }
         }
+    }
+    static func askForDestination() -> URL? {
         let save = NSSavePanel()
         save.title = BackupText.saveTitle.text
         save.message =
@@ -33,9 +81,20 @@ enum LibraryBackupCheckpoint: CaseIterable { case snapshot, archive, verificatio
         save.canCreateDirectories = true
         save.nameFieldStringValue = BackupText.suggestedFilename()
         NSApp.activate(ignoringOtherApps: true)
-        guard save.runModal() == .OK, let destination = save.url else {
+        return save.runModal() == .OK ? save.url : nil
+    }
+    /// Calls `finished` exactly once, after the maintenance job was released.
+    private func begin(
+        library: Library, finished: @escaping @MainActor (LibraryBackupResult) -> Void
+    ) {
+        do { jobLease = try maintenance.reserve(.backup) } catch {
+            finished(.unavailable(error))
+            return
+        }
+        guard let destination = chooseDestination() else {
             jobLease?.finish()
             jobLease = nil
+            finished(.cancelled)
             return
         }
         running = true
@@ -61,10 +120,9 @@ enum LibraryBackupCheckpoint: CaseIterable { case snapshot, archive, verificatio
                 // Main-actor preferences and organization are copied without suspension.
                 let preferences = try library.backupPreferences
                 let storage = library.backupStorage
-                let manifest = try await Self.perform(
-                    storage: storage, destination: destination,
-                    preferences: preferences, release: { lease = nil },
-                    progress: { [weak self] value in
+                let manifest = try await perform(
+                    storage, destination, preferences, { lease = nil },
+                    { [weak self] value in
                         phaseTracker.phase = value.phase
                         Task { @MainActor in
                             guard let self, self.running else { return }
@@ -73,38 +131,49 @@ enum LibraryBackupCheckpoint: CaseIterable { case snapshot, archive, verificatio
                     })
                 lease = nil
                 finish()
-                let alert = NSAlert()
-                alert.messageText = LibraryBackupCompletionSummary.title(manifest)
-                alert.informativeText = LibraryBackupCompletionSummary.detail(manifest)
-                // Lay out the standard alert first, then move only its app icon.
-                alert.layout()
-                if let content = alert.window.contentView {
-                    @MainActor func appIcon(in view: NSView) -> NSImageView? {
-                        if let image = view as? NSImageView, image.image == alert.icon {
-                            return image
-                        }
-                        return view.subviews.lazy.compactMap { appIcon(in: $0) }.first
-                    }
-                    if let icon = appIcon(in: content), let container = icon.superview {
-                        let center = container.convert(
-                            NSPoint(x: content.bounds.midX, y: 0), from: content)
-                        icon.setFrameOrigin(
-                            NSPoint(x: center.x - icon.frame.width / 2, y: icon.frame.minY))
-                    }
-                }
-                MessageAlert.show(alert)
+                finished(.init(published: manifest, at: destination))
             } catch {
                 lease = nil
                 let failedPhase = phaseTracker.phase
                 finish()
-                if !(error is CancellationError) {
-                    let alert = NSAlert()
-                    alert.messageText = failedPhase.failureTitle
-                    alert.informativeText = BackupErrorPresentation.detail(error)
-                    MessageAlert.show(alert)
+                finished(error is CancellationError ? .cancelled : .failed(failedPhase, error))
+            }
+        }
+    }
+    private static func present(_ result: LibraryBackupResult) {
+        let alert = NSAlert()
+        switch result {
+        case .cancelled: return
+        case .unavailable(let error):
+            alert.messageText = BackupText.unavailable.text
+            alert.informativeText = BackupErrorPresentation.detail(error)
+            // Reported directly from the button, not from a task.
+            MessageAlert.run(alert)
+            return
+        case .failed(let phase, let error):
+            alert.messageText = phase.failureTitle
+            alert.informativeText = BackupErrorPresentation.detail(error)
+        case .complete(_, let manifest), .incomplete(_, let manifest):
+            alert.messageText = LibraryBackupCompletionSummary.title(manifest)
+            alert.informativeText = LibraryBackupCompletionSummary.detail(manifest)
+            // Lay out the standard alert first, then move only its app icon.
+            alert.layout()
+            if let content = alert.window.contentView {
+                @MainActor func appIcon(in view: NSView) -> NSImageView? {
+                    if let image = view as? NSImageView, image.image == alert.icon {
+                        return image
+                    }
+                    return view.subviews.lazy.compactMap { appIcon(in: $0) }.first
+                }
+                if let icon = appIcon(in: content), let container = icon.superview {
+                    let center = container.convert(
+                        NSPoint(x: content.bounds.midX, y: 0), from: content)
+                    icon.setFrameOrigin(
+                        NSPoint(x: center.x - icon.frame.width / 2, y: icon.frame.minY))
                 }
             }
         }
+        MessageAlert.show(alert)
     }
     func cancel() { task?.cancel() }
     private func finish() {

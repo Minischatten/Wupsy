@@ -105,7 +105,8 @@ final class LibraryBackupStaging {
         else {
             throw LibraryBackupError("Snapshot ownership changed; cleanup refused.")
         }
-        try ManagedWallpaperStore.inspectTree(url)
+        // Cleanup after a cancellation runs in the cancelled task and must still finish.
+        try ManagedWallpaperStore.inspectTree(url, cancellable: false)
         try FileManager.default.removeItem(at: url)
     }
 }
