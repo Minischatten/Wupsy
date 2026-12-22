@@ -9,16 +9,28 @@ if [ $# -ne 1 ] || [ -z "$1" ]; then
     exit 2
 fi
 # Sparkle's strict settings are always present. Without a key it refuses to start, so
-# a missing production configuration can never lead to unverified updates. The values
-# below are only for isolated tests on this Mac; verify-dmg.py rejects such an app.
-UPDATE_TEST=""
+# a missing production configuration can never lead to unverified updates. The production
+# key and feed come from update-settings.json as soon as it holds a public key.
+SETTINGS="$ROOT/scripts/update-settings.json"
+UPDATE_KEY="$(/usr/bin/plutil -extract publicKey raw -o - "$SETTINGS")"
+UPDATE_FEED="$(/usr/bin/plutil -extract feedURL raw -o - "$SETTINGS")"
+UPDATE_SOURCE=""
+if [ -n "$UPDATE_KEY" ]; then
+    if [[ ! "$UPDATE_KEY" =~ ^[A-Za-z0-9+/]{43}=$ ]] || [[ ! "$UPDATE_FEED" =~ ^https://[A-Za-z0-9.:/_-]+$ ]]; then
+        echo "Invalid update-settings.json." >&2
+        exit 1
+    fi
+    UPDATE_SOURCE="<key>SUPublicEDKey</key><string>$UPDATE_KEY</string>
+<key>SUFeedURL</key><string>$UPDATE_FEED</string>"
+fi
+# These values are only for isolated tests on this Mac; verify-dmg.py rejects such an app.
 if [ -n "${UPDATE_TEST_PUBLIC_KEY:-}${UPDATE_TEST_FEED_URL:-}" ]; then
     if [[ ! "${UPDATE_TEST_PUBLIC_KEY:-}" =~ ^[A-Za-z0-9+/]{43}=$ ]] \
         || [[ ! "${UPDATE_TEST_FEED_URL:-}" =~ ^https://localhost:[0-9]+/[A-Za-z0-9._/-]+$ ]]; then
         echo "UPDATE_TEST_PUBLIC_KEY (Ed25519, Base64) and UPDATE_TEST_FEED_URL (https://localhost:<port>/<file>) are only valid together." >&2
         exit 1
     fi
-    UPDATE_TEST="<key>SUPublicEDKey</key><string>$UPDATE_TEST_PUBLIC_KEY</string>
+    UPDATE_SOURCE="<key>SUPublicEDKey</key><string>$UPDATE_TEST_PUBLIC_KEY</string>
 <key>SUFeedURL</key><string>$UPDATE_TEST_FEED_URL</string>"
 fi
 cat > "$1" <<PLIST
@@ -47,7 +59,7 @@ cat > "$1" <<PLIST
 <key>SUAutomaticallyUpdate</key><false/>
 <key>SUAllowsAutomaticUpdates</key><false/>
 <key>SUAllowsPackageUpdates</key><false/>
-$UPDATE_TEST
+$UPDATE_SOURCE
 <key>UTExportedTypeDeclarations</key><array><dict>
 <key>UTTypeIdentifier</key><string>com.wirdschonsoftware.wupsy.playlist-entry</string>
 <key>UTTypeDescription</key><string>Wupsy playlist entry</string>

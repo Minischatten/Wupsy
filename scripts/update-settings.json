@@ -1,0 +1,7 @@
+{
+  "publicKey": "oZoj6WQ2HNrgUbtM4nEm1J6PNiEiE475gNx78kq5qoQ=",
+  "keychainAccount": "wupsy",
+  "repository": "Minischatten/Wupsy",
+  "feedURL": "https://github.com/Minischatten/Wupsy/releases/latest/download/appcast.xml",
+  "downloadURL": "https://github.com/Minischatten/Wupsy/releases/download/v{version}/Wupsy-{version}.dmg"
+}

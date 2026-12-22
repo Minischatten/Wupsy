@@ -1164,7 +1164,7 @@ Paths are descriptor-relative/no-follow where required. Reject symlink traversal
 
 ## Update installation
 
-`UpdateInstallCoordinator` runs one update against the abstract `UpdateEngine`; `UpdateInstallPresentation` shows it. `SparkleUpdateEngine` is the only file that imports Sparkle and uses its public interfaces only. Regular builds contain no update key or feed yet: Sparkle refuses to start, a manual search reports that checking is not possible and an automatic search stays silent. A release needs both.
+`UpdateInstallCoordinator` runs one update against the abstract `UpdateEngine`; `UpdateInstallPresentation` shows it. `SparkleUpdateEngine` is the only file that imports Sparkle and uses its public interfaces only. The production key and feed address come only from `scripts/update-settings.json`. While its key is empty, builds carry neither: Sparkle refuses to start, a manual search reports that checking is not possible and an automatic search stays silent. [Signed updates](../DISTRIBUTION.md#signed-updates) describes the publishing side.
 
 - All decisions (editors, backup, consent to an incomplete backup) come before the download. A prepared update is approved or withdrawn in the same call and never waits for the user: from that point any end of the process installs it.
 - Only `approved` may lead to an installation. Every other orderly quit withdraws the update first. A withdrawal counts only once the engine is idle; if that cannot be confirmed, Wupsy refuses to quit until the user allows it.

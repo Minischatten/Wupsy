@@ -4,6 +4,7 @@
 
 The app itself is never changed; the copies live in a temporary folder.
 """
+import json
 import os
 import plistlib
 import shutil
@@ -111,7 +112,7 @@ class VerifyApp(unittest.TestCase):
         for values in ({'SUPublicEDKey': KEY}, {'SUFeedURL': FEED}, {'SUPublicEDKey': KEY, 'SUFeedURL': FEED}):
             with self.subTest(values):
                 self.info.update(values)
-                self.rejected('no production values')
+                self.rejected('Unexpected update key or feed')
                 for key in values:
                     del self.info[key]
         self.info.update({'SUPublicEDKey': KEY, 'SUFeedURL': FEED})
@@ -121,6 +122,23 @@ class VerifyApp(unittest.TestCase):
                 original, self.info[key] = self.info[key], value
                 self.rejected('Invalid update test', allow_test=True)
                 self.info[key] = original
+
+    def test_only_the_production_key_and_feed(self):
+        feed = 'https://github.com/Minischatten/Wupsy/releases/latest/download/appcast.xml'
+        source = Path(self.folder.name) / 'settings.json'
+        original, verifier.UPDATE_SOURCE = verifier.UPDATE_SOURCE, source
+        self.addCleanup(setattr, verifier, 'UPDATE_SOURCE', original)
+        source.write_text(json.dumps({'publicKey': KEY, 'feedURL': feed}))
+        self.info.pop('SUPublicEDKey', None)
+        self.info.pop('SUFeedURL', None)
+        self.rejected('Unexpected update key or feed')
+        self.info.update({'SUPublicEDKey': KEY, 'SUFeedURL': feed})
+        self.verify()
+        for key, value in (('SUPublicEDKey', 'B' * 42 + 'A='), ('SUFeedURL', FEED), ('SUFeedURL', feed + 'x')):
+            with self.subTest(key, value=value):
+                self.info[key] = value
+                self.rejected('Unexpected update key or feed')
+                self.info.update({'SUPublicEDKey': KEY, 'SUFeedURL': feed})
 
     def test_native_code_and_nested_apps_elsewhere(self):
         for place in ('Contents/MacOS/helper', 'Contents/Resources/helper'):

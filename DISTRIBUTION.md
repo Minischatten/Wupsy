@@ -19,12 +19,12 @@ The DMG contains `Wupsy.app` and an `Applications` symlink to `/Applications`, w
 
 ### Embedded Sparkle framework
 
-The app embeds the official [Sparkle](https://sparkle-project.org/) 2.11.0 package, prepared for a later update function. Wupsy does not use it yet: no code starts an updater, and the existing update check is unchanged.
+The app embeds the official [Sparkle](https://sparkle-project.org/) 2.11.0 package, which installs updates from the [signed feed](#signed-updates).
 
 - `Package.swift` names the address and SHA-256 checksum of the release archive. SwiftPM stops the build on any other content. The archive is not part of the repository, so the first build needs network access.
 - `build-app.sh` copies the framework unchanged into `Contents/Frameworks` and signs only the app afterwards. Sparkle's own ad-hoc signatures stay. `verify-app.py` compares every file, link and executable bit with a pinned digest and allows no other native code, library or search path.
 - Wupsy itself is arm64 only. Sparkle also contains Intel code, which stays because removing it would change the official framework.
-- Info.plist always contains the strict update settings. There is no production key or feed yet. Without a key Sparkle refuses to start, so a missing configuration never leads to unverified updates.
+- Info.plist always contains the strict update settings. `scripts/update-settings.json` is the only source of the production key and feed address. While its `publicKey` is empty, builds carry neither: Sparkle refuses to start, so a missing configuration never leads to unverified updates. Once it is set, `verify-app.py` rejects every build with other values.
 - For isolated tests, `UPDATE_TEST_PUBLIC_KEY` and `UPDATE_TEST_FEED_URL` (only `https://localhost:<port>/…`) add test values to an app build. `build-dmg.sh` and `verify-dmg.py` reject such a build.
 - `python3 scripts/test-verify-app.py <Wupsy.app>` proves that damaged or relaxed copies are rejected.
 - SwiftPM looks for GitHub credentials in the keychain when it downloads the archive and can wait for a macOS prompt. The download is public. The build scripts turn this off; for other first builds run `swift package --disable-keychain --disable-netrc resolve` once.
@@ -32,6 +32,108 @@ The app embeds the official [Sparkle](https://sparkle-project.org/) 2.11.0 packa
 A new Sparkle version needs a separate decision: new address and checksum, `SPARKLE_DIGEST` (`verify-app.py --digest <Sparkle.framework>`), license text, and a renewed check of the update behavior.
 
 Wallpaper files are never included. New wallpaper imports are copied into the user’s managed Application Support library; historical external entries retain their existing paths.
+
+## Signed updates
+
+Binding for every release from the first one that contains the production key. Installed copies accept an
+update only if both the feed and the DMG carry a valid Ed25519 signature of the key inside the installed app.
+Personal steps are in the [checklist](docs/UPDATE-CHECKLISTE.md) (German).
+
+### Responsibilities
+
+| Who | What |
+|---|---|
+| GitHub Actions | builds and checks the DMG, records its origin; never has a signing key |
+| Project maintainer, in person | creates, backs up and uses the private key; confirms every keychain prompt; publishes |
+| Development agents | prepare, check and compare files; never see, request or use the production key, never confirm its prompts, never publish |
+
+### Signing key
+
+- The private key lives in the maintainer's login keychain (account `wupsy`), with an encrypted copy as an
+  attachment in KeePassXC and the separately stored backups of that database. It never goes to GitHub, the
+  repository, project files, logs, chats or build output. Only the public key is versioned.
+- `scripts/update-key.sh` creates, backs up, checks and restores it with the official Sparkle 2.11.0 tools and
+  `keepassxc-cli`. The key passes only through memory and pipes. Do not use `generate_keys -x`: it writes the
+  key unencrypted to disk.
+- Choose **Allow**, not **Always Allow**, in the keychain prompts. A signature then always needs the password.
+- `check-backup` proves that the copy belongs to the public key and can sign. It leaves the keychain
+  unchanged. Never delete the production key to test the backup.
+
+**Loss of keychain and backup.** Existing installations can never be updated again: without Developer ID and
+with the strict settings Sparkle has no fallback. Create a new key, publish a release that contains it and
+announce that everyone has to install it manually once. Never relax the settings instead.
+
+**Suspected compromise.** Stop publishing. Secure the GitHub account first (sessions, tokens, password): the
+feed address is fixed, so a stolen key alone reaches users only together with control over the releases or the
+connection to them. Check the published files with `published`. Then rotate the key and tell users to install the new version
+manually from the release page, because an attacker could sign an update for the old key as well.
+
+**Planned rotation.** `SUAllowsKeyRotationBeforeExtraction` is off, so feed and DMG always have to match the key
+that is already installed. One transition release contains the new public key and is still signed with the old
+private key; every later one is signed only with the new key. Whoever skips the transition release must install
+manually, so it should stay the latest release for a long time. Keep the old key until then.
+`update-release.py` deliberately rejects such a release, because signature and embedded key differ. A rotation
+needs its own decision, an extension of the tool and a test with real updates.
+
+### From the CI image to the release
+
+`scripts/update-release.py` does all of this from a clean checkout of the release commit. It needs the Python
+environment of the [layout check](#python-environment-for-the-layout-check). Every deviation ends with exit
+status 1 and stops the release. There is no option to skip a check.
+
+1. `prepare` copies the original CI DMG into a new release folder and checks it. Nothing is signed.
+2. `sign` repeats all checks on that copy, signs it with the key from the login keychain, writes
+   `appcast.xml`, signs it and verifies both signatures with Apple's CryptoKit instead of Sparkle's code.
+   A signature that does not match the public key inside the DMG leaves no appcast behind.
+3. `verify` repeats the complete check at any time without the private key.
+4. The maintainer creates a **draft** release with exactly the three files of `upload/`, downloads them again
+   and runs `compare`: every byte must be equal.
+5. The maintainer publishes the draft as the latest release, not as a pre-release. DMG and feed become
+   available together.
+6. `published` downloads the files from the public addresses, compares every byte and checks tag, commit,
+   "latest" state and file list.
+7. Update an installed previous version through Wupsy.
+
+The DMG is never changed or rebuilt after step 1. Never publish an unsigned or foreign file "for now".
+
+Checked in steps 1 to 3, besides the [artifact checks](#release-artifact-checks):
+
+- clean checkout; origin file of the CI run and [manual acceptance](#manual-release-acceptance) for exactly this
+  commit, version, build and checksum; tag matches the version and does not point elsewhere;
+- version **and** build higher than in the published DMG, which must be the latest release on GitHub;
+- Info.plist equal to the one the sources generate: bundle ID, version, build, minimum macOS, production key,
+  feed address and all strict settings (S9d: a feed that promises another version than the DMG contains);
+- the pinned Sparkle 2.11.0 framework file by file, and the code signature of the app, the framework and each
+  helper for all architectures (C2: damaged embedded helper);
+- arm64, minimum macOS in the executable, license files equal to the sources, no test addresses, key files, logs
+  or other unexpected content;
+- release notes in German and English: present, different, in the expected language, valid plain text;
+- feed: signed as a whole, exactly one update, only the known elements, all values equal to the DMG, exact size
+  and address, valid archive signature. No deltas, linked notes or other formats.
+
+A missing or swapped language always stops a release. The app still shows the other language if one is missing;
+that fallback is only for unexpected cases and never a reason to publish.
+
+The checks prevent faulty releases. They do not remove the known runtime risks of Sparkle during an installation
+(see [architecture](docs/ARCHITECTURE.md#update-installation)).
+
+Tests: `<layout python> scripts/test-update-release.py <DMG from build-dmg.sh>` runs the complete way and all
+counter-checks with a throwaway key, without keychain or network. Run it after every change to these scripts and
+before the first signature of a release.
+
+### Incomplete or faulty releases
+
+- **Before publishing:** delete the draft, correct the cause and start with a new release folder. A changed DMG
+  needs a new CI run and a new acceptance.
+- **Feed missing or wrong, DMG correct:** automatic checks stay silent and manual checks report an error; nobody
+  gets an unverified update. Upload the verified `appcast.xml` of the release folder and run `published`.
+- **Faulty app:** mark the previous release as the latest one again, so that its feed is served. If that release
+  has no feed, checks fail safely. Then publish a corrected release with a higher version and build. Sparkle never
+  goes back to an older version, so users who already updated need the corrected one.
+- Never replace a published DMG and never reuse a version or build number.
+
+The automatic GitHub search in Wupsy is only a hint. The offer itself always comes from the signed feed, so every
+latest release must contain one.
 
 ## Apple-trusted releases
 
@@ -263,9 +365,9 @@ Before step 1, change the version-dependent values in one preparation commit: `V
    shasum -a 256 -c Wupsy-*.dmg.sha256
    ```
 
-Test the downloaded DMG's installation and app startup before release. A maintainer then creates the release tag at the exact source commit used by the successful run and uploads the verified DMG and its matching `.sha256` file to the GitHub release, rather than uploading the enclosing Actions artifact ZIP. The checksum refers to the DMG, not the artifact ZIP. Further release obligations (README files, website) are in [PROJECT.md](PROJECT.md#releases).
+Test the downloaded DMG's installation and app startup before release. A maintainer then creates the release tag at the exact source commit used by the successful run and uploads the verified DMG, its matching `.sha256` file and the signed `appcast.xml` to a draft release as described in [signed updates](#signed-updates), rather than uploading the enclosing Actions artifact ZIP. The checksum refers to the DMG, not the artifact ZIP. Further release obligations (README files, website) are in [PROJECT.md](PROJECT.md#releases).
 
-CI uses no signing secrets. It uploads development artifacts only; it does not create tags, publish GitHub releases or notarize the app. Preview releases must say they are ad-hoc signed, not Developer ID signed and not notarized. Verify that no personal wallpaper assets or local paths enter the archive. The local build procedure above remains an alternative for maintainers.
+CI uses no signing secrets, neither for Apple nor for updates. It uploads development artifacts only; it does not create tags, publish GitHub releases or notarize the app. Preview releases must say they are ad-hoc signed, not Developer ID signed and not notarized. Verify that no personal wallpaper assets or local paths enter the archive. The local build procedure above remains an alternative for maintainers.
 
 See [third-party notices](THIRD-PARTY-NOTICES.md) for current attribution and historical provenance limits. No personal wallpaper media is included. Branding reuse is separately described in [German](BRANDING.md) and [English](BRANDING.en.md), subject to existing rights.
 

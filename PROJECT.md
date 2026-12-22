@@ -150,6 +150,14 @@ requires `verify-release-vm.sh --artifact` with `--abnahme <file>` bound to comm
 checksum. Only exit 0 qualifies. Exit 3 leaves layout unverified and `--nur-technisch` exits 4 on technical
 success. Full mode is for development. `--require-manual` checks only the built-in manual.
 
+### Signed updates
+
+Every release needs a signed `appcast.xml` made with `scripts/update-release.py`. Any deviation stops the
+release ([process](DISTRIBUTION.md#signed-updates)). Sign only the accepted original CI DMG, never change it
+afterwards, and never relax the update settings. Only the project maintainer creates, backs up and uses the
+private key and publishes. Agents never see, request or use it and never confirm its keychain prompts. It never
+enters GitHub, the repository, logs or chats.
+
 ## Testing and GitHub CI
 
 - Run targeted local tests and checks after each implementation, not repeated full runs. Report skipped

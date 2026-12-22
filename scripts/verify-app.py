@@ -20,6 +20,8 @@ MANUAL_LANGUAGES = ('de', 'en')
 MANUAL_FILE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]*\.md$')
 MANUAL_SOURCE = Path(__file__).resolve().parent.parent / 'docs' / 'anleitungen'
 
+UPDATE_SOURCE = Path(__file__).resolve().parent / 'update-settings.json'
+
 
 SPARKLE = Path('Contents/Frameworks/Sparkle.framework')
 SPARKLE_LIBRARY = '@rpath/Sparkle.framework/Versions/B/Sparkle'
@@ -74,9 +76,12 @@ def verify_sparkle(app, info, allow_test):
         raise ValueError(f'Unexpected update settings: {settings}')
     if 'NSAppTransportSecurity' in info:
         raise ValueError('App Transport Security must not be relaxed')
-    if key is not None or feed is not None:
+    production = json.loads(UPDATE_SOURCE.read_text(encoding='utf-8'))
+    # Before the first production key, apps carry neither key nor feed.
+    expected = (production['publicKey'], production['feedURL']) if production['publicKey'] else (None, None)
+    if (key, feed) != expected:
         if not allow_test:
-            raise ValueError('App contains an update key or feed, but no production values exist yet')
+            raise ValueError(f'Unexpected update key or feed: {key!r}, {feed!r}')
         if not isinstance(key, str) or len(base64.b64decode(key, validate=True)) != 32 \
                 or not isinstance(feed, str) or not feed.startswith('https://localhost:'):
             raise ValueError('Invalid update test configuration')
