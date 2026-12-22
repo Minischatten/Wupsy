@@ -49,7 +49,7 @@ enum UpdateCheckAction { case open, skip, close }
     private let version: () throws -> ReleaseVersion
     private let now: () -> Date
     private let scheduler: any UpdateScheduling
-    private let presenter: any UpdatePresenting
+    private let presenter: (any UpdatePresenting)?
     private let canOperate: () -> Bool
     private let openURL: (URL) -> Void
     private var task: Task<Void, Never>?
@@ -67,7 +67,7 @@ enum UpdateCheckAction { case open, skip, close }
         version: @escaping () throws -> ReleaseVersion,
         now: @escaping () -> Date = Date.init,
         scheduler: (any UpdateScheduling)? = nil,
-        presenter: any UpdatePresenting, canOperate: @escaping () -> Bool = { true },
+        presenter: (any UpdatePresenting)?, canOperate: @escaping () -> Bool = { true },
         openURL: @escaping (URL) -> Void = { _ in }
     ) {
         self.defaults = defaults
@@ -80,11 +80,14 @@ enum UpdateCheckAction { case open, skip, close }
         self.openURL = openURL
         automaticEnabled = defaults.bool(forKey: Key.automatic)
     }
-    static func live(defaults: UserDefaults) -> UpdateCheckCoordinator {
+    /// The GitHub release is only a hint. The presenter starts the authenticated search.
+    static func live(
+        defaults: UserDefaults, presenter: (any UpdatePresenting)? = nil
+    ) -> UpdateCheckCoordinator {
         let maintenance = MaintenanceCoordinator.shared
         let coordinator = UpdateCheckCoordinator(
             defaults: defaults, client: GitHubReleaseClient(),
-            version: { try ReleaseVersion.installed() }, presenter: UpdateCheckPresentation(),
+            version: { try ReleaseVersion.installed() }, presenter: presenter,
             canOperate: { maintenance.state == .normal },
             openURL: { NSWorkspace.shared.open($0) })
         // Events only wake the same due-date check; menus never start requests.
@@ -128,7 +131,7 @@ enum UpdateCheckAction { case open, skip, close }
         guard started, !stopped, !suspended else { return }
         flushPresentation()
         alarm = nil
-        if !canOperate() { presenter.dismiss() }
+        if !canOperate() { presenter?.dismiss() }
         guard automaticEnabled, !checking, canOperate() else { return }
         let time = now()
         // A backwards clock is rebased once, conservatively waiting another day.
@@ -204,7 +207,7 @@ enum UpdateCheckAction { case open, skip, close }
         }
     }
     func flushPresentation() {
-        guard !stopped, !suspended, canOperate(), presenter.canPresent,
+        guard !stopped, !suspended, canOperate(), let presenter, presenter.canPresent,
             let (result, manual) = pending
         else { return }
         pending = nil
@@ -230,7 +233,7 @@ enum UpdateCheckAction { case open, skip, close }
         suspended = true
         alarm = nil
         pending = nil
-        presenter.dismiss()
+        presenter?.dismiss()
     }
     func cancelTermination() {
         suspended = false
@@ -244,6 +247,6 @@ enum UpdateCheckAction { case open, skip, close }
         alarm = nil
         pending = nil
         lifecycle.removeAll()
-        presenter.dismiss()
+        presenter?.dismiss()
     }
 }

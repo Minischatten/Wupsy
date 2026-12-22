@@ -246,6 +246,30 @@ extension UpdateWindowContent {
         }
     }
 
+    /// Everything of the running app. Nothing is searched and Sparkle is not started here.
+    static func live(
+        library: Library, editors: WSSEditorCoordinator, backup: LibraryBackupCoordinator,
+        engine: (any UpdateEngine)? = nil, defaults: UserDefaults = .standard
+    ) -> UpdateInstallPresentation {
+        let engine = engine ?? SparkleUpdateEngine()
+        let attempts = UpdateInstallAttemptStore(domain: ProductIdentity.bundleIdentifier)
+        let coordinator = UpdateInstallCoordinator(
+            engine: engine,
+            environment: .live(library: library, editors: editors, backup: backup),
+            attempts: attempts)
+        return UpdateInstallPresentation(
+            coordinator: coordinator, reminder: UpdateReminder(defaults: defaults),
+            environment: .live(backup: backup) {
+                guard let running = try? UpdateBuild.installed() else { return nil }
+                return await UpdateLaunchReview.run(
+                    store: attempts, running: running, appPath: Bundle.main.bundlePath,
+                    now: Date(), installerIsActive: engine.installerIsActive,
+                    isIntact: {
+                        await UpdateLaunchReview.signatureIsIntact(Bundle.main.bundleURL)
+                    })
+            })
+    }
+
     // MARK: Entries
 
     /// The menu item: starts a visible search or shows what is going on.

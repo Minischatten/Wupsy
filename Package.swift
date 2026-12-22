@@ -19,5 +19,6 @@ let package = Package(
             name: "Wupsy", dependencies: ["CArchive", "WupsyObjC", "Sparkle"],
             resources: [.process("Resources"), .copy("Manual")]),
         .testTarget(
-            name: "WupsyTests", dependencies: ["Wupsy", "WupsyObjC"], exclude: ["Fixtures"]),
+            name: "WupsyTests", dependencies: ["Wupsy", "WupsyObjC", "Sparkle"],
+            exclude: ["Fixtures"]),
     ])

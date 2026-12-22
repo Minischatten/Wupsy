@@ -1164,7 +1164,7 @@ Paths are descriptor-relative/no-follow where required. Reject symlink traversal
 
 ## Update installation
 
-`UpdateInstallCoordinator` runs one update against the abstract `UpdateEngine`; `UpdateInstallPresentation` shows it. No engine exists yet and the app does not set `WupsyDelegate.installPresentation`, so the update check, the menu and quitting behave as before.
+`UpdateInstallCoordinator` runs one update against the abstract `UpdateEngine`; `UpdateInstallPresentation` shows it. `SparkleUpdateEngine` is the only file that imports Sparkle and uses its public interfaces only. Regular builds contain no update key or feed yet: Sparkle refuses to start, a manual search reports that checking is not possible and an automatic search stays silent. A release needs both.
 
 - All decisions (editors, backup, consent to an incomplete backup) come before the download. A prepared update is approved or withdrawn in the same call and never waits for the user: from that point any end of the process installs it.
 - Only `approved` may lead to an installation. Every other orderly quit withdraws the update first. A withdrawal counts only once the engine is idle; if that cannot be confirmed, Wupsy refuses to quit until the user allows it.
@@ -1175,7 +1175,12 @@ Paths are descriptor-relative/no-follow where required. Reject symlink traversal
 - One nonmodal `UpdateWindow` accompanies the whole operation. It hides while the editor question or the backup is in front and returns at the same place. It stays visible while Wupsy is inactive (`hidesOnDeactivate` is off); other apps can cover it. The activation policy never changes; only a manual request activates Wupsy.
 - An automatic search stays invisible until it has an offer, and its failures stay silent. `UpdateReminder` blocks a version the user declined for seven days, for automatic offers only.
 - "Wupsy was not changed" appears only after a confirmed withdrawal that came before the approval. `UpdateInstallCoordinator.reached` tells how far a failed operation got.
-- `UpdateReleaseNotes` holds separate German and English plain texts from the engine. The resolved app language selects one; the other one appears only, with a hint, if the needed one is missing.
+- The automatic GitHub search (`UpdateCheckCoordinator`) is only a hint that starts the engine's search. Every offer comes from the signed feed and needs a higher version and a higher build. A manual search uses the engine directly.
+- The feed address comes from the delegate and wins over user defaults. The engine refuses every Sparkle check it did not start itself, so Sparkle's own automatic settings have no effect.
+- Sparkle answers replies later. The engine remembers a withdrawal and carries it out at the next callback that allows it. After the approval it ends the session and cancels the waiting installer in a second session. It is idle only without a Sparkle session and without a running helper from this app's Sparkle framework (`UpdateHelperProcess`).
+- An installer left over from an earlier operation is never offered; it is cancelled, then the search runs again once.
+- Unit tests use a fake updater. Check changes to the engine with real updates between two test builds, including a withdrawal followed by an ordinary quit.
+- `UpdateReleaseNotes` holds separate German and English plain texts from the engine, read from the feed elements `wupsy:releaseNotesGerman` and `wupsy:releaseNotesEnglish`. The feed must declare the prefix `wupsy` literally. Sparkle loads no other notes. The resolved app language selects one; the other one appears only, with a hint, if the needed one is missing.
 
 ### Update window order
 

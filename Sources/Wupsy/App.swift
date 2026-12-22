@@ -5,7 +5,7 @@ import SwiftUI
     static weak var editorCoordinator: WSSEditorCoordinator?
     static weak var restoreCoordinator: LibraryRestoreCoordinator?
     static weak var updateCoordinator: UpdateCheckCoordinator?
-    /// Not created yet; see docs/ARCHITECTURE.md, "Update installation".
+    /// Nil in benchmark runs; see docs/ARCHITECTURE.md, "Update installation".
     static var installPresentation: UpdateInstallPresentation?
     static weak var launchPlaylist: WallpaperPlaylist?
     private var deciding = false
@@ -66,7 +66,7 @@ struct WupsyApp: App {
     @NSApplicationDelegateAdaptor(WupsyDelegate.self) private var delegate
     @ObservedObject private var appearance = WupsyAppearance.shared
     @ObservedObject private var maintenance = MaintenanceCoordinator.shared
-    @StateObject private var backup = LibraryBackupCoordinator()
+    @StateObject private var backup: LibraryBackupCoordinator
     @StateObject private var restore = LibraryRestoreUI()
     @StateObject private var widgets: DesktopWidgets
     @StateObject private var library: Library
@@ -75,12 +75,6 @@ struct WupsyApp: App {
     @StateObject private var updates: UpdateCheckCoordinator
     init() {
         let benchmark = CommandLine.arguments.contains("--benchmark")
-        let updates = UpdateCheckCoordinator.live(
-            defaults: benchmark
-                ? UserDefaults(suiteName: ProductIdentity.benchmarkDomain)! : .standard)
-        _updates = StateObject(wrappedValue: updates)
-        // Benchmark runs never start a network check, even with retained suite settings.
-        WupsyDelegate.updateCoordinator = benchmark ? nil : updates
         let library: Library
         let playlistURL: URL
         if benchmark {
@@ -98,15 +92,30 @@ struct WupsyApp: App {
                 defaults: benchmark
                     ? UserDefaults(suiteName: ProductIdentity.benchmarkDomain)! : .standard))
         _library = StateObject(wrappedValue: library)
-        _editors = StateObject(
-            wrappedValue: WSSEditorCoordinator(
-                lookup: { try library.wallpaperForEditor(id: $0) },
-                libraryTitle: { id in library.items.first { $0.id == id }?.title },
-                save: { try await library.saveWSSManifest($0) },
-                saveAs: { try await library.saveWSSAs($0) },
-                publishDraft: { try await library.publishWSSDraft($0) },
-                onTermination: { library.prepareToQuit() },
-                finishRuntime: { await library.finishVideoPreparations() }))
+        let editors = WSSEditorCoordinator(
+            lookup: { try library.wallpaperForEditor(id: $0) },
+            libraryTitle: { id in library.items.first { $0.id == id }?.title },
+            save: { try await library.saveWSSManifest($0) },
+            saveAs: { try await library.saveWSSAs($0) },
+            publishDraft: { try await library.publishWSSDraft($0) },
+            onTermination: { library.prepareToQuit() },
+            finishRuntime: { await library.finishVideoPreparations() })
+        _editors = StateObject(wrappedValue: editors)
+        let backup = LibraryBackupCoordinator()
+        _backup = StateObject(wrappedValue: backup)
+        // Benchmark runs never start a network check, even with retained suite settings.
+        let install =
+            benchmark
+            ? nil
+            : UpdateInstallPresentation.live(library: library, editors: editors, backup: backup)
+        let updates = UpdateCheckCoordinator.live(
+            defaults: benchmark
+                ? UserDefaults(suiteName: ProductIdentity.benchmarkDomain)! : .standard,
+            presenter: install)
+        install?.onWindowClosed = { [weak updates] in updates?.flushPresentation() }
+        _updates = StateObject(wrappedValue: updates)
+        WupsyDelegate.updateCoordinator = benchmark ? nil : updates
+        WupsyDelegate.installPresentation = install
         // Construct eagerly so launch does not depend on a window reading the StateObject.
         let playlist = WallpaperPlaylist(
             library: library, storage: playlistURL,
@@ -211,7 +220,7 @@ struct WupsyApp: App {
         }
         MenuBarExtra {
             WupsyMenu().environmentObject(library).environmentObject(widgets)
-                .environmentObject(updates).environmentObject(editors)
+                .environmentObject(editors)
         } label: {
             Image(nsImage: MenuBarIcon.image).renderingMode(.template)
                 .accessibilityLabel("Wupsy")
@@ -237,7 +246,6 @@ struct UpdateMenuItem: View {
 }
 
 struct WupsyMenu: View {
-    @EnvironmentObject private var updates: UpdateCheckCoordinator
     @ObservedObject private var maintenance = MaintenanceCoordinator.shared
     @EnvironmentObject private var widgets: DesktopWidgets
     @EnvironmentObject private var library: Library
@@ -286,9 +294,6 @@ struct WupsyMenu: View {
         }
         if let presentation = WupsyDelegate.installPresentation {
             UpdateMenuItem(presentation: presentation)
-        } else {
-            Button(UpdateText.checkNow.text()) { updates.checkNow() }
-                .disabled(maintenance.state != .normal)
         }
         Divider()
         Button(AboutText.title.text()) { AboutPresentation.shared.show() }

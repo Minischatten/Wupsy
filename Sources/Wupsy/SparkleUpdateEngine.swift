@@ -1,0 +1,450 @@
+import Darwin
+import Foundation
+import Sparkle
+
+/// The part of `SPUUpdater` the engine needs. Tests replace it.
+@MainActor protocol SparkleUpdating: AnyObject {
+    var sessionInProgress: Bool { get }
+    func start() throws
+    func checkForUpdates()
+}
+extension SPUUpdater: SparkleUpdating {}
+
+/// Connects the update flow to Sparkle through its public interfaces only. This is the
+/// only file that imports Sparkle. Sparkle runs one session at a time and answers every
+/// reply later on the main queue, so a withdrawal is remembered until Sparkle offers a
+/// way to carry it out.
+@MainActor final class SparkleUpdateEngine: NSObject, UpdateEngine {
+    private enum Phase {
+        case none, searching, offered, downloading, extracting, ready, approved
+        /// A second session that only cancels an installer that is still waiting.
+        case resuming
+    }
+    /// Separate plain text elements of the signed feed. Sparkle itself would keep only one
+    /// language of a repeated element.
+    static let germanNotes = "wupsy:releaseNotesGerman"
+    static let englishNotes = "wupsy:releaseNotesEnglish"
+    private static let refusal = "com.wirdschonsoftware.wupsy.update-refusal"
+
+    var onEvent: ((UUID, UpdateEngineEvent) -> Void)?
+    private let installed: () throws -> UpdateBuild
+    private let feed: String?
+    private let helperIsRunning: () -> Bool
+    private let makeUpdater: (SparkleUpdateEngine) -> any SparkleUpdating
+    private let leftoverDelay: Duration
+    private var updater: (any SparkleUpdating)?
+    private var operation: UUID?
+    private var phase = Phase.none
+    private var withdrawing = false
+    /// The operation has already received its final event.
+    private var reported = false
+    /// Another session, such as a refused background check, has to end first.
+    private var waitingForSession = false
+    /// An installer of an earlier operation was found and cancelled; search again once.
+    private var searchAgain = false
+    private var removedInstaller = false
+    private var installerWasStarted = false
+    private var expectedLength: UInt64 = 0
+    private var receivedLength: UInt64 = 0
+    private var sentProgress = 0.0
+    // Valid for the current session only, each used once.
+    private var cancelRunning: (() -> Void)?
+    private var answer: ((SPUUserUpdateChoice) -> Void)?
+    private var askToQuitAgain: (() -> Void)?
+
+    init(
+        installed: @escaping () throws -> UpdateBuild, feed: String?,
+        helperIsRunning: @escaping () -> Bool, leftoverDelay: Duration = .seconds(3),
+        makeUpdater: @escaping (SparkleUpdateEngine) -> any SparkleUpdating
+    ) {
+        self.installed = installed
+        self.feed = feed
+        self.helperIsRunning = helperIsRunning
+        self.leftoverDelay = leftoverDelay
+        self.makeUpdater = makeUpdater
+    }
+    convenience init(bundle: Bundle = .main) {
+        self.init(
+            installed: { try .installed(in: bundle) },
+            feed: bundle.infoDictionary?["SUFeedURL"] as? String,
+            helperIsRunning: { UpdateHelperProcess.isRunning(for: bundle.bundleURL) },
+            makeUpdater: {
+                SPUUpdater(
+                    hostBundle: bundle, applicationBundle: bundle, userDriver: $0, delegate: $0)
+            })
+    }
+
+    // MARK: Requests
+
+    var isIdle: Bool {
+        phase == .none && updater?.sessionInProgress != true && !installerIsActive
+    }
+    var installerIsActive: Bool { helperIsRunning() }
+
+    func search(_ operation: UUID) {
+        guard phase == .none else {
+            onEvent?(operation, .failed(.other(0)))
+            return
+        }
+        self.operation = operation
+        phase = .searching
+        withdrawing = false
+        reported = false
+        searchAgain = false
+        removedInstaller = false
+        installerWasStarted = false
+        if updater == nil {
+            let updater = makeUpdater(self)
+            // Refused without a key or with a damaged configuration.
+            do { try updater.start() } catch {
+                report(.failed(Self.failure(for: error)))
+                finish()
+                return
+            }
+            self.updater = updater
+        }
+        check()
+    }
+    func download() {
+        guard phase == .offered, let answer = take(&answer) else { return }
+        phase = .downloading
+        expectedLength = 0
+        receivedLength = 0
+        sentProgress = 0
+        answer(.install)
+    }
+    func approve() {
+        guard phase == .ready, let answer = take(&answer) else { return }
+        phase = .approved
+        answer(.install)
+    }
+    func cancelSearch() { withdraw() }
+    func dismissOffer() { withdraw() }
+    func cancelDownload() { withdraw() }
+    func withdrawPrepared() { withdraw() }
+    func withdrawApproved() { withdraw() }
+
+    /// Uses whatever Sparkle offers right now. Otherwise the next callback calls it again.
+    private func withdraw() {
+        withdrawing = true
+        switch phase {
+        case .none: if installerIsActive { cancelWaitingInstaller() }
+        case .searching, .downloading: take(&cancelRunning)?()
+        // Dismissing never marks the version as skipped.
+        case .offered: take(&answer)?(.dismiss)
+        case .extracting, .resuming: break
+        // Ends the installer. Unlike in an offer, Sparkle stores no skipped version here.
+        case .ready: take(&answer)?(.skip)
+        // Asking to quit again makes Sparkle consult `updaterShouldRelaunchApplication`,
+        // which ends the session. The installer is cancelled in a second session.
+        case .approved: take(&askToQuitAgain)?()
+        }
+    }
+    private func take<T>(_ value: inout T?) -> T? {
+        defer { value = nil }
+        return value
+    }
+
+    // MARK: Sessions
+
+    private func check() {
+        guard let updater else { return }
+        if updater.sessionInProgress {
+            waitingForSession = true
+            return
+        }
+        updater.checkForUpdates()
+        // Sparkle only logs a refused request.
+        if !updater.sessionInProgress, phase != .none {
+            report(.failed(.other(0)))
+            finish()
+        }
+    }
+    private func cancelWaitingInstaller() {
+        phase = .resuming
+        check()
+    }
+    /// Sparkle does not want a new session inside the callback that ends the previous one.
+    private func later(_ action: @escaping @MainActor () -> Void) {
+        DispatchQueue.main.async { MainActor.assumeIsolated { action() } }
+    }
+    private func finish() {
+        phase = .none
+        operation = nil
+        cancelRunning = nil
+        answer = nil
+        askToQuitAgain = nil
+        waitingForSession = false
+    }
+    private func report(_ event: UpdateEngineEvent) {
+        guard let operation, !reported else { return }
+        switch event {
+        case .upToDate, .failed: reported = true
+        case .found, .progress, .preparing, .ready: break
+        }
+        onEvent?(operation, event)
+    }
+    func sessionEnded(_ error: Error?) {
+        cancelRunning = nil
+        answer = nil
+        askToQuitAgain = nil
+        guard phase != .none else { return }
+        if waitingForSession {
+            waitingForSession = false
+            later { [self] in
+                if withdrawing, phase == .searching { finish() } else { check() }
+            }
+            return
+        }
+        if phase == .approved, withdrawing {
+            later { [self] in cancelWaitingInstaller() }
+            return
+        }
+        if searchAgain, !withdrawing {
+            searchAgain = false
+            later { [self] in if withdrawing { finish() } else { check() } }
+            return
+        }
+        // Some errors, such as a declined authorization, reach only the delegate.
+        if phase != .resuming, !withdrawing {
+            report(.failed(error.map(Self.failure) ?? .other(0)))
+        }
+        let wasResuming = phase == .resuming
+        finish()
+        if installerWasStarted, !wasResuming { removeLeftoverInstaller() }
+    }
+    /// Normally the installer ends by itself after an error. One that keeps waiting could
+    /// still install the update when Wupsy quits.
+    private func removeLeftoverInstaller() {
+        Task { [weak self, leftoverDelay] in
+            try? await Task.sleep(for: leftoverDelay)
+            guard let self, phase == .none, installerIsActive else { return }
+            cancelWaitingInstaller()
+        }
+    }
+
+    // MARK: Results of a session
+
+    func searchBegan(cancellation: @escaping () -> Void) {
+        guard phase == .searching, !waitingForSession else { return }
+        cancelRunning = cancellation
+        if withdrawing { withdraw() }
+    }
+    func found(
+        _ build: UpdateBuild?, _ notes: UpdateReleaseNotes, stage: SPUUserUpdateStage,
+        reply: @escaping (SPUUserUpdateChoice) -> Void
+    ) {
+        cancelRunning = nil
+        if stage == .installing {
+            // Never an offer: this installer belongs to an operation that has ended.
+            reply(.skip)
+            guard phase == .searching else { return }
+            if removedInstaller { report(.failed(.installerLost)) } else { searchAgain = true }
+            removedInstaller = true
+            return
+        }
+        guard phase == .searching, !withdrawing else {
+            reply(.dismiss)
+            return
+        }
+        guard let build, (try? build.isNewer(than: installed())) == true else {
+            reply(.dismiss)
+            report(.upToDate)
+            return
+        }
+        phase = .offered
+        answer = reply
+        report(.found(build, notes))
+    }
+    func downloadBegan(cancellation: @escaping () -> Void) {
+        guard phase == .downloading else { return }
+        cancelRunning = cancellation
+        if withdrawing { withdraw() }
+    }
+    func downloadExpects(_ length: UInt64) {
+        expectedLength = length
+        receivedLength = 0
+    }
+    func downloadReceived(_ length: UInt64) {
+        guard phase == .downloading, !withdrawing, expectedLength > 0 else { return }
+        receivedLength &+= length
+        let value = min(1, Double(receivedLength) / Double(expectedLength))
+        guard value - sentProgress >= 0.005 || (value == 1 && sentProgress < 1) else { return }
+        sentProgress = value
+        report(.progress(value))
+    }
+    func extractionBegan() {
+        guard phase == .downloading else { return }
+        cancelRunning = nil
+        installerWasStarted = true
+        phase = .extracting
+        report(.preparing)
+    }
+    func readyToInstall(reply: @escaping (SPUUserUpdateChoice) -> Void) {
+        guard phase == .extracting || phase == .downloading else {
+            reply(.skip)
+            return
+        }
+        phase = .ready
+        answer = reply
+        // First of all, before anybody else can react.
+        if withdrawing { withdraw() }
+        report(.ready)
+    }
+    func installing(appHasQuit: Bool, askToQuitAgain: @escaping () -> Void) {
+        guard phase == .approved, !appHasQuit else { return }
+        self.askToQuitAgain = askToQuitAgain
+        if withdrawing { withdraw() }
+    }
+    func sessionFailed(_ error: Error, acknowledgement: () -> Void) {
+        if phase != .none, phase != .resuming, !waitingForSession {
+            report(
+                (error as NSError).domain == Self.refusal
+                    ? .upToDate : .failed(Self.failure(for: error)))
+        }
+        // Without it the session would never end.
+        acknowledgement()
+    }
+    func nothingFound(acknowledgement: () -> Void) {
+        if phase == .searching, !waitingForSession { report(.upToDate) }
+        acknowledgement()
+    }
+
+    // MARK: Translation
+
+    static func build(version: String, build: String) -> UpdateBuild? {
+        guard !build.isEmpty, build.utf8.allSatisfy({ (48...57).contains($0) }),
+            let number = UInt64(build), let version = try? ReleaseVersion(version)
+        else { return nil }
+        return UpdateBuild(version: version, build: number)
+    }
+    static func notes(_ properties: [AnyHashable: Any]) -> UpdateReleaseNotes {
+        .init(
+            german: properties[germanNotes] as? String,
+            english: properties[englishNotes] as? String)
+    }
+    /// Sparkle wraps the actual cause, so the whole chain counts.
+    static func failure(for error: Error) -> UpdateEngineFailure {
+        var codes: [OSStatus] = []
+        var isNetwork = false
+        var next: NSError? = error as NSError
+        while let error = next, codes.count < 12 {
+            if error.domain == SUSparkleErrorDomain { codes.append(OSStatus(error.code)) }
+            if error.domain == NSURLErrorDomain { isNetwork = true }
+            next = error.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        func has(_ values: SUError...) -> Bool { values.contains { codes.contains($0.rawValue) } }
+        if has(.validationError, .signatureError) { return .notAuthentic }
+        if has(.downgradeError) { return .olderVersion }
+        if has(.installationCanceledError, .installationAuthorizeLaterError) {
+            return .authorizationDeclined
+        }
+        if has(.installationWriteNoPermissionError) { return .notWritable }
+        if has(.runningFromDiskImageError, .runningTranslocated) { return .unsuitableLocation }
+        if isNetwork || has(.downloadError) { return .network }
+        if has(.installationError, .agentInvalidationError) { return .installerLost }
+        return .other((error as NSError).code)
+    }
+}
+
+// MARK: - Sparkle's callbacks
+
+extension SparkleUpdateEngine: SPUUserDriver {
+    func show(
+        _ request: SPUUpdatePermissionRequest,
+        reply: @escaping (SUUpdatePermissionResponse) -> Void
+    ) {
+        reply(SUUpdatePermissionResponse(automaticUpdateChecks: false, sendSystemProfile: false))
+    }
+    func showUserInitiatedUpdateCheck(cancellation: @escaping () -> Void) {
+        searchBegan(cancellation: cancellation)
+    }
+    func showUpdateFound(
+        with item: SUAppcastItem, state: SPUUserUpdateState,
+        reply: @escaping (SPUUserUpdateChoice) -> Void
+    ) {
+        found(
+            Self.build(version: item.displayVersionString, build: item.versionString),
+            Self.notes(item.propertiesDictionary), stage: state.stage, reply: reply)
+    }
+    // Notes come from the signed feed only; nothing is loaded separately.
+    func showUpdateReleaseNotes(with downloadData: SPUDownloadData) {}
+    func showUpdateReleaseNotesFailedToDownloadWithError(_ error: Error) {}
+    func showUpdateNotFoundWithError(_ error: Error, acknowledgement: @escaping () -> Void) {
+        nothingFound(acknowledgement: acknowledgement)
+    }
+    func showUpdaterError(_ error: Error, acknowledgement: @escaping () -> Void) {
+        sessionFailed(error, acknowledgement: acknowledgement)
+    }
+    func showDownloadInitiated(cancellation: @escaping () -> Void) {
+        downloadBegan(cancellation: cancellation)
+    }
+    func showDownloadDidReceiveExpectedContentLength(_ expectedContentLength: UInt64) {
+        downloadExpects(expectedContentLength)
+    }
+    func showDownloadDidReceiveData(ofLength length: UInt64) { downloadReceived(length) }
+    func showDownloadDidStartExtractingUpdate() { extractionBegan() }
+    func showExtractionReceivedProgress(_ progress: Double) {}
+    func showReady(toInstallAndRelaunch reply: @escaping (SPUUserUpdateChoice) -> Void) {
+        readyToInstall(reply: reply)
+    }
+    func showInstallingUpdate(
+        withApplicationTerminated applicationTerminated: Bool,
+        retryTerminatingApplication: @escaping () -> Void
+    ) {
+        installing(
+            appHasQuit: applicationTerminated, askToQuitAgain: retryTerminatingApplication)
+    }
+    func showUpdateInstalledAndRelaunched(
+        _ relaunched: Bool, acknowledgement: @escaping () -> Void
+    ) { acknowledgement() }
+    func dismissUpdateInstallation() {}
+}
+
+extension SparkleUpdateEngine: SPUUpdaterDelegate {
+    /// Fixed: takes precedence over an address in the user's settings.
+    func feedURLString(for updater: SPUUpdater) -> String? { feed }
+    /// Sparkle never searches on its own, whatever its settings say.
+    func updater(_ updater: SPUUpdater, mayPerform updateCheck: SPUUpdateCheck) throws {
+        try permit(updateCheck)
+    }
+    func permit(_ check: SPUUpdateCheck) throws {
+        if check != .updates || phase == .none { throw NSError(domain: Self.refusal, code: 1) }
+    }
+    func updater(
+        _ updater: SPUUpdater, shouldProceedWithUpdate updateItem: SUAppcastItem,
+        updateCheck: SPUUpdateCheck
+    ) throws {
+        // Sparkle compares the build only.
+        guard !updateItem.isInformationOnlyUpdate,
+            let build = Self.build(
+                version: updateItem.displayVersionString, build: updateItem.versionString),
+            build.isNewer(than: try installed())
+        else { throw NSError(domain: Self.refusal, code: 2) }
+    }
+    func updater(
+        _ updater: SPUUpdater, shouldDownloadReleaseNotesForUpdate updateItem: SUAppcastItem
+    ) -> Bool { false }
+    func updaterShouldRelaunchApplication(_ updater: SPUUpdater) -> Bool { mayInstall }
+    var mayInstall: Bool { phase == .approved && !withdrawing }
+    func updater(
+        _ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck,
+        error: Error?
+    ) { sessionEnded(error) }
+}
+
+/// Sparkle's helper programs inside the given app. Other apps have their own.
+enum UpdateHelperProcess {
+    static func isRunning(for app: URL) -> Bool {
+        guard let resolved = realpath(app.path, nil) else { return false }
+        defer { free(resolved) }
+        let folder = String(cString: resolved) + "/Contents/Frameworks/Sparkle.framework/"
+        var ids = [pid_t](repeating: 0, count: Int(max(0, proc_listallpids(nil, 0))) + 64)
+        let count = proc_listallpids(&ids, Int32(ids.count * MemoryLayout<pid_t>.size))
+        var path = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
+        return ids.prefix(Int(max(0, count))).contains { id in
+            proc_pidpath(id, &path, UInt32(path.count)) > 0
+                && String(cString: path).hasPrefix(folder)
+        }
+    }
+}
