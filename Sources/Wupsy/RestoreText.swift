@@ -28,6 +28,7 @@ enum RestoreText: String, CaseIterable {
     case incomplete = "restore.incomplete"
     case confirmation = "restore.confirmation"
     case maintenanceJobActive = "restore.maintenanceJobActive"
+    case maintenanceUpdateActive = "restore.maintenanceUpdateActive"
     case maintenanceRestart = "restore.maintenanceRestart"
     case maintenanceTransition = "restore.maintenanceTransition"
     case recoveryCount = "restore.recoveryCount"
@@ -68,6 +69,7 @@ enum MaintenanceErrorPresentation {
         let resource: RestoreText
         switch error {
         case .jobActive: resource = .maintenanceJobActive
+        case .updateActive: resource = .maintenanceUpdateActive
         case .restartRequired: resource = .maintenanceRestart
         case .invalidTransition: resource = .maintenanceTransition
         // These remain internal orchestration failures. The existing reversible

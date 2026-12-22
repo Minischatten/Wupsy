@@ -8,11 +8,12 @@ enum MaintenanceOperation {
 }
 
 enum MaintenanceError: LocalizedError, Equatable {
-    case frozen, jobActive, restartRequired, invalidTransition, drainFailed
+    case frozen, jobActive, updateActive, restartRequired, invalidTransition, drainFailed
     var errorDescription: String? {
         switch self {
         case .frozen: return "The library is temporarily unavailable during maintenance."
         case .jobActive: return "Another library backup or restore is already in progress."
+        case .updateActive: return "An update is being prepared."
         case .restartRequired: return "Quit and reopen Wupsy before using the library again."
         case .invalidTransition: return "The maintenance operation is not ready for this step."
         case .drainFailed: return "The library could not be stopped safely."
@@ -22,12 +23,15 @@ enum MaintenanceError: LocalizedError, Equatable {
 
 @MainActor final class MaintenanceCoordinator: ObservableObject {
     static let shared = MaintenanceCoordinator()
-    enum Job { case backup, restore }
+    /// An update keeps the state normal: wallpapers and editors continue meanwhile.
+    enum Job { case backup, restore, update }
     enum State: Equatable {
         case normal, backup, restorePreparing, restoreFreezing, restartRequired
     }
     @Published private(set) var state: State = .normal
     private var jobID: UUID?
+    @Published private(set) var updating = false
+    var jobIsActive: Bool { jobID != nil }
     enum OperationKind { case mutation, runtime }
     private var operations: [UUID: OperationKind] = [:]
     private var waiters: [(OperationKind?, CheckedContinuation<Void, Never>)] = []
@@ -58,13 +62,19 @@ enum MaintenanceError: LocalizedError, Equatable {
     }
     func reserve(_ job: Job) throws -> Lease {
         guard state != .restartRequired else { throw MaintenanceError.restartRequired }
+        guard !updating else { throw MaintenanceError.updateActive }
         guard state == .normal, jobID == nil else { throw MaintenanceError.jobActive }
         let id = UUID()
         jobID = id
-        state = job == .backup ? .backup : .restorePreparing
+        switch job {
+        case .backup: state = .backup
+        case .restore: state = .restorePreparing
+        case .update: updating = true
+        }
         return Lease(id: id) { [self] id in
             guard jobID == id else { return }
             jobID = nil
+            updating = false
             if state == .backup || state == .restorePreparing { state = .normal }
         }
     }

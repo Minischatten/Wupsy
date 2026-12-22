@@ -5,6 +5,8 @@ import SwiftUI
     static weak var editorCoordinator: WSSEditorCoordinator?
     static weak var restoreCoordinator: LibraryRestoreCoordinator?
     static weak var updateCoordinator: UpdateCheckCoordinator?
+    /// Not created yet; see docs/ARCHITECTURE.md, "Update installation".
+    static weak var installCoordinator: UpdateInstallCoordinator?
     static weak var launchPlaylist: WallpaperPlaylist?
     private var deciding = false
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -25,7 +27,7 @@ import SwiftUI
         Task {
             let approved = await Self.resolveTermination(
                 editors: coordinator, restore: Self.restoreCoordinator,
-                updates: Self.updateCoordinator)
+                updates: Self.updateCoordinator, install: Self.installCoordinator)
             deciding = false
             sender.reply(toApplicationShouldTerminate: approved)
         }
@@ -34,11 +36,19 @@ import SwiftUI
     /// Everything of a regular quit between AppKit's question and the reply.
     static func resolveTermination(
         editors: WSSEditorCoordinator, restore: LibraryRestoreCoordinator?,
-        updates: UpdateCheckCoordinator?, maintenance: MaintenanceCoordinator? = nil
+        updates: UpdateCheckCoordinator?, install: UpdateInstallCoordinator? = nil,
+        maintenance: MaintenanceCoordinator? = nil
     ) async -> Bool {
+        // An update that was not approved must be withdrawn before anything else.
+        if let install, !(await install.prepareToQuit()) {
+            updates?.cancelTermination()
+            return false
+        }
         await restore?.prepareToQuit()
         if (maintenance ?? .shared).state == .restartRequired { return true }
-        let approved = await editors.approveTermination()
+        let editorsApproved = await editors.approveTermination(install?.editorApproval)
+        let approved =
+            install?.completeQuit(editorsApproved: editorsApproved) ?? editorsApproved
         if approved {
             await editors.finishTermination()
         } else {

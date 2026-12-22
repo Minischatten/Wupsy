@@ -14,6 +14,23 @@ extension WSSEditorWindow {
     }
 }
 
+/// A decision about unsaved changes, valid only for the revisions it was made for.
+@MainActor struct WSSEditorApproval {
+    private let revisions: [UUID: UInt64]
+    init(_ documents: [WSSEditorDocument]) {
+        revisions = Dictionary(
+            documents.map { ($0.state.sessionID, $0.state.workingRevision) },
+            uniquingKeysWith: { $1 })
+    }
+    func covers(_ document: WSSEditorDocument) -> Bool {
+        guard !document.saving, !document.saveAsBusy, !document.isResolvingClose,
+            !document.hasActivePaintInteraction, document.hasInputDraft?() != true
+        else { return false }
+        return !document.isDirty
+            || revisions[document.state.sessionID] == document.state.workingRevision
+    }
+}
+
 @MainActor final class WSSEditorCoordinator: ObservableObject {
     typealias Load = (Wallpaper) async throws -> WSSLoadedEditorProject
     typealias MakeWindow = (WSSEditorDocument, @escaping () -> Void) throws -> any WSSEditorWindow
@@ -588,7 +605,7 @@ extension WSSEditorWindow {
         defer { quitting = false }
         await cancelAndDrainPending()
     }
-    private func resolveAllChanges() async -> Bool {
+    private func resolveAllChanges(_ previous: WSSEditorApproval? = nil) async -> Bool {
         await cancelAndDrainPending()
         let documents = sessions.sorted { $0.key.uuidString < $1.key.uuidString }.map {
             $0.value.document
@@ -612,20 +629,31 @@ extension WSSEditorWindow {
         for document in documents where !rejected.contains(where: { $0 === document }) {
             document.interactionLocked = true
         }
-        for document in documents {
+        for document in documents where previous?.covers(document) != true {
             guard await document.resolveChanges() else { return false }
         }
         return true
     }
-    func approveTermination() async -> Bool {
-        if maintenance.state == .restartRequired { return true }
-        guard !quitting, activeSaveAs == 0 else { return false }
+    /// Documents already decided in `previous` and unchanged since are not asked again.
+    func approveTermination(_ previous: WSSEditorApproval? = nil) async -> Bool {
+        await approveChanges(previous) != nil
+    }
+    /// Asks about unsaved changes as before quitting, but closes nothing. Nil if the
+    /// user cancelled or an editor is busy.
+    func approveChanges(_ previous: WSSEditorApproval? = nil) async -> WSSEditorApproval? {
+        if maintenance.state == .restartRequired { return WSSEditorApproval([]) }
+        guard !quitting, activeSaveAs == 0 else { return nil }
         quitting = true
         defer { quitting = false }
-        let approved = await resolveAllChanges()
+        guard await resolveAllChanges(previous) else { return nil }
         // Only now: a cancelled quit keeps every draft.
-        if approved { for session in sessions.values { session.document.discardInputDraft?() } }
-        return approved
+        for session in sessions.values { session.document.discardInputDraft?() }
+        return WSSEditorApproval(sessions.values.map(\.document))
+    }
+    /// False after new edits, in a new unsaved editor and while any editor is busy.
+    func isUnchanged(since approval: WSSEditorApproval) -> Bool {
+        !quitting && !creatingWallpaper && pending.isEmpty && activeSaveAs == 0
+            && sessions.values.allSatisfy { approval.covers($0.document) }
     }
     func resolveAndCloseAllForMaintenance(
         beforeClosing: () -> Bool = { true }

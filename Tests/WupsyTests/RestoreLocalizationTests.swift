@@ -92,7 +92,7 @@ import XCTest
             }
         }
         for error: MaintenanceError in [
-            .frozen, .jobActive, .restartRequired, .invalidTransition, .drainFailed,
+            .frozen, .jobActive, .updateActive, .restartRequired, .invalidTransition, .drainFailed,
         ] {
             let original = error
             let technical = error.localizedDescription

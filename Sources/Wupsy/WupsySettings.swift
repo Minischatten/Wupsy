@@ -65,7 +65,7 @@ struct WupsySettings: View {
                         dismissWindow(id: "library")
                     }
                 }
-            }.disabled(maintenance.state != .normal)
+            }.disabled(maintenance.state != .normal || maintenance.updating)
         }.formStyle(.grouped)
     }
 

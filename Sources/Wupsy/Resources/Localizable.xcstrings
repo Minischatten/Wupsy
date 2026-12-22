@@ -23387,6 +23387,22 @@
         }
       }
     },
+    "restore.maintenanceUpdateActive": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy is preparing an update. Try again when it has finished or been cancelled."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy bereitet gerade ein Update vor. Versuche es erneut, sobald es abgeschlossen oder abgebrochen ist."
+          }
+        }
+      }
+    },
     "restore.recoveryCount": {
       "localizations": {
         "en": {

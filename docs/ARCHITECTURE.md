@@ -1162,6 +1162,17 @@ Paths are descriptor-relative/no-follow where required. Reject symlink traversal
 
 [Backup format](../BACKUP-FORMAT.md) defines saved-state snapshots, inventories, resource closure, size limits and no private-data redaction guarantee. [Restore transaction](../RESTORE-TRANSACTION.md) defines fixed slots, intent journals, sync ordering, preference projections, rollback, postcommit cleanup and startup recovery. Recovery runs before normal controllers. Restore must not activate backed-up wallpaper/playlist state or write back old runtime state after publication.
 
+## Update installation
+
+`UpdateInstallCoordinator` runs one update against the abstract `UpdateEngine`. No engine exists yet and the app does not create the coordinator, so the update check and quitting behave as before.
+
+- All decisions (editors, backup, consent to an incomplete backup) come before the download. A prepared update is approved or withdrawn in the same call and never waits for the user: from that point any end of the process installs it.
+- Only `approved` may lead to an installation. Every other orderly quit withdraws the update first. A withdrawal counts only once the engine is idle; if that cannot be confirmed, Wupsy refuses to quit until the user allows it.
+- `WSSEditorApproval` binds a decision about unsaved changes to the document revisions. Later edits, input drafts or new unsaved editors invalidate it.
+- The maintenance job `update` excludes backup and restore from the download on, but keeps the state `normal`, so wallpapers and editors continue.
+- If the installer is lost while the quit question is open, Wupsy stays open. `UpdateInstallAttempt` is written before the download and before the approval, and assessed once at the next launch.
+- Cancelling the calling task does not end a backup; the coordinator uses `LibraryBackupCoordinator.cancel()`.
+
 ## Numeric editing
 
 Shared numeric controls keep a text draft separate from Float/Double bindings. Begin-edit must never overwrite the first deletion or expose a new unrounded spelling. Commit parses valid finite in-range data at Return/focus loss; unchanged text preserves original bits. Slider/Undo updates preserve modified drafts while advancing the restoration baseline. Escape restores the latest model; invalid drafts show an error without a model mutation. Only actual accepted changes register Undo. Locale formatting is presentation, not a storage conversion.
