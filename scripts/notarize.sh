@@ -4,7 +4,7 @@ source "$(dirname "$0")/config.sh"
 : "${SIGNING_IDENTITY:?Set the installed Developer ID Application identity}"
 : "${NOTARY_PROFILE:?Set a notarytool Keychain profile name}"
 test -f "$DMG_PATH"
-codesign --verify --strict "$APP_PATH"
+codesign --verify --deep --strict "$APP_PATH"
 codesign --verify "$DMG_PATH"
 for artifact in "$APP_PATH" "$DMG_PATH"; do
     if ! codesign -dv --verbose=4 "$artifact" 2>&1 | grep -q '^Authority=Developer ID Application:'; then

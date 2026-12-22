@@ -8,6 +8,19 @@ if [ $# -ne 1 ] || [ -z "$1" ]; then
     echo "Usage: $0 <path of Info.plist>" >&2
     exit 2
 fi
+# Sparkle's strict settings are always present. Without a key it refuses to start, so
+# a missing production configuration can never lead to unverified updates. The values
+# below are only for isolated tests on this Mac; verify-dmg.py rejects such an app.
+UPDATE_TEST=""
+if [ -n "${UPDATE_TEST_PUBLIC_KEY:-}${UPDATE_TEST_FEED_URL:-}" ]; then
+    if [[ ! "${UPDATE_TEST_PUBLIC_KEY:-}" =~ ^[A-Za-z0-9+/]{43}=$ ]] \
+        || [[ ! "${UPDATE_TEST_FEED_URL:-}" =~ ^https://localhost:[0-9]+/[A-Za-z0-9._/-]+$ ]]; then
+        echo "UPDATE_TEST_PUBLIC_KEY (Ed25519, Base64) and UPDATE_TEST_FEED_URL (https://localhost:<port>/<file>) are only valid together." >&2
+        exit 1
+    fi
+    UPDATE_TEST="<key>SUPublicEDKey</key><string>$UPDATE_TEST_PUBLIC_KEY</string>
+<key>SUFeedURL</key><string>$UPDATE_TEST_FEED_URL</string>"
+fi
 cat > "$1" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -25,6 +38,16 @@ cat > "$1" <<PLIST
 <key>LSMinimumSystemVersion</key><string>$MACOS_DEPLOYMENT_TARGET</string>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
+<key>SUVerifyUpdateBeforeExtraction</key><true/>
+<key>SURequireSignedFeed</key><true/>
+<key>SURequireFeedBundleIdentifier</key><true/>
+<key>SUSignedFeedFailureExpirationInterval</key><integer>0</integer>
+<key>SUAllowsKeyRotationBeforeExtraction</key><false/>
+<key>SUEnableAutomaticChecks</key><false/>
+<key>SUAutomaticallyUpdate</key><false/>
+<key>SUAllowsAutomaticUpdates</key><false/>
+<key>SUAllowsPackageUpdates</key><false/>
+$UPDATE_TEST
 <key>UTExportedTypeDeclarations</key><array><dict>
 <key>UTTypeIdentifier</key><string>com.wirdschonsoftware.wupsy.playlist-entry</string>
 <key>UTTypeDescription</key><string>Wupsy playlist entry</string>

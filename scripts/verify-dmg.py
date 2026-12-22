@@ -27,7 +27,8 @@ def verify(root, version, build, image=None):
     unexpected = {p.name for p in root.iterdir()} - expected
     if unexpected:
         raise ValueError(f'Unexpected disk image entries: {sorted(unexpected)}')
-    bundles = [p for p in root.rglob('*.app') if p.is_dir()]
+    # Sparkle's updater is part of the framework that verify-app.py compares completely.
+    bundles = [p for p in root.rglob('*.app') if p.is_dir() and app / verifier.SPARKLE not in p.parents]
     if bundles != [app]:
         raise ValueError(f'Expected exactly one app bundle, found: {bundles}')
     for path in app.rglob('*'):

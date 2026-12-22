@@ -8,6 +8,9 @@ BUILD_NUMBER="${BUILD_NUMBER:-8}"
 DIST_DIR="${DIST_DIR:-$ROOT/dist}"
 APP_PATH="$DIST_DIR/Wupsy.app"
 DMG_PATH="$DIST_DIR/Wupsy-${VERSION}.dmg"
+# Sparkle is a public download. Without these options SwiftPM looks for GitHub
+# credentials in the keychain and can wait for a macOS prompt.
+SWIFTPM_PUBLIC=(--disable-keychain --disable-netrc)
 if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     echo "VERSION must contain a semantic version, such as 0.5.0." >&2
     exit 1

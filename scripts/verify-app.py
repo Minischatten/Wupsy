@@ -1,8 +1,17 @@
-"""Validate the product identity of a built app without launching it."""
+"""Validate the product identity of a built app without launching it.
+
+    verify-app.py <Wupsy.app> <version> <build> [--require-manual] [--allow-update-test]
+    verify-app.py --same <Wupsy.app> <Wupsy.app>      every file, link and mode is equal
+    verify-app.py --digest <folder>                   digest for SPARKLE_DIGEST
+"""
+import base64
+import hashlib
 import json
 import os
 import plistlib
 import re
+import stat
+import subprocess
 import sys
 from pathlib import Path
 
@@ -10,6 +19,84 @@ MANUAL_MANIFEST = 'manual.json'
 MANUAL_LANGUAGES = ('de', 'en')
 MANUAL_FILE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]*\.md$')
 MANUAL_SOURCE = Path(__file__).resolve().parent.parent / 'docs' / 'anleitungen'
+
+
+SPARKLE = Path('Contents/Frameworks/Sparkle.framework')
+SPARKLE_LIBRARY = '@rpath/Sparkle.framework/Versions/B/Sparkle'
+# tree_digest of the framework in the official 2.11.0 package (checksum in Package.swift).
+SPARKLE_DIGEST = 'dd8782455103356b1646c77893447578565d309f31ac98b5aa12d728b563dc31'
+# The confirmed strict configuration. Any other SU key or value is rejected.
+UPDATE_SETTINGS = {
+    'SUVerifyUpdateBeforeExtraction': True, 'SURequireSignedFeed': True,
+    'SURequireFeedBundleIdentifier': True, 'SUSignedFeedFailureExpirationInterval': 0,
+    'SUAllowsKeyRotationBeforeExtraction': False, 'SUEnableAutomaticChecks': False,
+    'SUAutomaticallyUpdate': False, 'SUAllowsAutomaticUpdates': False,
+    'SUAllowsPackageUpdates': False,
+}
+RPATHS = re.compile(r'/usr/lib/swift|@loader_path|@executable_path/\.\./Frameworks|'
+                    r'/Applications/Xcode[^/]*\.app/Contents/Developer/Toolchains/'
+                    r'XcodeDefault\.xctoolchain/usr/lib/swift-[0-9.]+/macosx')
+MACH_O = {bytes.fromhex(magic) for magic in
+          ('cffaedfe', 'cefaedfe', 'feedfacf', 'feedface', 'cafebabe', 'cafebabf')}
+
+
+def tree_digest(root):
+    """Digest of all names, contents, links and executable bits below a folder."""
+    lines = []
+    for folder, folders, files in os.walk(root):
+        for name in folders + files:
+            path = Path(folder) / name
+            relative = path.relative_to(root).as_posix()
+            mode = path.lstat().st_mode
+            if stat.S_ISLNK(mode):
+                lines.append(f'link {relative} {os.readlink(path)}')
+            elif stat.S_ISDIR(mode):
+                lines.append(f'folder {relative}')
+            elif stat.S_ISREG(mode):
+                content = hashlib.sha256(path.read_bytes()).hexdigest()
+                lines.append(f'file {relative} {bool(mode & 0o100)} {content}')
+            else:
+                raise ValueError(f'Unexpected file type: {path}')
+    return hashlib.sha256('\n'.join(sorted(lines)).encode()).hexdigest()
+
+
+def verify_sparkle(app, info, allow_test):
+    """Only the unchanged official framework, only strict settings, no other native code."""
+    frameworks = app / 'Contents/Frameworks'
+    if not frameworks.is_dir() or [p.name for p in frameworks.iterdir()] != [SPARKLE.name]:
+        raise ValueError('Contents/Frameworks must hold exactly Sparkle.framework')
+    if (app / SPARKLE).is_symlink() or tree_digest(app / SPARKLE) != SPARKLE_DIGEST:
+        raise ValueError('Sparkle.framework differs from the pinned official release')
+    settings = {key: value for key, value in info.items() if key.startswith('SU')}
+    key, feed = settings.pop('SUPublicEDKey', None), settings.pop('SUFeedURL', None)
+    if {k: (type(v), v) for k, v in settings.items()} != \
+            {k: (type(v), v) for k, v in UPDATE_SETTINGS.items()}:
+        raise ValueError(f'Unexpected update settings: {settings}')
+    if 'NSAppTransportSecurity' in info:
+        raise ValueError('App Transport Security must not be relaxed')
+    if key is not None or feed is not None:
+        if not allow_test:
+            raise ValueError('App contains an update key or feed, but no production values exist yet')
+        if not isinstance(key, str) or len(base64.b64decode(key, validate=True)) != 32 \
+                or not isinstance(feed, str) or not feed.startswith('https://localhost:'):
+            raise ValueError('Invalid update test configuration')
+        print('Update TEST configuration: not for distribution')
+    executable = app / 'Contents/MacOS/Wupsy'
+    for path in app.rglob('*'):
+        if app / SPARKLE in path.parents or path == executable or path.is_symlink() or not path.is_file():
+            continue
+        with path.open('rb') as source:
+            if source.read(4) in MACH_O:
+                raise ValueError(f'Unexpected native code: {path}')
+    if subprocess.check_output(['xcrun', 'lipo', '-archs', executable], text=True).split() != ['arm64']:
+        raise ValueError('Wupsy must be arm64 only')
+    commands = subprocess.check_output(['xcrun', 'otool', '-l', executable], text=True)
+    libraries = re.findall(r'cmd LC_(?:LOAD|LOAD_WEAK|REEXPORT|LAZY_LOAD|LOAD_UPWARD)_DYLIB\n.*\n\s+name (.+) \(offset', commands)
+    if not libraries or [n for n in libraries if not n.startswith(('/usr/lib/', '/System/Library/'))] != [SPARKLE_LIBRARY]:
+        raise ValueError(f'Unexpected linked libraries: {libraries}')
+    paths = re.findall(r'cmd LC_RPATH\n.*\n\s+path (.+) \(offset', commands)
+    if '@executable_path/../Frameworks' not in paths or not all(RPATHS.fullmatch(p) for p in paths):
+        raise ValueError(f'Unexpected runtime search paths: {paths}')
 
 
 def manual_files(manifest):
@@ -86,7 +173,7 @@ def verify_manual(resource_bundle, require, source):
                 raise ValueError(f'Stale manual resource, differs from docs/anleitungen: {name}')
 
 
-def verify(app, version, build, require_manual=False, manual_source=None):
+def verify(app, version, build, require_manual=False, manual_source=None, allow_test=False):
     with (app / 'Contents/Info.plist').open('rb') as source:
         info = plistlib.load(source)
     expected = {
@@ -126,7 +213,10 @@ def verify(app, version, build, require_manual=False, manual_source=None):
         if not list(resource_bundle.rglob(f'{language}.lproj/Localizable.strings')):
             raise ValueError(f'Missing {language} localization')
     verify_manual(resource_bundle, require_manual, manual_source)
+    verify_sparkle(app, info, allow_test)
     for path in app.rglob('*'):
+        if app / SPARKLE in path.parents:
+            continue  # Compared completely above.
         if 'ambient' in path.name.lower() or path.suffix == '.app' or path.name == 'NativeProjects':
             raise ValueError(f'Unexpected product resource: {path}')
         if path.name == '.DS_Store':
@@ -136,10 +226,17 @@ def verify(app, version, build, require_manual=False, manual_source=None):
 
 if __name__ == '__main__':
     try:
-        arguments = [a for a in sys.argv[1:] if a != '--require-manual']
-        required = len(arguments) != len(sys.argv) - 1
+        arguments = [a for a in sys.argv[1:] if a not in ('--require-manual', '--allow-update-test')]
+        required = '--require-manual' in sys.argv
+        if arguments[0] == '--digest':
+            sys.exit(print(tree_digest(Path(arguments[1]))))
+        if arguments[0] == '--same':
+            first, second = map(Path, arguments[1:3])
+            if tree_digest(first) != tree_digest(second):
+                raise ValueError(f'{first} and {second} differ')
+            sys.exit(print('Both apps are identical'))
         # --require-manual (used by the build) demands the guides and compares them with docs/anleitungen.
         verify(Path(arguments[0]), arguments[1], arguments[2], required,
-               MANUAL_SOURCE if required else None)
-    except (OSError, ValueError, KeyError, IndexError) as error:
+               MANUAL_SOURCE if required else None, '--allow-update-test' in sys.argv)
+    except (OSError, ValueError, KeyError, IndexError, subprocess.CalledProcessError) as error:
         sys.exit(f'App verification failed: {error}')

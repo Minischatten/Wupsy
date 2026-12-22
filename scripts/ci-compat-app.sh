@@ -54,7 +54,9 @@ check() {
     signature=$(codesign -dv --verbose=2 "$app" 2>&1)
     echo "$signature" | grep -E "^(Identifier|Signature|CodeDirectory|Format)" || true
     echo "$signature" | grep -q "^Signature=adhoc" || { echo "::error::The signature is not ad hoc."; failed=1; }
-    codesign --verify --strict "$app" || { echo "::error::codesign verification failed."; failed=1; }
+    codesign --verify --deep --strict "$app" || { echo "::error::codesign verification failed."; failed=1; }
+    # Embedded framework, update settings, linked libraries and search paths.
+    python3 scripts/verify-app.py "$app" "$version" "$build" || { echo "::error::Unexpected bundle content."; failed=1; }
     echo "linked libraries:"
     xcrun otool -L "$bin" | sed 1d | sed 's/ (compat.*//'
     xcrun nm -m "$bin" 2>/dev/null | grep "weak external" | sed 's/^ *//' | cut -c1-160 || true

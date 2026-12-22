@@ -2,6 +2,10 @@
 set -euo pipefail
 source "$(dirname "$0")/config.sh"
 cd "$ROOT"
+if [ -n "${UPDATE_TEST_PUBLIC_KEY:-}${UPDATE_TEST_FEED_URL:-}" ]; then
+    echo "A build with an update test configuration must not become a distribution image." >&2
+    exit 1
+fi
 ./scripts/build-app.sh
 STAGE=$(mktemp -d)
 MOUNT=""
@@ -40,7 +44,8 @@ fi
 MOUNT="$STAGE/verified"
 hdiutil attach -quiet -readonly -nobrowse -noautoopen -mountpoint "$MOUNT" "$DEST"
 "$LAYOUT_PYTHON" scripts/verify-dmg.py "$MOUNT" "$VERSION" "$BUILD_NUMBER" "$DEST"
-codesign --verify --strict "$MOUNT/Wupsy.app"
+codesign --verify --deep --strict "$MOUNT/Wupsy.app"
+python3 scripts/verify-app.py --same "$APP_PATH" "$MOUNT/Wupsy.app"
 hdiutil detach "$MOUNT" -quiet
 MOUNT=""
 (cd "$DIST_DIR" && shasum -a 256 "$(basename "$DEST")" > "$(basename "$DEST").sha256")

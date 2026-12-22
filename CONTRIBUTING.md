@@ -4,7 +4,7 @@ Wupsy is a native macOS app derived from Ambient. Keep upstream copyright and li
 
 ## Development and checks
 
-Use Xcode with a Swift 6 toolchain, selected by xcode-select. The package uses Swift 5 language mode and system frameworks.
+Use Xcode with a Swift 6 toolchain, selected by xcode-select. The package uses Swift 5 language mode, system frameworks and the pinned [Sparkle package](DISTRIBUTION.md#embedded-sparkle-framework), which the first build downloads.
 
 **Development toolchain.** Known to build the project: Swift 6.3.3 (Xcode 26.6, the macOS 26 test VM) and Swift 6.4.2 (Xcode 27.2, the development Mac), and the regular macOS workflow on `macos-26`. A minimum compiler version has not been established, and older Swift compilers need not be supported. One older toolchain was tried: Swift 6.2.4 (Xcode 26.3 on a `macos-15` runner, December 2026) stops with "the compiler is unable to type-check this expression in reasonable time" at six expressions (`WSSColorClipboard.swift:47`, `WSSRippleEffect.swift:53` and `:71`, `WSSSlimePuddleField.swift:225` and `:235`, `WSSStaticResources.swift:1172`). By decision these are not rewritten for it. The development toolchain and the deployment target are separate: the deployment target is macOS 14.0 (`Package.swift`, `scripts/config.sh`) and says which systems the finished app runs on; it says nothing about which compiler builds it, and an app built with the regular toolchain is the thing whose macOS 14 and 15 compatibility is checked. Python is needed only for the packaging layout tools (3.11+) and the standalone procedural fixture generators (3.10+).
 
@@ -137,7 +137,8 @@ the `macos-15` image is retired on 2027-11-29.
   file name contradicts the run, and a disk image that does not verify.
 - **App** (`scripts/ci-compat-app.sh check`): arm64 only, exactly one macOS platform, minos 14.0,
   the SDK the app was built with (recorded, not compared with the runner's), Info.plist version
-  and build as in the provenance, ad-hoc signature, strict `codesign` verification, linked
+  and build as in the provenance, ad-hoc signature, strict `codesign` verification including
+  nested code, the bundle check of `verify-app.py` with the Sparkle framework, linked
   libraries and weak imports in the log. The deployment target is read from `scripts/config.sh`
   of the checked-out commit.
 - **Isolated start** (`smoke`): the isolated benchmark launch above with an empty synthetic

@@ -17,6 +17,20 @@ The DMG contains `Wupsy.app` and an `Applications` symlink to `/Applications`, w
 
 `build-app.sh` assembles a fresh bundle from the current Release executable before signing. `build-dmg.sh` mounts the final compressed image read-only, verifies its structure and embedded app signature, and detaches it normally before reporting success. It does not install or launch Wupsy. The build output reports version, build number, and source HEAD; local uncommitted changes are included in a local build.
 
+### Embedded Sparkle framework
+
+The app embeds the official [Sparkle](https://sparkle-project.org/) 2.11.0 package, prepared for a later update function. Wupsy does not use it yet: no code starts an updater, and the existing update check is unchanged.
+
+- `Package.swift` names the address and SHA-256 checksum of the release archive. SwiftPM stops the build on any other content. The archive is not part of the repository, so the first build needs network access.
+- `build-app.sh` copies the framework unchanged into `Contents/Frameworks` and signs only the app afterwards. Sparkle's own ad-hoc signatures stay. `verify-app.py` compares every file, link and executable bit with a pinned digest and allows no other native code, library or search path.
+- Wupsy itself is arm64 only. Sparkle also contains Intel code, which stays because removing it would change the official framework.
+- Info.plist always contains the strict update settings. There is no production key or feed yet. Without a key Sparkle refuses to start, so a missing configuration never leads to unverified updates.
+- For isolated tests, `UPDATE_TEST_PUBLIC_KEY` and `UPDATE_TEST_FEED_URL` (only `https://localhost:<port>/…`) add test values to an app build. `build-dmg.sh` and `verify-dmg.py` reject such a build.
+- `python3 scripts/test-verify-app.py <Wupsy.app>` proves that damaged or relaxed copies are rejected.
+- SwiftPM looks for GitHub credentials in the keychain when it downloads the archive and can wait for a macOS prompt. The download is public. The build scripts turn this off; for other first builds run `swift package --disable-keychain --disable-netrc resolve` once.
+
+A new Sparkle version needs a separate decision: new address and checksum, `SPARKLE_DIGEST` (`verify-app.py --digest <Sparkle.framework>`), license text, and a renewed check of the update behavior.
+
 Wallpaper files are never included. New wallpaper imports are copied into the user’s managed Application Support library; historical external entries retain their existing paths.
 
 ## Apple-trusted releases
@@ -26,6 +40,8 @@ Apple Developer ID and notarization require Apple Developer Program membership. 
 - [Membership comparison](https://developer.apple.com/support/compare-memberships/)
 - [Developer ID](https://developer.apple.com/developer-id/)
 - [Fee-waiver eligibility](https://developer.apple.com/help/account/membership/fee-waivers)
+
+`build-app.sh` currently stops when `SIGNING_IDENTITY` is set: the embedded Sparkle components would have to be signed again first, which is not implemented. The steps below describe the path before Sparkle.
 
 After the account holder installs a Developer ID Application certificate and private key in Keychain:
 

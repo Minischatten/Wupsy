@@ -5,8 +5,8 @@ set -euo pipefail
 source "$(dirname "$0")/config.sh"
 cd "$ROOT"
 SDK_PATH="$(xcrun --sdk macosx --show-sdk-path)"
-swift build --build-system swiftbuild -c release --arch arm64 --sdk "$SDK_PATH" --jobs "${BUILD_JOBS:-2}"
-BIN_DIR="$(swift build --build-system swiftbuild -c release --arch arm64 --sdk "$SDK_PATH" --show-bin-path)"
+swift build --build-system swiftbuild -c release --arch arm64 --sdk "$SDK_PATH" "${SWIFTPM_PUBLIC[@]}" --jobs "${BUILD_JOBS:-2}"
+BIN_DIR="$(swift build --build-system swiftbuild -c release --arch arm64 --sdk "$SDK_PATH" "${SWIFTPM_PUBLIC[@]}" --show-bin-path)"
 APP="$DIST_DIR/ManualPreview.app"
 WORK="$(mktemp -d "$DIST_DIR/.manual-preview.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT

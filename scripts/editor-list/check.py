@@ -61,8 +61,9 @@ def build(source, work):
     shutil.copy(HERE / 'EditorListCheck.swift', target)
     sdk = subprocess.check_output(['xcrun', '--sdk', 'macosx', '--show-sdk-path'], text=True).strip()
     version = subprocess.check_output(['xcrun', '--sdk', 'macosx', '--show-sdk-version'], text=True).strip()
-    flags = ['swift', 'build', '--build-system', 'swiftbuild', '-c', 'release', '--arch', 'arm64', '--sdk', sdk]
-    for arg in ('-platform_version', 'macos', '14.0', version):
+    flags = ['swift', 'build', '--build-system', 'swiftbuild', '-c', 'release', '--arch', 'arm64', '--sdk', sdk,
+             '--disable-keychain', '--disable-netrc']
+    for arg in ('-platform_version', 'macos', '14.0', version, '-rpath', '@executable_path/../Frameworks'):
         flags.extend(['-Xlinker', arg])
     subprocess.run(flags + ['--jobs', '4'], cwd=work, check=True)
     binary = Path(subprocess.check_output(flags + ['--show-bin-path'], cwd=work, text=True).strip())
@@ -72,6 +73,8 @@ def build(source, work):
     executable = contents / 'MacOS/Wupsy'
     shutil.copy(binary / 'Wupsy', executable)
     shutil.copytree(binary / 'Wupsy_Wupsy.bundle', contents / 'Resources/Wupsy_Wupsy.bundle')
+    framework = next((work / '.build/artifacts').glob('*/Sparkle/Sparkle.xcframework/*/Sparkle.framework'))
+    shutil.copytree(framework, contents / 'Frameworks/Sparkle.framework', symlinks=True)
     info = contents / 'Info.plist'
     subprocess.run(['bash', ROOT / 'scripts/app-info-plist.sh', info], check=True)
     metadata = plistlib.loads(info.read_bytes())
