@@ -92,7 +92,7 @@ enum LibraryBackupCheckpoint: CaseIterable { case snapshot, archive, verificatio
                             NSPoint(x: center.x - icon.frame.width / 2, y: icon.frame.minY))
                     }
                 }
-                alert.runModal()
+                MessageAlert.show(alert)
             } catch {
                 lease = nil
                 let failedPhase = phaseTracker.phase
@@ -101,7 +101,7 @@ enum LibraryBackupCheckpoint: CaseIterable { case snapshot, archive, verificatio
                     let alert = NSAlert()
                     alert.messageText = failedPhase.failureTitle
                     alert.informativeText = BackupErrorPresentation.detail(error)
-                    alert.runModal()
+                    MessageAlert.show(alert)
                 }
             }
         }

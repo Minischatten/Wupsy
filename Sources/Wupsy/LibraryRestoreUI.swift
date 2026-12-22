@@ -67,8 +67,8 @@ import UniformTypeIdentifiers
                         if confirmation != nil { NSApp.abortModal() }
                     },
                     failure: { cleanupFailed in
-                        let alert = Self.preparationFailureAlert(cleanupFailed: cleanupFailed)
-                        alert.runModal()
+                        MessageAlert.show(
+                            Self.preparationFailureAlert(cleanupFailed: cleanupFailed))
                     },
                     completion: { outcome in
                         while true {

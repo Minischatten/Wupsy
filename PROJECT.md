@@ -209,6 +209,7 @@ Each item requires a separate order and explicit maintainer approval.
   for ambiguous failures.
 - Defer general memory work, further Slime measurements, [editor temporary file hardening](docs/EDITOR-TEMPORARY-FILES.md#deferred-hardening-options),
   widget timer and window observer frequency, automatic fullscreen pause and GIF decoding stage 2.
+- After Sparkle, possibly 0.11.1: [editor recovery copy](docs/FUTURE-IDEAS.md#automatic-recovery-copy-of-unsaved-editor-changes).
 - See [future ideas](docs/FUTURE-IDEAS.md). Developer ID and notarization require a business decision.
 
 ### Open observations

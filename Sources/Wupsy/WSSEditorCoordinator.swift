@@ -233,7 +233,7 @@ extension WSSEditorWindow {
                     if let window = NSApp?.keyWindow {
                         await alert.beginSheetModal(for: window)
                     } else {
-                        alert.runModal()
+                        MessageAlert.show(alert)
                     }
                 }
             }

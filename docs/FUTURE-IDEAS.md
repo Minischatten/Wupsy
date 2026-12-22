@@ -9,6 +9,23 @@ discarded or forgotten.
 
 Optional, without a scheduled version.
 
+### Automatic recovery copy of unsaved editor changes
+
+Possible part of Wupsy 0.11.1, recorded on 2026-12-22. It is to be examined and
+implemented separately after the Sparkle integration is finished. Until then it is
+documented only, without a feasibility study or implementation.
+Wupsy would keep an automatic recovery copy of unsaved editor changes. The copy must
+never overwrite the original wallpaper on its own.
+
+Reason: at logout macOS asks apps without a Dock icon to quit only after it has
+committed to the logout, and does not wait for a delayed answer. A small test app
+under macOS 26.7.4 was ended 1.7 seconds after the request. The editor's question
+about unsaved changes therefore cannot hold up a logout, and unsaved changes would be
+lost; restart and shutdown probably behave the same. This is derived from the test
+app and not checked with Wupsy itself. Wupsy stays an app without a Dock icon, so
+switching the activation policy is not an option
+([windows and activation](ARCHITECTURE.md#windows-and-activation)).
+
 ### Timer throttling and GIF playback (App Nap, background scheduling)
 
 Recorded on 2026-12-07 after the CI analysis R5a. Investigation point only, not
