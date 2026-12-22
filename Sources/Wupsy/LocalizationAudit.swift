@@ -63,6 +63,11 @@ enum LocalizationAudit {
                 Localization.string(.libraryOpen)
                     == Localization.string(.libraryOpen, language: expectedLanguage),
                 "App language selection failed: \(expectedLanguage)")
+            // Release notes follow the resolved app language, also for other system languages.
+            try require(
+                UpdateReleaseNotes(german: "de", english: "en").selection()
+                    == .matching(expectedLanguage),
+                "Release notes selection failed: \(expectedLanguage)")
         }
         let result: [String: String] = [
             "bundle": bundle.bundleURL.path, "en": english, "de": german,

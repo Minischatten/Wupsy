@@ -176,6 +176,7 @@ enum LibraryBackupResult {
         MessageAlert.show(alert)
     }
     func cancel() { task?.cancel() }
+    func showProgress() { panel?.makeKeyAndOrderFront(nil) }
     private func finish() {
         jobLease?.finish()
         jobLease = nil

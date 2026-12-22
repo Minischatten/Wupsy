@@ -13,6 +13,33 @@ struct UpdateBuild: Hashable, Sendable {
     }
 }
 
+/// Release notes as plain text, one version per language. The authenticated feed supplies
+/// them separately; nothing is ever split out of a bilingual text.
+struct UpdateReleaseNotes: Equatable, Sendable {
+    static let none = Self()
+    var german: String?
+    var english: String?
+
+    enum Selection: Equatable {
+        case matching(String)
+        /// Only the other language exists for this version.
+        case otherLanguage(String)
+        case missing
+    }
+    /// `language` is the language Wupsy itself uses, not the system language. Like all
+    /// texts of Wupsy, everything but German gets English.
+    func selection(language: String? = nil) -> Selection {
+        let language = language ?? Localization.bundle.preferredLocalizations.first ?? "en"
+        func text(_ value: String?) -> String? {
+            let text = value?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return text.isEmpty ? nil : text
+        }
+        let (wanted, other) = language == "de" ? (german, english) : (english, german)
+        if let wanted = text(wanted) { return .matching(wanted) }
+        return text(other).map(Selection.otherLanguage) ?? .missing
+    }
+}
+
 enum UpdateEngineFailure: Error, Equatable {
     case notAuthentic, network, unsuitableLocation, authorizationDeclined, notWritable
     /// The installer ended unexpectedly.
@@ -22,7 +49,7 @@ enum UpdateEngineFailure: Error, Equatable {
 }
 
 enum UpdateEngineEvent: Equatable {
-    case found(UpdateBuild)
+    case found(UpdateBuild, UpdateReleaseNotes = .none)
     case upToDate
     case progress(Double)
     /// The archive is being verified and unpacked; this step cannot be cancelled.

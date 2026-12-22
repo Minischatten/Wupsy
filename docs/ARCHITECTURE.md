@@ -1164,7 +1164,7 @@ Paths are descriptor-relative/no-follow where required. Reject symlink traversal
 
 ## Update installation
 
-`UpdateInstallCoordinator` runs one update against the abstract `UpdateEngine`. No engine exists yet and the app does not create the coordinator, so the update check and quitting behave as before.
+`UpdateInstallCoordinator` runs one update against the abstract `UpdateEngine`; `UpdateInstallPresentation` shows it. No engine exists yet and the app does not set `WupsyDelegate.installPresentation`, so the update check, the menu and quitting behave as before.
 
 - All decisions (editors, backup, consent to an incomplete backup) come before the download. A prepared update is approved or withdrawn in the same call and never waits for the user: from that point any end of the process installs it.
 - Only `approved` may lead to an installation. Every other orderly quit withdraws the update first. A withdrawal counts only once the engine is idle; if that cannot be confirmed, Wupsy refuses to quit until the user allows it.
@@ -1172,6 +1172,29 @@ Paths are descriptor-relative/no-follow where required. Reject symlink traversal
 - The maintenance job `update` excludes backup and restore from the download on, but keeps the state `normal`, so wallpapers and editors continue.
 - If the installer is lost while the quit question is open, Wupsy stays open. `UpdateInstallAttempt` is written before the download and before the approval, and assessed once at the next launch.
 - Cancelling the calling task does not end a backup; the coordinator uses `LibraryBackupCoordinator.cancel()`.
+- One nonmodal `UpdateWindow` accompanies the whole operation. It hides while the editor question or the backup is in front and returns at the same place. It stays visible while Wupsy is inactive (`hidesOnDeactivate` is off); other apps can cover it. The activation policy never changes; only a manual request activates Wupsy.
+- An automatic search stays invisible until it has an offer, and its failures stay silent. `UpdateReminder` blocks a version the user declined for seven days, for automatic offers only.
+- "Wupsy was not changed" appears only after a confirmed withdrawal that came before the approval. `UpdateInstallCoordinator.reached` tells how far a failed operation got.
+- `UpdateReleaseNotes` holds separate German and English plain texts from the engine. The resolved app language selects one; the other one appears only, with a hint, if the needed one is missing.
+
+### Update window order
+
+Binding rule, accepted by the project maintainer after manual checks with and without VoiceOver. Do not
+change it without a new decision.
+
+- Update windows do not come to the front unasked. In particular, the success message after an update stays
+  behind the active app. A manual request activates Wupsy and brings the window forward.
+- Exception 1: an automatically found update comes in front of other apps (`Arrival.inFront`). Without a
+  Dock icon, a covered offer would only be noticed by chance.
+- Exception 2: failure notices after an update restart (not completed, damaged) come in front of other apps
+  (`Arrival.visible`). The warning about an unconfirmed withdrawal uses the same arrival.
+- In both exceptions Wupsy is not activated: the other app stays active and keeps the keyboard, and the
+  window keeps the normal level.
+- These windows report themselves to accessibility as ordinary windows (`Panel.isUnrequested`), not as
+  dialogs. VoiceOver raises new dialogs itself, which sorts the window of an inactive app behind the active
+  one. VoiceOver announces the window briefly and stays with the user's work.
+- `UpdateInstallPresentationTests` covers the arrivals and the accessibility role. Check the actual order
+  and VoiceOver on screen after changes.
 
 ## Numeric editing
 

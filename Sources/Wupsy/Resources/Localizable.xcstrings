@@ -11987,6 +11987,788 @@
         }
       }
     },
+    "updates.install.backUpAndInstall": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back Up and Install Update"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup erstellen und Update installieren"
+          }
+        }
+      }
+    },
+    "updates.install.install": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install Update"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update installieren"
+          }
+        }
+      }
+    },
+    "updates.install.installAnyway": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install Anyway"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trotzdem installieren"
+          }
+        }
+      }
+    },
+    "updates.install.searchAgain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Again"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut suchen"
+          }
+        }
+      }
+    },
+    "updates.install.retry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "updates.install.quitAnyway": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit Anyway"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trotzdem beenden"
+          }
+        }
+      }
+    },
+    "updates.install.show": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Update"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updatevorgang anzeigen"
+          }
+        }
+      }
+    },
+    "updates.install.searching": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking for updates…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wird nach Updates gesucht …"
+          }
+        }
+      }
+    },
+    "updates.install.notesTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What’s new in version %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu in Version %@"
+          }
+        }
+      }
+    },
+    "updates.install.notesOnlyEnglish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The release notes are only available in English."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Versionshinweise liegen nur auf Englisch vor."
+          }
+        }
+      }
+    },
+    "updates.install.notesOnlyGerman": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The release notes are only available in German."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Versionshinweise liegen nur auf Deutsch vor."
+          }
+        }
+      }
+    },
+    "updates.install.notesMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No release notes are available for this version."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diese Version liegen keine Versionshinweise vor."
+          }
+        }
+      }
+    },
+    "updates.install.restartHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy downloads and verifies the update, quits and reopens automatically. If open editors contain unsaved changes, Wupsy asks you first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy lädt und prüft das Update, beendet sich und startet automatisch neu. Bei ungesicherten Änderungen in offenen Editoren fragt Wupsy vorher nach."
+          }
+        }
+      }
+    },
+    "updates.install.recommendation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommended: Back up your library before updating."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empfohlen: Erstelle vor dem Update ein Backup deiner Mediathek."
+          }
+        }
+      }
+    },
+    "updates.install.incompleteTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup is incomplete"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Backup ist unvollständig"
+          }
+        }
+      }
+    },
+    "updates.install.incompleteDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some original files were missing and are not included in the backup. The backup that was created is kept.\n\nDo you want to install the update anyway?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einige Originaldateien fehlten und sind nicht im Backup enthalten. Das erstellte Backup bleibt erhalten.\n\nMöchtest du das Update trotzdem installieren?"
+          }
+        }
+      }
+    },
+    "updates.install.downloading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading Wupsy %@…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy %@ wird geladen …"
+          }
+        }
+      }
+    },
+    "updates.install.preparing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifying and preparing the update…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Update wird geprüft und vorbereitet …"
+          }
+        }
+      }
+    },
+    "updates.install.preparingDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy then restarts automatically."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danach startet Wupsy automatisch neu."
+          }
+        }
+      }
+    },
+    "updates.install.restarting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restarting Wupsy…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy wird neu gestartet …"
+          }
+        }
+      }
+    },
+    "updates.install.restartingDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The update is installed as soon as Wupsy has quit."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Update wird installiert, sobald Wupsy beendet ist."
+          }
+        }
+      }
+    },
+    "updates.install.withdrawing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelling the update…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Update wird abgebrochen …"
+          }
+        }
+      }
+    },
+    "updates.install.withdrawingPreparing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The preparation cannot be interrupted. Wupsy cancels the update as soon as it has finished."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Vorbereitung lässt sich nicht unterbrechen. Wupsy bricht das Update ab, sobald sie beendet ist."
+          }
+        }
+      }
+    },
+    "updates.install.unconfirmedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The cancellation could not be confirmed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Abbruch konnte nicht bestätigt werden"
+          }
+        }
+      }
+    },
+    "updates.install.unconfirmedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can continue using Wupsy. However, if you quit Wupsy now, the update might still be installed.\n\nBackup and restore are locked until the cancellation is confirmed."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst Wupsy weiter benutzen. Wenn du Wupsy jetzt beendest, wird das Update aber möglicherweise noch installiert.\n\nBackup und Wiederherstellung sind gesperrt, bis der Abbruch bestätigt ist."
+          }
+        }
+      }
+    },
+    "updates.install.unchanged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy was not changed."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy wurde nicht verändert."
+          }
+        }
+      }
+    },
+    "updates.install.searchFailedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The update information could not be read. Please try again later."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Updateinformationen konnten nicht gelesen werden. Bitte versuche es später erneut."
+          }
+        }
+      }
+    },
+    "updates.install.failedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The update was not installed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Update wurde nicht installiert"
+          }
+        }
+      }
+    },
+    "updates.install.notAuthenticDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy could not confirm that the update comes unmodified from the developer. Do not install it in any other way, and only download Wupsy from the official download page."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy konnte nicht bestätigen, dass das Update unverändert vom Entwickler stammt. Installiere es nicht auf anderem Weg und lade Wupsy nur von der offiziellen Downloadseite."
+          }
+        }
+      }
+    },
+    "updates.install.downloadFailedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The update could not be downloaded completely. Check your internet connection and try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Update konnte nicht vollständig geladen werden. Prüfe deine Internetverbindung und versuche es erneut."
+          }
+        }
+      }
+    },
+    "updates.install.errorDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An error occurred while preparing the update. You can try again or download Wupsy from the download page."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Vorbereiten des Updates ist ein Fehler aufgetreten. Du kannst es erneut versuchen oder Wupsy von der Downloadseite laden."
+          }
+        }
+      }
+    },
+    "updates.install.unclearDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An error occurred during installation. Wupsy cannot reliably determine whether the update still changed anything. Check for updates again or download Wupsy from the download page."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Während der Installation ist ein Fehler aufgetreten. Wupsy kann nicht sicher feststellen, ob das Update noch etwas verändert hat. Suche erneut nach Updates oder lade Wupsy von der Downloadseite."
+          }
+        }
+      }
+    },
+    "updates.install.changedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "During preparation, an editor contained new changes, a dialog was open or the installation was no longer ready. Wupsy therefore withdrew the update completely."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Während der Vorbereitung gab es neue Änderungen in einem Editor, ein Dialog war offen oder die Installation war nicht mehr bereit. Wupsy hat das Update deshalb vollständig zurückgenommen."
+          }
+        }
+      }
+    },
+    "updates.install.quitRefusedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You cancelled quitting Wupsy. The update was therefore withdrawn completely."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du hast das Beenden von Wupsy abgebrochen. Das Update wurde deshalb vollständig zurückgenommen."
+          }
+        }
+      }
+    },
+    "updates.install.recordDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy could not reliably record the update. Check that enough storage space is available and try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy konnte den Updatevorgang nicht zuverlässig speichern. Prüfe, ob genügend Speicherplatz frei ist, und versuche es erneut."
+          }
+        }
+      }
+    },
+    "updates.install.busyTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The update cannot start right now"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Update kann gerade nicht beginnen"
+          }
+        }
+      }
+    },
+    "updates.install.busyDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A backup or restore is already in progress. Check for updates again afterwards."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es läuft bereits ein Backup oder eine Wiederherstellung. Suche danach erneut nach Updates."
+          }
+        }
+      }
+    },
+    "updates.install.locationTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy cannot be updated in this location"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy kann hier nicht aktualisiert werden"
+          }
+        }
+      }
+    },
+    "updates.install.moveDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy was opened from a disk or location that macOS does not allow to be changed. Quit Wupsy, drag it to the Applications folder and open it from there."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy wurde von einem Datenträger oder Ort gestartet, an dem macOS keine Änderungen zulässt. Beende Wupsy, ziehe es in den Ordner „Programme“ und starte es von dort."
+          }
+        }
+      }
+    },
+    "updates.install.rightsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your user account is not allowed to replace Wupsy in this folder:\n%@\n\nDownload the new version from the download page and replace Wupsy yourself, or ask the person who manages this Mac."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Benutzerkonto darf Wupsy in diesem Ordner nicht ersetzen:\n%@\n\nLade die neue Version von der Downloadseite und ersetze Wupsy selbst oder bitte die Person, die diesen Mac verwaltet."
+          }
+        }
+      }
+    },
+    "updates.install.updatedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy has been updated"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy wurde aktualisiert"
+          }
+        }
+      }
+    },
+    "updates.install.updatedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installed version: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installierte Version: %@"
+          }
+        }
+      }
+    },
+    "updates.install.notCompletedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The update may not have been completed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Update wurde möglicherweise nicht abgeschlossen"
+          }
+        }
+      }
+    },
+    "updates.install.notCompletedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installed: %@\nIntended: %@\n\nYou can continue using Wupsy and check for the update again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installiert: %@\nVorgesehen: %@\n\nDu kannst Wupsy weiter benutzen und erneut nach dem Update suchen."
+          }
+        }
+      }
+    },
+    "updates.install.damagedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy may be damaged"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy ist möglicherweise beschädigt"
+          }
+        }
+      }
+    },
+    "updates.install.damagedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy was updated to version %@, but the check of the installed app failed. Download Wupsy from the official download page and replace the app. Your library is kept."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy wurde auf Version %@ aktualisiert, die Prüfung der installierten App ist aber fehlgeschlagen. Lade Wupsy von der offiziellen Downloadseite und ersetze die App. Deine Mediathek bleibt dabei erhalten."
+          }
+        }
+      }
+    },
     "editor.directionResourceBudget": {
       "comment": "Flow resource lifecycle: safe user-facing failure without private diagnostics.",
       "localizations": {

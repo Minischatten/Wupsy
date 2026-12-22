@@ -75,6 +75,9 @@ format](WSS-SCENE-FORMAT.md).
   functions of persisted seeds.
 - Wupsy runs as an accessory app for its whole run, without a Dock icon ([windows and
   activation](docs/ARCHITECTURE.md#windows-and-activation)).
+- Update windows never activate Wupsy unasked. Two accepted exceptions still come to the front: automatic
+  offers and failure notices after an update restart. Do not revert this ([binding
+  rule](docs/ARCHITECTURE.md#update-window-order)).
 - Web wallpapers are trusted content with unrestricted network access; custom widgets run offline without
   scripts ([security](SECURITY.md)).
 - Releases are ad-hoc signed, without Developer ID or notarization ([distribution](DISTRIBUTION.md)).

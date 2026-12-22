@@ -6,13 +6,16 @@ import SwiftUI
     static weak var restoreCoordinator: LibraryRestoreCoordinator?
     static weak var updateCoordinator: UpdateCheckCoordinator?
     /// Not created yet; see docs/ARCHITECTURE.md, "Update installation".
-    static weak var installCoordinator: UpdateInstallCoordinator?
+    static var installPresentation: UpdateInstallPresentation?
     static weak var launchPlaylist: WallpaperPlaylist?
     private var deciding = false
     func applicationDidFinishLaunching(_ notification: Notification) {
         Self.launchPlaylist?.restorePlaybackOnLaunch()
         Self.launchPlaylist = nil
         Self.updateCoordinator?.start()
+        if let presentation = Self.installPresentation {
+            Task { await presentation.reviewLaunch() }
+        }
     }
     func applicationWillTerminate(_ notification: Notification) {
         Self.updateCoordinator?.shutdown()
@@ -27,7 +30,7 @@ import SwiftUI
         Task {
             let approved = await Self.resolveTermination(
                 editors: coordinator, restore: Self.restoreCoordinator,
-                updates: Self.updateCoordinator, install: Self.installCoordinator)
+                updates: Self.updateCoordinator, install: Self.installPresentation?.coordinator)
             deciding = false
             sender.reply(toApplicationShouldTerminate: approved)
         }
@@ -217,6 +220,22 @@ struct WupsyApp: App {
     }
 }
 
+/// During an update there is no Dock icon to find a covered window with.
+struct UpdateMenuItem: View {
+    @ObservedObject var presentation: UpdateInstallPresentation
+    @ObservedObject private var maintenance = MaintenanceCoordinator.shared
+
+    static func title(showsOperation: Bool, language: String? = nil) -> String {
+        showsOperation
+            ? UpdateInstallText.show.text(language: language)
+            : UpdateText.checkNow.text(language: language)
+    }
+    var body: some View {
+        Button(Self.title(showsOperation: presentation.showsOperation)) { presentation.checkNow() }
+            .disabled(!presentation.showsOperation && maintenance.state != .normal)
+    }
+}
+
 struct WupsyMenu: View {
     @EnvironmentObject private var updates: UpdateCheckCoordinator
     @ObservedObject private var maintenance = MaintenanceCoordinator.shared
@@ -265,8 +284,12 @@ struct WupsyMenu: View {
         Button(ProductText.manualMenu.text) {
             ManualWindow.shared.show()
         }
-        Button(UpdateText.checkNow.text()) { updates.checkNow() }
-            .disabled(maintenance.state != .normal)
+        if let presentation = WupsyDelegate.installPresentation {
+            UpdateMenuItem(presentation: presentation)
+        } else {
+            Button(UpdateText.checkNow.text()) { updates.checkNow() }
+                .disabled(maintenance.state != .normal)
+        }
         Divider()
         Button(AboutText.title.text()) { AboutPresentation.shared.show() }
         Button(ProductText.quit.text) {

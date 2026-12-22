@@ -88,12 +88,16 @@ import Combine
         var poll: Duration = .milliseconds(20)
     }
     /// How far the engine got; decides how it is withdrawn.
-    private enum Stage { case none, searching, offered, downloading, preparing, ready, approved }
+    enum Stage { case none, searching, offered, downloading, preparing, ready, approved }
 
     @Published private(set) var state = State.idle
     @Published private(set) var offer: UpdateBuild?
+    @Published private(set) var notes = UpdateReleaseNotes.none
     @Published private(set) var progress: Double?
     @Published private(set) var notice: Notice?
+    /// How far the current or last operation got; tells a failed search from a failed
+    /// installation.
+    @Published private(set) var reached = Stage.none
     /// Reused when quitting for the update, so that nothing is asked twice.
     private(set) var editorApproval: WSSEditorApproval?
     private let engine: any UpdateEngine
@@ -102,7 +106,9 @@ import Combine
     private let attempts: UpdateInstallAttemptStore
     private let limits: Limits
     private var operation: UUID?
-    private var stage = Stage.none
+    private var stage = Stage.none {
+        didSet { if stage != .none { reached = stage } }
+    }
     private var installed: UpdateBuild?
     private var attempt: UpdateInstallAttempt?
     private var lease: MaintenanceCoordinator.Lease?
@@ -140,6 +146,7 @@ import Combine
     func start() {
         guard state == .idle, !quitting else { return }
         notice = nil
+        reached = .none
         guard maintenance.state == .normal, !maintenance.jobIsActive else {
             notice = .maintenanceActive
             return
@@ -270,13 +277,14 @@ import Combine
             return
         }
         switch (event, state) {
-        case (.found(let build), .searching):
+        case (.found(let build, let notes), .searching):
             stage = .offered
             guard let installed, build.isNewer(than: installed) else {
                 withdraw(.upToDate)
                 return
             }
             offer = build
+            self.notes = notes
             move(to: .offered)
         case (.upToDate, .searching): withdraw(.upToDate, engineEnded: true)
         case (.progress(let value), .downloading): progress = value
@@ -396,6 +404,7 @@ import Combine
         stage = .none
         installed = nil
         offer = nil
+        notes = .none
         move(to: .idle)
         notice = outcome
         outcome = nil

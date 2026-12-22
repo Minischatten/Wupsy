@@ -93,6 +93,8 @@ python3 scripts/verify-app.py "$BUNDLE_PATH" "$VERSION" "$BUILD_NUMBER" --requir
 # application data are written. The verifier exits before normal startup.
 "$BINARY" --verify-localization en -AppleLanguages '(en)'
 "$BINARY" --verify-localization de -AppleLanguages '(de)'
+# System languages that Wupsy does not support resolve to English.
+"$BINARY" --verify-localization en -AppleLanguages '(fr-FR, ja-JP)'
 # Only the app itself, last. The framework keeps its own ad-hoc signatures.
 codesign --force --sign - "$BUNDLE_PATH"
 codesign --verify --deep --strict "$BUNDLE_PATH"

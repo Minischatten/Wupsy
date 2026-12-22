@@ -6,7 +6,7 @@ import XCTest
 
 /// Behaves like the studied installer: answers arrive later, a prepared update cannot be
 /// cancelled while it is being unpacked, and helpers end some time after the withdrawal.
-@MainActor private final class FakeEngine: UpdateEngine {
+@MainActor final class FakeEngine: UpdateEngine {
     var onEvent: ((UUID, UpdateEngineEvent) -> Void)?
     var isIdle = true
     var installerIsActive = false
