@@ -2,8 +2,8 @@
 
 The editor stages draft files and resource generations in the user temporary
 directory. It detects missing or altered resources and preserves the saved scene. The separate
-[automatic editor drafts](EDITOR-DRAFTS.md) are not switched on yet, so
-everything below describes the current behavior.
+[automatic editor drafts](EDITOR-DRAFTS.md) keep their own copies elsewhere. They
+do not use, search for or clean up the files described here.
 
 ## Lifecycle
 

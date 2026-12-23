@@ -60,6 +60,7 @@ The Wupsy icon in the menu bar shows what Wupsy is doing at the top and offers:
 - **Pause Wallpapers** / **Resume Wallpapers** pauses or continues playback.
 - **Edit Desktop Widgets** arranges the [desktop widgets](../../WIDGETS.md); the item changes to **Done Editing Widgets**.
 - **Open Editors** appears while editors are open and brings a covered or minimized editor to the front.
+- **Unsaved Drafts…** shows changes that Wupsy [kept automatically](EDITOR.md#automatic-drafts) while you edited. A number gives the open drafts.
 - **Settings…**, a manual update check, **About Wupsy** and **Quit Wupsy**.
 
 ### The main window
@@ -247,7 +248,7 @@ Target, presented and completed frames differ on purpose: the target is the requ
 
 In **Settings → Library**:
 
-- **Back Up Library…** writes a `.wssbackup` file. It contains your wallpapers, playlists, favorites, the saved playback settings and your widget setup. Only **saved** changes are included, not open editor drafts or Undo history. Interface size, login item and display positions are not included, nor are the optimized video copies.
+- **Back Up Library…** writes a `.wssbackup` file. It contains your wallpapers, playlists, favorites, the saved playback settings and your widget setup. Only **saved** changes are included, not the [automatic drafts](EDITOR.md#automatic-drafts) of the editor or Undo history. Interface size, login item and display positions are not included, nor are the optimized video copies.
 - **Restore Library…** replaces the current library with the backup after you confirm. Playback stops during the restore, open editors are dealt with first (unsaved changes are asked about), and Wupsy must be restarted afterwards. Restored wallpapers and playlists start inactive.
 
 A backup is **not encrypted** and may contain private images, web sources and metadata, so store it privately. Backup fails if wallpaper source data is missing from the library. An optimized copy cannot replace it. Restore backups containing new scene features such as particles, image rotation or linked paths in a version that supports those features. While a backup or restore runs, other library changes wait.
@@ -269,6 +270,10 @@ Back up your library **before updating**. Keep this backup in case you want to r
 **A large GIF needs a lot of memory.** That comes with large or long animations, especially in the Original profile. Choose Balanced or Eco, shrink the animation, or convert it to MP4.
 
 **An effect cannot be added in the editor.** A caption below the layer list names the cause, such as the limit of 32 effects per image or 256 effect passes per wallpaper, or a missing image layer. See [Resource limits in the editor guide](EDITOR.md#resource-limits).
+
+**Wupsy ended unexpectedly while I was editing.** After the next start, Wupsy shows the drafts it kept automatically. Restore a draft and save it. The changes of the last seconds may be missing. See [Automatic drafts](EDITOR.md#automatic-drafts).
+
+**Are automatic drafts a backup?** No. They only keep unsaved changes in the editor. [Back Up Library…](#backup-and-restore) protects your whole library.
 
 **A scene cannot be saved.** The message tells you what happened and whether your last saved version is intact. See [Saving problems and temporary files](EDITOR.md#saving-problems-and-temporary-files).
 

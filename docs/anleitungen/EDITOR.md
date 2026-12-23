@@ -349,15 +349,73 @@ Editing updates the working model. Save validates encoded JSON, referenced asset
 
 Save As creates an independently owned managed project, limited to 512 MiB, with a new title/identity. Successful publication switches the same editor to clean B with empty Undo/Redo, leaving A and desktop/playlist references unchanged. Failed library publication may leave a complete unreferenced project; no automatic garbage collection is performed.
 
-Closing resolves unsaved changes. Native backup captures saved state, not dirty editor drafts or Undo history. Restore resolves all editors and drains runtime before irreversible publication, then requires quitting/reopening. See [architecture](../ARCHITECTURE.md), [backup](../../BACKUP-FORMAT.md) and [restore](../../RESTORE-TRANSACTION.md).
+Closing resolves unsaved changes. A library backup captures the saved state, not the [automatic drafts](#automatic-drafts) or Undo history. Restore resolves all editors and drains runtime before irreversible publication, then requires quitting/reopening. See [architecture](../ARCHITECTURE.md), [backup](../../BACKUP-FORMAT.md) and [restore](../../RESTORE-TRANSACTION.md).
 
 Managed static images can be opened with “Edit Wallpaper…” as independent WSS drafts. First Save offers an additional scene (default) or replacement of the original entry. Reopening the same source focuses its existing editor session. Only single-image inputs are accepted; multipage TIFFs are rejected. Normalization uses eight-bit sRGB PNG, so HDR/wide-gamut fidelity is not preserved. Source provenance remains session-only and is not encoded in scene JSON.
 
 Image replacement keeps the source UUID and its current library position, so favorites and playlist references remain valid. It validates the opening receipt (record and source-byte fingerprint), publishes an independent project, then atomically replaces library.json. Source rename/removal/replacement/content changes are conflicts; the draft can still be saved additionally. Duplicate display names remain allowed. Neither external nor old managed image bytes are deleted. Replacing is supported during wallpaper and playlist playback. Inactive replacements do not switch the desktop; the playlist uses the scene on its next regular turn. Active replacements stage new renderer windows before exchanging only matching UUID slots, preserving pause, playlist timer and shuffle state. A newer action takes priority. A failed desktop update leaves the saved scene committed and reports a warning; the prior renderer is retained when synchronous startup fails. A pending Apply is retargeted without creating a second request. Display changes can defer automatic handoff; the next activation uses the saved scene. Startup is not a guarantee of a first visible GPU frame. Ordinary creation and Save As keep their existing naming flow.
 
+## Automatic drafts
+
+While you edit a wallpaper, Wupsy keeps a draft of your unsaved changes in the background. If Wupsy ends unexpectedly, for example through a crash or because macOS does not wait for your answer at logout, you can continue from it. There is nothing to switch on, and there is no setting for it.
+
+The draft does not replace **Save**:
+
+| | Draft | Save |
+| --- | --- | --- |
+| Who starts it? | Wupsy, automatically while you edit | You |
+| What changes in the library? | Nothing. The saved wallpaper stays as it is. | The wallpaper takes on your state. |
+| How long does the result exist? | Until you save, discard your changes or undo all changes | Permanently |
+
+Wupsy renews the draft about two seconds after your last change. If you keep editing without a break, this happens at least every ten seconds. A new wallpaper gets a draft only after your first change. Every open editor has its own.
+
+### Status in the editor
+
+Below the layer list you see where your changes stand:
+
+| Status | Meaning |
+| --- | --- |
+| **All changes saved** | There is nothing to protect, so there is no draft either. |
+| **Not saved · no draft yet** | The first draft of your changes is created within a few seconds. |
+| **Not saved · updating draft…** | There is a draft. Your latest changes are still missing from it. |
+| **Not saved · draft up to date** | The draft contains all changes you have applied. |
+| **Automatic draft failed** | The draft could not be written. The status names the reason, and the notice also appears in the window title. |
+
+If a draft fails, the previous one is kept, provided there was one. If there is too little free **storage space**, free some up. Wupsy tries again by itself, at growing intervals of at most five minutes. If Wupsy reports that a limit is exceeded, it tries again only after your next change. In both cases, save the wallpaper yourself to be safe.
+
+### Restoring drafts
+
+If Wupsy finds drafts at the start, the **Unsaved Drafts** window appears once. After that you can open it at any time from the Wupsy menu in the menu bar with **Unsaved Drafts…**. A number there shows how many drafts are waiting for your decision. For each draft you choose:
+
+- **Restore** opens the draft in the editor. Only **Save** brings it into the library.
+- **Discard…** deletes the draft for good after a confirmation. The saved wallpaper stays as it is.
+- **Later** closes the window and keeps all drafts. They do not expire.
+
+What opens depends on the saved original:
+
+| Original | What opens |
+| --- | --- |
+| Unchanged | The wallpaper with your unsaved changes. **Save** updates it as usual. |
+| Changed or replaced since | Two editors: the current original, and your draft as a new wallpaper. Wupsy does not merge them and overwrites nothing. |
+| No longer available | Your draft as a new wallpaper. |
+| Never saved | Your draft as a new wallpaper. |
+
+A restored editor shows **Restored draft** in its window title until the next save. The earlier Undo history is not part of the draft; Undo starts again.
+
+If you open a wallpaper that has a draft, Wupsy asks whether you want to restore the draft or open the saved original. If you open the original, the draft is kept.
+
+A damaged draft or one from a newer version of Wupsy cannot be restored. It is shown as such and stays until you discard it.
+
+### What a draft cannot do
+
+- If Wupsy ends suddenly, the changes of the **last seconds** may be missing. After a power failure or a crash of the Mac, more can be lost.
+- What is not applied yet is not part of the draft: an unfinished pen path, a brush stroke in progress or a value you are still typing.
+- Drafts are not part of a [library backup](GUIDE.md#backup-and-restore), and Time Machine does not back them up. They do not protect against a failing drive either.
+- So save important work yourself regularly. Wupsy cannot promise that every draft can be restored in every case.
+
 ## Saving problems and temporary files
 
-While you edit, the editor keeps imported or replaced images, painted masks and direction fields in temporary working files in the system's temporary folder. A wallpaper that was never saved also lives there as a draft. **Save** copies the files into the wallpaper's project. Closing the editor or quitting Wupsy removes the working files and discards unsaved drafts. After a crash they stay behind, and Wupsy neither looks for them nor restores them.
+While you edit, the editor keeps imported or replaced images, painted masks and direction fields in temporary working files in the system's temporary folder. A wallpaper that was never saved also lives there until then. **Save** copies the files into the wallpaper's project. Closing the editor or quitting Wupsy regularly removes the working files. After a crash they stay behind, and Wupsy does not use them again. You then find your changes in the [automatic drafts](#automatic-drafts), which do not depend on them.
 
 If such a file is missing, was changed or replaced, or cannot be read, or if the system runs short of resources (open files, storage or memory), the action fails with a message instead of writing wrong data. Wupsy does not know why a file is gone and never claims a cause. What the message says about your work depends on the action:
 
@@ -365,13 +423,13 @@ If such a file is missing, was changed or replaced, or cannot be read, or if the
 | --- | --- | --- |
 | **Save** | The last saved version is unchanged. The newer changes were not saved. | **Undo** or **Redo** to a state whose files still exist, or remove the affected layer, effect or mask. This loses editing steps or content and does not work in every case. If you close without saving and open the wallpaper again, you return to the last saved version and lose the unsaved changes. |
 | **Save As…** | No copy was created. The original is unchanged and your changes stay in the editor. | The same as for Save. |
-| First **Save** of a never saved wallpaper | Nothing has been saved yet, so there is no saved version at all. | Undo, Redo or removal as above. If the draft files themselves are gone, nothing can be saved and the files cannot be restored: create the wallpaper again. |
+| First **Save** of a never saved wallpaper | Nothing has been saved yet, so there is no saved version at all. | Undo, Redo or removal as above. If the working files of the wallpaper itself are gone, nothing can be saved: create it again. |
 | Another action (a mask stroke, painting directions, adding an image) | Nothing was changed. | The same ways out as for Save. |
 | System resources used up | Nothing was changed; a Save leaves the last saved version as it was. | Free resources (for example disk space or other open apps) and try again. |
 
 Good to know:
 
-- Newer unsaved changes are not recovered automatically. A saved scene keeps its last successfully saved state, but anything newer may be lost.
+- A saved wallpaper keeps its last successfully saved state. After an unexpected end, newer changes exist only in the [automatic draft](#automatic-drafts), if Wupsy was still able to write it.
 - Undo, Redo or removing a layer, effect or mask can help in some cases and can cost editing steps or content. Closing and reopening an already saved wallpaper returns to the last saved state. Neither is a general remedy, so use them only when the message points to a missing or unusable working file.
 - If a mask stroke or a direction stroke is refused for lack of resources, the previous mask or field stays as it was.
 - Saving often keeps the loss small if a problem occurs later.

@@ -7,7 +7,7 @@ discarded or forgotten.
 
 ## Mandatory before 0.11.1
 
-### Safe cleanup of unused resources and orphaned import folders
+### Safe cleanup of unused resources and orphaned folders
 
 Recorded on 2026-12-23. Binding development section after E7 of the
 [automatic editor drafts](EDITOR-DRAFTS.md#open-sections) and before the release of
@@ -30,22 +30,31 @@ To examine in particular:
 - Effects on backup, export and the automatic editor drafts.
 - Protection of unknown and foreign files.
 
+Added on 2026-12-24 after E7: orphaned temporary working folders of the editor
+(`wupsy-editor-…` and `.wupsy-draft-…`) in the user's temporary directory. They
+[stay after a crash](EDITOR-TEMPORARY-FILES.md). The E7 checks, with many deliberate process
+ends, left 1,063 folders of about 4.9 GB, mostly from tests. To examine and then clean up safely:
+
+- Distinguish reliably between folders that are really orphaned and folders still used by
+  a running Wupsy process, including a second instance.
+- Never delete a folder because of its name or age alone.
+- If it is not certain that a folder is orphaned, it stays.
+
 ## Later versions
 
 Optional, without a scheduled version.
 
 ### Automatic recovery copy of unsaved editor changes
 
-Recorded on 2026-12-22, approved on 2026-12-23 and being implemented in separately
-approved sections, planned for Wupsy 0.11.1. Decisions, format and open sections are in
-[automatic editor drafts](EDITOR-DRAFTS.md).
+Recorded on 2026-12-22, approved on 2026-12-23 and implemented, planned for Wupsy
+0.11.1. Decisions, format and limits are in [automatic editor drafts](EDITOR-DRAFTS.md).
 
 Reason: at logout macOS asks apps without a Dock icon to quit only after it has
 committed to the logout, and does not wait for a delayed answer. A small test app
 under macOS 26.7.4 was ended 1.7 seconds after the request. The editor's question
 about unsaved changes therefore cannot hold up a logout, and unsaved changes would be
-lost; restart and shutdown probably behave the same. This is derived from the test
-app and not checked with Wupsy itself. Wupsy stays an app without a Dock icon, so
+lost. The [check with Wupsy itself](EDITOR-DRAFTS.md#logout-restart-and-power-loss)
+confirmed this for logout and restart. Wupsy stays an app without a Dock icon, so
 switching the activation policy is not an option
 ([windows and activation](ARCHITECTURE.md#windows-and-activation)).
 

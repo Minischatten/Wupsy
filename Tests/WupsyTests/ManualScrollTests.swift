@@ -71,7 +71,7 @@ import XCTest
         session.open(hit: hit)
         await session.settle()
         XCTAssertEqual(session.chapterID, hit.chapterID)
-        let found = try await expectScroll(window, atLeast: 500, "result in another chapter")
+        _ = try await expectScroll(window, atLeast: 500, "result in another chapter")
         session.clearSearch()
 
         // The new chapter is found by its title and by a key combination.
@@ -87,7 +87,7 @@ import XCTest
         session.navigate(chapter: "general")
         await session.settle()
         session.navigate(section: "frequently-asked-questions")
-        let faq = try await expectScroll(window, atLeast: found + 1, "later section, same chapter")
+        let faq = try await expectScroll(window, atLeast: 1000, "later section, same chapter")
         XCTAssertEqual(session.activeSection, "frequently-asked-questions")
         session.navigate(section: "install-and-update")
         try await settleScroll()

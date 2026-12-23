@@ -3,11 +3,10 @@
 Safety copies of unsaved editor changes, to be offered after an unexpected end of Wupsy.
 Not a second save: the original wallpaper is never changed.
 
-**State:** format, storage and writer (E2), the connection to the editor (E3), the lifetime (E4) and the
-recovery (E5) exist. The app does not switch them on: `WSSEditorCoordinator` backs up only with a
-`makeDraftWriter` and restores only with a `recovery`, which `App.swift` does not pass. Wupsy therefore
-creates no drafts and restores none. Not to be confused with
-`WSSDraftOwner`, the temporary workspace of a wallpaper that was never saved.
+**State:** complete and switched on in the source, not released yet (planned for 0.11.1). The user
+guides describe it in [English](anleitungen/EDITOR.md#automatic-drafts) and
+[German](anleitungen/EDITOR.de.md#automatische-entwürfe). Not to be confused with `WSSDraftOwner`, the
+temporary workspace of a wallpaper that was never saved.
 
 ## Decisions
 
@@ -140,7 +139,8 @@ Only these three are:
 - **Closed without a decision:** the draft stays, and a last backup is started.
 
 **Quitting** starts a backup of all editors first of all and does not wait for it: at a logout macOS
-allows only a moment, and a regular quit ends only after every changed editor was saved or discarded.
+allows only a moment ([measured](#logout-restart-and-power-loss)), and a regular quit ends only after every
+changed editor was saved or discarded.
 If the process ends during this backup, the previous valid draft stays. The continuous backup is
 the actual protection. Recording a discard is waited for at most 2 seconds per editor, the
 removals before the end at most 2 seconds together (`EditorDraftClock.longestWait`). If a volume does
@@ -230,9 +230,10 @@ processes at every step of a restore and of the first save.
 
 - **Process end at any point:** the previous or the new state is complete. Tested by ending real
   processes at every writing step and at random times.
-- **Power loss:** not tested. The order of writing is designed for it, but `F_BARRIERFSYNC` does not
-  wait for permanent storage, so the latest backups may be missing. No further promise is made
-  before the practical check in E7.
+- **Power loss:** a hard power-off of a VM kept the previous or the new state complete at every point
+  tested ([check](#logout-restart-and-power-loss)). A real power failure of a Mac is not tested.
+  `F_BARRIERFSYNC` orders the writes but does not wait for permanent storage, so the latest backups may be
+  missing. Do not promise more.
 - Clones exist only within one APFS volume. Elsewhere, for example with a home folder on HFS+ or
   on another volume than the temporary folder, each affected resource is copied once.
 - If space runs out during a copy despite the check, the previous draft stays and the new files go.
@@ -243,6 +244,21 @@ processes at every step of a restore and of the first save.
 - If a resource no longer has its known content, the backup fails and the previous draft stays.
 
 `EditorDraftTests` and `EditorDraftProcessTests` cover the contract.
+
+## Logout, restart and power loss
+
+Checked in E7 with isolated copies of the app in VMs, eight situations each.
+
+- **Logout and restart:** macOS sends Wupsy an ordinary quit request, although it has no Dock icon, but does
+  not wait for the answer. An open question does not hold it up. The continuous backup is the protection.
+- **No earlier signal worth using:** `NSWorkspace.willPowerOffNotification` arrives within milliseconds of the
+  quit request. The distributed `com.apple.logoutInitiated` came 0.15 to 0.4 seconds earlier, but it is
+  undocumented. The backup at the quit request was finished in time in the checks, so there is no additional
+  trigger.
+- **During an open question** macOS sends no second quit request. The drafts written before stay.
+- **Hard power-off of a VM:** the guest loses its memory at once. A resource that had just been deleted was
+  back afterwards, as expected without a flush, and the next cleanup removed it. This does not show what
+  the drive cache of a physical Mac does.
 
 ## Interface
 
@@ -283,10 +299,8 @@ without an error.
 
 ## Open sections
 
-| Section | Content |
-| --- | --- |
-| E7 | Real logout and restart, practical check of the consequences of a hard power-off of a VM, visual check of the live preview during backups in the visible app, update, macOS 26 and 15, user guides. Check that a restored draft above 512 MiB made from a library image does not offer to replace that image |
+The development sections E1 to E7 are done and accepted. The mandatory
+[safe cleanup of unused resources](FUTURE-IDEAS.md#safe-cleanup-of-unused-resources-and-orphaned-folders)
+follows before the release of 0.11.1.
 
-Each section needs its own approval. Drafts must not ship before E7. After E7 and before the
-release of 0.11.1 follows the mandatory [safe cleanup of unused
-resources](FUTURE-IDEAS.md#safe-cleanup-of-unused-resources-and-orphaned-import-folders).
+macOS 14 has no practical check: there is no test system for it.

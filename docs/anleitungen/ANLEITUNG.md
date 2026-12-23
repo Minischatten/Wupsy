@@ -60,6 +60,7 @@ Das Wupsy-Symbol in der Menüleiste zeigt oben, was Wupsy gerade tut, und bietet
 - **Hintergrundbilder pausieren** / **Hintergrundbilder fortsetzen** hält die Wiedergabe an oder setzt sie fort.
 - **Desktop-Widgets bearbeiten** ordnet die [Desktop-Widgets](../../WIDGETS.md) an; der Eintrag wechselt zu **Widget-Bearbeitung beenden**.
 - **Offene Editoren** erscheint, solange Editoren geöffnet sind, und holt einen verdeckten oder minimierten Editor nach vorn.
+- **Nicht gesicherte Entwürfe …** zeigt Änderungen, die Wupsy beim Bearbeiten [automatisch festgehalten](EDITOR.de.md#automatische-entwürfe) hat. Eine Zahl nennt die offenen Entwürfe.
 - **Einstellungen …**, eine manuelle Updateprüfung, **Über Wupsy** und **Wupsy beenden**.
 
 ### Das Hauptfenster
@@ -247,7 +248,7 @@ Ziel, Präsentation und Abschluss unterscheiden sich mit Absicht: Das Ziel ist d
 
 Unter **Einstellungen → Mediathek**:
 
-- **Mediathek sichern …** schreibt eine `.wssbackup`-Datei. Sie enthält deine Hintergrundbilder, Playlists, Favoriten, die gesicherten Wiedergabeeinstellungen und deine Widget-Einrichtung. Aufgenommen werden nur **gesicherte** Änderungen, keine offenen Editorentwürfe und kein Rückgängig-Verlauf. Die Größe der Bedienoberfläche, der Anmeldeeintrag und Bildschirmpositionen gehören nicht dazu, ebenso wenig die optimierten Videokopien.
+- **Mediathek sichern …** schreibt eine `.wssbackup`-Datei. Sie enthält deine Hintergrundbilder, Playlists, Favoriten, die gesicherten Wiedergabeeinstellungen und deine Widget-Einrichtung. Aufgenommen werden nur **gesicherte** Änderungen, keine [automatischen Entwürfe](EDITOR.de.md#automatische-entwürfe) aus dem Editor und kein Rückgängig-Verlauf. Die Größe der Bedienoberfläche, der Anmeldeeintrag und Bildschirmpositionen gehören nicht dazu, ebenso wenig die optimierten Videokopien.
 - **Mediathek wiederherstellen …** ersetzt nach deiner Bestätigung die aktuelle Mediathek durch die Sicherung. Während der Wiederherstellung endet die Wiedergabe, offene Editoren werden zuerst geklärt (bei ungesicherten Änderungen fragt Wupsy nach), und danach muss Wupsy neu gestartet werden. Wiederhergestellte Hintergrundbilder und Playlists sind zunächst nicht aktiv.
 
 Eine Sicherung ist **nicht verschlüsselt** und kann private Bilder, Web-Quellen und Metadaten enthalten; bewahre sie daher privat auf. Fehlen Quelldaten eines Hintergrundbilds in der Mediathek, scheitert die Sicherung. Eine optimierte Kopie reicht nicht aus. Eine Sicherung mit neuen Szenenfunktionen wie Partikeln, Bildrotation oder verknüpften Pfaden solltest du in einer Version wiederherstellen, die diese Funktionen unterstützt. Während eine Sicherung oder Wiederherstellung läuft, warten andere Änderungen an der Mediathek.
@@ -269,6 +270,10 @@ Erstelle **vor einem Update** eine Sicherung deiner Mediathek. Bewahre sie auf, 
 **Ein großes GIF braucht viel Speicher.** Das gehört zu großen oder langen Animationen, besonders im Profil Original. Wähle Ausgewogen oder Effizient, verkleinere die Animation oder wandle sie in MP4 um.
 
 **Im Editor lässt sich kein Effekt hinzufügen.** Eine Beschriftung unter der Ebenenliste nennt die Ursache, etwa die Grenze von 32 Effekten je Bild oder 256 Effektdurchläufen je Hintergrundbild oder eine fehlende Bildebene. Siehe [Ressourcengrenzen in der Editor-Anleitung](EDITOR.de.md#ressourcengrenzen).
+
+**Wupsy wurde beim Bearbeiten unerwartet beendet.** Nach dem nächsten Start zeigt Wupsy die automatisch angelegten Entwürfe. Stelle einen Entwurf wieder her und sichere ihn. Die Änderungen der letzten Sekunden können fehlen. Siehe [Automatische Entwürfe](EDITOR.de.md#automatische-entwürfe).
+
+**Sind automatische Entwürfe eine Sicherung?** Nein. Sie halten nur nicht gesicherte Änderungen im Editor fest. Deine ganze Mediathek schützt [Mediathek sichern …](#sichern-und-wiederherstellen).
 
 **Eine Szene lässt sich nicht sichern.** Die Meldung sagt dir, was passiert ist und ob dein letzter gesicherter Stand unversehrt ist. Siehe [Sicherungsprobleme und temporäre Dateien](EDITOR.de.md#sicherungsprobleme-und-temporäre-dateien).
 

@@ -371,15 +371,73 @@ Die Bearbeitung aktualisiert das Arbeitsmodell. Sichern validiert das codierte J
 
 Sichern unter erstellt ein unabhängig verwaltetes Projekt in der Mediathek, begrenzt auf 512 MiB, mit neuem Titel und neuer Identität. Nach erfolgreicher Übernahme wechselt derselbe Editor zum gesicherten Projekt B ohne ausstehende Änderungen und mit leerem Rückgängig-/Wiederholen-Verlauf; A sowie die Verweise von Desktop und Wiedergabelisten bleiben unverändert. Scheitert die Übernahme in die Mediathek, kann ein vollständiges, aber nicht referenziertes Projekt zurückbleiben; es findet keine automatische Speicherbereinigung statt.
 
-Beim Schließen werden ungesicherte Änderungen geklärt. Eine native Sicherung erfasst den gesicherten Stand, nicht ungesicherte Editorentwürfe oder den Rückgängig-Verlauf. Die Wiederherstellung klärt den Zustand aller Editoren und wartet vor der unumkehrbaren Übernahme auf das Ende laufender Laufzeitoperationen; anschließend muss die App beendet und erneut geöffnet werden. Siehe [Architektur](../ARCHITECTURE.md), [Sicherung](../../BACKUP-FORMAT.md) und [Wiederherstellung](../../RESTORE-TRANSACTION.md).
+Beim Schließen werden ungesicherte Änderungen geklärt. Eine Mediatheksicherung erfasst den gesicherten Stand, nicht die [automatischen Entwürfe](#automatische-entwürfe) oder den Rückgängig-Verlauf. Die Wiederherstellung klärt den Zustand aller Editoren und wartet vor der unumkehrbaren Übernahme auf das Ende laufender Laufzeitoperationen; anschließend muss die App beendet und erneut geöffnet werden. Siehe [Architektur](../ARCHITECTURE.md), [Sicherung](../../BACKUP-FORMAT.md) und [Wiederherstellung](../../RESTORE-TRANSACTION.md).
 
 Verwaltete statische Bilder lassen sich über „Hintergrundbild bearbeiten …“ als unabhängige WSS-Entwürfe öffnen. Das erste Speichern bietet eine zusätzliche Szene (Voreinstellung) oder das Ersetzen des ursprünglichen Eintrags an. Erneutes Öffnen derselben Quelle fokussiert die vorhandene Editorsitzung. Akzeptiert werden nur Einzelbilder; mehrseitige TIFFs werden abgewiesen. Die Normalisierung verwendet acht Bit sRGB-PNG und erhält daher nicht den vollen HDR-/Wide-Gamut-Farbumfang. Die Herkunft bleibt Sitzungszustand und wird nicht im Szenen-JSON gespeichert.
 
 Beim Ersetzen bleiben Quell-UUID und aktuelle Mediathekposition erhalten; Favoriten und Playlist-Verweise bleiben gültig. Datensatz und Fingerprint der beim Öffnen gelesenen Bildbytes werden erneut geprüft. Erst nach unabhängiger Projektveröffentlichung wird library.json atomar ausgetauscht. Umbenennen, Entfernen, Ersetzen oder geänderte Bildbytes führen zu einem Konflikt; zusätzliches Speichern bleibt möglich. Gleiche Anzeigenamen bleiben erlaubt. Externe und alte verwaltete Bilddateien werden nicht gelöscht. Ersetzen ist während der Hintergrundbild- und Playlist-Wiedergabe möglich. Inaktive Einträge lösen keinen Desktopwechsel aus; die Playlist verwendet die Szene beim nächsten regulären Durchlauf. Aktive Einträge erhalten zunächst verdeckt gestartete Ersatzrenderer. Nur Renderer mit derselben UUID werden ausgetauscht; Pause, Playlist-Timer und Shuffle-Zustand bleiben erhalten. Neuere Aktionen haben Vorrang. Bei einem Fehler der Desktopaktualisierung bleibt die Szene gespeichert und eine Warnung erscheint; bei synchronem Startfehler bleibt der vorherige Renderer erhalten. Laufende Apply-Anfragen werden ohne zweiten Request auf den neuen Datensatz umgestellt. Displayänderungen können die automatische Übergabe verhindern; die nächste Aktivierung verwendet die gespeicherte Szene. Ein erfolgreicher Start garantiert noch keinen ersten sichtbaren GPU-Frame. Normales Erstellen und „Sichern unter …“ behalten ihren bisherigen Namensdialog.
 
+## Automatische Entwürfe
+
+Während du ein Hintergrundbild bearbeitest, legt Wupsy im Hintergrund einen Entwurf deiner noch nicht gesicherten Änderungen an. Endet Wupsy unerwartet, etwa durch einen Absturz oder weil macOS beim Abmelden nicht auf deine Antwort wartet, kannst du damit weiterarbeiten. Du musst nichts einschalten, und es gibt keine Einstellung dafür.
+
+Der Entwurf ist kein Ersatz für **Sichern**:
+
+| | Entwurf | Sichern |
+| --- | --- | --- |
+| Wer löst es aus? | Wupsy, automatisch beim Bearbeiten | Du |
+| Was ändert sich in der Mediathek? | Nichts. Das gesicherte Hintergrundbild bleibt, wie es ist. | Das Hintergrundbild erhält deinen Stand. |
+| Wie lange gibt es das Ergebnis? | Bis du sicherst, deine Änderungen verwirfst oder alle Änderungen rückgängig machst | Dauerhaft |
+
+Wupsy erneuert den Entwurf etwa zwei Sekunden nach deiner letzten Änderung. Bearbeitest du ohne Pause weiter, geschieht das spätestens alle zehn Sekunden. Ein neues Hintergrundbild erhält erst nach deiner ersten Änderung einen Entwurf. Jeder geöffnete Editor hat seinen eigenen.
+
+### Anzeige im Editor
+
+Unter der Ebenenliste steht, wie es um deine Änderungen steht:
+
+| Anzeige | Bedeutung |
+| --- | --- |
+| **Alle Änderungen gesichert** | Es gibt nichts zu schützen, deshalb auch keinen Entwurf. |
+| **Nicht gesichert · noch kein Entwurf** | Der erste Entwurf deiner Änderungen entsteht in wenigen Sekunden. |
+| **Nicht gesichert · Entwurf wird aktualisiert …** | Es gibt einen Entwurf. Deine letzten Änderungen fehlen darin noch. |
+| **Nicht gesichert · Entwurf aktuell** | Der Entwurf enthält alle übernommenen Änderungen. |
+| **Automatischer Entwurf fehlgeschlagen** | Der Entwurf ließ sich nicht schreiben. Die Anzeige nennt den Grund, und der Hinweis steht auch im Fenstertitel. |
+
+Schlägt ein Entwurf fehl, bleibt der vorherige erhalten, sofern es einen gab. Ist zu wenig **Speicherplatz** frei, gib welchen frei. Wupsy versucht es in wachsenden Abständen von höchstens fünf Minuten von selbst erneut. Meldet Wupsy eine überschrittene Grenze, versucht es das erst nach deiner nächsten Änderung wieder. Sichere das Hintergrundbild in beiden Fällen selbst, um sicherzugehen.
+
+### Entwürfe wiederherstellen
+
+Findet Wupsy beim Start Entwürfe, erscheint einmal das Fenster **Nicht gesicherte Entwürfe**. Danach erreichst du es jederzeit im Wupsy-Menü der Menüleiste über **Nicht gesicherte Entwürfe …**. Eine Zahl zeigt dort, wie viele Entwürfe auf deine Entscheidung warten. Für jeden Entwurf wählst du:
+
+- **Wiederherstellen** öffnet den Entwurf im Editor. Erst **Sichern** übernimmt ihn in die Mediathek.
+- **Verwerfen …** löscht den Entwurf nach einer Rückfrage endgültig. Das gesicherte Hintergrundbild bleibt, wie es ist.
+- **Später** schließt das Fenster und behält alle Entwürfe. Sie verfallen nicht.
+
+Was sich öffnet, hängt vom gesicherten Original ab:
+
+| Original | Das öffnet sich |
+| --- | --- |
+| Unverändert | Das Hintergrundbild mit deinen nicht gesicherten Änderungen. **Sichern** aktualisiert es wie gewohnt. |
+| Inzwischen geändert oder ersetzt | Zwei Editoren: das aktuelle Original und dein Entwurf als neues Hintergrundbild. Wupsy führt beide nicht zusammen und überschreibt nichts. |
+| Nicht mehr verfügbar | Dein Entwurf als neues Hintergrundbild. |
+| Noch nie gesichert | Dein Entwurf als neues Hintergrundbild. |
+
+Ein wiederhergestellter Editor trägt bis zum nächsten Sichern den Zusatz **Wiederhergestellter Entwurf** im Fenstertitel. Der frühere Rückgängig-Verlauf gehört nicht zum Entwurf; Rückgängig beginnt neu.
+
+Öffnest du ein Hintergrundbild, zu dem es einen Entwurf gibt, fragt Wupsy, ob du den Entwurf wiederherstellen oder das gesicherte Original öffnen möchtest. Öffnest du das Original, bleibt der Entwurf erhalten.
+
+Ein beschädigter Entwurf oder einer aus einer neueren Wupsy-Version lässt sich nicht wiederherstellen. Er wird als solcher angezeigt und bleibt, bis du ihn verwirfst.
+
+### Was ein Entwurf nicht leistet
+
+- Endet Wupsy plötzlich, können die Änderungen der **letzten Sekunden** fehlen. Bei einem Stromausfall oder einem Absturz des Macs kann mehr verloren gehen.
+- Was noch nicht übernommen ist, gehört nicht zum Entwurf: ein unfertiger Pfad des Zeichenstifts, ein laufender Pinselstrich oder ein Wert, den du gerade eintippst.
+- Entwürfe sind nicht Teil einer [Mediatheksicherung](ANLEITUNG.md#sichern-und-wiederherstellen) und werden nicht von Time Machine gesichert. Sie schützen auch nicht vor einem Defekt des Laufwerks.
+- Sichere wichtige Arbeit deshalb regelmäßig selbst. Wupsy kann nicht versprechen, dass sich jeder Entwurf in jedem Fall wiederherstellen lässt.
+
 ## Sicherungsprobleme und temporäre Dateien
 
-Beim Bearbeiten hält der Editor importierte oder ersetzte Bilder, gemalte Masken und Richtungsfelder in temporären Arbeitsdateien im temporären Ordner des Systems. Ein Hintergrundbild, das noch nie gesichert wurde, liegt dort außerdem als Entwurf. **Sichern** kopiert die Dateien in das Projekt des Hintergrundbilds. Das Schließen des Editors oder das Beenden von Wupsy entfernt die Arbeitsdateien und verwirft nicht gesicherte Entwürfe. Nach einem Absturz bleiben sie zurück; Wupsy sucht sie weder, noch stellt es sie wieder her.
+Beim Bearbeiten hält der Editor importierte oder ersetzte Bilder, gemalte Masken und Richtungsfelder in temporären Arbeitsdateien im temporären Ordner des Systems. Ein Hintergrundbild, das noch nie gesichert wurde, liegt bis dahin ebenfalls dort. **Sichern** kopiert die Dateien in das Projekt des Hintergrundbilds. Das Schließen des Editors oder das reguläre Beenden von Wupsy entfernt die Arbeitsdateien. Nach einem Absturz bleiben sie zurück; Wupsy verwendet sie nicht wieder. Deine Änderungen findest du dann in den davon unabhängigen [automatischen Entwürfen](#automatische-entwürfe).
 
 Fehlt eine solche Datei, wurde sie verändert oder ersetzt oder lässt sie sich nicht lesen, oder gehen dem System die Ressourcen aus (offene Dateien, Speicherplatz oder Arbeitsspeicher), schlägt die Aktion mit einer Meldung fehl, statt falsche Daten zu schreiben. Wupsy weiß nicht, warum eine Datei fehlt, und behauptet nie eine Ursache. Was die Meldung über deine Arbeit sagt, hängt von der Aktion ab:
 
@@ -387,13 +445,13 @@ Fehlt eine solche Datei, wurde sie verändert oder ersetzt oder lässt sie sich 
 | --- | --- | --- |
 | **Sichern** | Der zuletzt gesicherte Stand ist unverändert. Die neueren Änderungen wurden nicht gesichert. | **Rückgängig** oder **Wiederholen**, um zu einem Stand zu wechseln, dessen Dateien noch vorhanden sind, oder die betroffene Ebene, den Effekt oder die Maske entfernen. Dabei gehen Bearbeitungsschritte oder Inhalte verloren, und es gelingt nicht in jedem Fall. Schließt du ohne Sichern und öffnest das Hintergrundbild erneut, kehrst du zum zuletzt gesicherten Stand zurück und verlierst die nicht gesicherten Änderungen. |
 | **Sichern unter …** | Es wurde keine Kopie angelegt. Das Original ist unverändert, und deine Änderungen bleiben im Editor. | Dasselbe wie beim Sichern. |
-| Erstes **Sichern** eines nie gesicherten Hintergrundbilds | Noch nichts ist gesichert, es gibt also überhaupt keine gesicherte Fassung. | Rückgängig, Wiederholen oder Entfernen wie oben. Sind die Entwurfsdateien selbst weg, lässt sich nichts sichern, und die Dateien lassen sich nicht wiederherstellen: Erstelle das Hintergrundbild neu. |
+| Erstes **Sichern** eines nie gesicherten Hintergrundbilds | Noch nichts ist gesichert, es gibt also überhaupt keine gesicherte Fassung. | Rückgängig, Wiederholen oder Entfernen wie oben. Sind die Arbeitsdateien des Hintergrundbilds selbst weg, lässt sich nichts sichern: Erstelle es neu. |
 | Eine andere Aktion (ein Maskenstrich, das Malen von Richtungen, das Hinzufügen eines Bilds) | Es wurde nichts geändert. | Dieselben Wege wie beim Sichern. |
 | Systemressourcen erschöpft | Es wurde nichts geändert; Sichern lässt den zuletzt gesicherten Stand, wie er war. | Gib Ressourcen frei (zum Beispiel Speicherplatz oder andere geöffnete Programme) und versuche es erneut. |
 
 Gut zu wissen:
 
-- Neuere nicht gesicherte Änderungen werden nicht automatisch wiederhergestellt. Ein gesichertes Hintergrundbild behält seinen zuletzt erfolgreich gesicherten Stand, alles Neuere kann aber verloren sein.
+- Ein gesichertes Hintergrundbild behält seinen zuletzt erfolgreich gesicherten Stand. Neuere Änderungen stehen nach einem unerwarteten Ende nur im [automatischen Entwurf](#automatische-entwürfe), sofern Wupsy ihn noch schreiben konnte.
 - Rückgängig, Wiederholen oder das Entfernen einer Ebene, eines Effekts oder einer Maske kann in manchen Fällen helfen und Bearbeitungsschritte oder Inhalte kosten. Das Schließen und erneute Öffnen eines bereits gesicherten Hintergrundbilds führt zum zuletzt gesicherten Stand zurück. Beides ist kein allgemeines Mittel; nutze es nur, wenn die Meldung auf eine fehlende oder unbrauchbare Arbeitsdatei hinweist.
 - Wird ein Maskenstrich oder ein Richtungsstrich wegen fehlender Ressourcen abgelehnt, bleiben die bisherige Maske oder das bisherige Feld, wie sie waren.
 - Häufiges Sichern hält den Verlust klein, falls später ein Problem auftritt.

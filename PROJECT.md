@@ -230,12 +230,11 @@ Each item requires a separate order and explicit maintainer approval.
   both languages and add the [external drive note](docs/ARCHITECTURE.md#update-limitations). Also thank the
   Sparkle project publicly in both READMEs, the German and English manual and the German and English website.
   Do not change the website or the documentation of the current release before that.
-- [Automatic editor drafts](docs/EDITOR-DRAFTS.md), planned for 0.11.1: format, writer (E2), editor
-  connection (E3), lifetime (E4), recovery (E5) and interface (E6) exist and are switched on in the source.
-  Open: overall check (E7). Do not ship them before E7. The original wallpaper is never changed, and a
-  deliberately discarded change never reappears.
+- [Automatic editor drafts](docs/EDITOR-DRAFTS.md), planned for 0.11.1: complete, accepted (E1 to E7) and
+  switched on in the source. The mandatory cleanup section comes before the release. The original
+  wallpaper is never changed, and a deliberately discarded change never reappears.
 - **Mandatory after E7 and before the release of 0.11.1:** [safe cleanup of resources no longer needed and
-  orphaned import folders](docs/FUTURE-IDEAS.md#safe-cleanup-of-unused-resources-and-orphaned-import-folders).
+  orphaned folders](docs/FUTURE-IDEAS.md#safe-cleanup-of-unused-resources-and-orphaned-folders).
   Known defect: after replacing a picture and saving, its old file stays in the wallpaper folder.
 - See [future ideas](docs/FUTURE-IDEAS.md). Developer ID and notarization require a business decision.
 
