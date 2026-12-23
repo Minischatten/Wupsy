@@ -37,9 +37,9 @@ ROOT = SCRIPTS.parent
 BUNDLE_ID = 'com.wirdschonsoftware.wupsy'
 MINIMUM_SYSTEM = '14.0'
 FEED = 'appcast.xml'
-# Tool of the official Sparkle 2.11.0 package (checksum in Package.swift).
+# Tool of the official Sparkle 2.11.1 package (checksum in Package.swift).
 SIGN_UPDATE_SHA256 = '43c249771bafc3aa581228abae00731a012d324691b8292860896635050be76b'
-SPARKLE_VERSION = '2.11.0'
+SPARKLE_VERSION = '2.11.1'
 SPARKLE_XML = 'http://www.andymatuschak.org/xml-namespaces/sparkle'
 WUPSY_XML = 'https://github.com/Minischatten/Wupsy/update-feed'
 CONTENTS = {'Info.plist', 'MacOS', 'Resources', 'Frameworks', '_CodeSignature'}

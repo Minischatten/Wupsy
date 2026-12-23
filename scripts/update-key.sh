@@ -18,7 +18,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SERVICE="https://sparkle-project.org"
 ATTACHMENT="sparkle-private-key"
 KEEPASS="/Applications/KeePassXC.app/Contents/MacOS/keepassxc-cli"
-# Tools of the official Sparkle 2.11.0 package (checksum in Package.swift).
+# Tools of the official Sparkle 2.11.1 package (checksum in Package.swift).
 GENERATE_KEYS_SHA256=c37679f98d9121981cf7b2d18592fdc8b44931bffa604acf10c9e11791b6222e
 SIGN_UPDATE_SHA256=43c249771bafc3aa581228abae00731a012d324691b8292860896635050be76b
 fail() { printf 'ABBRUCH: %s\n' "$*" >&2; exit 1; }
@@ -27,7 +27,7 @@ tool() {
     local path
     path="$(find "$ROOT/.build/artifacts" -path '*/Sparkle/bin/'"$1" -not -path '*/old_dsa_scripts/*' 2>/dev/null | head -n 1)"
     [ -n "$path" ] || fail "$1 fehlt. Bitte zuerst einmal ausführen: swift package --disable-keychain --disable-netrc resolve"
-    [ "$(shasum -a 256 "$path" | cut -d ' ' -f 1)" = "$2" ] || fail "$1 ist nicht das offizielle Werkzeug aus Sparkle 2.11.0."
+    [ "$(shasum -a 256 "$path" | cut -d ' ' -f 1)" = "$2" ] || fail "$1 ist nicht das offizielle Werkzeug aus Sparkle 2.11.1."
     printf '%s' "$path"
 }
 crypto() { xcrun swift "$ROOT/scripts/update-crypto.swift" "$@"; }

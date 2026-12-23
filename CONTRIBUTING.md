@@ -202,7 +202,7 @@ the whole `~/Library/Caches` folder of the VM user.
 ## Recheck after every Sparkle update
 
 Binding for every change of the embedded Sparkle version, also for minor versions. The late withdrawal
-depends on [observed behavior of Sparkle 2.11.0](docs/ARCHITECTURE.md#update-limitations), and unit tests
+depends on [observed behavior of Sparkle 2.11.1](docs/ARCHITECTURE.md#update-limitations), and unit tests
 cannot show whether a new version keeps it. Before such a change is accepted, repeat these checks with real
 update installations between two isolated test builds:
 

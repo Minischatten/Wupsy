@@ -1191,7 +1191,7 @@ Paths are descriptor-relative/no-follow where required. Reject symlink traversal
   longer stops the installer once the download has ended, so rights lost at the very end still lead to the
   prompt. Wupsy does not react until it is answered, and only its own Cancel button ends it. Accepted by the
   project maintainer.
-- **Late withdrawal.** A cancel at the very end of the download can come too late: Sparkle 2.11.0 then still
+- **Late withdrawal.** A cancel at the very end of the download can come too late: Sparkle 2.11.1 then still
   launches the installer although the session has ended, and that installer would install the update when Wupsy
   quits. The engine relies on observed behavior that Sparkle does not document:
   - Sparkle's cancel closure owns the driver that still reports the prepared update. The engine keeps the used

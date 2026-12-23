@@ -50,7 +50,7 @@ SOFTWARE.
 
 ## Sparkle
 
-Wupsy bundles the unmodified [Sparkle](https://sparkle-project.org/) 2.11.0 framework from the project's [official release](https://github.com/sparkle-project/Sparkle/releases/tag/2.11.0), including its updater components. The complete license of that release follows, including its external licenses (bsdiff, sais-lite, ed25519 and SUSignatureVerifier).
+Wupsy bundles the unmodified [Sparkle](https://sparkle-project.org/) 2.11.1 framework from the project's [official release](https://github.com/sparkle-project/Sparkle/releases/tag/2.11.1), including its updater components. The complete license of that release follows, including its external licenses (bsdiff, sais-lite, ed25519 and SUSignatureVerifier).
 
 ```text
 Copyright (c) 2006-2013 Andy Matuschak.

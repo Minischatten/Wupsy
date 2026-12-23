@@ -25,8 +25,8 @@ UPDATE_SOURCE = Path(__file__).resolve().parent / 'update-settings.json'
 
 SPARKLE = Path('Contents/Frameworks/Sparkle.framework')
 SPARKLE_LIBRARY = '@rpath/Sparkle.framework/Versions/B/Sparkle'
-# tree_digest of the framework in the official 2.11.0 package (checksum in Package.swift).
-SPARKLE_DIGEST = 'dd8782455103356b1646c77893447578565d309f31ac98b5aa12d728b563dc31'
+# tree_digest of the framework in the official 2.11.1 package (checksum in Package.swift).
+SPARKLE_DIGEST = '9bc2532a110c05c9b4671eea65d051a13dfdd341e2567908d03797a2c0b1421a'
 # The confirmed strict configuration. Any other SU key or value is rejected.
 UPDATE_SETTINGS = {
     'SUVerifyUpdateBeforeExtraction': True, 'SURequireSignedFeed': True,

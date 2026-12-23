@@ -208,7 +208,7 @@ withdrawal](CONTRIBUTING.md#recheck-after-every-sparkle-update) with real update
 release, published 2026-12-21 at `9c1bc2cec46a822bc59230044eafe0fcc0958a0a`.
 [Linked paths](WSS-SCENE-FORMAT.md#path-groups) and [Music Notes surfaces](docs/effects/MUSIC-NOTES.md)
 use WSS version 1. Not released yet: [update installation](docs/ARCHITECTURE.md#update-installation) with
-Sparkle 2.11.0, accepted with its [limitations](docs/ARCHITECTURE.md#update-limitations).
+Sparkle 2.11.1, accepted with its [limitations](docs/ARCHITECTURE.md#update-limitations).
 Preserve the [backup compatibility rules](BACKUP-FORMAT.md) when changing storage.
 Report coverage gaps. macOS 14 has no practical verification. macOS 15 coverage is limited to the
 [0.10.0 artifact and representative development workflows](CONTRIBUTING.md#macos-15-artifact-check).
@@ -226,7 +226,9 @@ Each item requires a separate order and explicit maintainer approval.
 - Defer general memory work, further Slime measurements, [editor temporary file hardening](docs/EDITOR-TEMPORARY-FILES.md#deferred-hardening-options),
   widget timer and window observer frequency, automatic fullscreen pause and GIF decoding stage 2.
 - With the first release that installs updates itself, rewrite the updating section of the general guide in
-  both languages and add the [external drive note](docs/ARCHITECTURE.md#update-limitations).
+  both languages and add the [external drive note](docs/ARCHITECTURE.md#update-limitations). Also thank the
+  Sparkle project publicly in both READMEs, the German and English manual and the German and English website.
+  Do not change the website or the documentation of the current release before that.
 - After Sparkle, possibly 0.11.1: [editor recovery copy](docs/FUTURE-IDEAS.md#automatic-recovery-copy-of-unsaved-editor-changes).
 - See [future ideas](docs/FUTURE-IDEAS.md). Developer ID and notarization require a business decision.
 

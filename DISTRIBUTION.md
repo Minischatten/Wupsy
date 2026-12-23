@@ -19,7 +19,7 @@ The DMG contains `Wupsy.app` and an `Applications` symlink to `/Applications`, w
 
 ### Embedded Sparkle framework
 
-The app embeds the official [Sparkle](https://sparkle-project.org/) 2.11.0 package, which installs updates from the [signed feed](#signed-updates).
+The app embeds the official [Sparkle](https://sparkle-project.org/) 2.11.1 package, which installs updates from the [signed feed](#signed-updates).
 
 - `Package.swift` names the address and SHA-256 checksum of the release archive. SwiftPM stops the build on any other content. The archive is not part of the repository, so the first build needs network access.
 - `build-app.sh` copies the framework unchanged into `Contents/Frameworks` and signs only the app afterwards. Sparkle's own ad-hoc signatures stay. `verify-app.py` compares every file, link and executable bit with a pinned digest and allows no other native code, library or search path.
@@ -52,7 +52,7 @@ Personal steps are in the [checklist](docs/UPDATE-CHECKLISTE.md) (German).
 - The private key lives in the maintainer's login keychain (account `wupsy`), with an encrypted copy as an
   attachment in KeePassXC and the separately stored backups of that database. It never goes to GitHub, the
   repository, project files, logs, chats or build output. Only the public key is versioned.
-- `scripts/update-key.sh` creates, backs up, checks and restores it with the official Sparkle 2.11.0 tools and
+- `scripts/update-key.sh` creates, backs up, checks and restores it with the official Sparkle 2.11.1 tools and
   `keepassxc-cli`. The key passes only through memory and pipes. Do not use `generate_keys -x`: it writes the
   key unencrypted to disk.
 - Choose **Allow**, not **Always Allow**, in the keychain prompts. A signature then always needs the password.
@@ -103,7 +103,7 @@ Checked in steps 1 to 3, besides the [artifact checks](#release-artifact-checks)
 - version **and** build higher than in the published DMG, which must be the latest release on GitHub;
 - Info.plist equal to the one the sources generate: bundle ID, version, build, minimum macOS, production key,
   feed address and all strict settings (S9d: a feed that promises another version than the DMG contains);
-- the pinned Sparkle 2.11.0 framework file by file, and the code signature of the app, the framework and each
+- the pinned Sparkle 2.11.1 framework file by file, and the code signature of the app, the framework and each
   helper for all architectures (C2: damaged embedded helper);
 - arm64, minimum macOS in the executable, license files equal to the sources, no test addresses, key files, logs
   or other unexpected content;
