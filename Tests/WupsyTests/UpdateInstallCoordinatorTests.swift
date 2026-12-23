@@ -794,6 +794,35 @@ import XCTest
         }
         XCTAssertTrue(maintenance.allowsMutation)
     }
+    func testRightsLostDuringTheDownloadEndItBeforeThePreparation() async throws {
+        for lost in [UpdateInstallLocation.Problem.notWritable, .otherOwner, .readOnlyVolume] {
+            try await reach(.downloading)
+            engine.send(.progress(0.4))
+            XCTAssertEqual(updates.state, .downloading)
+            problem = lost
+            engine.send(.progress(0.5))
+            XCTAssertEqual(updates.state, .withdrawing)
+            XCTAssertEqual(engine.calls.last, "cancelDownload")
+            try await wait(.idle)
+            guard case .location(lost)? = updates.notice else { return XCTFail("no notice") }
+            XCTAssertNil(try attempts.load())
+            XCTAssertFalse(maintenance.jobIsActive)
+            problem = nil
+        }
+    }
+    /// The last check can come too late to stop the installer from starting.
+    func testRightsLostAtTheEndAreStillReportedAfterADeclinedPrompt() async throws {
+        try await reach(.downloading)
+        engine.stuck = true
+        problem = .notWritable
+        engine.send(.progress(1))
+        engine.send(.preparing)
+        XCTAssertEqual(updates.state, .withdrawing)
+        engine.end()
+        try await wait(.idle)
+        guard case .location(.notWritable)? = updates.notice else { return XCTFail("no notice") }
+        XCTAssertFalse(engine.calls.contains("approve"))
+    }
     func testUnsuitableLocationIsReportedBeforeTheSearchAndTheDownload() async throws {
         problem = .notWritable
         updates.start()

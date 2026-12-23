@@ -4,7 +4,7 @@ import XCTest
 @testable import Wupsy
 
 /// Answers like Sparkle: one session at a time, replies take effect later.
-@MainActor private final class FakeUpdater: SparkleUpdating {
+@MainActor final class FakeUpdater: SparkleUpdating {
     unowned let engine: SparkleUpdateEngine
     var sessionInProgress = false
     var startError: Error?
@@ -262,6 +262,264 @@ import XCTest
         try? await Task.sleep(for: .milliseconds(30))
         XCTAssertEqual(updater.checks, 1)
     }
+    /// Sparkle's order after a late cancellation: the end of the download was already
+    /// waiting, so the installer is launched although the session ends.
+    private func cancelTooLate(launched: Bool = true) throws {
+        try download()
+        engine.cancelDownload()
+        engine.extractionBegan()
+        if launched { engine.extractionLaunched() }
+        updater.end()
+    }
+    private func until(_ condition: () -> Bool) async {
+        for _ in 0..<400 where !condition() { await turn() }
+    }
+    func testLateCancellationIsNotConfirmedBeforeTheInstallerWasSeen() async throws {
+        for readyFirst in [false, true] {
+            log = []
+            try cancelTooLate()
+            // Far beyond the waiting time: it proves nothing while the installer may start.
+            try? await Task.sleep(for: .milliseconds(150))
+            XCTAssertFalse(engine.isIdle)
+            engine.search(UUID())
+            XCTAssertEqual(events.last, .failed(.other(0)), "No new session meanwhile")
+            engine.cancelDownload()
+            engine.cancelDownload()
+            helper = true
+            if !readyFirst { try? await Task.sleep(for: .milliseconds(60)) }
+            XCTAssertFalse(engine.isIdle)
+            engine.readyToInstall(reply: reply("ready"))
+            if readyFirst { engine.withdrawPrepared() }
+            engine.approve()
+            XCTAssertEqual(log, ["offer install", "cancel download", "ready skip"])
+            XCTAssertFalse(engine.mayInstall)
+            try? await Task.sleep(for: .milliseconds(60))
+            XCTAssertFalse(engine.isIdle, "Not before the helper program has ended.")
+            helper = false
+            await until { engine.isIdle }
+            XCTAssertTrue(engine.isIdle)
+        }
+    }
+    func testLateCancellationWhenTheInstallerEndsByItself() async throws {
+        try cancelTooLate()
+        helper = true
+        try? await Task.sleep(for: .milliseconds(60))
+        helper = false
+        await until { engine.isIdle }
+        XCTAssertTrue(engine.isIdle)
+        XCTAssertEqual(log, ["offer install", "cancel download"])
+    }
+    func testLateCancellationWithoutALaunchedInstaller() async throws {
+        // A failed launch reaches the user driver, a declined authorization does not.
+        for error in [sparkle(.installationError), nil] {
+            events = []
+            try cancelTooLate(launched: false)
+            XCTAssertFalse(engine.isIdle, "Not at once")
+            if let error { engine.sessionFailed(error, acknowledgement: note("ok")) }
+            await until { engine.isIdle }
+            XCTAssertTrue(engine.isIdle)
+            updater.end(error)
+            XCTAssertTrue(engine.isIdle)
+        }
+        XCTAssertEqual(updater.checks, 2)
+    }
+    func testLateMessagesDoNotTouchTheNextOperation() async throws {
+        try cancelTooLate()
+        helper = true
+        try? await Task.sleep(for: .milliseconds(60))
+        helper = false
+        await until { engine.isIdle }
+        log = []
+        events = []
+        try offer()
+        engine.extractionLaunched()
+        engine.readyToInstall(reply: reply("late"))
+        XCTAssertEqual(log, ["late skip"])
+        XCTAssertEqual(events, [.found(try newer())])
+        engine.download()
+        engine.downloadBegan(cancellation: note("cancel download"))
+        engine.extractionBegan()
+        engine.extractionLaunched()
+        helper = true
+        engine.readyToInstall(reply: reply("ready"))
+        engine.approve()
+        XCTAssertTrue(engine.mayInstall)
+        XCTAssertEqual(log, ["late skip", "offer install", "ready install"])
+    }
+    /// The cancellation owns Sparkle's driver, so its lifetime decides whether a late
+    /// installer can be withdrawn and whether anything stays behind.
+    func testDriverLivesUntilTheWithdrawalHasEnded() async throws {
+        final class Driver {}
+        func cancelled(late: Bool) throws -> () -> Bool {
+            weak var driver: Driver?
+            try offer()
+            engine.download()
+            autoreleasepool {
+                let owned = Driver()
+                driver = owned
+                engine.downloadBegan(cancellation: { withExtendedLifetime(owned) {} })
+            }
+            engine.cancelDownload()
+            if late {
+                engine.extractionBegan()
+                engine.extractionLaunched()
+            }
+            updater.end()
+            return { driver != nil }
+        }
+        for _ in 0..<20 {
+            let lives = try cancelled(late: true)
+            try? await Task.sleep(for: .milliseconds(15))
+            XCTAssertTrue(lives(), "Before the installer was seen")
+            helper = true
+            try? await Task.sleep(for: .milliseconds(45))
+            XCTAssertTrue(lives(), "While the installer runs")
+            engine.readyToInstall(reply: reply("ready"))
+            XCTAssertTrue(lives(), "The answer is carried out later")
+            helper = false
+            await until { !lives() }
+            XCTAssertFalse(lives())
+            XCTAssertTrue(engine.isIdle)
+            let early = try cancelled(late: false)
+            XCTAssertFalse(early(), "An effective cancellation ends at once")
+            XCTAssertTrue(engine.isIdle)
+        }
+    }
+    /// Sparkle keeps a download that the withdrawn installer has already used up and offers it
+    /// in the next session.
+    func testKeptDownloadIsDiscardedAndLoadedAgain() async throws {
+        try cancelTooLate()
+        helper = true
+        await turn()
+        helper = false
+        await until { engine.isIdle }
+        events = []
+        log = []
+        let checks = updater.checks
+        let next = UUID()
+        operations = []
+        engine.search(next)
+        try found(.downloaded)
+        engine.download()
+        XCTAssertEqual(log, ["offer skip"], "Never installed")
+        XCTAssertEqual(events, [], "Never offered")
+        XCTAssertFalse(engine.isIdle)
+        updater.end()
+        await turn()
+        XCTAssertEqual(updater.checks, checks + 2)
+        engine.searchBegan(cancellation: note("cancel search"))
+        try found()
+        XCTAssertEqual(events, [.found(try newer())])
+        engine.download()
+        engine.downloadBegan(cancellation: note("cancel download"))
+        engine.downloadExpects(4)
+        for _ in 0..<4 { engine.downloadReceived(1) }
+        engine.extractionBegan()
+        engine.extractionLaunched()
+        helper = true
+        engine.readyToInstall(reply: reply("ready"))
+        engine.approve()
+        XCTAssertTrue(engine.mayInstall)
+        XCTAssertEqual(log, ["offer skip", "offer install", "ready install"])
+        XCTAssertEqual(
+            events,
+            [
+                .found(try newer()), .progress(0.25), .progress(0.5), .progress(0.75),
+                .progress(1), .preparing, .ready,
+            ])
+        XCTAssertEqual(operations, [next])
+    }
+    func testKeptDownloadNeverLeadsToAnEndlessSearch() async throws {
+        for round in 1...2 {
+            events = []
+            log = []
+            search()
+            for _ in 0..<2 {
+                try found(.downloaded)
+                updater.end()
+                await turn()
+            }
+            XCTAssertEqual(events, [.failed(.other(0))])
+            XCTAssertEqual(log, ["offer skip", "offer skip"])
+            XCTAssertEqual(updater.checks, 2 * round)
+            XCTAssertTrue(engine.isIdle)
+        }
+        // Together with an installer that comes back every time.
+        events = []
+        search()
+        for stage in [SPUUserUpdateStage.installing, .downloaded, .installing] {
+            try found(stage)
+            updater.end()
+            await turn()
+        }
+        XCTAssertEqual(events, [.failed(.installerLost)])
+        XCTAssertEqual(updater.checks, 7)
+        XCTAssertTrue(engine.isIdle)
+    }
+    func testWithdrawalWhileAKeptDownloadIsDiscarded() async throws {
+        // Before: nothing is skipped on the user's behalf.
+        search()
+        engine.cancelSearch()
+        try found(.downloaded)
+        updater.end()
+        XCTAssertEqual(log, ["cancel search", "offer dismiss"])
+        XCTAssertTrue(engine.isIdle)
+        // Afterwards: no further search.
+        for late in [false, true] {
+            search()
+            let checks = updater.checks
+            try found(.downloaded)
+            if !late { engine.cancelSearch() }
+            updater.end()
+            if late { engine.cancelSearch() }
+            await turn()
+            XCTAssertEqual(updater.checks, checks)
+            XCTAssertTrue(engine.isIdle)
+        }
+        XCTAssertEqual(events, [])
+    }
+    func testSeveralLateCancellationsInARow() async throws {
+        final class Driver {}
+        final class Session { weak var driver: Driver? }
+        var sessions: [Session] = []
+        for round in 0..<10 {
+            log = []
+            events = []
+            search()
+            if round > 0 {
+                try found(.downloaded)
+                updater.end()
+                await turn()
+                engine.searchBegan(cancellation: note("cancel search"))
+            }
+            try found()
+            engine.download()
+            let session = Session()
+            sessions.append(session)
+            autoreleasepool {
+                let owned = Driver()
+                session.driver = owned
+                engine.downloadBegan(cancellation: { withExtendedLifetime(owned) {} })
+            }
+            engine.cancelDownload()
+            engine.extractionBegan()
+            engine.extractionLaunched()
+            updater.end()
+            helper = true
+            await turn()
+            engine.readyToInstall(reply: reply("ready"))
+            XCTAssertNotNil(session.driver)
+            helper = false
+            await until { engine.isIdle && session.driver == nil }
+            XCTAssertTrue(engine.isIdle)
+            XCTAssertEqual(events, [.found(try newer()), .preparing])
+            XCTAssertEqual(
+                log, (round > 0 ? ["offer skip"] : []) + ["offer install", "ready skip"])
+        }
+        XCTAssertTrue(sessions.allSatisfy { $0.driver == nil })
+        XCTAssertEqual(updater.checks, 19)
+        XCTAssertEqual(updater.starts, 1)
+    }
     func testPreparedUpdateIsSkippedOnce() throws {
         try ready()
         engine.withdrawPrepared()
@@ -429,7 +687,7 @@ import XCTest
             (sparkle(.runningFromDiskImageError), .unsuitableLocation),
             (sparkle(.runningTranslocated), .unsuitableLocation),
             (sparkle(.installationCanceledError), .authorizationDeclined),
-            (sparkle(.installationAuthorizeLaterError), .authorizationDeclined),
+            (sparkle(.installationAuthorizeLaterError), .other(4008)),
             (sparkle(.installationWriteNoPermissionError), .notWritable),
             (sparkle(.installationError), .installerLost),
             (sparkle(.agentInvalidationError), .installerLost),

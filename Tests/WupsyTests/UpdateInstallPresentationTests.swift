@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import Sparkle
 import XCTest
 
 @testable import Wupsy
@@ -154,6 +155,28 @@ final class UpdateReminderTests: XCTestCase {
         defaults.removePersistentDomain(forName: suite)
         presentation = nil
         updates = nil
+    }
+    /// The same coordinator setup with the real engine and a simulated Sparkle.
+    private func useSparkleEngine() throws -> (SparkleUpdateEngine, () -> FakeUpdater) {
+        let installed = UpdateBuild(version: try ReleaseVersion("0.11.0"), build: 8)
+        var updater: FakeUpdater!
+        let engine = SparkleUpdateEngine(
+            installed: { installed }, feed: nil, helperIsRunning: { false },
+            leftoverDelay: .milliseconds(5),
+            makeUpdater: {
+                updater = FakeUpdater($0)
+                return updater
+            })
+        updates = UpdateInstallCoordinator(
+            engine: engine,
+            environment: .init(
+                installed: { installed }, appURL: URL(fileURLWithPath: "/Test/Wupsy.app"),
+                locationProblem: { nil }, resolveEditors: { WSSEditorApproval([]) },
+                editorsAreUnchanged: { _ in true }, runBackup: { .cancelled },
+                cancelBackup: {}, dialogIsOpen: { false }),
+            maintenance: maintenance, attempts: attempts)
+        make(language: "de")
+        return (engine, { updater })
     }
     private func make(language: String, delay: Duration = .milliseconds(1)) {
         window?.close()
@@ -353,6 +376,50 @@ final class UpdateReminderTests: XCTestCase {
         try await until("message") {
             window.content?.title == UpdateText.failed.text(language: "de")
         }
+    }
+    /// Discarding a download that Sparkle has kept is no decision of the user.
+    func testDiscardedDownloadLeavesTheReminderAlone() async throws {
+        let (engine, updater) = try useSparkleEngine()
+        let release = try release("0.12.0")
+        func discardThenOffer() async throws {
+            let checks = updater().checks
+            var skipped = false
+            engine.found(release, notes, stage: .downloaded) { skipped = $0 == .skip }
+            XCTAssertTrue(skipped)
+            updater().end()
+            try await until("second search") { updater().checks == checks + 1 }
+            XCTAssertNil(window.content.flatMap { $0.form == .offer ? $0 : nil })
+            engine.found(release, notes, stage: .notDownloaded) { _ in }
+            try await until("offer") { window.isShown && window.content?.form == .offer }
+        }
+        func decline() async throws {
+            press(.cancel)
+            await settle()
+            updater().end()
+            try await closed()
+        }
+        presentation.offerAutomatically(release.version)
+        try await discardThenOffer()
+        XCTAssertNil(defaults.object(forKey: UpdateReminder.Key.version))
+        XCTAssertNil(defaults.object(forKey: UpdateReminder.Key.date))
+        try await decline()
+        let declined = time
+        XCTAssertEqual(defaults.object(forKey: UpdateReminder.Key.date) as? Date, declined)
+
+        time.addTimeInterval(3 * 86_400)
+        presentation.checkNow()
+        try await discardThenOffer()
+        XCTAssertEqual(defaults.object(forKey: UpdateReminder.Key.date) as? Date, declined)
+        try await decline()
+        time.addTimeInterval(7 * 86_400 - 1)
+        presentation.offerAutomatically(release.version)
+        XCTAssertEqual(updates.state, .idle)
+        time.addTimeInterval(1)
+        presentation.offerAutomatically(release.version)
+        XCTAssertEqual(updates.state, .searching)
+        try await discardThenOffer()
+        try await decline()
+        XCTAssertNil(defaults.object(forKey: UpdateCheckCoordinator.Key.skipped))
     }
     func testDeclinedVersionWaitsSevenDaysButNeverForAManualSearch() async throws {
         try await offer(manual: false)
@@ -606,6 +673,34 @@ final class UpdateReminderTests: XCTestCase {
                     content?.detail.contains(Text.unchanged.text(language: language)) ?? false,
                     unchanged, "\(notice)")
                 XCTAssertEqual(content?.dismiss, content == nil ? nil : .close, "\(notice)")
+            }
+        }
+    }
+    func testOnlyADeclinedAuthorizationIsReportedAsSuch() throws {
+        let texts = [
+            "de": "Die erforderliche Administratorfreigabe wurde nicht erteilt. "
+                + "Das Update wurde abgebrochen.",
+            "en": "The required administrator authorization was not granted. "
+                + "The update was cancelled.",
+        ]
+        let failures: [UpdateEngineFailure] = [
+            .authorizationDeclined, .installerLost, .other(4005), .other(4008), .olderVersion,
+        ]
+        for (language, text) in texts {
+            for failure in failures {
+                for reached in [UpdateInstallCoordinator.Stage.preparing, .approved] {
+                    let content = try XCTUnwrap(
+                        UpdateWindowContent(
+                            .failed(failure), reached: reached, installed: "0.11.0",
+                            folder: "/Test", language: language))
+                    XCTAssertEqual(
+                        content.detail.contains(text),
+                        failure == .authorizationDeclined && reached == .preparing,
+                        "\(failure) \(reached)")
+                    XCTAssertEqual(
+                        content.detail.contains(Text.unchanged.text(language: language)),
+                        reached == .preparing, "\(failure) \(reached)")
+                }
             }
         }
     }

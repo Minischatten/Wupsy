@@ -1182,6 +1182,46 @@ Paths are descriptor-relative/no-follow where required. Reject symlink traversal
 - Unit tests use a fake updater. Check changes to the engine with real updates between two test builds, including a withdrawal followed by an ordinary quit.
 - `UpdateReleaseNotes` holds separate German and English plain texts from the engine, read from the feed elements `wupsy:releaseNotesGerman` and `wupsy:releaseNotesEnglish`. The feed must declare the prefix `wupsy` literally. Sparkle loads no other notes. The resolved app language selects one; the other one appears only, with a hint, if the needed one is missing.
 
+### Update limitations
+
+- **Administrator prompt.** Regular updates need no administrator rights. If the app or its folder stops being
+  replaceable after the offer, Sparkle asks for an administrator password with a synchronous call on the main
+  thread, and it has no public way to refuse. The coordinator therefore repeats the location check at every
+  download progress event and cancels the download. This reduces the risk and does not remove it: a cancel no
+  longer stops the installer once the download has ended, so rights lost at the very end still lead to the
+  prompt. Wupsy does not react until it is answered, and only its own Cancel button ends it. Accepted by the
+  project maintainer.
+- **Late withdrawal.** A cancel at the very end of the download can come too late: Sparkle 2.11.0 then still
+  launches the installer although the session has ended, and that installer would install the update when Wupsy
+  quits. The engine relies on observed behavior that Sparkle does not document:
+  - Sparkle's cancel closure owns the driver that still reports the prepared update. The engine keeps the used
+    closure until the withdrawal has ended and answers the late `ready` with a refusal.
+  - `updater(_:didExtractUpdate:)` arrives after a successful launch and before the end of the session. From then
+    on, a withdrawal counts only after the helper has been seen and has ended. No waiting time replaces this.
+    Without a launch the engine waits three seconds.
+  - Sparkle can keep the used-up download and offer it in the next session. The engine discards it once and
+    searches again, so an intact archive is loaded again too. A second such offer in the same search is reported
+    as a failure. Discarding stores Sparkle's skipped version until the next search from Wupsy, which clears it
+    before it has any effect. The [recheck rule](../CONTRIBUTING.md#recheck-after-every-sparkle-update) applies.
+- **Accepted limits of the late withdrawal.** If the helper is never seen, Wupsy reports the withdrawal as
+  unconfirmed after 85 seconds. A password entry that takes longer can cause the same warning although the
+  withdrawal succeeds. Sparkle starts two helpers; if one starts about eight seconds or more after the other
+  (only produced artificially, not checked with administrator rights), the first gives up and the withdrawal is
+  confirmed before the second one starts. In those checks the late helper ended by itself and installed nothing.
+  A forced end of Wupsy during a withdrawal stays outside of what Wupsy can control.
+- **Declined authorization.** Only Sparkle's error 4007 counts as an explicit refusal and gets its own message.
+  Sparkle reports other authorization failures as a general launch error, which keeps the general message.
+- **External drives.** macOS can ask for access to files on a removable volume after the approval, when Wupsy has
+  already quit (seen once on macOS 27.3.1). Until it is answered, the update is not installed and Wupsy stays
+  closed. After a refusal the app is unchanged. Accepted. The user guides get this note with the first release
+  that installs updates itself:
+  - Deutsch: „Liegt Wupsy auf einem externen Laufwerk, kann macOS beim Aktualisieren nach dem Zugriff auf
+    Wechselmedien fragen. Beantworte die Frage, damit das Update weitergeht. Am einfachsten aktualisierst du
+    Wupsy im Ordner „Programme“ auf dem internen Laufwerk.“
+  - English: “If Wupsy is on an external drive, macOS may ask for access to removable volumes during an update.
+    Answer the question so the update can continue. Updating is easiest when Wupsy is in the Applications folder
+    on the internal drive.”
+
 ### Update window order
 
 Binding rule, accepted by the project maintainer after manual checks with and without VoiceOver. Do not

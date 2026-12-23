@@ -177,6 +177,45 @@ Two accessibility deprecation warnings are accepted in tests. Keep both visible.
 Revisit each exception only when an equivalent public API has been demonstrated
 or the existing call stops working.
 
+## Safety rules for destructive check scripts
+
+Binding for every new or changed check script, on the host as well as in any VM. Existing scripts are not
+revised as a whole. Background: in a check, a failed `source` left a variable empty, and a script emptied
+the whole `~/Library/Caches` folder of the VM user.
+
+1. **Fixed list.** Delete only through one shared function, and only what stands literally and completely in a
+   list of allowed paths. No assembled paths, no wildcards.
+2. **Refuse instead of guessing.** Empty, relative or ambiguous paths (`..`, `//`, trailing slash) and paths
+   redirected by symbolic links end the script.
+3. **Test identifier.** The last path component must contain the unique identifier of the check. Even a wrong
+   list entry then never hits a parent folder such as `Caches`, `Library` or the home folder.
+4. **All or nothing.** Check all targets first. If one is not allowed, delete none.
+5. **Stop on errors.** Scripts end on unset variables, and every `source` is checked for success.
+   `rsync --delete` and `defaults delete` count as deleting.
+6. **Right environment.** Scripts for a VM verify before their first step that they run in that VM.
+7. **Trial run.** Before the first real run, counter-checks with dummies show that forbidden targets are
+   refused.
+8. **Secure first, then clean up.** Copy logs and check data and compare them by checksum.
+9. **Verify the restore before deleting a backup.** The restored state must match the backup.
+10. **Incidents** are reported at once, and the faulty script is kept as evidence.
+
+## Recheck after every Sparkle update
+
+Binding for every change of the embedded Sparkle version, also for minor versions. The late withdrawal
+depends on [observed behavior of Sparkle 2.11.0](docs/ARCHITECTURE.md#update-limitations), and unit tests
+cannot show whether a new version keeps it. Before such a change is accepted, repeat these checks with real
+update installations between two isolated test builds:
+
+1. Cancel at 50 %, 90 % and 100 %, right after the download and before the extraction, each more than seven
+   seconds after the search. Sparkle's own timers hide the fault in shorter runs. Keep the main thread busy in
+   some runs, otherwise a cancel at 100 % is rarely late.
+2. Quit normally right after a late cancel. The cancelled update must not be installed and no helper may stay.
+3. Lose the write access at 100 % and enter the administrator password (in a VM).
+4. Search and install again right after a late cancel, and cancel late several times in a row.
+5. Read Sparkle's source for the points named under update limitations.
+
+Any deviation stops the change of the Sparkle version.
+
 ## macOS 26 test VM
 
 **Internal WirdSchonSoftware development and test environment.** It is not

@@ -12395,6 +12395,23 @@
         }
       }
     },
+    "updates.install.authorizationDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The required administrator authorization was not granted. The update was cancelled."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die erforderliche Administratorfreigabe wurde nicht erteilt. Das Update wurde abgebrochen."
+          }
+        }
+      }
+    },
     "updates.install.changedDetail": {
       "extractionState": "manual",
       "localizations": {

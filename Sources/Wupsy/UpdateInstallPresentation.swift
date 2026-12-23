@@ -126,6 +126,8 @@ extension UpdateWindowContent {
                     self = unchanged(text(.notAuthenticDetail), [.downloadPage])
                 case .network where reached == .downloading:
                     self = unchanged(text(.downloadFailedDetail), again)
+                case .authorizationDeclined:
+                    self = unchanged(text(.authorizationDetail), again)
                 default: self = unchanged(text(.errorDetail), again)
                 }
             }

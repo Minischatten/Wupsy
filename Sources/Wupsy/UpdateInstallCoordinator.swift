@@ -287,7 +287,11 @@ import Combine
             self.notes = notes
             move(to: .offered)
         case (.upToDate, .searching): withdraw(.upToDate, engineEnded: true)
-        case (.progress(let value), .downloading): progress = value
+        case (.progress(let value), .downloading):
+            progress = value
+            // Without write permission Sparkle would ask for an administrator password and
+            // block the main thread. Cancelling the download prevents that, except at its very end.
+            if let problem = environment.locationProblem() { withdraw(.location(problem)) }
         case (.preparing, .downloading):
             stage = .preparing
             progress = nil

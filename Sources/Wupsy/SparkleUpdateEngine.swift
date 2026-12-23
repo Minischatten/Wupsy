@@ -43,12 +43,19 @@ extension SPUUpdater: SparkleUpdating {}
     /// An installer of an earlier operation was found and cancelled; search again once.
     private var searchAgain = false
     private var removedInstaller = false
+    private var discardedDownload = false
     private var installerWasStarted = false
+    /// Sparkle has handed the installer to the system. It can start any time from now on.
+    private var installerWasLaunched = false
     private var expectedLength: UInt64 = 0
     private var receivedLength: UInt64 = 0
     private var sentProgress = 0.0
     // Valid for the current session only, each used once.
     private var cancelRunning: (() -> Void)?
+    /// Sparkle's cancellation of the download, kept after its use: it owns the driver that
+    /// still reports a prepared update if the cancellation came too late. Without it nobody
+    /// could reach that installer, and it would install the update when Wupsy quits.
+    private var usedCancel: (() -> Void)?
     private var answer: ((SPUUserUpdateChoice) -> Void)?
     private var askToQuitAgain: (() -> Void)?
 
@@ -92,7 +99,9 @@ extension SPUUpdater: SparkleUpdating {}
         reported = false
         searchAgain = false
         removedInstaller = false
+        discardedDownload = false
         installerWasStarted = false
+        installerWasLaunched = false
         if updater == nil {
             let updater = makeUpdater(self)
             // Refused without a key or with a damaged configuration.
@@ -129,7 +138,11 @@ extension SPUUpdater: SparkleUpdating {}
         withdrawing = true
         switch phase {
         case .none: if installerIsActive { cancelWaitingInstaller() }
-        case .searching, .downloading: take(&cancelRunning)?()
+        case .searching: take(&cancelRunning)?()
+        case .downloading:
+            guard let cancel = take(&cancelRunning) else { return }
+            usedCancel = cancel
+            cancel()
         // Dismissing never marks the version as skipped.
         case .offered: take(&answer)?(.dismiss)
         case .extracting, .resuming: break
@@ -172,6 +185,7 @@ extension SPUUpdater: SparkleUpdating {}
         phase = .none
         operation = nil
         cancelRunning = nil
+        usedCancel = nil
         answer = nil
         askToQuitAgain = nil
         waitingForSession = false
@@ -196,6 +210,10 @@ extension SPUUpdater: SparkleUpdating {}
             }
             return
         }
+        if phase == .extracting, withdrawing {
+            endLateInstaller()
+            return
+        }
         if phase == .approved, withdrawing {
             later { [self] in cancelWaitingInstaller() }
             return
@@ -212,6 +230,21 @@ extension SPUUpdater: SparkleUpdating {}
         let wasResuming = phase == .resuming
         finish()
         if installerWasStarted, !wasResuming { removeLeftoverInstaller() }
+    }
+    /// The cancellation came too late: Sparkle launches the installer although the session has
+    /// ended. It is withdrawn as soon as it is ready. A launched installer counts as gone only
+    /// after its process has been seen; no waiting time proves that it will not start.
+    private func endLateInstaller() {
+        Task { [self] in
+            if !installerWasLaunched { try? await Task.sleep(for: leftoverDelay) }
+            while installerWasLaunched, phase == .extracting, !installerIsActive {
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            let cancel = usedCancel
+            finish()
+            while installerIsActive { try? await Task.sleep(for: .milliseconds(20)) }
+            withExtendedLifetime(cancel) {}
+        }
     }
     /// Normally the installer ends by itself after an error. One that keeps waiting could
     /// still install the update when Wupsy quits.
@@ -241,6 +274,14 @@ extension SPUUpdater: SparkleUpdating {}
             guard phase == .searching else { return }
             if removedInstaller { report(.failed(.installerLost)) } else { searchAgain = true }
             removedInstaller = true
+            return
+        }
+        if stage == .downloaded, phase == .searching, !withdrawing {
+            // After a late cancellation Sparkle can keep the download as resumable although the
+            // withdrawn installer has already used it up. Skipping it here discards it.
+            reply(.skip)
+            if discardedDownload { report(.failed(.other(0))) } else { searchAgain = true }
+            discardedDownload = true
             return
         }
         guard phase == .searching, !withdrawing else {
@@ -279,6 +320,9 @@ extension SPUUpdater: SparkleUpdating {}
         installerWasStarted = true
         phase = .extracting
         report(.preparing)
+    }
+    func extractionLaunched() {
+        if phase == .extracting { installerWasLaunched = true }
     }
     func readyToInstall(reply: @escaping (SPUUserUpdateChoice) -> Void) {
         guard phase == .extracting || phase == .downloading else {
@@ -336,9 +380,7 @@ extension SPUUpdater: SparkleUpdating {}
         func has(_ values: SUError...) -> Bool { values.contains { codes.contains($0.rawValue) } }
         if has(.validationError, .signatureError) { return .notAuthentic }
         if has(.downgradeError) { return .olderVersion }
-        if has(.installationCanceledError, .installationAuthorizeLaterError) {
-            return .authorizationDeclined
-        }
+        if has(.installationCanceledError) { return .authorizationDeclined }
         if has(.installationWriteNoPermissionError) { return .notWritable }
         if has(.runningFromDiskImageError, .runningTranslocated) { return .unsuitableLocation }
         if isNetwork || has(.downloadError) { return .network }
@@ -425,6 +467,10 @@ extension SparkleUpdateEngine: SPUUpdaterDelegate {
     func updater(
         _ updater: SPUUpdater, shouldDownloadReleaseNotesForUpdate updateItem: SUAppcastItem
     ) -> Bool { false }
+    /// Despite its name called right after the installer has been launched.
+    func updater(_ updater: SPUUpdater, didExtractUpdate item: SUAppcastItem) {
+        extractionLaunched()
+    }
     func updaterShouldRelaunchApplication(_ updater: SPUUpdater) -> Bool { mayInstall }
     var mayInstall: Bool { phase == .approved && !withdrawing }
     func updater(

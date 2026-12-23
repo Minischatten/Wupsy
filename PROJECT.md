@@ -35,6 +35,8 @@ Codex does not load this guide automatically.
   roots/preferences and synthetic fixtures; preserve Undo-owned assets.
 - Invalid or unsupported projects fail explicitly rather than being regenerated or converted.
 - Do not infer cleanup ownership from plausible names or paths.
+- Every new or changed check script that deletes anything, on the host or in a VM, follows the binding [safety
+  rules](CONTRIBUTING.md#safety-rules-for-destructive-check-scripts).
 
 ## Git
 
@@ -156,7 +158,8 @@ Every release needs a signed `appcast.xml` made with `scripts/update-release.py`
 release ([process](DISTRIBUTION.md#signed-updates)). Sign only the accepted original CI DMG, never change it
 afterwards, and never relax the update settings. Only the project maintainer creates, backs up and uses the
 private key and publishes. Agents never see, request or use it and never confirm its keychain prompts. It never
-enters GitHub, the repository, logs or chats.
+enters GitHub, the repository, logs or chats. Every new Sparkle version needs the [recheck of the late
+withdrawal](CONTRIBUTING.md#recheck-after-every-sparkle-update) with real update installations.
 
 ## Testing and GitHub CI
 
@@ -204,7 +207,9 @@ enters GitHub, the repository, logs or chats.
 [Wupsy 0.11.0 (Build 8)](https://github.com/Minischatten/Wupsy/releases/tag/v0.11.0) is the current
 release, published 2026-12-21 at `9c1bc2cec46a822bc59230044eafe0fcc0958a0a`.
 [Linked paths](WSS-SCENE-FORMAT.md#path-groups) and [Music Notes surfaces](docs/effects/MUSIC-NOTES.md)
-use WSS version 1. Preserve the [backup compatibility rules](BACKUP-FORMAT.md) when changing storage.
+use WSS version 1. Not released yet: [update installation](docs/ARCHITECTURE.md#update-installation) with
+Sparkle 2.11.0, accepted with its [limitations](docs/ARCHITECTURE.md#update-limitations).
+Preserve the [backup compatibility rules](BACKUP-FORMAT.md) when changing storage.
 Report coverage gaps. macOS 14 has no practical verification. macOS 15 coverage is limited to the
 [0.10.0 artifact and representative development workflows](CONTRIBUTING.md#macos-15-artifact-check).
 Older Swift builds are outside the [supported toolchain](CONTRIBUTING.md#development-and-checks).
@@ -220,6 +225,8 @@ Each item requires a separate order and explicit maintainer approval.
   for ambiguous failures.
 - Defer general memory work, further Slime measurements, [editor temporary file hardening](docs/EDITOR-TEMPORARY-FILES.md#deferred-hardening-options),
   widget timer and window observer frequency, automatic fullscreen pause and GIF decoding stage 2.
+- With the first release that installs updates itself, rewrite the updating section of the general guide in
+  both languages and add the [external drive note](docs/ARCHITECTURE.md#update-limitations).
 - After Sparkle, possibly 0.11.1: [editor recovery copy](docs/FUTURE-IDEAS.md#automatic-recovery-copy-of-unsaved-editor-changes).
 - See [future ideas](docs/FUTURE-IDEAS.md). Developer ID and notarization require a business decision.
 
