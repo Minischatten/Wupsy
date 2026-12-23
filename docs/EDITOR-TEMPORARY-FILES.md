@@ -1,7 +1,9 @@
 # Temporary editor files
 
 The editor stages draft files and resource generations in the user temporary
-directory. It detects missing or altered resources and preserves the saved scene.
+directory. It detects missing or altered resources and preserves the saved scene. The separate
+[automatic editor drafts](EDITOR-DRAFTS.md) are not connected to the editor yet, so
+everything below describes the current behavior.
 
 ## Lifecycle
 

@@ -11,11 +11,9 @@ Optional, without a scheduled version.
 
 ### Automatic recovery copy of unsaved editor changes
 
-Possible part of Wupsy 0.11.1, recorded on 2026-12-22. It is to be examined and
-implemented separately after the Sparkle integration is finished. Until then it is
-documented only, without a feasibility study or implementation.
-Wupsy would keep an automatic recovery copy of unsaved editor changes. The copy must
-never overwrite the original wallpaper on its own.
+Recorded on 2026-12-22, approved on 2026-12-23 and being implemented in separately
+approved sections, planned for Wupsy 0.11.1. Decisions, format and open sections are in
+[automatic editor drafts](EDITOR-DRAFTS.md).
 
 Reason: at logout macOS asks apps without a Dock icon to quit only after it has
 committed to the logout, and does not wait for a delayed answer. A small test app

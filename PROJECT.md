@@ -56,8 +56,9 @@ Codex does not load this guide automatically.
   [Deutsch](docs/anleitungen/ANLEITUNG.md#anleitungen-zu-jedem-thema)). The [built-in manual](docs/MANUAL.md)
   reads these guides as its sole source. `docs/EDITOR.md` and `docs/EDITOR.de.md` point to the editor guides.
   Effect contracts live in `docs/effects/`.
-- [Architecture](docs/ARCHITECTURE.md), [editor temporary files](docs/EDITOR-TEMPORARY-FILES.md), [backup
-  format](BACKUP-FORMAT.md), [restore transaction](RESTORE-TRANSACTION.md), [security](SECURITY.md).
+- [Architecture](docs/ARCHITECTURE.md), [editor temporary files](docs/EDITOR-TEMPORARY-FILES.md), [editor
+  drafts](docs/EDITOR-DRAFTS.md), [backup format](BACKUP-FORMAT.md), [restore
+  transaction](RESTORE-TRANSACTION.md), [security](SECURITY.md).
 - [Development, tests and VM](CONTRIBUTING.md), [reorder QA](docs/LIBRARY-REORDER-QA.md),
   [benchmarks](docs/BENCHMARKS.md), [GIF playback](docs/GIF-PLAYBACK.md) and
   [Metal presentation](docs/METAL-PRESENTATION.md).
@@ -229,7 +230,10 @@ Each item requires a separate order and explicit maintainer approval.
   both languages and add the [external drive note](docs/ARCHITECTURE.md#update-limitations). Also thank the
   Sparkle project publicly in both READMEs, the German and English manual and the German and English website.
   Do not change the website or the documentation of the current release before that.
-- After Sparkle, possibly 0.11.1: [editor recovery copy](docs/FUTURE-IDEAS.md#automatic-recovery-copy-of-unsaved-editor-changes).
+- [Automatic editor drafts](docs/EDITOR-DRAFTS.md), planned for 0.11.1: format and writer (E2) exist without
+  any connection to the editor. Open: editor (E3), lifetime (E4), recovery (E5), interface (E6), overall check
+  (E7). Do not ship them before E7. The original wallpaper is never changed, and a deliberately discarded
+  change never reappears.
 - See [future ideas](docs/FUTURE-IDEAS.md). Developer ID and notarization require a business decision.
 
 ### Open observations
