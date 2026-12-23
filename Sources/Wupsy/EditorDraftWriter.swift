@@ -102,6 +102,15 @@ actor EditorDraftWriter {
         self.date = date
     }
 
+    init(store: EditorDraftStore, bundle: Bundle) {
+        func value(_ key: String) -> String {
+            bundle.object(forInfoDictionaryKey: key) as? String ?? "0"
+        }
+        self.init(
+            store: store, appVersion: value("CFBundleShortVersionString"),
+            appBuild: value(kCFBundleVersionKey as String))
+    }
+
     var draftID: UUID? { folder?.id }
 
     /// Continues a restored draft instead of starting a second one. Its resources were just

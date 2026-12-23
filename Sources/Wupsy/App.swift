@@ -7,15 +7,18 @@ import SwiftUI
     static weak var updateCoordinator: UpdateCheckCoordinator?
     /// Nil in benchmark runs; see docs/ARCHITECTURE.md, "Update installation".
     static var installPresentation: UpdateInstallPresentation?
+    /// Nil in benchmark runs; see docs/EDITOR-DRAFTS.md.
+    static var draftPresentation: EditorDraftPresentation?
     static weak var launchPlaylist: WallpaperPlaylist?
     private var deciding = false
     func applicationDidFinishLaunching(_ notification: Notification) {
         Self.launchPlaylist?.restorePlaybackOnLaunch()
         Self.launchPlaylist = nil
         Self.updateCoordinator?.start()
-        if let presentation = Self.installPresentation {
+        let review = Self.installPresentation.map { presentation in
             Task { await presentation.reviewLaunch() }
         }
+        Self.draftPresentation?.start(after: review)
     }
     func applicationWillTerminate(_ notification: Notification) {
         Self.updateCoordinator?.shutdown()
@@ -96,6 +99,13 @@ struct WupsyApp: App {
                 defaults: benchmark
                     ? UserDefaults(suiteName: ProductIdentity.benchmarkDomain)! : .standard))
         _library = StateObject(wrappedValue: library)
+        // Drafts are kept for real sessions only, see docs/EDITOR-DRAFTS.md.
+        let drafts =
+            benchmark ? nil : EditorDraftStore(supportRoot: ProductPaths.current.supportRoot)
+        let recovery = drafts.map {
+            EditorDraftRecovery(
+                store: $0, library: ManagedWallpaperStore(storage: ProductPaths.current.library))
+        }
         let editors = WSSEditorCoordinator(
             lookup: { try library.wallpaperForEditor(id: $0) },
             libraryTitle: { id in library.items.first { $0.id == id }?.title },
@@ -103,7 +113,10 @@ struct WupsyApp: App {
             saveAs: { try await library.saveWSSAs($0) },
             publishDraft: { try await library.publishWSSDraft($0) },
             onTermination: { library.prepareToQuit() },
-            finishRuntime: { await library.finishVideoPreparations() })
+            finishRuntime: { await library.finishVideoPreparations() },
+            makeDraftWriter: drafts.map { store in
+                { EditorDraftWriter(store: store, bundle: .main) }
+            }, recovery: recovery)
         _editors = StateObject(wrappedValue: editors)
         let backup = LibraryBackupCoordinator()
         _backup = StateObject(wrappedValue: backup)
@@ -120,6 +133,14 @@ struct WupsyApp: App {
         _updates = StateObject(wrappedValue: updates)
         WupsyDelegate.updateCoordinator = benchmark ? nil : updates
         WupsyDelegate.installPresentation = install
+        WupsyDelegate.draftPresentation = recovery.map {
+            EditorDraftPresentation(
+                offers: EditorDraftOffers(recovery: $0, editors: editors, defaults: .standard),
+                editors: editors,
+                environment: .live(updateHasPriority: { [weak install] in
+                    install?.hasPriority == true
+                }))
+        }
         // Construct eagerly so launch does not depend on a window reading the StateObject.
         let playlist = WallpaperPlaylist(
             library: library, storage: playlistURL,
@@ -287,6 +308,9 @@ struct WupsyMenu: View {
                     }
                 }
             }
+        }
+        if let drafts = WupsyDelegate.draftPresentation {
+            EditorDraftMenuItem(offers: drafts.offers) { drafts.show() }
         }
         Button(ProductText.openSettings.text) {
             // Opening the scene alone can leave this accessory app behind the active app.

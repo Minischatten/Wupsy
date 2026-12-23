@@ -306,7 +306,11 @@ struct LibraryView: View {
                 Button(ProductText.editWallpaper.text) {
                     Task {
                         do {
-                            try await editors.open(wallpaperID: item.id)
+                            if let drafts = WupsyDelegate.draftPresentation {
+                                try await drafts.open(item)
+                            } else {
+                                try await editors.open(wallpaperID: item.id)
+                            }
                         } catch is CancellationError {} catch {
                             library.presentWallpaperFailure(
                                 error, item: item, operation: .editorOpenError)

@@ -545,7 +545,8 @@ import XCTest
         XCTAssertEqual(try box.store().draftIDs().count, 2)
     }
 
-    func testAppCreatesNoDraftsYet() throws {
+    /// Drafts are on in the app, and off without a writer, as in benchmark runs.
+    func testDraftsNeedAWriterWhichOnlyRealSessionsGet() throws {
         let coordinator = WSSEditorCoordinator(
             lookup: { _ in throw WSSEditorOpenError.unavailable })
         defer { coordinator.shutdown() }
@@ -554,7 +555,9 @@ import XCTest
             contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
                 .appendingPathComponent("../../Sources/Wupsy/App.swift").standardizedFileURL,
             encoding: .utf8)
-        XCTAssertFalse(app.contains("makeDraftWriter"))
+        XCTAssertTrue(app.contains("makeDraftWriter: drafts.map"))
+        XCTAssertTrue(app.contains("benchmark ? nil : EditorDraftStore("))
+        XCTAssertTrue(app.contains("Self.draftPresentation?.start(after: review)"))
     }
 }
 

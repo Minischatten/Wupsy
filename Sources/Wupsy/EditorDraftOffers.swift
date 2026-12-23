@@ -32,15 +32,27 @@ import Foundation
         }
     }
 
+    /// How many drafts the user can decide about, for the menu.
+    var waiting: Int { entries.count(where: \.needsDecision) }
+
     /// Once at the start, after a restore of the library and before an editor opens.
     func start() async {
         do { try await recovery.cleanUp() } catch { self.error = error }
         await refresh()
         guard error == nil else { return }
-        let found = Set(entries.map(\.id.uuidString))
-        needsAttention = !found.subtracting(offered).isEmpty
-        // Identifiers of drafts that are gone are forgotten here as well.
-        if found != offered { offered = found }
+        // Identifiers of drafts that are gone are forgotten here.
+        let known = offered.intersection(entries.map(\.id.uuidString))
+        if known != offered { offered = known }
+        needsAttention = entries.contains {
+            $0.needsDecision && !known.contains($0.id.uuidString)
+        }
+    }
+    /// The window is on the screen: from now on only the menu leads to these drafts. Not
+    /// recorded earlier, because the window may have to wait for another one.
+    func wasShown() {
+        needsAttention = false
+        let shown = offered.union(entries.filter(\.needsDecision).map(\.id.uuidString))
+        if shown != offered { offered = shown }
     }
     /// Reads the drafts again, for example when the window or the menu opens.
     func refresh() async {
@@ -57,7 +69,7 @@ import Foundation
     /// The draft to ask about before the original is opened normally. Nil if there is none
     /// or an editor already shows the wallpaper.
     func entry(forOpening wallpaper: UUID) async -> EditorDraftEntry? {
-        guard !editors.openIDs.contains(wallpaper) else { return nil }
+        guard !editors.isOpen(wallpaper) else { return nil }
         return try? await recovery.entry(forOpening: wallpaper)
     }
     func restore(_ id: UUID) async throws -> WSSEditorCoordinator.RestoredDraft {

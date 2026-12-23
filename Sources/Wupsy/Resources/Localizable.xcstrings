@@ -29268,6 +29268,1196 @@
           }
         }
       }
+    },
+    "drafts.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsaved Drafts"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gesicherte Entwürfe"
+          }
+        }
+      }
+    },
+    "drafts.menu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsaved Drafts…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gesicherte Entwürfe …"
+          }
+        }
+      }
+    },
+    "drafts.menuCount": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsaved Drafts (%lld)…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gesicherte Entwürfe (%lld) …"
+          }
+        }
+      }
+    },
+    "drafts.intro": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy automatically created drafts containing unsaved changes while you were editing. Choose “Restore” to continue editing. Wallpapers already saved in your library remain unchanged during recovery."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy hat beim Bearbeiten automatisch Entwürfe mit noch nicht gesicherten Änderungen angelegt. Mit „Wiederherstellen“ kannst du deine Bearbeitung im Editor fortsetzen. Bereits in der Mediathek gesicherte Hintergrundbilder bleiben dabei unverändert."
+          }
+        }
+      }
+    },
+    "drafts.laterHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later keeps all drafts. You can open this overview from the Wupsy menu at any time."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Später“ behält alle Entwürfe. Du findest diese Übersicht jederzeit im Wupsy-Menü."
+          }
+        }
+      }
+    },
+    "drafts.emptyTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No unsaved drafts"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine nicht gesicherten Entwürfe"
+          }
+        }
+      }
+    },
+    "drafts.emptyDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy keeps drafts automatically while you edit. If Wupsy ends unexpectedly, you will find them here."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy legt beim Bearbeiten automatisch Entwürfe an. Endet Wupsy unerwartet, findest du sie hier."
+          }
+        }
+      }
+    },
+    "drafts.listFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The drafts could not be read completely right now. Nothing was deleted. Open this overview again later."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Entwürfe konnten gerade nicht vollständig gelesen werden. Es wurde nichts gelöscht. Öffne diese Übersicht später erneut."
+          }
+        }
+      }
+    },
+    "drafts.lastState": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last draft: %1$@ · %2$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzter Entwurfsstand: %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "drafts.size": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größe: %@"
+          }
+        }
+      }
+    },
+    "drafts.titleDamaged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damaged draft"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beschädigter Entwurf"
+          }
+        }
+      }
+    },
+    "drafts.titleNewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draft from a newer version of Wupsy"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwurf aus einer neueren Wupsy-Version"
+          }
+        }
+      }
+    },
+    "drafts.titleInUse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draft in use"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwurf in Verwendung"
+          }
+        }
+      }
+    },
+    "drafts.titleUnreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unreadable draft"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht lesbarer Entwurf"
+          }
+        }
+      }
+    },
+    "drafts.originalNone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This wallpaper has never been saved. The draft opens as a new wallpaper."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Hintergrundbild wurde noch nie gesichert. Der Entwurf öffnet sich als neues Hintergrundbild."
+          }
+        }
+      }
+    },
+    "drafts.originalUnchanged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The original is unchanged. It opens with your unsaved changes."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Original ist unverändert. Es öffnet sich mit deinen nicht gesicherten Änderungen."
+          }
+        }
+      }
+    },
+    "drafts.originalChanged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The original has changed since. Two editors open: the current original, and the draft as a new wallpaper."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Original wurde seitdem geändert. Es öffnen sich zwei Editoren: das aktuelle Original und der Entwurf als neues Hintergrundbild."
+          }
+        }
+      }
+    },
+    "drafts.originalMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The original is no longer available. The draft opens as a new wallpaper."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Original ist nicht mehr verfügbar. Der Entwurf öffnet sich als neues Hintergrundbild."
+          }
+        }
+      }
+    },
+    "drafts.damaged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This draft is damaged and cannot be restored. Its files stay until you discard it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Entwurf ist beschädigt und lässt sich nicht wiederherstellen. Seine Dateien bleiben erhalten, bis du ihn verwirfst."
+          }
+        }
+      }
+    },
+    "drafts.newer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version of Wupsy cannot open the draft. It stays until you discard it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Wupsy-Version kann den Entwurf nicht öffnen. Er bleibt erhalten, bis du ihn verwirfst."
+          }
+        }
+      }
+    },
+    "drafts.inUse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another running copy of Wupsy is using this draft."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein anderes laufendes Wupsy verwendet diesen Entwurf gerade."
+          }
+        }
+      }
+    },
+    "drafts.unreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This draft cannot be read right now. It stays unchanged."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Entwurf lässt sich gerade nicht lesen. Er bleibt unverändert."
+          }
+        }
+      }
+    },
+    "drafts.interrupted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An earlier attempt to restore this draft was interrupted. The draft was kept."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein früherer Versuch, diesen Entwurf wiederherzustellen, wurde unterbrochen. Der Entwurf ist erhalten geblieben."
+          }
+        }
+      }
+    },
+    "drafts.working": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In progress…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird ausgeführt …"
+          }
+        }
+      }
+    },
+    "drafts.restore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederherstellen"
+          }
+        }
+      }
+    },
+    "drafts.discard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwerfen …"
+          }
+        }
+      }
+    },
+    "drafts.later": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Später"
+          }
+        }
+      }
+    },
+    "drafts.close": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließen"
+          }
+        }
+      }
+    },
+    "drafts.restoreAX": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore draft “%@”"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwurf „%@“ wiederherstellen"
+          }
+        }
+      }
+    },
+    "drafts.discardAX": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard draft “%@”"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwurf „%@“ verwerfen"
+          }
+        }
+      }
+    },
+    "drafts.finderAX": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show draft “%@” in Finder"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwurf „%@“ im Finder anzeigen"
+          }
+        }
+      }
+    },
+    "drafts.discardTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard the draft “%@”?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwurf „%@“ verwerfen?"
+          }
+        }
+      }
+    },
+    "drafts.discardDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The unsaved changes in this draft will be lost for good. The saved wallpaper stays as it is."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die nicht gesicherten Änderungen in diesem Entwurf gehen endgültig verloren. Das gesicherte Hintergrundbild bleibt, wie es ist."
+          }
+        }
+      }
+    },
+    "drafts.discardNeverSaved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This wallpaper exists only as a draft. It will be lost for good."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Hintergrundbild gibt es nur als Entwurf. Es geht endgültig verloren."
+          }
+        }
+      }
+    },
+    "drafts.discardUnusable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The files of this draft will be deleted for good."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Dateien dieses Entwurfs werden endgültig gelöscht."
+          }
+        }
+      }
+    },
+    "drafts.discardConfirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard Draft"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwurf verwerfen"
+          }
+        }
+      }
+    },
+    "drafts.openTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is an unsaved draft of “%@”"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für „%@“ gibt es einen nicht gesicherten Entwurf"
+          }
+        }
+      }
+    },
+    "drafts.openDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last draft: %1$@.\n\n%2$@\n\nIf you open the original, the draft is kept."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzter Entwurfsstand: %1$@.\n\n%2$@\n\nÖffnest du das Original, bleibt der Entwurf erhalten."
+          }
+        }
+      }
+    },
+    "drafts.openRestore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Draft"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwurf wiederherstellen"
+          }
+        }
+      }
+    },
+    "drafts.openOriginal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Saved Original"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesichertes Original öffnen"
+          }
+        }
+      }
+    },
+    "drafts.originalFailedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current original could not be opened"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das aktuelle Original ließ sich nicht öffnen"
+          }
+        }
+      }
+    },
+    "drafts.originalFailedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your draft is open as a new wallpaper and has not been saved yet. The original was not changed."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Entwurf ist als neues Hintergrundbild geöffnet und noch nicht gesichert. Das Original wurde nicht verändert."
+          }
+        }
+      }
+    },
+    "drafts.nowChangedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The original has changed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Original wurde geändert"
+          }
+        }
+      }
+    },
+    "drafts.nowChangedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While restoring, Wupsy found that the saved original no longer matches the draft. The draft is therefore open as a new wallpaper and has not been saved yet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Wiederherstellen hat Wupsy festgestellt, dass das gesicherte Original nicht mehr zum Entwurf passt. Der Entwurf ist deshalb als neues Hintergrundbild geöffnet und noch nicht gesichert."
+          }
+        }
+      }
+    },
+    "drafts.error.space": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is not enough free storage space. Free up space and try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ist nicht genügend Speicherplatz frei. Gib Speicherplatz frei und versuche es erneut."
+          }
+        }
+      }
+    },
+    "drafts.error.access": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy may not access the files. Check the access rights of the drafts folder."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy darf nicht auf die Dateien zugreifen. Prüfe die Zugriffsrechte des Entwurfsordners."
+          }
+        }
+      }
+    },
+    "drafts.error.inUse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The draft is being used elsewhere right now. Try again later."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Entwurf wird gerade an anderer Stelle verwendet. Versuche es später erneut."
+          }
+        }
+      }
+    },
+    "drafts.error.missing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The draft no longer exists."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Entwurf ist nicht mehr vorhanden."
+          }
+        }
+      }
+    },
+    "drafts.error.edited": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The original is open in an editor with changes of its own. Save or discard them there first, then restore the draft."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Original ist in einem Editor mit eigenen Änderungen geöffnet. Sichere oder verwirf sie dort zuerst und stelle dann den Entwurf wieder her."
+          }
+        }
+      }
+    },
+    "drafts.error.busy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy is busy with a backup or restore of the library. Try again afterwards."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy ist gerade mit einem Backup oder einer Wiederherstellung der Mediathek beschäftigt. Versuche es danach erneut."
+          }
+        }
+      }
+    },
+    "drafts.error.damaged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The full check found that the draft is damaged. It cannot be restored."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die vollständige Prüfung hat ergeben, dass der Entwurf beschädigt ist. Er lässt sich nicht wiederherstellen."
+          }
+        }
+      }
+    },
+    "drafts.error.general": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This did not work. The draft was kept."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das hat nicht geklappt. Der Entwurf ist erhalten geblieben."
+          }
+        }
+      }
+    },
+    "drafts.restored": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored draft"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiederhergestellter Entwurf"
+          }
+        }
+      }
+    },
+    "drafts.restoredHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draft of %@. It has not been saved as a wallpaper yet."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwurfsstand vom %@. Er ist noch nicht als Hintergrundbild gesichert."
+          }
+        }
+      }
+    },
+    "drafts.restoredName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Restored Draft)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Wiederhergestellter Entwurf)"
+          }
+        }
+      }
+    },
+    "drafts.status.saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All changes saved"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Änderungen gesichert"
+          }
+        }
+      }
+    },
+    "drafts.status.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not saved · no draft yet"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gesichert · noch kein Entwurf"
+          }
+        }
+      }
+    },
+    "drafts.status.outdated": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not saved · updating draft…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gesichert · Entwurf wird aktualisiert …"
+          }
+        }
+      }
+    },
+    "drafts.status.current": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not saved · draft up to date"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gesichert · Entwurf aktuell"
+          }
+        }
+      }
+    },
+    "drafts.status.help": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While you edit, Wupsy automatically keeps a draft in case it ends unexpectedly. The draft does not replace saving."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy legt beim Bearbeiten automatisch einen Entwurf an, falls es unerwartet endet. Der Entwurf ersetzt das Sichern nicht."
+          }
+        }
+      }
+    },
+    "drafts.status.failedShort": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic draft failed"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatischer Entwurf fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "drafts.status.failedOutdated": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The automatic draft is out of date. Your latest changes are missing from it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der automatische Entwurf ist nicht aktuell. Deine letzten Änderungen fehlen darin."
+          }
+        }
+      }
+    },
+    "drafts.status.failedNone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no automatic draft of your changes."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von deinen Änderungen gibt es keinen automatischen Entwurf."
+          }
+        }
+      }
+    },
+    "drafts.status.space": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is not enough free storage space."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es ist nicht genügend Speicherplatz frei."
+          }
+        }
+      }
+    },
+    "drafts.status.access": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy may not access the drafts folder."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy darf nicht auf den Entwurfsordner zugreifen."
+          }
+        }
+      }
+    },
+    "drafts.status.limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This wallpaper exceeds a limit for drafts."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Hintergrundbild überschreitet eine Grenze für Entwürfe."
+          }
+        }
+      }
+    },
+    "drafts.status.source": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A working file of the editor is missing or was changed."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Arbeitsdatei des Editors fehlt oder wurde verändert."
+          }
+        }
+      }
+    },
+    "drafts.status.general": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The draft could not be written."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Entwurf konnte nicht geschrieben werden."
+          }
+        }
+      }
+    },
+    "drafts.status.retry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy keeps trying. Save the wallpaper to be safe."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy versucht es weiter. Sichere das Hintergrundbild, um sicherzugehen."
+          }
+        }
+      }
+    },
+    "drafts.status.noRetry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy tries again after your next change. Save the wallpaper to be safe."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy versucht es nach deiner nächsten Änderung erneut. Sichere das Hintergrundbild, um sicherzugehen."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

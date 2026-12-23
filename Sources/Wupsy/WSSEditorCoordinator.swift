@@ -116,6 +116,11 @@ extension WSSEditorWindow {
     private var commandRefreshPending = false
     @Published private(set) var editorHasFocus = false
     var openIDs: Set<UUID> { Set(sessions.keys) }
+    /// An editor shows this wallpaper, or a new one made from this library image.
+    func isOpen(_ wallpaper: UUID) -> Bool {
+        sessions[wallpaper] != nil
+            || sessions.values.contains { $0.document.libraryImageSource?.id == wallpaper }
+    }
 
     init(
         maintenance: MaintenanceCoordinator? = nil,
@@ -126,7 +131,7 @@ extension WSSEditorWindow {
         onTermination: @escaping () -> Void = {},
         finishRuntime: @escaping () async -> Void = {},
         load: Load? = nil, makeWindow: MakeWindow? = nil,
-        // Off in the app until the drafts are complete, see docs/EDITOR-DRAFTS.md.
+        // Nil: no drafts, as in benchmark runs.
         makeDraftWriter: MakeDraftWriter? = nil, draftClock: EditorDraftClock = .init(),
         recovery: EditorDraftRecovery? = nil,
         keyWindow: @escaping @MainActor () -> NSWindow? = { NSApp?.keyWindow }
@@ -618,9 +623,11 @@ extension WSSEditorWindow {
             // The Library name wins, so a rename there is visible; a draft has no record.
             // Only the in-memory list is read: this runs on every menu update.
             let document = session.document
-            let base =
+            let title =
                 libraryTitle(document.libraryImageSource?.id ?? id)
                 ?? document.project.handle.wallpaper.title
+            let base =
+                document.restoration == nil ? title : EditorDraftText.restoredName.format(title)
             var name = base
             var number = 1
             while !used.insert(name).inserted {
@@ -1012,6 +1019,7 @@ final class WSSEditorWindowController: NSWindowController, NSWindowDelegate, WSS
 {
     private(set) var editorDocument: WSSEditorDocument
     private var observation: AnyCancellable?
+    private var draftObservations: Set<AnyCancellable> = []
     private var inputDraft = false
     private var appearanceObservation: AnyCancellable?
     let appearance: WupsyAppearance
@@ -1177,6 +1185,7 @@ final class WSSEditorWindowController: NSWindowController, NSWindowDelegate, WSS
                 snapshot.state.isDirty || document.project.handle.origin == .draft
             window?.title = EditorText.windowTitle.format(document.project.handle.wallpaper.title)
         }
+        observeDraft(of: document)
         document.finishInput = { [weak window] in
             guard let window else { return true }
             // Selection is also driven by native List/AX navigation. Only an actual
@@ -1337,6 +1346,40 @@ final class WSSEditorWindowController: NSWindowController, NSWindowDelegate, WSS
             default: return .cancel
             }
         }
+    }
+    /// A restored draft stays marked until it is saved. A failed backup is marked as well and
+    /// announced once, not at every further attempt.
+    private func observeDraft(of document: WSSEditorDocument) {
+        draftObservations = []
+        let model = document.draftStatus
+        // After the change, and never during a SwiftUI update.
+        Publishers.Merge3(
+            document.$snapshot.map { _ in }, document.$restoration.map { _ in },
+            model.$status.map { _ in }
+        ).receive(on: DispatchQueue.main).sink { [weak self, weak document] in
+            MainActor.assumeIsolated {
+                guard let self, let document, document === self.editorDocument, !document.closed
+                else { return }
+                let subtitle = EditorDraftStatusModel.subtitle(
+                    restoration: document.restoration, status: model.status,
+                    isUnsaved: document.isDirty)
+                if self.window?.subtitle != subtitle { self.window?.subtitle = subtitle }
+            }
+        }.store(in: &draftObservations)
+        model.$status.map { $0?.error != nil }.removeDuplicates().filter { $0 }
+            .receive(on: DispatchQueue.main).sink { [weak self, weak document] _ in
+                MainActor.assumeIsolated {
+                    guard let window = self?.window, let document, document.isDirty,
+                        let status = model.status, status.error != nil
+                    else { return }
+                    NSAccessibility.post(
+                        element: window, notification: .announcementRequested,
+                        userInfo: [
+                            .announcement: EditorDraftStatusContent(status, isUnsaved: true).text,
+                            .priority: NSAccessibilityPriorityLevel.medium.rawValue,
+                        ])
+                }
+            }.store(in: &draftObservations)
     }
     func replaceDocument(_ document: WSSEditorDocument, onClose: @escaping () -> Void) throws {
         guard let window, !closing, !approvedClose, !editorDocument.closed else {
@@ -1515,6 +1558,10 @@ final class WSSEditorWindowController: NSWindowController, NSWindowDelegate, WSS
 // Explicit responder targets also work when no SwiftUI text control has focus.
 final class WSSEditorNativeWindow: NSWindow {
     weak var editorDocument: WSSEditorDocument?
+    /// VoiceOver names the window by its title alone.
+    override func accessibilityTitle() -> String? {
+        subtitle.isEmpty ? title : title + ", " + subtitle
+    }
     override var undoManager: UndoManager? { editorDocument?.undoManager }
     private func handleCanvasZoom(_ event: NSEvent) -> Bool {
         // Plain field editors keep their text/selection; zoom does not end editing.
@@ -1699,7 +1746,7 @@ extension WSSEditorCoordinator {
     }
 }
 
-private final class WSSDismissKeys: NSView {
+final class WSSDismissKeys: NSView {
     weak var button: NSButton?
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         guard event.type == .keyDown, [36, 76, 53].contains(event.keyCode),

@@ -239,7 +239,8 @@ private struct ReleaseNotesText: NSViewRepresentable {
         /// Visible above other apps without taking the keyboard.
         case visible
     }
-    private final class Panel: NSPanel {
+    /// Also the panel of the draft overview.
+    final class Panel: NSPanel {
         var onEscape: (() -> Void)?
         /// VoiceOver reaches for every new dialog, even one of an inactive app. macOS then
         /// sorts it behind the active app and VoiceOver leaves the user's work.
@@ -248,6 +249,27 @@ private struct ReleaseNotesText: NSViewRepresentable {
             isUnrequested ? .standardWindow : super.accessibilitySubrole()
         }
         override func cancelOperation(_ sender: Any?) { onEscape?() }
+        func arrive(_ arrival: Arrival, onScreen: Bool = true) {
+            isUnrequested = arrival == .inFront || arrival == .visible
+            guard onScreen else { return }
+            switch arrival {
+            case .activate:
+                NSApp.activate(ignoringOtherApps: true)
+                makeKeyAndOrderFront(nil)
+            case .key: makeKeyAndOrderFront(nil)
+            case .behindKeyWindow:
+                if NSApp.keyWindow == nil {
+                    makeKeyAndOrderFront(nil)
+                } else {
+                    orderFront(nil)
+                }
+            case .inFront:
+                // Key only within Wupsy; this does not activate it.
+                if NSApp.keyWindow == nil { makeKeyAndOrderFront(nil) }
+                orderFrontRegardless()
+            case .visible: orderFrontRegardless()
+            }
+        }
     }
     let progress = UpdateWindowProgress()
     private(set) var panel: NSPanel?
@@ -301,25 +323,7 @@ private struct ReleaseNotesText: NSViewRepresentable {
     }
     func raise(_ arrival: Arrival) {
         lastArrival = arrival
-        (panel as? Panel)?.isUnrequested = arrival == .inFront || arrival == .visible
-        guard onScreen, isShown, let panel else { return }
-        switch arrival {
-        case .activate:
-            NSApp.activate(ignoringOtherApps: true)
-            panel.makeKeyAndOrderFront(nil)
-        case .key: panel.makeKeyAndOrderFront(nil)
-        case .behindKeyWindow:
-            if NSApp.keyWindow == nil {
-                panel.makeKeyAndOrderFront(nil)
-            } else {
-                panel.orderFront(nil)
-            }
-        case .inFront:
-            // Key only within Wupsy; this does not activate it.
-            if NSApp.keyWindow == nil { panel.makeKeyAndOrderFront(nil) }
-            panel.orderFrontRegardless()
-        case .visible: panel.orderFrontRegardless()
-        }
+        (panel as? Panel)?.arrive(arrival, onScreen: onScreen && isShown)
     }
     /// While an editor question or the backup is shown; returns at the same place.
     func hide() {

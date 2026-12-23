@@ -231,8 +231,8 @@ Each item requires a separate order and explicit maintainer approval.
   Sparkle project publicly in both READMEs, the German and English manual and the German and English website.
   Do not change the website or the documentation of the current release before that.
 - [Automatic editor drafts](docs/EDITOR-DRAFTS.md), planned for 0.11.1: format, writer (E2), editor
-  connection (E3), lifetime (E4) and recovery (E5) exist but are switched off in the app. Open: interface (E6)
-  and overall check (E7). Do not ship them before E7. The original wallpaper is never changed, and a
+  connection (E3), lifetime (E4), recovery (E5) and interface (E6) exist and are switched on in the source.
+  Open: overall check (E7). Do not ship them before E7. The original wallpaper is never changed, and a
   deliberately discarded change never reappears.
 - **Mandatory after E7 and before the release of 0.11.1:** [safe cleanup of resources no longer needed and
   orphaned import folders](docs/FUTURE-IDEAS.md#safe-cleanup-of-unused-resources-and-orphaned-import-folders).

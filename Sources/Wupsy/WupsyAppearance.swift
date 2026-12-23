@@ -219,8 +219,14 @@ extension View {
 @MainActor
 final class WupsyPanelHostingView<Content: View>: NSHostingView<WupsyAppearanceScope<Content>> {
     private var scaleObservation: AnyCancellable?
+    private let maximumHeight: CGFloat
 
-    init(appearance: WupsyAppearance, root: Content) {
+    /// `maximumHeight` is in points at 100 %. Only for content that scrolls beyond it.
+    init(
+        appearance: WupsyAppearance, root: Content,
+        maximumHeight: CGFloat = .greatestFiniteMagnitude
+    ) {
+        self.maximumHeight = maximumHeight
         super.init(rootView: WupsyAppearanceScope(appearance) { root })
         scaleObservation = appearance.$scale.dropFirst().sink { [weak self] _ in
             Task { @MainActor [weak self] in
@@ -241,7 +247,7 @@ final class WupsyPanelHostingView<Content: View>: NSHostingView<WupsyAppearanceS
         fitWindow()
     }
 
-    private func fitWindow() {
+    func fitWindow() {
         guard let window else { return }
         layoutSubtreeIfNeeded()
         let proposed = fittingSize
@@ -254,7 +260,9 @@ final class WupsyPanelHostingView<Content: View>: NSHostingView<WupsyAppearanceS
         let available = window.contentRect(forFrameRect: visible).size
         let size = NSSize(
             width: min(proposed.width, available.width),
-            height: min(proposed.height, available.height))
+            height: min(
+                proposed.height, available.height, maximumHeight * rootView.appearance.scale.factor
+            ))
         let previous = window.frame
         let frameSize = window.frameRect(forContentRect: NSRect(origin: .zero, size: size)).size
         let frame = NSRect(

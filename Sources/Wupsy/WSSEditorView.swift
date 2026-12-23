@@ -260,6 +260,9 @@ struct WSSEditorView: View {
                 )
                 .disabled(!document.structureCommands.canPerformFromControl(.delete))
             }.wupsyPadding(.all, 10).disabled(document.interactionLocked)
+            EditorDraftStatusView(
+                model: document.draftStatus, isUnsaved: document.isDirty,
+                restoration: document.restoration)
         }
     }
     private func renameField(_ id: WSSLayerID, initialName: String) -> some View {

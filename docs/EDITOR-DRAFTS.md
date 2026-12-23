@@ -153,7 +153,7 @@ update is withdrawn or the installer is lost, the drafts stay or come back.
 **Library backup and restore:** backups never contain drafts, and a restore does not touch the drafts
 folder. Before a restore, answers are final as for a quit.
 
-**Status:** `EditorDraftAutosave.status` is prepared for E6. `draft` is `none`, `outdated` or
+**Status:** `EditorDraftAutosave.status` feeds the [interface](#interface). `draft` is `none`, `outdated` or
 `current` and is read from the files, not assumed. `error` holds the last failure until a backup
 succeeds. `none` together with an error means unsaved changes have no protection, for example when
 a discard on a full volume had to delete the draft and no new one fits.
@@ -164,7 +164,7 @@ coordinator; `EditorDraftLifetimeProcessTests` ends real processes at each of th
 ## Recovery
 
 `EditorDraftRecovery` finds, judges and hands out drafts and never opens an editor.
-`WSSEditorCoordinator.restoreDraft` opens them. `EditorDraftOffers` is the interface for E6.
+`WSSEditorCoordinator.restoreDraft` opens them. `EditorDraftOffers` holds the states and actions for the [interface](#interface).
 
 **Overview:** reads `draft.json` and the original's scene file, but no large resource: for those only
 presence and size count. The one exception is a draft whose scene equals the saved one; it is compared
@@ -244,11 +244,47 @@ processes at every step of a restore and of the first save.
 
 `EditorDraftTests` and `EditorDraftProcessTests` cover the contract.
 
+## Interface
+
+Drafts are on in every regular run and off in benchmark runs. There is no setting (D6). `App.swift` creates
+the writer, the recovery and `EditorDraftPresentation`; `WupsyStartup` finishes an interrupted library
+restore before that. No editor opens a wallpaper before `EditorDraftOffers.start` has finished.
+
+**Overview** (`EditorDraftWindow`, "Unsaved Drafts"):
+
+- It appears by itself once per draft and is then reached through the Wupsy menu. A draft counts as offered
+  only when the window was really on the screen (`wasShown`). A restored draft that is interrupted again is
+  offered again.
+- By itself it uses `Arrival.visible`: in front, without activating Wupsy, without the keyboard, reported to
+  accessibility as an ordinary window. Only the menu activates Wupsy.
+- The result of an update installation, a running update and any dialog come first. The overview waits
+  (`UpdateInstallPresentation.hasPriority`, `canOpenWindow`).
+- The menu item is always there. Its number counts drafts that need a decision: restorable, damaged and from
+  a newer version. A draft in use or not readable now neither counts nor opens the window.
+- One row per draft, with its own buttons. Restore exists only for restorable drafts, Discard not for drafts
+  in use or unreadable. Failures appear in the row, not in another window.
+- Keyboard: arrows move between rows, Return restores, Delete asks, Escape means Later. Discarding is
+  always confirmed, and Cancel is the default. The list is one scroll view: a `ViewThatFits` with two
+  variants shares one focus between them and loses it.
+
+**Opening a wallpaper** with a restorable draft asks: restore, open the saved original, cancel. The original
+leaves the draft alone. An editor that is already open is only brought forward. A failed restore leads to the
+overview.
+
+**Editor:** the window subtitle, its accessibility title and the menu entry name a restored draft until the
+next save. Below the layer list stands the draft status (`EditorDraftStatusContent`). A failure says what is
+missing, why, and that Wupsy tries again; it also appears in the subtitle and is announced once, not at each
+attempt. Without unsaved changes a failure is not shown. "Up to date" is only said for a current draft
+without an error.
+
+**Wording:** "save" always means the regular save. A draft is kept, updated or restored, never "saved".
+
+`EditorDraftPresentationTests` covers this section. Check window order and VoiceOver on screen after changes.
+
 ## Open sections
 
 | Section | Content |
 | --- | --- |
-| E6 | Switching on the cleanup at the start (`EditorDraftOffers.start`), window, menu entry, marking in the editor, message for a missing or outdated draft (`EditorDraftStatus`), texts in German and English |
 | E7 | Real logout and restart, practical check of the consequences of a hard power-off of a VM, visual check of the live preview during backups in the visible app, update, macOS 26 and 15, user guides. Check that a restored draft above 512 MiB made from a library image does not offer to replace that image |
 
 Each section needs its own approval. Drafts must not ship before E7. After E7 and before the

@@ -1240,6 +1240,8 @@ change it without a new decision.
   one. VoiceOver announces the window briefly and stays with the user's work.
 - `UpdateInstallPresentationTests` covers the arrivals and the accessibility role. Check the actual order
   and VoiceOver on screen after changes.
+- The overview of [editor drafts](EDITOR-DRAFTS.md#interface) uses the same panel and `Arrival.visible`. It
+  waits until no update window is shown and no update is running.
 
 ## Numeric editing
 

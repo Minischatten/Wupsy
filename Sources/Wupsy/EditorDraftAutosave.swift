@@ -69,7 +69,9 @@ struct EditorDraftStatus: Equatable {
     }
 
     let writer: EditorDraftWriter
-    @Published private(set) var status = EditorDraftStatus()
+    @Published private(set) var status = EditorDraftStatus() {
+        didSet { document?.draftStatus.status = status }
+    }
     private weak var document: WSSEditorDocument?
     private let title: @MainActor (WSSEditorDocument) -> String
     private let clock: EditorDraftClock
@@ -103,6 +105,7 @@ struct EditorDraftStatus: Equatable {
         self.clock = clock
         self.title = title
         state = State(document.state)
+        document.draftStatus.status = status
         // Every lasting change of the scene is published here. The document still holds the
         // previous value during the call, so only the new one is used.
         document.$snapshot.dropFirst().sink { [weak self] snapshot in
@@ -345,7 +348,7 @@ struct EditorDraftStatus: Equatable {
 
 extension EditorDraftError {
     /// Only another scene can help, not another attempt.
-    fileprivate var isPermanent: Bool {
+    var isPermanent: Bool {
         switch self {
         case .limit, .invalidRequest: return true
         default: return false

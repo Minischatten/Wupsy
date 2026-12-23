@@ -275,7 +275,8 @@ import SwiftUI
     var libraryImageSource: Wallpaper?
     var libraryImageReplacement: WSSImageReplacementTarget?
     /// Set while the editor shows a restored draft that was not saved since.
-    private(set) var restoration: EditorDraftRestoration?
+    @Published private(set) var restoration: EditorDraftRestoration?
+    let draftStatus = EditorDraftStatusModel()
     var chooseImageFirstSave: ((String) async -> WSSImageFirstSaveChoice?)?
     var didPublishDraft: ((UUID) -> Void)?
     var publishDraft: PublishDraft?

@@ -174,6 +174,11 @@ extension UpdateWindowContent {
         /// A withdrawal that ends sooner is not shown, to avoid a flash.
         var withdrawalDelay: Duration = .milliseconds(300)
 
+        static func canOpenWindowNow() -> Bool {
+            NSApp.modalWindow == nil
+                && !NSApp.windows.contains { $0.attachedSheet != nil }
+                && RunLoop.current.currentMode != .eventTracking
+        }
         static func live(
             backup: LibraryBackupCoordinator, bundle: Bundle = .main,
             launchReview: @escaping () async -> UpdateLaunchReview.Notice?
@@ -183,11 +188,7 @@ extension UpdateWindowContent {
                     (try? ReleaseVersion.installed(in: bundle))?.description ?? "—"
                 },
                 folder: bundle.bundleURL.deletingLastPathComponent().path,
-                canOpenWindow: {
-                    NSApp.modalWindow == nil
-                        && !NSApp.windows.contains { $0.attachedSheet != nil }
-                        && RunLoop.current.currentMode != .eventTracking
-                },
+                canOpenWindow: canOpenWindowNow,
                 revealDialog: {
                     NSApp.activate(ignoringOtherApps: true)
                     if let window = NSApp.modalWindow
@@ -270,6 +271,13 @@ extension UpdateWindowContent {
                         await UpdateLaunchReview.signatureIsIntact(Bundle.main.bundleURL)
                     })
             })
+    }
+
+    /// A result is shown or waiting, or an operation is running. Other windows that appear by
+    /// themselves come later.
+    var hasPriority: Bool {
+        active || message != nil || waitingLaunchNotice != nil || window.isShown
+            || coordinator.state != .idle
     }
 
     // MARK: Entries
