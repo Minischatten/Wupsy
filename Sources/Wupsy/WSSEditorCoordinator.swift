@@ -34,6 +34,7 @@ extension WSSEditorWindow {
 @MainActor final class WSSEditorCoordinator: ObservableObject {
     typealias Load = (Wallpaper) async throws -> WSSLoadedEditorProject
     typealias MakeWindow = (WSSEditorDocument, @escaping () -> Void) throws -> any WSSEditorWindow
+    typealias MakeDraftWriter = @MainActor () -> EditorDraftWriter
     private struct Pending {
         let token: UUID
         let task: Task<Void, Error>
@@ -49,12 +50,16 @@ extension WSSEditorWindow {
         let document: WSSEditorDocument
         let window: any WSSEditorWindow
         let observation: AnyCancellable
+        /// Ends with the session, not with a change of its wallpaper identifier.
+        let drafts: EditorDraftAutosave?
     }
     private let onTermination: () -> Void
     private let finishRuntime: () async -> Void
     typealias SaveAs = (WSSSaveAsSnapshot) async throws -> WSSSaveAsReceipt
     private let saveAs: SaveAs?
     private let publishDraft: SaveAs?
+    private let makeDraftWriter: MakeDraftWriter?
+    private let draftClock: EditorDraftClock
     var presentCreationError: ((Error) async -> Void)?
     var chooseNewImage: (() async -> URL?)?
     @Published private(set) var creatingWallpaper = false
@@ -99,6 +104,8 @@ extension WSSEditorWindow {
         onTermination: @escaping () -> Void = {},
         finishRuntime: @escaping () async -> Void = {},
         load: Load? = nil, makeWindow: MakeWindow? = nil,
+        // Off in the app until the drafts are complete, see docs/EDITOR-DRAFTS.md.
+        makeDraftWriter: MakeDraftWriter? = nil, draftClock: EditorDraftClock = .init(),
         keyWindow: @escaping @MainActor () -> NSWindow? = { NSApp?.keyWindow }
     ) {
         self.maintenance = maintenance ?? .shared
@@ -108,6 +115,8 @@ extension WSSEditorWindow {
         self.save = save
         self.saveAs = saveAs
         self.publishDraft = publishDraft
+        self.makeDraftWriter = makeDraftWriter
+        self.draftClock = draftClock
         self.lookup = lookup
         self.libraryTitle = libraryTitle
         let loader = WSSEditorProjectLoader()
@@ -384,7 +393,17 @@ extension WSSEditorWindow {
             order: order ?? sessionOrder, document: document, window: window,
             observation: document.objectWillChange.sink { [weak self] _ in
                 self?.objectWillChange.send()
+            },
+            drafts: makeDraftWriter.map { makeWriter in
+                EditorDraftAutosave(document: document, writer: makeWriter(), clock: draftClock) {
+                    [weak self] in self?.name(of: $0) ?? $0.project.handle.wallpaper.title
+                }
             })
+    }
+    /// The Library name wins, so a rename there is visible; a new wallpaper has no record.
+    private func name(of document: WSSEditorDocument) -> String {
+        libraryTitle(document.libraryImageSource?.id ?? document.project.handle.id)
+            ?? document.project.handle.wallpaper.title
     }
     private func present(_ session: Session) {
         guard !terminated, !session.document.closed else { return }
@@ -408,6 +427,10 @@ extension WSSEditorWindow {
             }
             return OpenEditor(id: session.order, name: name)
         }
+    }
+    /// In opening order. For tests and measurements.
+    var draftAutosaves: [EditorDraftAutosave] {
+        sessions.values.sorted { $0.order < $1.order }.compactMap(\.drafts)
     }
     /// Brings an existing editor forward; never opens or reloads one.
     func showEditor(_ id: Int) {

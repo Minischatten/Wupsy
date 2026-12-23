@@ -51,6 +51,9 @@ struct EditorDraftWriteReport: Equatable {
 /// A backup publishes in this order: new resource files, then `draft.json` by an atomic
 /// rename, then the removal of files the new state no longer needs. An interruption at
 /// any point leaves the previous or the new state complete.
+///
+/// Files are cloned. Where that is impossible, they are only copied while
+/// `EditorDraftSpace.reserve` stays free. A failed backup removes the files it added.
 actor EditorDraftWriter {
     enum Outcome: Equatable {
         case published(EditorDraftWriteReport)
@@ -73,9 +76,12 @@ actor EditorDraftWriter {
     private var folder: EditorDraftFolder?
     private var last: Published?
     private var files: [String: EditorDraftIO.Stamp] = [:]
+    /// Sources found with other content. They are not copied again until they change.
+    private var rejected: [String: EditorDraftIO.Stamp] = [:]
     private var isDiscarded = false
     private var failures = 0
-    private var retryAt: TimeInterval = 0
+    /// Uptime of the next regular attempt after a failure, otherwise 0.
+    private(set) var retryAt: TimeInterval = 0
 
     private struct Published {
         var snapshot: EditorDraftSnapshot?
@@ -109,9 +115,7 @@ actor EditorDraftWriter {
             retryAt = 0
             return outcome
         } catch {
-            let delay = Self.firstRetryDelay * pow(2, Double(min(failures, 10)))
-            failures += 1
-            retryAt = uptime() + min(delay, Self.longestRetryDelay)
+            delayNextAttempt()
             if error as? EditorDraftError == .ownershipLost {
                 // Somebody moved or replaced the folder. It is no longer touched; the
                 // next attempt starts a new draft.
@@ -119,6 +123,12 @@ actor EditorDraftWriter {
             }
             throw error
         }
+    }
+
+    private func delayNextAttempt() {
+        let delay = Self.firstRetryDelay * pow(2, Double(min(failures, 10)))
+        failures += 1
+        retryAt = uptime() + min(delay, Self.longestRetryDelay)
     }
 
     /// Records the deliberate discard. Later backups do nothing until it is withdrawn.
@@ -142,6 +152,9 @@ actor EditorDraftWriter {
             // Moved away by somebody else, who now decides about it.
             forgetFolder()
             throw EditorDraftError.ownershipLost
+        } catch {
+            delayNextAttempt()
+            throw error
         }
         forgetFolder()
         isDiscarded = false
@@ -174,6 +187,8 @@ actor EditorDraftWriter {
             return .unchanged
         }
         let manifest = try EditorDraftManifest.encode(scene: scene, info: info)
+        // Everything that can be known to fail does so before the first write.
+        let space = try prepare(sources)
 
         let folder = try self.folder ?? store.create()
         self.folder = folder
@@ -184,29 +199,69 @@ actor EditorDraftWriter {
         let assets = try folder.openAssets(in: directory, create: !sources.isEmpty)
         defer { if let assets { Darwin.close(assets) } }
         let needed = Set(sources.map(\.content.sha256))
+        var added = Set<String>()
+        var finished = false
+        defer { if !finished, let assets { withdraw(added, in: assets, of: directory) } }
         if let assets {
             // Files of earlier attempts that failed. Without this they could pile up.
             let valid = Set(last?.info.resources.map(\.content.sha256) ?? [])
-            removeFiles(except: needed.union(valid), in: assets)
+            removeFiles(
+                files.keys.filter { !needed.contains($0) && !valid.contains($0) }, in: assets)
             var seen = Set<String>()
             for source in sources where seen.insert(source.content.sha256).inserted {
-                try install(source, in: assets, report: &report)
+                if try install(source, in: assets, space: space, report: &report) {
+                    added.insert(source.content.sha256)
+                    try store.hooks.step(.resourcePublished)
+                }
             }
             if report.newFiles > 0 { try EditorDraftIO.flush(assets) }
         }
         let stamp = try replaceManifest(manifest, in: directory)
         last = Published(snapshot: snapshot, scene: scene, info: info, stamp: stamp)
+        finished = true
         try store.hooks.step(.manifestPublished)
         // The new state is valid. A failure from here on must not count as a failed
         // backup; what cannot be removed now is tried again with the next one.
         // The new `draft.json` must be on its way before files of the old one go.
-        if let assets, files.keys.contains(where: { !needed.contains($0) }),
-            (try? EditorDraftIO.barrier(directory)) != nil
-        {
-            removeFiles(except: needed, in: assets)
+        let unused = files.keys.filter { !needed.contains($0) }
+        if let assets, !unused.isEmpty, (try? EditorDraftIO.barrier(directory)) != nil {
+            removeFiles(unused, in: assets)
         }
         try store.hooks.step(.backupFinished)
         return .published(report)
+    }
+
+    /// Checks without writing that every new file is available and that those which
+    /// cannot be cloned fit on the volume.
+    private func prepare(_ sources: [EditorDraftSnapshot.Source]) throws -> EditorDraftSpace.Claim {
+        var assets: Int32?
+        if let folder {
+            let directory = try folder.openDirectory()
+            defer { Darwin.close(directory) }
+            assets = try folder.openAssets(in: directory)
+        }
+        defer { if let assets { Darwin.close(assets) } }
+        let volume = try store.volume()
+        var copies: [String: Int] = [:]
+        var seen = Set<String>()
+        for source in sources where seen.insert(source.content.sha256).inserted {
+            if let assets, try isPresent(source.content.sha256, in: assets) { continue }
+            let input = try open(source)
+            defer { Darwin.close(input) }
+            let info = try inspect(input, of: source)
+            if !volume.allowsClones || info.st_dev != volume.device {
+                copies[source.content.sha256] = source.content.bytes
+            }
+        }
+        return try EditorDraftSpace.shared.claim(copies, on: volume)
+    }
+    private func inspect(_ input: Int32, of source: EditorDraftSnapshot.Source) throws -> stat {
+        var info = stat()
+        guard fstat(input, &info) == 0 else { throw EditorDraftIO.failure("inspect source") }
+        guard let stamp = EditorDraftIO.Stamp(info), info.st_size == source.content.bytes,
+            rejected[source.content.sha256] != stamp
+        else { throw EditorDraftError.sourceChanged(path: source.path) }
+        return info
     }
 
     private func isIntact(_ published: Published) throws -> Bool {
@@ -230,24 +285,21 @@ actor EditorDraftWriter {
             == known
     }
 
-    /// Adds one resource file under its content name, unless this writer already did.
+    /// Adds one resource file under its content name. `false` if this writer already did.
     private func install(
-        _ source: EditorDraftSnapshot.Source, in assets: Int32,
+        _ source: EditorDraftSnapshot.Source, in assets: Int32, space: EditorDraftSpace.Claim,
         report: inout EditorDraftWriteReport
-    ) throws {
+    ) throws -> Bool {
         let name = source.content.sha256
         if try isPresent(name, in: assets) {
             report.reusedFiles += 1
-            return
+            return false
         }
         files[name] = nil
         let input = try open(source)
         defer { Darwin.close(input) }
-        var info = stat()
-        guard fstat(input, &info) == 0 else { throw EditorDraftIO.failure("inspect source") }
-        guard EditorDraftIO.isRegular(info), info.st_size == source.content.bytes else {
-            throw EditorDraftError.sourceChanged(path: source.path)
-        }
+        var info = try inspect(input, of: source)
+        let original = EditorDraftIO.Stamp(info)
         let temporary = EditorDraftFolder.temporaryPrefix + UUID().uuidString
         var published = false
         defer { if !published { unlinkat(assets, temporary, 0) } }
@@ -267,6 +319,8 @@ actor EditorDraftWriter {
             try store.hooks.step(.resourceCloned)
             content = try EditorDraftIO.fingerprint(of: file, expecting: source.content.bytes)
         } else {
+            // Again before each file, because others use the volume as well.
+            try space.require(name, bytes: source.content.bytes, on: store.volume())
             file = openat(
                 assets, temporary, O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC,
                 mode_t(0o600))
@@ -274,25 +328,27 @@ actor EditorDraftWriter {
             content = try copy(input, to: file, bytes: source.content.bytes)
         }
         guard content == source.content else {
+            rejected[name] = original
             throw EditorDraftError.sourceChanged(path: source.path)
         }
         guard fchmod(file, 0o400) == 0 else { throw EditorDraftIO.failure("protect resource") }
         try store.hooks.step(.resourceVerified)
         try EditorDraftIO.flush(file)
+        guard fstat(file, &info) == 0 else { throw EditorDraftIO.failure("inspect resource") }
         // Replaces a file of this name that no longer has its content.
         guard renameat(assets, temporary, assets, name) == 0 else {
             throw EditorDraftIO.failure("publish resource")
         }
         published = true
-        guard fstat(file, &info) == 0 else { throw EditorDraftIO.failure("inspect resource") }
         files[name] = EditorDraftIO.Stamp(info)
+        space.settle(name)
         report.newFiles += 1
         if cloned {
             report.clonedBytes += source.content.bytes
         } else {
             report.copiedBytes += source.content.bytes
         }
-        try store.hooks.step(.resourcePublished)
+        return true
     }
     private func open(_ source: EditorDraftSnapshot.Source) throws -> Int32 {
         var parts: [String]
@@ -372,9 +428,20 @@ actor EditorDraftWriter {
         return stamp
     }
 
-    /// Only files this writer added itself.
-    private func removeFiles(except needed: Set<String>, in assets: Int32) {
-        for name in files.keys.filter({ !needed.contains($0) })
+    /// Takes back the files of a failed backup, so that they do not occupy space.
+    private func withdraw(_ added: Set<String>, in assets: Int32, of directory: Int32) {
+        // Only while the stored `draft.json` is certainly the one before this attempt.
+        do {
+            let found = try EditorDraftIO.status(EditorDraftFolder.manifest, in: directory)
+            guard found.flatMap(EditorDraftIO.Stamp.init) == last?.stamp else { return }
+        } catch { return }
+        let valid = Set(last?.info.resources.map(\.content.sha256) ?? [])
+        removeFiles(added.subtracting(valid), in: assets)
+    }
+
+    /// Only for files this writer added itself.
+    private func removeFiles(_ names: some Sequence<String>, in assets: Int32) {
+        for name in names
         where (try? EditorDraftIO.removeFile(name, in: assets)) != nil {
             files[name] = nil
             try? store.hooks.step(.resourceRemoved)

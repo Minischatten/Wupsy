@@ -368,8 +368,188 @@ final class EditorDraftTests: XCTestCase {
             let count = try FileManager.default.contentsOfDirectory(
                 atPath: box.folder(id).appendingPathComponent("assets").path
             ).count
-            XCTAssertEqual(count, 2)
+            XCTAssertEqual(count, 1)
         }
+    }
+
+    // MARK: Free space
+
+    private func names(_ id: UUID) throws -> Set<String> {
+        Set(
+            try FileManager.default.contentsOfDirectory(
+                atPath: box.folder(id).appendingPathComponent("assets").path))
+    }
+    private let tooFull = EditorDraftError.storage(step: "free space", code: ENOSPC)
+
+    func testCopiesKeepTheReserveFree() async throws {
+        for name in ["a.png", "b.png", "c.png"] { try box.addFile(name) }
+        var free = EditorDraftSpace.reserve + 14_999
+        // Every finished copy uses up its part, and is no longer announced from then on.
+        let writer = writer(
+            EditorDraftHooks(
+                step: { if $0 == .resourcePublished { free -= 5000 } }, allowsClones: false,
+                freeSpace: { free }))
+        let state = try box.snapshot(["a.png", "b.png", "c.png"])
+        await assertThrows(tooFull) { _ = try await writer.write(state) }
+        // The first check already covers all copies, so not even the folder exists.
+        XCTAssertFalse(FileManager.default.fileExists(atPath: box.drafts.path))
+        clock.now += 10
+        free += 1
+        let result = try report(await writer.write(state))
+        XCTAssertEqual(result.copiedBytes, 15_000)
+        // A state without new files needs no reserve.
+        free = 0
+        _ = try report(await writer.write(box.snapshot(["a.png", "b.png"], opacity: 0.5)))
+    }
+
+    func testClonesDoNotNeedTheReserve() async throws {
+        for name in ["a.png", "b.png"] { try box.addFile(name) }
+        let writer = writer(EditorDraftHooks(freeSpace: { 0 }))
+        let result = try report(await writer.write(box.snapshot(["a.png", "b.png"])))
+        try XCTSkipIf(result.clonedBytes == 0, "the test volume has no clones")
+        XCTAssertEqual([result.clonedBytes, result.copiedBytes], [10_000, 0])
+    }
+
+    func testLastingShortageWritesNothing() async throws {
+        for name in ["a.png", "b.png"] { try box.addFile(name) }
+        var free = Int.max
+        var steps = 0
+        let writer = writer(
+            EditorDraftHooks(step: { _ in steps += 1 }, allowsClones: false, freeSpace: { free }))
+        _ = try await writer.write(box.snapshot(["a.png"]))
+        let before = try box.contents()
+        free = EditorDraftSpace.reserve
+        steps = 0
+        for second in stride(from: 0, to: 3600, by: 2) {
+            clock.now += 2
+            _ = try? await writer.write(
+                box.snapshot(["a.png", "b.png"], opacity: Double(second) / 4000))
+        }
+        // No file, no folder entry and no time changed in one hour of attempts.
+        XCTAssertEqual(steps, 0)
+        XCTAssertEqual(try box.contents(), before)
+        free = .max
+        clock.now += 300
+        _ = try report(await writer.write(box.snapshot(["a.png", "b.png"])))
+    }
+
+    func testSpaceLostDuringCopiesIsGivenBack() async throws {
+        // Noticed before the next file, and by a write that fails.
+        for failing in [false, true] {
+            box.delete()
+            box = try EditorDraftSandbox()
+            for name in ["a.png", "b.png", "c.png", "d.png"] { try box.addFile(name) }
+            var free = Int.max
+            var copies = 0
+            var armed = false
+            let writer = writer(
+                EditorDraftHooks(
+                    step: { step in
+                        guard armed, step == .resourcePartlyCopied else { return }
+                        copies += 1
+                        guard copies == 2 else { return }
+                        free = EditorDraftSpace.reserve
+                        if failing { throw EditorDraftError.storage(step: "write", code: ENOSPC) }
+                    }, allowsClones: false, freeSpace: { free }))
+            _ = try await writer.write(box.snapshot(["a.png"]))
+            let id = await writer.draftID!
+            let files = try names(id)
+            let foreign = box.folder(id).appendingPathComponent("assets/foreign.txt")
+            try Data("foreign".utf8).write(to: foreign)
+            armed = true
+            let next = try box.snapshot(["a.png", "b.png", "c.png", "d.png"], opacity: 0.5)
+            do {
+                _ = try await writer.write(next)
+                XCTFail("\(failing)")
+            } catch {
+                XCTAssertEqual(
+                    error as? EditorDraftError,
+                    failing ? .storage(step: "write", code: ENOSPC) : tooFull)
+            }
+            XCTAssertEqual(copies, 2)
+            XCTAssertEqual(try names(id), files.union(["foreign.txt"]))
+            // Still too full: the next attempts do not even start to copy.
+            for _ in 0..<5 {
+                await assertThrows(tooFull) { _ = try await writer.write(next, urgent: true) }
+            }
+            XCTAssertEqual(copies, 2)
+            free = .max
+            let result = try report(await writer.write(next, urgent: true))
+            XCTAssertEqual([result.newFiles, result.reusedFiles], [3, 1])
+            XCTAssertTrue(FileManager.default.fileExists(atPath: foreign.path))
+        }
+    }
+
+    /// The new `draft.json` is in place although the backup was reported as failed, as it
+    /// can happen on a network volume. Its files must stay.
+    func testFilesOfAStateThatWasPublishedAfterAllStay() async throws {
+        for name in ["a.png", "b.png"] { try box.addFile(name) }
+        var armed = false
+        let box = box!
+        var writer: EditorDraftWriter? = writer(
+            EditorDraftHooks(step: { step in
+                guard armed, step == .manifestFlushed else { return }
+                let folder = box.folder(try XCTUnwrap(box.store().draftIDs().first))
+                let name = try XCTUnwrap(
+                    FileManager.default.contentsOfDirectory(atPath: folder.path).first {
+                        $0.hasPrefix("tmp-")
+                    })
+                XCTAssertEqual(
+                    rename(
+                        folder.appendingPathComponent(name).path,
+                        folder.appendingPathComponent("draft.json").path), 0)
+                throw EditorDraftError.storage(step: "test", code: EIO)
+            }))
+        _ = try await writer!.write(box.snapshot(["a.png"]))
+        let id = await writer!.draftID!
+        armed = true
+        let next = try box.snapshot(["b.png"])
+        do {
+            _ = try await writer!.write(next)
+            XCTFail("no error")
+        } catch {}
+        writer = nil
+        XCTAssertEqual(try box.ready(id).scene, next.scene)
+    }
+
+    func testEditorsDoNotCountOnTheSameSpace() async throws {
+        for name in ["a.png", "b.png"] { try box.addFile(name) }
+        let free = EditorDraftSpace.reserve + 7_500
+        let second = writer(EditorDraftHooks(allowsClones: false, freeSpace: { free }))
+        let store = box.store(EditorDraftHooks(allowsClones: false, freeSpace: { free }))
+        let volume = try store.volume()
+        var first: EditorDraftSpace.Claim? = try EditorDraftSpace.shared.claim(
+            ["x": 5_000], on: volume)
+        let state = try box.snapshot(["b.png"])
+        await assertThrows(tooFull) { _ = try await second.write(state) }
+        first?.settle("x")
+        _ = try report(await second.write(state, urgent: true))
+        // An announcement also ends with a backup that failed.
+        first = try EditorDraftSpace.shared.claim(["x": 5_000], on: volume)
+        XCTAssertThrowsError(try EditorDraftSpace.shared.claim(["y": 5_000], on: volume))
+        first = nil
+        _ = try EditorDraftSpace.shared.claim(["y": 7_500], on: volume)
+        _ = try EditorDraftSpace.shared.claim(["y": 7_500], on: volume)
+    }
+
+    func testChangedSourceIsNotCopiedAgainAndAgain() async throws {
+        for name in ["a.png", "b.png"] { try box.addFile(name) }
+        var copies = 0
+        let writer = writer(
+            EditorDraftHooks(
+                step: { if $0 == .resourcePartlyCopied { copies += 1 } }, allowsClones: false))
+        let state = try box.snapshot(["a.png", "b.png"])
+        let file = box.project.appendingPathComponent("assets/b.png")
+        let original = try Data(contentsOf: file)
+        try EditorDraftSandbox.random(5000).write(to: file)
+        for _ in 0..<10 {
+            await assertThrows(.sourceChanged(path: "assets/b.png")) {
+                _ = try await writer.write(state, urgent: true)
+            }
+        }
+        XCTAssertLessThanOrEqual(copies, 2)
+        try original.write(to: file)
+        _ = try report(await writer.write(state, urgent: true))
     }
 
     // MARK: Integrity of a backup
@@ -555,6 +735,75 @@ final class EditorDraftTests: XCTestCase {
             ], savedAt: 0, appVersion: "", appBuild: "")
         XCTAssertThrowsError(try huge.validate(for: good.scene)) {
             XCTAssertEqual($0 as? EditorDraftError, .limit)
+        }
+    }
+
+    private func info(_ sizes: [String: Int]) -> EditorDraftInfo {
+        EditorDraftInfo(
+            title: "", base: .unsaved(document: UUID(), replacing: nil),
+            resources: sizes.sorted { $0.key < $1.key }.map {
+                .init(
+                    path: $0.key,
+                    content: .init(bytes: $0.value, digest: SHA256.hash(data: Data($0.key.utf8))),
+                    generation: nil)
+            }, savedAt: 0, appVersion: "", appBuild: "")
+    }
+
+    func testLimitIsPerFileAndNotForAllFiles() throws {
+        let limit = 128 * 1024 * 1024
+        let paths = (0..<20).map { "assets/\($0).png" }
+        let scene = try EditorDraftSandbox.scene(paths)
+        var sizes = Dictionary(uniqueKeysWithValues: paths.map { ($0, limit) })
+        XCTAssertNoThrow(try info(sizes).validate(for: scene))
+        // Written and read back: the stored form has the same limits.
+        let encoded = try scene.encoded()
+        let stored = try EditorDraftManifest.encode(scene: encoded, info: info(sizes))
+        XCTAssertTrue(
+            stored.starts(with: Data(#"{"format":"wupsy-editor-draft","version":1,"#.utf8)))
+        guard case .valid = EditorDraftManifest.read(stored) else { return XCTFail() }
+        sizes[paths[3]] = limit + 1
+        XCTAssertThrowsError(try info(sizes).validate(for: scene)) {
+            XCTAssertEqual($0 as? EditorDraftError, .limit)
+        }
+        let large = try EditorDraftManifest.encode(scene: encoded, info: info(sizes))
+        guard case .damaged = EditorDraftManifest.read(large) else { return XCTFail() }
+    }
+
+    private static func fieldScene(field: String, region: String?) throws -> WSSSceneDocumentV1 {
+        var flow: [String: Any] = [
+            "type": "flow",
+            "flowMap": [
+                "format": field.hasSuffix(".png")
+                    ? "wss-flow-rgba8" : WSSVectorFieldAsset.fileFormat, "version": 1,
+                "asset": field,
+            ] as [String: Any],
+        ]
+        if let region {
+            flow["edgeProtectionMode"] = "region"
+            flow["flowRegion"] =
+                ["format": "wss-flow-region-r8", "version": 1, "asset": region] as [String: Any]
+        }
+        let scene = try EditorDraftSandbox.scene(["assets/a.png"]).encoded()
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: scene) as? [String: Any])
+        var layers = try XCTUnwrap(json["layers"] as? [[String: Any]])
+        layers[0]["effects"] = [flow]
+        json["layers"] = layers
+        return try .decode(data: JSONSerialization.data(withJSONObject: json))
+    }
+    func testFieldsKeepTheirSmallerLimits() throws {
+        let field = WSSVectorFieldAsset.byteLimit + WSSVectorFieldAsset.fileHeaderBytes
+        for (path, region, limit) in [
+            ("assets/f.wssvf", nil, field), ("assets/f.png", nil, 32 * 1024 * 1024),
+            ("assets/f.wssvf", "assets/r.wssregion", WSSFlowRegion.byteLimit + 20),
+        ] {
+            let scene = try Self.fieldScene(field: path, region: region)
+            var sizes = Dictionary(uniqueKeysWithValues: scene.referencedPaths.map { ($0, 1) })
+            sizes[region ?? path] = limit
+            XCTAssertNoThrow(try info(sizes).validate(for: scene))
+            sizes[region ?? path] = limit + 1
+            XCTAssertThrowsError(try info(sizes).validate(for: scene)) {
+                XCTAssertEqual($0 as? EditorDraftError, .limit)
+            }
         }
     }
 

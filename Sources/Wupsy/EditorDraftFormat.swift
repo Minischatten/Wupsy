@@ -239,8 +239,9 @@ struct EditorDraftManifest {
     static let version = 1
     static let infoLimit = 4 * 1024 * 1024
     static let byteLimit = WSSSceneDocumentV1.byteLimit + infoLimit + 1024
-    /// The same bound as for a project copy, so that a draft can always become one.
-    static let resourceLimit = WSSSaveAsPreparation.projectLimit
+    /// The largest file a scene may refer to. All files together have no limit: every
+    /// wallpaper that can be edited can be backed up.
+    static let resourceLimit = WSSImageImporter.inputLimit
     private static let head = Data(#"{"format":"wupsy-editor-draft","version":"#.utf8)
     private static let digestField = Data(#"1,"sha256":""#.utf8)
     private static let sizeField = Data(#"","sceneBytes":"#.utf8)
@@ -344,12 +345,31 @@ extension EditorDraftInfo {
         guard paths == scene.referencedPaths else {
             throw EditorDraftError.invalidRequest("resource list does not match the scene")
         }
-        var total = 0
-        for bytes in contents.values {
-            guard bytes <= EditorDraftManifest.resourceLimit - total else {
-                throw EditorDraftError.limit
-            }
-            total += bytes
+        let limits = scene.fieldByteLimits
+        for resource in resources {
+            let limit = limits[resource.path] ?? EditorDraftManifest.resourceLimit
+            guard resource.content.bytes <= limit else { throw EditorDraftError.limit }
         }
+    }
+}
+
+extension WSSSceneDocumentV1 {
+    /// Files with a smaller limit than images and masks, as `WSSNativeAssets` reads them.
+    fileprivate var fieldByteLimits: [String: Int] {
+        var limits: [String: Int] = [:]
+        func add(_ path: String, _ limit: Int) { limits[path] = min(limit, limits[path] ?? limit) }
+        for layer in layers {
+            guard case .image(let image) = layer.content else { continue }
+            for effect in image.effects {
+                if let field = effect.fieldDefinition?.asset.value {
+                    let native = WSSVectorFieldAsset.byteLimit + WSSVectorFieldAsset.fileHeaderBytes
+                    add(field, field.hasSuffix(".wssvf") ? native : 32 * 1024 * 1024)
+                }
+                if let region = effect.flowRegionID?.value {
+                    add(region, WSSFlowRegion.byteLimit + 20)
+                }
+            }
+        }
+        return limits
     }
 }

@@ -15,6 +15,8 @@ enum EditorDraftStep: String, CaseIterable {
 struct EditorDraftHooks {
     var step: (EditorDraftStep) throws -> Void = { _ in }
     var allowsClones = true
+    /// Free bytes instead of those of the volume.
+    var freeSpace: (() -> Int)?
     /// Behaves like a completely full APFS volume, which refuses to rename.
     var refusesDiscardRename = false
 }
@@ -113,6 +115,28 @@ struct EditorDraftStore {
         do { return try WSSAssetIO.directory(root) } catch {
             throw EditorDraftIO.failure("root", error)
         }
+    }
+    /// The volume for the drafts, also before the first draft exists. Creates nothing.
+    func volume() throws -> EditorDraftVolume {
+        var url = root
+        var info = stat()
+        while lstat(url.path, &info) != 0, errno == ENOENT, url.path != "/" {
+            url.deleteLastPathComponent()
+        }
+        let folder: Int32
+        do { folder = try WSSAssetIO.directory(url) } catch {
+            throw EditorDraftIO.failure("root", error)
+        }
+        defer { Darwin.close(folder) }
+        var volume = statfs()
+        guard fstat(folder, &info) == 0, fstatfs(folder, &volume) == 0 else {
+            throw EditorDraftIO.failure("inspect volume")
+        }
+        let clones = try? url.resourceValues(forKeys: [.volumeSupportsFileCloningKey])
+        return EditorDraftVolume(
+            device: info.st_dev,
+            allowsClones: hooks.allowsClones && clones?.volumeSupportsFileCloning == true,
+            free: hooks.freeSpace?() ?? Int(volume.f_bavail) * Int(volume.f_bsize))
     }
     /// Written once. A failure does not prevent the backup of unsaved work.
     private func excludeFromTimeMachine() {
