@@ -11,9 +11,16 @@ enum EditorDraftStep: String, CaseIterable {
     case discardMarked, manifestRemoved, lockRemoved
 }
 
+/// Points at which tests interrupt a restore. All of them come before the editor's writer
+/// has the draft, except the last two.
+enum EditorDraftRestoreStep: String, CaseIterable {
+    case noted, verified, resourcePlaced, projectPrepared, adopted, opened, finished
+}
+
 /// Fault injection for tests. The app uses the defaults.
 struct EditorDraftHooks {
     var step: (EditorDraftStep) throws -> Void = { _ in }
+    var restore: (EditorDraftRestoreStep) throws -> Void = { _ in }
     var allowsClones = true
     /// Free bytes instead of those of the volume.
     var freeSpace: (() -> Int)?
@@ -28,6 +35,7 @@ struct EditorDraftHooks {
 /// - `draft.json`: the only valid entry, see `EditorDraftManifest`
 /// - `assets/<SHA-256>`: one immutable file per content
 /// - `discarded`: the former `draft.json` of a deliberately discarded draft
+/// - `restoring`: empty; a restore started and no editor has taken the draft over yet
 /// - `tmp-<UUID>`: unfinished file of an interrupted backup, here or in `assets`
 struct EditorDraftStore {
     static let folderName = "EditorDrafts"
@@ -99,7 +107,7 @@ struct EditorDraftStore {
             return (try? folder.removeLeftovers()) == true
         }
     }
-    private func hasOwnFiles(_ id: UUID) throws -> Bool {
+    func hasOwnFiles(_ id: UUID) throws -> Bool {
         guard let root = try openRoot() else { return false }
         defer { Darwin.close(root) }
         let folder = openat(root, id.uuidString, EditorDraftIO.directoryFlags)
@@ -117,8 +125,9 @@ struct EditorDraftStore {
         }
     }
     /// The volume for the drafts, also before the first draft exists. Creates nothing.
-    func volume() throws -> EditorDraftVolume {
-        var url = root
+    func volume() throws -> EditorDraftVolume { try Self.volume(of: root, hooks: hooks) }
+    static func volume(of target: URL, hooks: EditorDraftHooks) throws -> EditorDraftVolume {
+        var url = target
         var info = stat()
         while lstat(url.path, &info) != 0, errno == ENOENT, url.path != "/" {
             url.deleteLastPathComponent()
@@ -169,6 +178,7 @@ final class EditorDraftFolder {
     }
     static let manifest = "draft.json"
     static let discarded = "discarded"
+    static let restoring = "restoring"
     static let lockName = "lock"
     static let assets = "assets"
     static let temporaryPrefix = "tmp-"
@@ -335,6 +345,50 @@ final class EditorDraftFolder {
         return bytes
     }
 
+    // MARK: Restoring
+
+    /// Whether files of this draft can be cloned to that volume.
+    func isOnVolume(_ volume: EditorDraftVolume) -> Bool {
+        volume.allowsClones && folderIdentity.device == volume.device
+    }
+    /// Whether an earlier restore of this draft ended before an editor took it over.
+    func wasInterrupted() throws -> Bool {
+        let folder = try openDirectory()
+        defer { Darwin.close(folder) }
+        return try EditorDraftIO.status(Self.restoring, in: folder) != nil
+    }
+    /// Only a hint for the next start; the draft itself is the same with and without it.
+    func setRestoring(_ active: Bool) throws {
+        let folder = try openDirectory()
+        defer { Darwin.close(folder) }
+        guard active else { return try EditorDraftIO.removeFile(Self.restoring, in: folder) }
+        let file = openat(
+            folder, Self.restoring, O_WRONLY | O_CREAT | O_NOFOLLOW | O_CLOEXEC, mode_t(0o600))
+        guard file >= 0 else { throw EditorDraftIO.failure("note restore") }
+        Darwin.close(file)
+    }
+    /// Clones or copies one resource into a folder outside the drafts and proves that the
+    /// new file has the known content. The draft only gets read. A failure leaves no file.
+    func place(
+        _ resource: EditorDraftInfo.Resource, in target: Int32, as name: String,
+        space: EditorDraftSpace.Claim, on volume: () throws -> EditorDraftVolume
+    ) throws {
+        let folder = try openDirectory()
+        defer { Darwin.close(folder) }
+        guard let assets = try openAssets(in: folder) else {
+            throw EditorDraftError.sourceUnavailable(path: resource.path)
+        }
+        defer { Darwin.close(assets) }
+        let input = openat(assets, resource.content.sha256, EditorDraftIO.fileFlags)
+        guard input >= 0 else { throw EditorDraftIO.failure("open resource") }
+        defer { Darwin.close(input) }
+        guard
+            try EditorDraftIO.duplicate(
+                input, holding: resource.content, to: name, in: target,
+                allowsClones: hooks.allowsClones, space: space, on: volume)
+        else { throw EditorDraftError.sourceChanged(path: resource.path) }
+    }
+
     // MARK: Discarding and removing
 
     /// Records durably that the draft is deliberately discarded, in one atomic step.
@@ -395,7 +449,7 @@ final class EditorDraftFolder {
         }
     }
     fileprivate static func isKnown(_ name: String) -> Bool {
-        [manifest, discarded, lockName, assets].contains(name) || isTemporary(name)
+        [manifest, discarded, restoring, lockName, assets].contains(name) || isTemporary(name)
     }
     static func isTemporary(_ name: String) -> Bool {
         name.hasPrefix(temporaryPrefix)
@@ -422,7 +476,9 @@ final class EditorDraftFolder {
         }
         try EditorDraftIO.removeDirectory(Self.assets, in: folder)
         for name in try EditorDraftIO.names(in: folder)
-        where name == Self.discarded || Self.isTemporary(name) || name == Self.finderFile {
+        where [Self.discarded, Self.restoring, Self.finderFile].contains(name)
+            || Self.isTemporary(name)
+        {
             try EditorDraftIO.removeFile(name, in: folder)
         }
         try hooks.step(.manifestRemoved)
@@ -597,6 +653,65 @@ enum EditorDraftIO {
             guard offset <= limit else { throw EditorDraftError.limit }
             try body(UnsafeRawBufferPointer(rebasing: buffer[..<n]))
         }
+    }
+    /// Creates `name` as a clone, or as a copy in blocks where a clone is impossible.
+    /// `false` if the file does not have the expected content; then nothing is left.
+    static func duplicate(
+        _ input: Int32, holding content: EditorDraftFingerprint, to name: String, in folder: Int32,
+        allowsClones: Bool, space: EditorDraftSpace.Claim, on volume: () throws -> EditorDraftVolume
+    ) throws -> Bool {
+        var kept = false
+        var created = false
+        defer { if created, !kept { unlinkat(folder, name, 0) } }
+        if allowsClones, fclonefileat(input, folder, name, 0) == 0 {
+            created = true
+            // A clone inherits the protection of its source and could not be removed.
+            let file = openat(folder, name, fileFlags)
+            guard file >= 0 else { throw failure("open clone") }
+            defer { Darwin.close(file) }
+            guard fchflags(file, 0) == 0, fchmod(file, 0o600) == 0 else {
+                throw failure("unlock clone")
+            }
+            kept = try fingerprint(of: file, expecting: content.bytes) == content
+            return kept
+        }
+        guard !allowsClones || [ENOTSUP, EXDEV, EINVAL].contains(errno) else {
+            throw failure("clone")
+        }
+        try space.require(content.sha256, bytes: content.bytes, on: volume())
+        let file = openat(
+            folder, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, mode_t(0o600))
+        guard file >= 0 else { throw failure("create copy") }
+        created = true
+        defer { Darwin.close(file) }
+        var hash = SHA256()
+        var count = 0
+        try forEachChunk(of: input, limit: content.bytes + 1, partly: true) { chunk in
+            hash.update(bufferPointer: chunk)
+            try write(chunk, to: file)
+            count += chunk.count
+        }
+        try flush(file)
+        kept = EditorDraftFingerprint(bytes: count, digest: hash.finalize()) == content
+        space.settle(content.sha256)
+        return kept
+    }
+    /// A file of a wallpaper project, opened without following links.
+    static func openFile(_ path: String, below root: URL) throws -> Int32 {
+        try WSSNativeAssets.validatePath(path)
+        var parts = path.split(separator: "/").map(String.init)
+        let name = parts.removeLast()
+        var folder = try WSSAssetIO.directory(root)
+        defer { Darwin.close(folder) }
+        for part in parts {
+            let next = openat(folder, part, directoryFlags)
+            guard next >= 0 else { throw failure("open project folder") }
+            Darwin.close(folder)
+            folder = next
+        }
+        let file = openat(folder, name, fileFlags)
+        guard file >= 0 else { throw failure("open project file") }
+        return file
     }
     static func write(_ bytes: UnsafeRawBufferPointer, to file: Int32) throws {
         var offset = 0

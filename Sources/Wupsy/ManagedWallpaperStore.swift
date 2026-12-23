@@ -16,21 +16,26 @@ actor ManagedWallpaperStore {
     private let beforeMovePersistence: () throws -> Void
     private let importCheckpoint: (ImportStage) throws -> Void
     private let webVolume: WebImportVolume
+    /// Above it, the first save of a restored draft goes through the import. Tests lower it.
+    private let regularSaveLimit: Int
 
     init(
         storage: URL, webVolume: WebImportVolume = .system,
+        regularSaveLimit: Int = WSSSaveAsPreparation.projectLimit,
         importCheckpoint: @escaping (ImportStage) throws -> Void = { _ in }
     ) {
         self.init(
             storage: storage, beforeMovePersistence: {}, webVolume: webVolume,
-            importCheckpoint: importCheckpoint)
+            regularSaveLimit: regularSaveLimit, importCheckpoint: importCheckpoint)
     }
 
     init(
         storage: URL, beforeMovePersistence: @escaping () throws -> Void,
         webVolume: WebImportVolume = .system,
+        regularSaveLimit: Int = WSSSaveAsPreparation.projectLimit,
         importCheckpoint: @escaping (ImportStage) throws -> Void = { _ in }
     ) {
+        self.regularSaveLimit = regularSaveLimit
         self.beforeMovePersistence = beforeMovePersistence
         self.importCheckpoint = importCheckpoint
         self.webVolume = webVolume
@@ -231,9 +236,12 @@ actor ManagedWallpaperStore {
             throw WallpaperImportDiagnostic.wrapping(error, as: .storage)
         }
     }
+    /// `check` sees the published files before the library knows them; an error takes the
+    /// whole import back.
     private func performImport(
-        _ input: URL, existing: [Wallpaper],
-        confirm: @Sendable (WebImportConfirmation) async -> Bool
+        _ input: URL, existing: [Wallpaper], id: UUID = UUID(),
+        confirm: @Sendable (WebImportConfirmation) async -> Bool = { _ in false },
+        check: (Wallpaper) throws -> Void = { _ in }
     ) async throws -> Wallpaper {
         let backupLease = try LibraryMutationBarrier.shared.mutation()
         defer { withExtendedLifetime(backupLease) {} }
@@ -349,7 +357,7 @@ actor ManagedWallpaperStore {
                     : source.url.deletingPathExtension().lastPathComponent)
                 : source.title
             var item = Wallpaper(
-                title: title, path: staging.appendingPathComponent(entry).path,
+                id: id, title: title, path: staging.appendingPathComponent(entry).path,
                 root: staging.path, kind: source.kind, sceneSource: source.sceneSource)
             try await validate(item)
             try Task.checkCancellation()
@@ -371,12 +379,16 @@ actor ManagedWallpaperStore {
                     // The empty container is removed before the Library commit. A
                     // cleanup failure is still a failed import and rolls back its source.
                     try discardTemporary(temporary)
+                    try check(item)
                     // Re-read after validation awaits so another completed import cannot
                     // be lost, even when the actor was re-entered during media validation.
                     let current =
                         fileManager.fileExists(atPath: storage.path) ? try load() : existing
                     try importCheckpoint(.libraryPersistence)
                     try Task.checkCancellation()
+                    guard !current.contains(where: { $0.id == id }) else {
+                        throw WSSSaveAsError.collision
+                    }
                     try persist(current + [item])
                 } catch {
                     // Remove only this import's freshly claimed directory, never a preexisting one.
@@ -587,9 +599,62 @@ extension ManagedWallpaperStore {
         guard snapshot.source.origin == .draft, snapshot.destinationID == snapshot.source.id else {
             throw WSSSaveAsError.conflict
         }
+        if snapshot.isRestored, snapshot.publication.replacement == nil {
+            do { try snapshot.checkBudget(limit: regularSaveLimit) } catch WSSSaveAsError.budget {
+                return try await importRestoredDraft(snapshot, checkpoint: checkpoint)
+            }
+        }
         return try await publishWSSProject(
             snapshot, id: snapshot.destinationID,
             ownedDraft: true, checkpoint: checkpoint)
+    }
+    /// The first save of a restored wallpaper above the project limit of a regular save: the
+    /// state is put together in a temporary folder and goes through the WSS import, which
+    /// has its own checks. Files are cloned or copied in blocks.
+    private func importRestoredDraft(
+        _ snapshot: WSSSaveAsSnapshot, checkpoint: WSSSaveAsCheckpoint?
+    ) async throws -> WSSSaveAsReceipt {
+        guard let owner = snapshot.source.draftOwner,
+            snapshot.diskBasis.identity.draftToken == owner.token
+        else { throw WSSSaveAsError.conflict }
+        do {
+            try checkRoot()
+            try owner.verify()
+            let export = try WSSDraftOwner(wallpaperID: snapshot.destinationID)
+            defer { try? export.discard() }
+            try checkpoint?(.staging)
+            try export.fill(with: snapshot, for: wallpaperRoot) { try checkpoint?(.resourceRead) }
+            try checkpoint?(.preparation)
+            let existing =
+                FileManager.default.fileExists(atPath: storage.path) ? try load() : []
+            var published: WSSLoadedEditorProject?
+            _ = try await performImport(
+                export.root, existing: existing, id: snapshot.destinationID,
+                check: { item in
+                    try checkpoint?(.finalValidation)
+                    let project = try WSSEditorProjectLoader.read(item)
+                    guard project.document == snapshot.model,
+                        project.diskBasis.assets == snapshot.catalog
+                    else { throw WSSSaveAsError.invalid }
+                    published = project
+                    try checkpoint?(.libraryCommit)
+                })
+            // COMMIT happened: from here on nothing may turn it into an unsaved result.
+            guard let published else { throw WSSSaveAsError.invalid }
+            try? checkpoint?(.afterCommit)
+            return WSSSaveAsReceipt(
+                operationID: snapshot.operationID, project: published, warnings: [])
+        } catch let error as WSSSaveAsError {
+            throw error
+        } catch let error as CancellationError {
+            throw error
+        } catch {
+            if let fault = WSSEditorResourceFault(error) {
+                throw WSSSaveAsError.editorResource(fault, firstSave: true)
+            }
+            // Nothing of it is in the library: the import takes its files back.
+            throw WSSSaveAsError.storage
+        }
     }
     private func publishWSSProject(
         _ snapshot: WSSSaveAsSnapshot, id: UUID,

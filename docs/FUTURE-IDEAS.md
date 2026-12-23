@@ -1,9 +1,34 @@
 # Future ideas
 
-Feature ideas that are not implemented. Nothing here is part of the current
-release scope: the ordered next work and the approval rules are in the
+Feature ideas that are not implemented. Except for the mandatory section for 0.11.1
+below, nothing here is part of the current release scope: the ordered next work and the approval rules are in the
 [release plan](../PROJECT.md#release-plan). Deferred does not mean fixed,
 discarded or forgotten.
+
+## Mandatory before 0.11.1
+
+### Safe cleanup of unused resources and orphaned import folders
+
+Recorded on 2026-12-23. Binding development section after E7 of the
+[automatic editor drafts](EDITOR-DRAFTS.md#open-sections) and before the release of
+0.11.1. Neither analysis nor implementation has started; both need a separate order.
+
+Existing defect, observed in regular use: after replacing a background picture and
+saving successfully, the original picture file that is no longer used stays in the
+wallpaper folder. This matches the finding from E3 that a regular save removes no old
+resources. E5 also showed that an import cut off by the end of the process leaves an
+unfinished `.import-…` folder in the library.
+
+To examine in particular:
+
+- Pictures, masks, direction fields and other resources that are no longer referenced.
+- Protection of the Undo and Redo history.
+- Protection of running previews and active access to resources.
+- Cleanup only after a successful save.
+- Leftovers that already exist in the library.
+- Unfinished import folders after a process end, as found in E5.
+- Effects on backup, export and the automatic editor drafts.
+- Protection of unknown and foreign files.
 
 ## Later versions
 

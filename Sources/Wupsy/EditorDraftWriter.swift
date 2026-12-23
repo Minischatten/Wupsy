@@ -104,6 +104,36 @@ actor EditorDraftWriter {
 
     var draftID: UUID? { folder?.id }
 
+    /// Continues a restored draft instead of starting a second one. Its resources were just
+    /// checked under the same lock, so later backups only add what is new. Call it before the
+    /// first backup.
+    func adopt(_ claim: EditorDraftClaim) throws {
+        guard folder == nil else { throw EditorDraftError.invalidRequest("already has a draft") }
+        let info = claim.manifest.info
+        let directory = try claim.folder.openDirectory()
+        defer { Darwin.close(directory) }
+        guard
+            let stamp = try EditorDraftIO.status(EditorDraftFolder.manifest, in: directory)
+                .flatMap(EditorDraftIO.Stamp.init)
+        else { throw EditorDraftError.missing }
+        var found: [String: EditorDraftIO.Stamp] = [:]
+        if let assets = try claim.folder.openAssets(in: directory) {
+            defer { Darwin.close(assets) }
+            for resource in info.resources {
+                let name = resource.content.sha256
+                found[name] = try EditorDraftIO.status(name, in: assets)
+                    .flatMap(EditorDraftIO.Stamp.init)
+            }
+        }
+        folder = claim.folder
+        files = found
+        last = Published(
+            snapshot: nil, scene: (try? claim.manifest.scene.encoded()) ?? Data(), info: info,
+            stamp: stamp)
+    }
+    /// The editor is open. A later end of Wupsy is no failed restore any more.
+    func finishRestoring() { try? folder?.setRestoring(false) }
+
     /// `urgent` skips the waiting time after a failure, for the last chance before the
     /// editor closes. Never use it for the regular rhythm.
     func write(_ snapshot: EditorDraftSnapshot, urgent: Bool = false) throws -> Outcome {

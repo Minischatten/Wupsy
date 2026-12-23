@@ -20,6 +20,29 @@ extension WSSSceneDocumentV1 {
         try c.encode(background, forKey: .background)
         try c.encode(layers, forKey: .layers)
     }
+    /// The same scene with other resource paths. Works on the encoded text, so that no number
+    /// changes; quotes inside names are escaped there and never look like a field.
+    func replacingResources(_ renamed: [String: String]) throws -> Self {
+        guard !renamed.isEmpty else { return self }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .withoutEscapingSlashes
+        func text(_ path: String) throws -> String {
+            String(decoding: try encoder.encode(path), as: UTF8.self)
+        }
+        var scene = String(decoding: try encoded(), as: UTF8.self)
+        for (old, new) in renamed {
+            for key in ["asset", "image", "mask"] {
+                scene = scene.replacingOccurrences(
+                    of: "\"\(key)\":\(try text(old))", with: "\"\(key)\":\(try text(new))",
+                    options: .literal)
+            }
+        }
+        let result = try Self.decode(data: Data(scene.utf8))
+        guard result.referencedPaths == Set(referencedPaths.map { renamed[$0] ?? $0 }) else {
+            throw WSSDocumentError.invalid("renamed resources")
+        }
+        return result
+    }
     var referencedPaths: Set<String> {
         var paths = Set<String>()
         for layer in layers {

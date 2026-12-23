@@ -44,6 +44,22 @@ extension WSSEditorWindow {
     struct OpenEditor: Identifiable, Equatable {
         let id: Int
         let name: String
+        /// Set for a restored draft that was not saved since.
+        var restoration: EditorDraftRestoration?
+    }
+    /// What an explicit restore led to.
+    enum RestoredDraft {
+        /// The unchanged original with the draft as its unsaved changes.
+        case original
+        /// A new, unsaved wallpaper. `original` tells what became of the current state of a
+        /// changed original, which opens in an editor of its own.
+        case independent(original: CurrentOriginal)
+        /// This draft was restored before; its editor came to the front.
+        case alreadyOpen
+    }
+    enum CurrentOriginal {
+        case none, opened
+        case failed(Error)
     }
     private struct Session {
         let order: Int
@@ -52,6 +68,8 @@ extension WSSEditorWindow {
         let observation: AnyCancellable
         /// Ends with the session, not with a change of its wallpaper identifier.
         let drafts: EditorDraftAutosave?
+        /// The draft this editor was restored from.
+        let restored: UUID?
     }
     private let onTermination: () -> Void
     private let finishRuntime: () async -> Void
@@ -60,6 +78,8 @@ extension WSSEditorWindow {
     private let publishDraft: SaveAs?
     private let makeDraftWriter: MakeDraftWriter?
     private let draftClock: EditorDraftClock
+    private let recovery: EditorDraftRecovery?
+    private var restoring: [UUID: Task<RestoredDraft, Error>] = [:]
     var presentCreationError: ((Error) async -> Void)?
     var chooseNewImage: (() async -> URL?)?
     /// Removals of drafts whose editors are closed already.
@@ -108,6 +128,7 @@ extension WSSEditorWindow {
         load: Load? = nil, makeWindow: MakeWindow? = nil,
         // Off in the app until the drafts are complete, see docs/EDITOR-DRAFTS.md.
         makeDraftWriter: MakeDraftWriter? = nil, draftClock: EditorDraftClock = .init(),
+        recovery: EditorDraftRecovery? = nil,
         keyWindow: @escaping @MainActor () -> NSWindow? = { NSApp?.keyWindow }
     ) {
         self.maintenance = maintenance ?? .shared
@@ -119,6 +140,7 @@ extension WSSEditorWindow {
         self.publishDraft = publishDraft
         self.makeDraftWriter = makeDraftWriter
         self.draftClock = draftClock
+        self.recovery = recovery
         self.lookup = lookup
         self.libraryTitle = libraryTitle
         let loader = WSSEditorProjectLoader()
@@ -274,7 +296,8 @@ extension WSSEditorWindow {
     private func presentDraft(
         _ project: WSSLoadedEditorProject, source: Wallpaper? = nil,
         replacement: WSSImageReplacementTarget? = nil,
-        onFirstSave: ((UUID) -> Void)? = nil
+        onFirstSave: ((UUID) -> Void)? = nil,
+        restoring: (restoration: EditorDraftRestoration, writer: EditorDraftWriter)? = nil
     ) async throws {
         let id = project.handle.id
         guard sessions[id] == nil, pending[id] == nil else {
@@ -290,6 +313,7 @@ extension WSSEditorWindow {
         }
         document.libraryImageSource = source
         document.libraryImageReplacement = replacement
+        if let restoring { try document.restore(restoring.restoration) }
         document.didPublishDraft = { [weak self, weak document] targetID in
             guard let self, let document,
                 let oldID = sessions.first(where: { $0.value.document === document })?.key,
@@ -313,8 +337,178 @@ extension WSSEditorWindow {
             await document.waitForDraftCleanup()
             throw error
         }
-        sessions[id] = makeSession(document, window)
+        sessions[id] = makeSession(
+            document, window, restored: restoring.map { ($0.restoration.draft, $0.writer) })
         if let session = sessions[id] { present(session) }
+    }
+
+    /// Opens a draft of an earlier run after the user asked for it. Until an editor has taken
+    /// it over, every failure leaves draft, library and original as they were. Two requests
+    /// for the same draft lead to one editor.
+    func restoreDraft(_ id: UUID) async throws -> RestoredDraft {
+        guard !maintenanceClosed else { throw MaintenanceError.restartRequired }
+        return try await maintenance.withMutationAsync {
+            guard !terminated, !maintenanceClosed, !quitting, maintenance.allowsMutation,
+                let recovery, let makeDraftWriter
+            else { throw CancellationError() }
+            if let session = sessions.values.first(where: { $0.restored == id }) {
+                present(session)
+                return .alreadyOpen
+            }
+            if let running = restoring[id] {
+                _ = try await running.value
+                return .alreadyOpen
+            }
+            let task = Task { @MainActor [weak self] in
+                guard let self else { throw CancellationError() }
+                defer { restoring[id] = nil }
+                let claim = try await recovery.claim(id)
+                do {
+                    return try await restore(claim, recovery, makeDraftWriter())
+                } catch {
+                    await recovery.release(claim)
+                    throw error
+                }
+            }
+            restoring[id] = task
+            return try await task.value
+        }
+    }
+    private func checkRestoring() throws {
+        try Task.checkCancellation()
+        guard !terminated, !maintenanceClosed, !quitting, maintenance.allowsMutation else {
+            throw CancellationError()
+        }
+    }
+    private func restore(
+        _ claim: EditorDraftClaim, _ recovery: EditorDraftRecovery, _ writer: EditorDraftWriter
+    ) async throws -> RestoredDraft {
+        try checkRestoring()
+        if claim.original == .unchanged, let wallpaper = claim.wallpaper,
+            try await restore(claim, into: wallpaper, recovery, writer)
+        {
+            return .original
+        }
+        let project = try await recovery.independentProject(of: claim)
+        do {
+            try claim.folder.hooks.restore(.projectPrepared)
+            try checkRestoring()
+            // The current original first, so that the draft ends up in front of it.
+            var original = CurrentOriginal.none
+            var state = claim.original
+            if state == .unchanged { state = .changed }
+            if state == .changed, let wallpaper = claim.wallpaper {
+                do {
+                    try await open(wallpaperID: wallpaper.id)
+                    original = .opened
+                } catch { original = .failed(error) }
+                try checkRestoring()
+            }
+            try await writer.adopt(claim)
+            try claim.folder.hooks.restore(.adopted)
+            try checkRestoring()
+            // The way for large drafts only adds wallpapers and replaces none.
+            let bytes = claim.manifest.info.resources.reduce(0) { $0 + $1.content.bytes }
+            let replacement =
+                bytes <= WSSSaveAsPreparation.projectLimit ? claim.replacement : nil
+            try await presentDraft(
+                project, source: replacement?.wallpaper, replacement: replacement,
+                restoring: (restoration(of: claim, .independent(state)), writer))
+            try await finishRestoring(claim, writer)
+            return .independent(original: original)
+        } catch {
+            try? project.handle.draftOwner?.discard()
+            throw error
+        }
+    }
+    /// `false` if the draft does not fit the original after all.
+    private func restore(
+        _ claim: EditorDraftClaim, into wallpaper: Wallpaper, _ recovery: EditorDraftRecovery,
+        _ writer: EditorDraftWriter
+    ) async throws -> Bool {
+        let id = wallpaper.id
+        guard !saveAsReservations.contains(id) else { throw WSSSaveAsError.busy }
+        if let request = pending[id] { try? await request.task.value }
+        try checkRestoring()
+        try checkIsUnedited(id)
+        // Opening the original normally in the meantime waits for this editor.
+        let token = UUID()
+        let task = Task { @MainActor [weak self] () -> Bool in
+            guard let self else { throw CancellationError() }
+            defer { if pending[id]?.token == token { pending[id] = nil } }
+            let project = try await load(lookup(id))
+            guard let insertion = try await recovery.insertion(of: claim, into: project) else {
+                return false
+            }
+            try claim.folder.hooks.restore(.projectPrepared)
+            let document = WSSEditorDocument(project: project, save: save)
+            let window: any WSSEditorWindow
+            do {
+                do { try document.restore(restoration(of: claim, .original), insertion) } catch {
+                    // More than one editor session may hold; an independent wallpaper has its
+                    // files in a project folder instead.
+                    document.close()
+                    return false
+                }
+                try await writer.adopt(claim)
+                try claim.folder.hooks.restore(.adopted)
+                try checkRestoring()
+                try checkIsUnedited(id)
+                configureSaveAs(document)
+                // Shows the original without any change, so nothing is lost.
+                sessions[id]?.window.close()
+                guard sessions[id] == nil else {
+                    throw EditorDraftRecoveryError.originalIsEdited
+                }
+                window = try makeWindow(document) { [weak self] in
+                    self?.windowClosed(wallpaperID: id)
+                }
+            } catch {
+                document.close()
+                documentDrains.track(Task { await document.closeAndDrainForMaintenance() })
+                throw error
+            }
+            sessions[id] = makeSession(
+                document, window, restored: (claim.folder.id, writer))
+            if let session = sessions[id] { present(session) }
+            try await finishRestoring(claim, writer)
+            return true
+        }
+        let request = Task {
+            try await withTaskCancellationHandler {
+                _ = try await task.value
+            } onCancel: {
+                task.cancel()
+            }
+        }
+        pending[id] = Pending(token: token, task: request)
+        return try await withTaskCancellationHandler {
+            try await task.value
+        } onCancel: {
+            task.cancel()
+        }
+    }
+    private func checkIsUnedited(_ id: UUID) throws {
+        guard let document = sessions[id]?.document else { return }
+        guard !document.isDirty, !document.saving, !document.saveAsBusy,
+            !document.importingImage, !document.isResolvingClose, !document.interactionLocked,
+            !document.hasActivePaintInteraction, document.hasInputDraft?() != true
+        else { throw EditorDraftRecoveryError.originalIsEdited }
+    }
+    private func restoration(
+        of claim: EditorDraftClaim, _ kind: EditorDraftRestoration.Kind
+    ) -> EditorDraftRestoration {
+        EditorDraftRestoration(
+            draft: claim.folder.id, kind: kind,
+            savedAt: Date(timeIntervalSince1970: Double(claim.manifest.info.savedAt)))
+    }
+    private func finishRestoring(_ claim: EditorDraftClaim, _ writer: EditorDraftWriter)
+        async throws
+    {
+        // The editor is open: nothing from here on takes it back.
+        try? claim.folder.hooks.restore(.opened)
+        await writer.finishRestoring()
+        try? claim.folder.hooks.restore(.finished)
     }
     func open(wallpaperID id: UUID) async throws {
         guard !maintenanceClosed else { throw MaintenanceError.restartRequired }
@@ -388,13 +582,15 @@ extension WSSEditorWindow {
         }
     }
     private func makeSession(
-        _ document: WSSEditorDocument, _ window: any WSSEditorWindow, order: Int? = nil
+        _ document: WSSEditorDocument, _ window: any WSSEditorWindow, order: Int? = nil,
+        restored: (draft: UUID, writer: EditorDraftWriter)? = nil
     ) -> Session {
         if order == nil { sessionOrder += 1 }
         let drafts = makeDraftWriter.map { makeWriter in
-            EditorDraftAutosave(document: document, writer: makeWriter(), clock: draftClock) {
-                [weak self] in self?.name(of: $0) ?? $0.project.handle.wallpaper.title
-            }
+            EditorDraftAutosave(
+                document: document, writer: restored?.writer ?? makeWriter(), clock: draftClock,
+                continuesDraft: restored != nil
+            ) { [weak self] in self?.name(of: $0) ?? $0.project.handle.wallpaper.title }
         }
         if let drafts {
             document.didDecideDiscard = { [weak drafts] in await drafts?.discard() }
@@ -404,7 +600,7 @@ extension WSSEditorWindow {
             observation: document.objectWillChange.sink { [weak self] _ in
                 self?.objectWillChange.send()
             },
-            drafts: drafts)
+            drafts: drafts, restored: restored?.draft)
     }
     /// The Library name wins, so a rename there is visible; a new wallpaper has no record.
     private func name(of document: WSSEditorDocument) -> String {
@@ -431,12 +627,20 @@ extension WSSEditorWindow {
                 number += 1
                 name = "\(base) (\(number))"
             }
-            return OpenEditor(id: session.order, name: name)
+            return OpenEditor(
+                id: session.order, name: name, restoration: document.restoration)
         }
     }
     /// In opening order.
     var draftAutosaves: [EditorDraftAutosave] {
         sessions.values.sorted { $0.order < $1.order }.compactMap(\.drafts)
+    }
+    func openDraftIDs() async -> Set<UUID> {
+        var result: Set<UUID> = []
+        for drafts in draftAutosaves {
+            if let id = await drafts.writer.draftID { result.insert(id) }
+        }
+        return result
     }
     /// Stores what is not in the drafts yet. Never waited for, see docs/EDITOR-DRAFTS.md.
     func backUpDraftsNow() {
@@ -650,6 +854,9 @@ extension WSSEditorWindow {
         let requests = pending.values.map(\.task)
         creation?.cancel()
         for request in requests { request.cancel() }
+        let restores = Array(restoring.values)
+        for restore in restores { restore.cancel() }
+        for restore in restores { _ = try? await restore.value }
         await creation?.value
         for request in requests { _ = try? await request.value }
         if activeSaveAs > 0 {
@@ -728,7 +935,7 @@ extension WSSEditorWindow {
     /// False after new edits, in a new unsaved editor and while any editor is busy.
     func isUnchanged(since approval: WSSEditorApproval) -> Bool {
         !quitting && !creatingWallpaper && pending.isEmpty && activeSaveAs == 0
-            && sessions.values.allSatisfy { approval.covers($0.document) }
+            && restoring.isEmpty && sessions.values.allSatisfy { approval.covers($0.document) }
     }
     func resolveAndCloseAllForMaintenance(
         beforeClosing: () -> Bool = { true }
@@ -787,6 +994,7 @@ extension WSSEditorWindow {
         creationTask?.cancel()
         onTermination()
         for request in pending.values { request.task.cancel() }
+        for restore in restoring.values { restore.cancel() }
         // Pending entries remove themselves only when their tasks actually end.
         let existing = sessions
         sessions.removeAll()

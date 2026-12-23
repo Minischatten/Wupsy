@@ -3,9 +3,10 @@
 Safety copies of unsaved editor changes, to be offered after an unexpected end of Wupsy.
 Not a second save: the original wallpaper is never changed.
 
-**State:** format, storage and writer (E2), the connection to the editor (E3) and the lifetime (E4)
-exist. The app does not switch them on: `WSSEditorCoordinator` backs up only with a `makeDraftWriter`, which
-`App.swift` does not pass. Wupsy therefore creates no drafts and restores none. Not to be confused with
+**State:** format, storage and writer (E2), the connection to the editor (E3), the lifetime (E4) and the
+recovery (E5) exist. The app does not switch them on: `WSSEditorCoordinator` backs up only with a
+`makeDraftWriter` and restores only with a `recovery`, which `App.swift` does not pass. Wupsy therefore
+creates no drafts and restores none. Not to be confused with
 `WSSDraftOwner`, the temporary workspace of a wallpaper that was never saved.
 
 ## Decisions
@@ -33,6 +34,7 @@ Approved on 2026-12-23.
     draft.json        the only valid entry
     assets/<SHA-256>  one immutable file per content
     discarded         former draft.json of a deliberately discarded draft
+    restoring         empty; a restore started and no editor has taken the draft over yet
     tmp-<UUID>        unfinished file, here or in assets
 ```
 
@@ -159,6 +161,61 @@ a discard on a full volume had to delete the draft and no new one fits.
 `EditorDraftLifetimeTests` covers the transitions with the real coordinator, including the update
 coordinator; `EditorDraftLifetimeProcessTests` ends real processes at each of them.
 
+## Recovery
+
+`EditorDraftRecovery` finds, judges and hands out drafts and never opens an editor.
+`WSSEditorCoordinator.restoreDraft` opens them. `EditorDraftOffers` is the interface for E6.
+
+**Overview:** reads `draft.json` and the original's scene file, but no large resource: for those only
+presence and size count. The one exception is a draft whose scene equals the saved one; it is compared
+completely before it is hidden as already saved. An unreadable library is an error and never looks like
+a missing original.
+
+| Draft | In the overview |
+| --- | --- |
+| Never saved | ready, no original |
+| Original unchanged, changed or replaced, missing | ready, with that state |
+| Equal to the saved wallpaper | hidden, removed by the cleanup |
+| Discarded or incomplete | hidden, removed by the cleanup |
+| Damaged, later format | shown as such, kept, cannot be restored |
+| Open in an editor or another process | in use; the interface hides those of its own editors |
+
+**Restoring** needs an explicit request. The draft is locked, every byte is checked, and the original is
+compared completely, so the final decision can differ from the overview.
+
+- **Unchanged original:** its editor opens with the draft as unsaved changes. Undo starts empty; Revert
+  leads to the original. If the original is open without changes, its editor is replaced; if it has
+  changes, the restore is refused until they are decided.
+- **Changed or replaced (D4):** the current original opens in one editor, the draft as an independent
+  wallpaper in a second. If the original cannot be opened, only the draft opens and the result says why.
+- **Missing or never saved:** the draft opens as an unsaved wallpaper.
+- `WSSEditorDocument.restoration` marks a restored editor until its next save, also in `openEditors`.
+- Resources are cloned, otherwise copied in blocks with the reserve above. Session resources get new
+  names, because a save never accepts an existing file as its own.
+
+**Lifetime:** the editor's writer takes over the same draft folder under the same lock, so there is no
+second draft and no gap. Until the editor is open, every failure leaves draft, library and original as
+they were. A restored wallpaper outside the library counts as unsaved even without a further change. From
+then on the rules of [Lifetime](#lifetime) apply. `restoring` only tells the next start that an attempt
+was cut off.
+
+**First save above 512 MiB:** only for restored drafts, the state is put together in a temporary folder and
+goes through the WSS import. The import accepts the files only if scene and all resources equal the
+editor's state, and only then enters the library. All other limits are unchanged. This way only adds a
+wallpaper: a draft of a library image above 512 MiB is not offered as its replacement.
+
+**Known limits**
+
+- After the first backup of an independent draft its former original is no longer recorded. After another
+  crash only the draft opens, not the original beside it.
+- A draft of Save As that is cut off between publication and removal is offered once more.
+- An original that is in the library but whose scene file cannot be read counts as missing.
+- A process that ends while copying leaves temporary folders (`.wupsy-draft-…`) or an unfinished
+  import (`.import-…`), as any interrupted import does. They are never taken for a wallpaper.
+
+`EditorDraftRecoveryTests` covers this with the real coordinator; `EditorDraftRecoveryProcessTests` ends real
+processes at every step of a restore and of the first save.
+
 ## Discarding and cleaning up
 
 - Discarding renames `draft.json` to `discarded` in one step and flushes with `F_FULLFSYNC`. It
@@ -181,30 +238,19 @@ coordinator; `EditorDraftLifetimeProcessTests` ends real processes at each of th
 - If space runs out during a copy despite the check, the previous draft stays and the new files go.
   A process that ends at that moment leaves them until the next cleanup.
 - A clone keeps the storage of a deleted source occupied until the draft is removed.
-- A draft above 512 MiB can be saved into its unchanged original, but not through Save As or a
-  first save. The requirements for E5 below cover this.
+- A draft above 512 MiB can be saved into its unchanged original and, once restored, for the first
+  time as a new wallpaper, but not through Save As.
 - If a resource no longer has its known content, the backup fails and the previous draft stays.
 
 `EditorDraftTests` and `EditorDraftProcessTests` cover the contract.
-
-## Requirements for E5
-
-For a restored draft above 512 MiB whose original was changed, replaced or is missing, the
-existing WSS import is the intended way to save it for the first time:
-
-- Restoring alone never adds anything to the library. Publication needs an explicit save.
-- The general project size limits stay as they are.
-- The original is neither changed nor overwritten.
-- Resources are cloned where possible, otherwise copied in blocks. Large files are not held in
-  memory together.
-- The draft is removed only after the publication succeeded and the editor took it over.
 
 ## Open sections
 
 | Section | Content |
 | --- | --- |
-| E5 | Recovery, including the two editors of D4 and the [requirements above](#requirements-for-e5). Run the cleanup of files left behind when Wupsy starts. A process that ends between a save and the removal leaves a draft equal to the saved original: recognize it and do not offer it. |
-| E6 | Window, menu entry, marking in the editor, message for a missing or outdated draft (`EditorDraftStatus`), texts in German and English |
-| E7 | Real logout and restart, practical check of the consequences of a hard power-off of a VM, visual check of the live preview during backups in the visible app, update, macOS 26 and 15, user guides |
+| E6 | Switching on the cleanup at the start (`EditorDraftOffers.start`), window, menu entry, marking in the editor, message for a missing or outdated draft (`EditorDraftStatus`), texts in German and English |
+| E7 | Real logout and restart, practical check of the consequences of a hard power-off of a VM, visual check of the live preview during backups in the visible app, update, macOS 26 and 15, user guides. Check that a restored draft above 512 MiB made from a library image does not offer to replace that image |
 
-Each section needs its own approval. Drafts must not ship before E7.
+Each section needs its own approval. Drafts must not ship before E7. After E7 and before the
+release of 0.11.1 follows the mandatory [safe cleanup of unused
+resources](FUTURE-IDEAS.md#safe-cleanup-of-unused-resources-and-orphaned-import-folders).

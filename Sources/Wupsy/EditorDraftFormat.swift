@@ -39,8 +39,11 @@ struct EditorDraftFingerprint: Codable, Equatable {
         sha256 = Self.hex(fingerprint.sha256)
     }
     init(bytes: Int, digest: SHA256.Digest) {
+        self.init(bytes: bytes, sha256: Self.hex(digest))
+    }
+    init(bytes: Int, sha256: String) {
         self.bytes = bytes
-        sha256 = Self.hex(digest)
+        self.sha256 = sha256
     }
     static func hex(_ bytes: some Sequence<UInt8>) -> String {
         bytes.map { String(format: "%02x", $0) }.joined()

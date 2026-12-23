@@ -115,6 +115,11 @@ struct WSSEditorDocumentState {
         }
         resourcePool.register(generations)
     }
+    /// Unchanged files of the project that the saved scene no longer uses, but a restored
+    /// draft does. Undo brings such files back in the same way.
+    mutating func retainProjectFiles(_ files: [String: WSSContentFingerprint]) {
+        resourceCatalog.merge(files) { known, _ in known }
+    }
     private mutating func releaseUnusedVectorOwnership() {
         let required = workingModel.referencedPaths.union(savedModel.referencedPaths)
         // During Undo/Redo the consumed action owns the restored resources only

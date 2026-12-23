@@ -274,6 +274,8 @@ import SwiftUI
     // Session-only provenance; never encoded in the scene or used as a save destination.
     var libraryImageSource: Wallpaper?
     var libraryImageReplacement: WSSImageReplacementTarget?
+    /// Set while the editor shows a restored draft that was not saved since.
+    private(set) var restoration: EditorDraftRestoration?
     var chooseImageFirstSave: ((String) async -> WSSImageFirstSaveChoice?)?
     var didPublishDraft: ((UUID) -> Void)?
     var publishDraft: PublishDraft?
@@ -612,6 +614,23 @@ import SwiftUI
         canvasZoomCommand = nil
         canvasZoomAvailable = nil
     }
+    /// A restored wallpaper that is in no library yet. All of it is unsaved work, also
+    /// without a further change.
+    var isUnsavedRestoration: Bool { restoration != nil && project.handle.origin == .draft }
+    /// Call once, before the editor window exists. Nothing is registered for Undo: the
+    /// history of the earlier editor is not restored, and Revert leads to the original.
+    func restore(_ restoration: EditorDraftRestoration, _ insertion: EditorDraftInsertion? = nil)
+        throws
+    {
+        if let insertion {
+            try state.retainGenerations(insertion.generations)
+            state.retainProjectFiles(insertion.projectFiles)
+            let ids = WSSEditorIdentity(insertion.scene)
+            installMutation(
+                insertion.scene, ids: ids, selected: ids.layers.last.map { .layer($0.id) })
+        }
+        self.restoration = restoration
+    }
     var isUnpublished: Bool { project.handle.origin == .draft && draftPublicationReceipt == nil }
     var isDirty: Bool { project.handle.origin == .draft || state.isDirty }
     var canRevert: Bool {
@@ -931,6 +950,7 @@ import SwiftUI
                         let receipt = try await saveService(snapshot)
                         guard !closed else { return false }
                         state.accept(receipt)
+                        restoration = nil
                         if let savingIdentity { savedIdentity = savingIdentity }
                         if case .committed(let warnings) = receipt.outcome, !warnings.isEmpty {
                             await presentMessage?(
@@ -990,7 +1010,8 @@ import SwiftUI
                     let snapshot = try WSSSaveAsSnapshot(
                         document: state.workingModel, state: state,
                         source: project.handle, name: title,
-                        destinationID: project.handle.id, publication: publication)
+                        destinationID: project.handle.id, publication: publication,
+                        isRestored: restoration != nil)
                     receipt = try await publishDraft(snapshot)
                     // Library commit is authoritative. Never repeat publication after this point.
                     draftPublicationReceipt = receipt
@@ -1007,6 +1028,7 @@ import SwiftUI
                 guard !closed else { return true }
                 // In-place takeover preserves the native window, pan/zoom and its player clock.
                 project = receipt.project
+                restoration = nil
                 libraryImageSource = nil
                 libraryImageReplacement = nil
                 snapshot = Snapshot(

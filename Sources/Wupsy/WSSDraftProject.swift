@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 // Owns precisely the files written through its exclusive directory ledger.
@@ -23,6 +24,47 @@ final class WSSDraftOwner: @unchecked Sendable {
     fileprivate func write(_ bytes: Data, path: String) throws {
         try staging.write(bytes, path: path, checkpoint: nil)
     }
+    fileprivate func place(path: String, _ body: (Int32, String) throws -> Void) throws {
+        try staging.place(path: path, body)
+    }
+    /// The complete state of a first save as a project folder of its own.
+    func fill(
+        with snapshot: WSSSaveAsSnapshot, for library: URL, step: () throws -> Void
+    ) throws {
+        let hooks = EditorDraftHooks()
+        func volume() throws -> EditorDraftVolume {
+            try EditorDraftStore.volume(of: root, hooks: hooks)
+        }
+        let here = try volume()
+        let there = try EditorDraftStore.volume(of: library, hooks: hooks)
+        let contents = snapshot.catalog.values.map(EditorDraftFingerprint.init)
+        let bytes = Dictionary(
+            contents.map { ($0.sha256, $0.bytes) }, uniquingKeysWith: { $1 })
+        // The import copies again where it cannot clone. Both must fit before anything starts.
+        let imported = try EditorDraftSpace.shared.claim(
+            here.allowsClones && here.device == there.device ? [:] : bytes, on: there)
+        defer { withExtendedLifetime(imported) {} }
+        let space = try EditorDraftSpace.shared.claim(here.allowsClones ? [:] : bytes, on: here)
+        for (path, expected) in snapshot.catalog.sorted(by: { $0.key < $1.key }) {
+            try Task.checkCancellation()
+            try step()
+            let input: Int32
+            if let generation = snapshot.generations[path] {
+                input = try generation.openChecked()
+            } else {
+                input = try EditorDraftIO.openFile(path, below: snapshot.source.root)
+            }
+            defer { Darwin.close(input) }
+            try place(path: path) {
+                guard
+                    try EditorDraftIO.duplicate(
+                        input, holding: EditorDraftFingerprint(expected), to: $1, in: $0,
+                        allowsClones: here.allowsClones, space: space, on: volume)
+                else { throw WSSSaveAsError.conflict }
+            }
+        }
+        try write(snapshot.model.encoded(), path: "scene.wss.json")
+    }
     func discard() throws {
         lock.lock()
         defer { lock.unlock() }
@@ -34,6 +76,70 @@ final class WSSDraftOwner: @unchecked Sendable {
 }
 
 actor WSSDraftPreparation {
+    /// The temporary project of a restored draft that has no original any more or never had
+    /// one. Resources are cloned or copied in blocks; the draft itself is only read.
+    static func create(
+        restoring draft: EditorDraftFolder, _ manifest: EditorDraftManifest, id: UUID
+    ) throws -> WSSLoadedEditorProject {
+        let resources = manifest.info.resources
+        let temporary = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+        func volume() throws -> EditorDraftVolume {
+            try EditorDraftStore.volume(of: temporary, hooks: draft.hooks)
+        }
+        let target = try volume()
+        let copies = draft.isOnVolume(target) ? [] : resources
+        let space = try EditorDraftSpace.shared.claim(
+            Dictionary(
+                copies.map { ($0.content.sha256, $0.content.bytes) }, uniquingKeysWith: { $1 }),
+            on: target)
+        let owner = try WSSDraftOwner(wallpaperID: id)
+        do {
+            var placed: [String: EditorDraftInfo.Resource] = [:]
+            var renamed: [String: String] = [:]
+            var expected: [String: WSSContentFingerprint] = [:]
+            for resource in resources {
+                try Task.checkCancellation()
+                // Two spellings of one name meet on most volumes. One file is enough.
+                let key = resource.path.precomposedStringWithCanonicalMapping.lowercased()
+                var path = resource.path
+                if let other = placed[key] {
+                    if other.content == resource.content {
+                        renamed[path] = other.path
+                        continue
+                    }
+                    path = WSSEditorAssetGeneration.newPath(
+                        extension: URL(fileURLWithPath: path).pathExtension)
+                    renamed[resource.path] = path
+                }
+                placed[key] = placed[key] ?? resource
+                try owner.place(path: path) {
+                    try draft.place(resource, in: $0, as: $1, space: space, on: volume)
+                }
+                expected[path] = WSSContentFingerprint(resource.content)
+                try draft.hooks.restore(.resourcePlaced)
+            }
+            var scene = try manifest.scene.replacingResources(renamed)
+            // The name in the library may differ from the one in the scene.
+            scene.title = (try? WSSSaveAsSnapshot.title(manifest.info.title)) ?? scene.title
+            try owner.write(scene.encoded(), path: "scene.wss.json")
+            let item = Wallpaper(
+                id: id, title: scene.title,
+                path: owner.root.appendingPathComponent("scene.wss.json").path,
+                root: owner.root.path, kind: .scene, sceneSource: .nativeWSS)
+            let project = try WSSEditorProjectLoader.read(
+                handle: WSSProjectHandle(
+                    wallpaper: item, root: owner.root, entry: item.url, origin: .draft,
+                    draftOwner: owner))
+            guard project.document == scene, project.diskBasis.assets == expected else {
+                throw EditorDraftError.sourceChanged(path: "scene.wss.json")
+            }
+            return project
+        } catch {
+            do { try owner.discard() } catch { throw WSSSaveAsError.cleanup }
+            throw error
+        }
+    }
+
     func create(libraryImage: Wallpaper) async throws -> (
         WSSLoadedEditorProject, WSSImageReplacementTarget
     ) {

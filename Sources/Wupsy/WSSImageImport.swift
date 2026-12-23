@@ -206,6 +206,9 @@ final class WSSEditorAssetGeneration: @unchecked Sendable {
     private let fileIdentity: FileIdentity
     /// The private staging file. Only diagnostics and tests address it by path.
     var stagingURL: URL { root.appendingPathComponent(stagingName) }
+    static func newPath(extension suffix: String) -> String {
+        "assets/editor-" + UUID().uuidString.lowercased() + "." + suffix
+    }
     private let lock = NSLock()
     private var publications: [String: UInt64] = [:]
     convenience init(bytes: Data, width: Int, height: Int) throws {
@@ -243,16 +246,49 @@ final class WSSEditorAssetGeneration: @unchecked Sendable {
             bytes: region.encoded(), width: region.width, height: region.height, kind: .flowRegion,
             checkpoint: checkpoint)
     }
-    private init(
+    private convenience init(
         bytes: Data, width: Int, height: Int, kind: WSSEditorAssetKind,
         checkpoint: WSSManifestWriter.Checkpoint? = nil
     ) throws {
+        try self.init(
+            fingerprint: WSSContentFingerprint(bytes), width: width, height: height, kind: kind
+        ) { try Self.stage(bytes, name: $0, in: $1, checkpoint: checkpoint) }
+    }
+    /// A resource of a restored draft. `place` creates the named file in the given folder
+    /// with exactly this content, so that a large file never passes through memory.
+    convenience init(
+        restoring content: EditorDraftFingerprint, as generation: EditorDraftGeneration,
+        place: (String, Int32) throws -> Void
+    ) throws {
+        try self.init(
+            fingerprint: WSSContentFingerprint(content), width: generation.width,
+            height: generation.height, kind: generation.kind
+        ) { name, root in
+            let directory = try WSSAssetIO.directory(root)
+            defer { Darwin.close(directory) }
+            try place(name, directory)
+            var folder = stat()
+            var info = stat()
+            guard fchmodat(directory, name, mode_t(0o400), AT_SYMLINK_NOFOLLOW) == 0,
+                fstatat(directory, name, &info, AT_SYMLINK_NOFOLLOW) == 0,
+                fstat(directory, &folder) == 0
+            else {
+                unlinkat(directory, name, 0)
+                throw WSSImageImportError.storage
+            }
+            return (FileIdentity(folder), FileIdentity(info))
+        }
+    }
+    private init(
+        fingerprint: WSSContentFingerprint, width: Int, height: Int, kind: WSSEditorAssetKind,
+        stage: (String, URL) throws -> (FileIdentity, FileIdentity)
+    ) throws {
         self.kind = kind
-        path = "assets/editor-" + UUID().uuidString.lowercased() + "." + kind.fileExtension
+        path = Self.newPath(extension: kind.fileExtension)
         stagingName = "asset." + kind.fileExtension
         self.width = width
         self.height = height
-        fingerprint = WSSContentFingerprint(bytes)
+        self.fingerprint = fingerprint
         var template = Array(
             ProductPaths.current.temporaryRoot.appendingPathComponent(
                 ProductIdentity.editorTemporaryTemplate
@@ -263,8 +299,7 @@ final class WSSEditorAssetGeneration: @unchecked Sendable {
         let root = URL(fileURLWithPath: String(cString: name))
         self.root = root
         do {
-            (directoryIdentity, fileIdentity) = try Self.stage(
-                bytes, name: stagingName, in: root, checkpoint: checkpoint)
+            (directoryIdentity, fileIdentity) = try stage(stagingName, root)
         } catch {
             rmdir(root.path)
             throw error
@@ -324,7 +359,8 @@ final class WSSEditorAssetGeneration: @unchecked Sendable {
         Darwin.close(directory)
         rmdir(root.path)
     }
-    func read() throws -> Data {
+    /// The staging file itself. Its identity is checked, its content only by `read`.
+    func openChecked() throws -> Int32 {
         let directory = try openDirectory()
         defer { Darwin.close(directory) }
         let file = openat(directory, stagingName, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
@@ -332,11 +368,16 @@ final class WSSEditorAssetGeneration: @unchecked Sendable {
             throw WSSResourceExhaustion.or(
                 errno == ENOENT ? WSSStagingError.missing : WSSStagingError.changed)
         }
-        defer { Darwin.close(file) }
         var info = stat()
         guard fstat(file, &info) == 0, fileIdentity.matches(info, type: mode_t(S_IFREG)) else {
+            Darwin.close(file)
             throw WSSStagingError.changed
         }
+        return file
+    }
+    func read() throws -> Data {
+        let file = try openChecked()
+        defer { Darwin.close(file) }
         // The returned bytes are the checked bytes; the path is not opened again.
         let bytes: Data
         do { bytes = try WSSAssetIO.read(file, limit: fingerprint.byteCount) } catch {

@@ -39,7 +39,8 @@ struct EditorDraftStatus: Equatable {
 /// causes no wake-up at all.
 ///
 /// The draft stays unless there is a reason to remove it: the scene equals the saved
-/// wallpaper, a copy took it over, or the user discarded it.
+/// wallpaper, a copy took it over, or the user discarded it. A restored wallpaper without an
+/// original is never equal to anything before its first save.
 @MainActor final class EditorDraftAutosave: ObservableObject {
     nonisolated static let quietDelay: TimeInterval = 2
     nonisolated static let longestDelay: TimeInterval = 10
@@ -92,7 +93,7 @@ struct EditorDraftStatus: Equatable {
 
     init(
         document: WSSEditorDocument, writer: EditorDraftWriter,
-        clock: EditorDraftClock = EditorDraftClock(),
+        clock: EditorDraftClock = EditorDraftClock(), continuesDraft: Bool = false,
         title: @escaping @MainActor (WSSEditorDocument) -> String = {
             $0.project.handle.wallpaper.title
         }
@@ -106,7 +107,11 @@ struct EditorDraftStatus: Equatable {
         // previous value during the call, so only the new one is used.
         document.$snapshot.dropFirst().sink { [weak self] snapshot in
             MainActor.assumeIsolated {
-                self?.observe(State(snapshot.state), isDirty: snapshot.state.isDirty)
+                guard let self else { return }
+                self.observe(
+                    State(snapshot.state),
+                    isDirty: snapshot.state.isDirty
+                        || self.document?.isUnsavedRestoration == true)
             }
         }.store(in: &observations)
         document.$saving.dropFirst().removeDuplicates().sink { [weak self] started in
@@ -115,6 +120,14 @@ struct EditorDraftStatus: Equatable {
         document.$saveAsBusy.dropFirst().removeDuplicates().filter { $0 }.sink { [weak self] _ in
             MainActor.assumeIsolated { self?.backUpNow() }
         }.store(in: &observations)
+        if continuesDraft {
+            // The stored draft is valid. It only has to follow the names and the identity
+            // that this editor will save under.
+            status.draft = .current
+            note()
+            urgent = true
+            start(document)
+        }
     }
 
     // MARK: Changes
@@ -210,7 +223,8 @@ struct EditorDraftStatus: Equatable {
     func end(takenOver: Bool = false) -> Task<Void, Never>? {
         guard phase != .ended else { return nil }
         let open = document.flatMap { $0.closed ? nil : $0 }
-        let isSaved = open.map { !$0.state.isDirty && !isSaving } ?? false
+        let isSaved =
+            open.map { !$0.state.isDirty && !$0.isUnsavedRestoration && !isSaving } ?? false
         guard takenOver || isSaved || phase == .discarded else {
             // Not only a request, because nothing follows a running backup any more.
             urgent = true
@@ -276,7 +290,8 @@ struct EditorDraftStatus: Equatable {
         // Equal to the saved wallpaper again, or a new one without any change. While a save
         // runs, the saved state is about to change, so the draft stays.
         let request: Result<Request?, Error> =
-            document.state.isDirty || (isSaving && !document.isUnpublished)
+            document.state.isDirty || document.isUnsavedRestoration
+                || (isSaving && !document.isUnpublished)
             ? Result { try Request(document, title: title(document)) } : .success(nil)
         enqueue(priority: urgent ? .userInitiated : .utility) { [weak self, writer] in
             if withdrawing { try? await writer.withdrawDiscard() }

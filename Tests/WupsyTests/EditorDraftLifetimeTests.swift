@@ -37,6 +37,7 @@ import XCTest
 @MainActor final class DraftLibrary {
     let box: EditorDraftSandbox
     let store: ManagedWallpaperStore
+    var recovery: EditorDraftRecovery!
     let maintenance = MaintenanceCoordinator()
     var coordinator: WSSEditorCoordinator!
     var windows: [LifetimeTestWindow] = []
@@ -48,15 +49,25 @@ import XCTest
     var beforeSave: () async throws -> Void = {}
     var afterSave: () async throws -> Void = {}
     var firstSaveName: String? = "New"
-    var usesRealWindows = false
+    /// Fails instead of showing a window.
+    var windowError: Error?
+    /// Interrupts the publication of a new wallpaper.
+    nonisolated(unsafe) var publication: WSSSaveAsCheckpoint?
 
-    init(_ box: EditorDraftSandbox) {
+    init(
+        _ box: EditorDraftSandbox, regularSaveLimit: Int = WSSSaveAsPreparation.projectLimit,
+        importCheckpoint: @escaping (ManagedWallpaperStore.ImportStage) throws -> Void = { _ in }
+    ) {
         self.box = box
-        store = ManagedWallpaperStore(storage: box.root.appendingPathComponent("library.json"))
+        store = ManagedWallpaperStore(
+            storage: box.root.appendingPathComponent("library.json"),
+            regularSaveLimit: regularSaveLimit, importCheckpoint: importCheckpoint)
     }
     func open(hooks: EditorDraftHooks = .init(), clock: EditorDraftClock) {
         let store = store
         let box = box
+        let recovery = EditorDraftRecovery(store: box.store(hooks), library: store)
+        self.recovery = recovery
         coordinator = WSSEditorCoordinator(
             maintenance: maintenance,
             lookup: { id in
@@ -83,11 +94,13 @@ import XCTest
             },
             publishDraft: { [unowned self] snapshot in
                 try await beforeSave()
-                let receipt = try await store.publishWSSDraft(snapshot)
+                let receipt = try await store.publishWSSDraft(
+                    snapshot, checkpoint: { [unowned self] in try publication?($0) })
                 try await afterSave()
                 return receipt
             },
             makeWindow: { [unowned self] document, close in
+                if let windowError { throw windowError }
                 let window = LifetimeTestWindow(document, close)
                 windows.append(window)
                 prepare(document)
@@ -96,7 +109,7 @@ import XCTest
             makeDraftWriter: {
                 EditorDraftWriter(
                     store: box.store(hooks), appVersion: "1", appBuild: "1", uptime: clock.uptime)
-            }, draftClock: clock)
+            }, draftClock: clock, recovery: recovery)
         let source = box.root.appendingPathComponent("Example.png")
         coordinator.chooseNewImage = { source }
     }
@@ -806,7 +819,7 @@ enum DraftOnDisk: Equatable {
 
 extension DraftLibrary {
     /// Starts again with two unchanged wallpapers.
-    fileprivate func fillAgain() async throws {
+    func fillAgain() async throws {
         for name in ["library.json", "Wallpapers"] {
             let url = box.root.appendingPathComponent(name)
             if FileManager.default.fileExists(atPath: url.path) {

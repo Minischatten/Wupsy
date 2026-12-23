@@ -32,6 +32,12 @@ struct WSSContentFingerprint: Equatable {
         byteCount = bytes.count
         sha256 = Data(SHA256.hash(data: bytes))
     }
+    init(_ content: EditorDraftFingerprint) {
+        byteCount = content.bytes
+        let digits = Array(content.sha256.utf8).map { $0 < 58 ? $0 - 48 : $0 - 87 }
+        sha256 = Data(
+            stride(from: 0, to: digits.count - 1, by: 2).map { digits[$0] << 4 | digits[$0 + 1] })
+    }
 }
 
 struct WSSProjectDiskBasis: Equatable {

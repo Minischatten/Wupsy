@@ -50,10 +50,14 @@ struct WSSSaveAsSnapshot {
     let model: WSSSceneDocumentV1
     let catalog: [String: WSSContentFingerprint]
     let generations: [String: WSSImageGeneration]
+    /// The first save of a restored draft, which may be larger than `projectLimit`.
+    let isRestored: Bool
     init(
         document: WSSSceneDocumentV1, state: WSSEditorDocumentState, source: WSSProjectHandle,
-        name: String, destinationID: UUID = UUID(), publication: WSSDraftPublication = .additional
+        name: String, destinationID: UUID = UUID(), publication: WSSDraftPublication = .additional,
+        isRestored: Bool = false
     ) throws {
+        self.isRestored = isRestored
         self.publication = publication
         self.destinationID = destinationID
         let title = try Self.title(name)
@@ -222,6 +226,18 @@ final class WSSSaveAsStaging: @unchecked Sendable {
         let result = Darwin.close(file)
         file = -1
         guard result == 0, fsync(parent) == 0 else { throw WSSSaveAsError.storage }
+    }
+    /// Like `write`, but `place` creates the file itself, for example as a clone. It must
+    /// leave no file behind if it throws.
+    func place(path: String, _ place: (Int32, String) throws -> Void) throws {
+        let (parent, leaf) = try parentDescriptor(path, create: true)
+        defer { Darwin.close(parent) }
+        try place(parent, leaf)
+        var info = stat()
+        guard fstatat(parent, leaf, &info, AT_SYMLINK_NOFOLLOW) == 0 else {
+            throw WSSSaveAsError.storage
+        }
+        files.append((path, info.st_ino, info.st_dev))
     }
     func syncDirectories(checkpoint: WSSSaveAsCheckpoint?) throws {
         for (path, _, _) in folders.reversed() {
