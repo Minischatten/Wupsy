@@ -114,6 +114,9 @@ actor EditorDraftWriter {
             failures = 0
             retryAt = 0
             return outcome
+        } catch let error as CancellationError {
+            // Given up on purpose, see `EditorDraftAutosave`. The previous draft is unchanged.
+            throw error
         } catch {
             delayNextAttempt()
             if error as? EditorDraftError == .ownershipLost {
@@ -129,6 +132,13 @@ actor EditorDraftWriter {
         let delay = Self.firstRetryDelay * pow(2, Double(min(failures, 10)))
         failures += 1
         retryAt = uptime() + min(delay, Self.longestRetryDelay)
+    }
+
+    /// Whether a restart would find a restorable draft of this editor. Looks at the files,
+    /// because discarding on a full volume deletes the draft.
+    var hasValidDraft: Bool {
+        guard let last else { return false }
+        return (try? isIntact(last)) == true
     }
 
     /// Records the deliberate discard. Later backups do nothing until it is withdrawn.
@@ -169,6 +179,7 @@ actor EditorDraftWriter {
     }
 
     private func publish(_ snapshot: EditorDraftSnapshot) throws -> Outcome {
+        try Task.checkCancellation()
         if let last, last.snapshot == snapshot, try isIntact(last) { return .unchanged }
         let scene: Data
         do { scene = try snapshot.scene.encoded() } catch {
@@ -209,6 +220,7 @@ actor EditorDraftWriter {
                 files.keys.filter { !needed.contains($0) && !valid.contains($0) }, in: assets)
             var seen = Set<String>()
             for source in sources where seen.insert(source.content.sha256).inserted {
+                try Task.checkCancellation()
                 if try install(source, in: assets, space: space, report: &report) {
                     added.insert(source.content.sha256)
                     try store.hooks.step(.resourcePublished)
@@ -216,6 +228,7 @@ actor EditorDraftWriter {
             }
             if report.newFiles > 0 { try EditorDraftIO.flush(assets) }
         }
+        try Task.checkCancellation()
         let stamp = try replaceManifest(manifest, in: directory)
         last = Published(snapshot: snapshot, scene: scene, info: info, stamp: stamp)
         finished = true

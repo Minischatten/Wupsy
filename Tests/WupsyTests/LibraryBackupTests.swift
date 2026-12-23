@@ -244,6 +244,7 @@ final class LibraryBackupTests: XCTestCase {
         let id = UUID()
         _ = try native("Wallpapers/NativeProjects/" + id.uuidString, id: id)
         _ = try file("Wallpapers/.import-draft/payload/private.dat")
+        _ = try file("EditorDrafts/\(UUID().uuidString)/draft.json")
         let (stage, manifest) = try snapshot()
         defer { try? stage.discard() }
         XCTAssertEqual(manifest.recovery.map(\.originalProjectID), [id])

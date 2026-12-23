@@ -512,6 +512,42 @@ final class EditorDraftTests: XCTestCase {
         XCTAssertEqual(try box.ready(id).scene, next.scene)
     }
 
+    func testCancelledCopyEndsWithinTheFileAndCountsAsNoFailure() async throws {
+        try box.addFile("a.png")
+        try box.addFile("b.png", EditorDraftSandbox.random(3 << 20))
+        nonisolated(unsafe) var task: Task<EditorDraftWriter.Outcome, Error>?
+        nonisolated(unsafe) var steps: [EditorDraftStep] = []
+        nonisolated(unsafe) var armed = false
+        let gate = DispatchSemaphore(value: 0)
+        let writer = writer(
+            EditorDraftHooks(
+                step: {
+                    steps.append($0)
+                    if $0 == .resourcePartlyCopied, armed {
+                        armed = false
+                        gate.wait()
+                        task?.cancel()
+                    }
+                }, allowsClones: false))
+        _ = try await writer.write(box.snapshot(["a.png"]))
+        let id = await writer.draftID!
+        let before = try names(id)
+        let next = try box.snapshot(["a.png", "b.png"])
+        armed = true
+        task = Task { try await writer.write(next) }
+        gate.signal()
+        do {
+            _ = try await task!.value
+            XCTFail("not cancelled")
+        } catch { XCTAssertTrue(error is CancellationError, "\(error)") }
+        XCTAssertEqual(steps.last, .resourcePartlyCopied)
+        XCTAssertEqual(try names(id), before)
+        let valid = await writer.hasValidDraft
+        XCTAssertTrue(valid)
+        // No waiting time follows.
+        _ = try report(await writer.write(next))
+    }
+
     func testEditorsDoNotCountOnTheSameSpace() async throws {
         for name in ["a.png", "b.png"] { try box.addFile(name) }
         let free = EditorDraftSpace.reserve + 7_500

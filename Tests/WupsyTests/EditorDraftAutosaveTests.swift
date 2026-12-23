@@ -26,6 +26,8 @@ import XCTest
     /// Moves on in time and waits for the backups that become due on the way.
     func advance(_ seconds: TimeInterval, _ autosaves: [EditorDraftAutosave]) async {
         let end = time.now + seconds
+        // Running work, for example from a save, may schedule a wake-up when it ends.
+        for autosave in autosaves { await autosave.running?.value }
         while let next = wakes.filter({ $0.at <= end }).min(by: { $0.at < $1.at }) {
             wakes.removeAll { $0.id == next.id }
             time.now = max(time.now, next.at)

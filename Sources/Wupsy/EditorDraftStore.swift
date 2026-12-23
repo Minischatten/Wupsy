@@ -378,6 +378,9 @@ final class EditorDraftFolder {
             if errno == ENOENT || errno == EEXIST { return false }
             throw EditorDraftIO.failure("withdraw discard")
         }
+        // The discard was flushed just as completely, and the next backup may find
+        // nothing to write.
+        try EditorDraftIO.flushCompletely(folder)
         return true
     }
 
@@ -583,6 +586,8 @@ enum EditorDraftIO {
         defer { buffer.deallocate() }
         var offset = 0
         while offset < limit || !partly {
+            // A large copy must not hold up a decision about the draft.
+            try Task.checkCancellation()
             let wanted = partly ? min(chunk, limit - offset) : chunk
             let n = pread(file, buffer.baseAddress, wanted, off_t(offset))
             if n < 0, errno == EINTR { continue }

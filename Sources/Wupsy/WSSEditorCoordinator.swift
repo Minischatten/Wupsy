@@ -62,6 +62,8 @@ extension WSSEditorWindow {
     private let draftClock: EditorDraftClock
     var presentCreationError: ((Error) async -> Void)?
     var chooseNewImage: (() async -> URL?)?
+    /// Removals of drafts whose editors are closed already.
+    private var draftEndings: [UUID: Task<Void, Never>] = [:]
     @Published private(set) var creatingWallpaper = false
     private var creationTask: Task<Void, Never>?
     private let draftPreparation = WSSDraftPreparation()
@@ -389,16 +391,20 @@ extension WSSEditorWindow {
         _ document: WSSEditorDocument, _ window: any WSSEditorWindow, order: Int? = nil
     ) -> Session {
         if order == nil { sessionOrder += 1 }
+        let drafts = makeDraftWriter.map { makeWriter in
+            EditorDraftAutosave(document: document, writer: makeWriter(), clock: draftClock) {
+                [weak self] in self?.name(of: $0) ?? $0.project.handle.wallpaper.title
+            }
+        }
+        if let drafts {
+            document.didDecideDiscard = { [weak drafts] in await drafts?.discard() }
+        }
         return Session(
             order: order ?? sessionOrder, document: document, window: window,
             observation: document.objectWillChange.sink { [weak self] _ in
                 self?.objectWillChange.send()
             },
-            drafts: makeDraftWriter.map { makeWriter in
-                EditorDraftAutosave(document: document, writer: makeWriter(), clock: draftClock) {
-                    [weak self] in self?.name(of: $0) ?? $0.project.handle.wallpaper.title
-                }
-            })
+            drafts: drafts)
     }
     /// The Library name wins, so a rename there is visible; a new wallpaper has no record.
     private func name(of document: WSSEditorDocument) -> String {
@@ -428,9 +434,37 @@ extension WSSEditorWindow {
             return OpenEditor(id: session.order, name: name)
         }
     }
-    /// In opening order. For tests and measurements.
+    /// In opening order.
     var draftAutosaves: [EditorDraftAutosave] {
         sessions.values.sorted { $0.order < $1.order }.compactMap(\.drafts)
+    }
+    /// Stores what is not in the drafts yet. Never waited for, see docs/EDITOR-DRAFTS.md.
+    func backUpDraftsNow() {
+        for drafts in draftAutosaves { drafts.backUpNow() }
+    }
+    /// Quitting was cancelled: every editor that stays open is protected again.
+    func resumeDrafts() {
+        // An editor that is being closed on its own keeps its decision.
+        for session in sessions.values where !session.document.isResolvingClose {
+            session.drafts?.resume()
+        }
+    }
+    /// Call before the document is closed. The draft goes only if nothing unsaved is left
+    /// or the changes were deliberately discarded.
+    private func endDrafts(_ session: Session, takenOver: Bool = false) {
+        guard let ending = session.drafts?.end(takenOver: takenOver) else { return }
+        let id = UUID()
+        draftEndings[id] = ending
+        Task { [weak self] in
+            await ending.value
+            self?.draftEndings[id] = nil
+        }
+    }
+    /// A slow or missing volume must not keep Wupsy from quitting.
+    private func finishDraftEndings() async {
+        let endings = Array(draftEndings.values)
+        guard !endings.isEmpty else { return }
+        await EditorDraftAutosave.wait(for: endings, atMost: draftClock.longestWait)
     }
     /// Brings an existing editor forward; never opens or reloads one.
     func showEditor(_ id: Int) {
@@ -556,6 +590,8 @@ extension WSSEditorWindow {
                     sessions.removeValue(forKey: sourceID)
                     sessions[targetID] = makeSession(
                         replacement, session.window, order: session.order)
+                    // The copy holds exactly this state and is open now.
+                    endDrafts(session, takenOver: true)
                     document.close()
                     documentDrains.track(Task { await document.closeAndDrainForMaintenance() })
                     if !receipt.warnings.isEmpty {
@@ -584,7 +620,9 @@ extension WSSEditorWindow {
             }) ?? false
     }
     private func windowClosed(wallpaperID id: UUID) {
-        if let document = sessions.removeValue(forKey: id)?.document {
+        if let session = sessions.removeValue(forKey: id) {
+            let document = session.document
+            endDrafts(session)
             document.close()
             documentDrains.track(Task { await document.closeAndDrainForMaintenance() })
         }
@@ -628,7 +666,9 @@ extension WSSEditorWindow {
         defer { quitting = false }
         await cancelAndDrainPending()
     }
-    private func resolveAllChanges(_ previous: WSSEditorApproval? = nil) async -> Bool {
+    private func resolveAllChanges(
+        _ previous: WSSEditorApproval? = nil, isFinal: Bool = true
+    ) async -> Bool {
         await cancelAndDrainPending()
         let documents = sessions.sorted { $0.key.uuidString < $1.key.uuidString }.map {
             $0.value.document
@@ -652,23 +692,35 @@ extension WSSEditorWindow {
         for document in documents where !rejected.contains(where: { $0 === document }) {
             document.interactionLocked = true
         }
-        for document in documents where previous?.covers(document) != true {
-            guard await document.resolveChanges() else { return false }
+        // Finishing the inputs may have changed something.
+        backUpDraftsNow()
+        for document in documents {
+            if previous?.covers(document) == true {
+                // Not asked again. Only quitting makes the earlier answer final.
+                if isFinal, document.isDirty { await document.didDecideDiscard?() }
+            } else {
+                guard await document.resolveChanges(isFinal: isFinal) else { return false }
+            }
         }
         return true
     }
     /// Documents already decided in `previous` and unchanged since are not asked again.
     func approveTermination(_ previous: WSSEditorApproval? = nil) async -> Bool {
-        await approveChanges(previous) != nil
+        let approved = await approveChanges(previous, isFinal: true) != nil
+        if !approved { resumeDrafts() }
+        return approved
     }
     /// Asks about unsaved changes as before quitting, but closes nothing. Nil if the
     /// user cancelled or an editor is busy.
-    func approveChanges(_ previous: WSSEditorApproval? = nil) async -> WSSEditorApproval? {
+    /// Only a final approval discards drafts; without a quit it would be too early.
+    func approveChanges(
+        _ previous: WSSEditorApproval? = nil, isFinal: Bool = false
+    ) async -> WSSEditorApproval? {
         if maintenance.state == .restartRequired { return WSSEditorApproval([]) }
         guard !quitting, activeSaveAs == 0 else { return nil }
         quitting = true
         defer { quitting = false }
-        guard await resolveAllChanges(previous) else { return nil }
+        guard await resolveAllChanges(previous, isFinal: isFinal) else { return nil }
         // Only now: a cancelled quit keeps every draft.
         for session in sessions.values { session.document.discardInputDraft?() }
         return WSSEditorApproval(sessions.values.map(\.document))
@@ -696,6 +748,7 @@ extension WSSEditorWindow {
                 document.maintenanceInteractionLocked = locked
             }
         }
+        defer { if !maintenanceClosed { resumeDrafts() } }
         do {
             return try await maintenance.resolveEditors {
                 guard await self.resolveAllChanges() else { return .cancelled }
@@ -705,12 +758,14 @@ extension WSSEditorWindow {
                 let approved = self.sessions
                 self.sessions.removeAll()
                 for session in approved.values {
+                    self.endDrafts(session)
                     // Mark closed before NSWindow.close so Don't Save is not prompted twice.
                     session.document.close()
                     session.window.close()
                     await session.document.closeAndDrainForMaintenance()
                 }
                 await self.documentDrains.cancelAndDrain()
+                await self.finishDraftEndings()
                 return .approved
             }
         } catch { return .failure }
@@ -723,6 +778,7 @@ extension WSSEditorWindow {
         await creation?.value
         for document in documents { await document.closeAndDrainForMaintenance() }
         await documentDrains.cancelAndDrain()
+        await finishDraftEndings()
         await finishRuntime()
     }
     func shutdown() {
@@ -735,6 +791,7 @@ extension WSSEditorWindow {
         let existing = sessions
         sessions.removeAll()
         for session in existing.values {
+            endDrafts(session)
             session.document.close()
             session.window.close()
         }

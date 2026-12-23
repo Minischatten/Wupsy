@@ -230,8 +230,8 @@ Each item requires a separate order and explicit maintainer approval.
   both languages and add the [external drive note](docs/ARCHITECTURE.md#update-limitations). Also thank the
   Sparkle project publicly in both READMEs, the German and English manual and the German and English website.
   Do not change the website or the documentation of the current release before that.
-- [Automatic editor drafts](docs/EDITOR-DRAFTS.md), planned for 0.11.1: format, writer (E2) and editor
-  connection (E3) exist but are switched off in the app. Open: lifetime (E4), recovery (E5, with fixed
+- [Automatic editor drafts](docs/EDITOR-DRAFTS.md), planned for 0.11.1: format, writer (E2), editor
+  connection (E3) and lifetime (E4) exist but are switched off in the app. Open: recovery (E5, with fixed
   [requirements](docs/EDITOR-DRAFTS.md#requirements-for-e5)), interface (E6) and overall check (E7). Do not ship
   them before E7. The original wallpaper is never changed, and a deliberately discarded change never reappears.
 - See [future ideas](docs/FUTURE-IDEAS.md). Developer ID and notarization require a business decision.

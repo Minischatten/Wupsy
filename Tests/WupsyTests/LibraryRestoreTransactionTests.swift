@@ -167,6 +167,7 @@ final class LibraryRestoreTransactionTests: XCTestCase {
     }
     func testPublishReceiptProjectionsAndReplace() async throws {
         try a()
+        let draft = try fixture.file("EditorDrafts/\(UUID().uuidString)/draft.json")
         let prepared = try await b()
         let plan = prepared.plan
         let receipt = try transaction().publish(prepared, quiescence: lease)
@@ -174,6 +175,7 @@ final class LibraryRestoreTransactionTests: XCTestCase {
         XCTAssertEqual(receipt.planFingerprint.count, 64)
         XCTAssertFalse(receipt.cleanupPending)
         try assertB(plan)
+        XCTAssertEqual(try Data(contentsOf: draft), Data("source".utf8))
         XCTAssertEqual(try recovery().inspect(), .none)
         XCTAssertFalse(
             FileManager.default.fileExists(

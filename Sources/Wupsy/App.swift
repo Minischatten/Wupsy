@@ -24,6 +24,8 @@ import SwiftUI
         Self.launchPlaylist = nil
         Self.updateCoordinator?.suspendForTermination()
         if MaintenanceCoordinator.shared.state == .restartRequired { return .terminateNow }
+        // First of all and without waiting: at a logout macOS allows only a moment.
+        Self.editorCoordinator?.backUpDraftsNow()
         guard !deciding else { return .terminateLater }
         guard let coordinator = Self.editorCoordinator else { return .terminateNow }
         deciding = true
@@ -55,6 +57,8 @@ import SwiftUI
         if approved {
             await editors.finishTermination()
         } else {
+            // Also if the installer was lost after every editor had been decided.
+            editors.resumeDrafts()
             updates?.cancelTermination()
         }
         return approved

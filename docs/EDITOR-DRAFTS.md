@@ -3,8 +3,8 @@
 Safety copies of unsaved editor changes, to be offered after an unexpected end of Wupsy.
 Not a second save: the original wallpaper is never changed.
 
-**State:** format, storage and writer (E2) and the connection to the editor (E3) exist. The app
-does not switch them on: `WSSEditorCoordinator` backs up only with a `makeDraftWriter`, which
+**State:** format, storage and writer (E2), the connection to the editor (E3) and the lifetime (E4)
+exist. The app does not switch them on: `WSSEditorCoordinator` backs up only with a `makeDraftWriter`, which
 `App.swift` does not pass. Wupsy therefore creates no drafts and restores none. Not to be confused with
 `WSSDraftOwner`, the temporary workspace of a wallpaper that was never saved.
 
@@ -113,6 +113,52 @@ and wallpaper identifiers inside the same editor and keeps this owner.
 
 `EditorDraftAutosaveTests` covers this with a manual clock.
 
+## Lifetime
+
+Keeping a draft is the normal case. Closing or releasing a document is no reason to remove one.
+Only these three are:
+
+| Reason | Moment |
+| --- | --- |
+| Saved | The editor has adopted the saved state: after Save, a first save, or Save As once the window shows the copy. A finished write alone is not enough. |
+| Discarded | "Don't Save" as a final answer: when closing an editor, quitting, or before a restore of the library. |
+| Nothing to protect | The scene equals its saved state and no save is running. |
+
+- **Saving:** a save starts a backup at once, so the state being saved is in the draft before the
+  library changes. A failed or cancelled save leaves the draft alone. Changes made during a save
+  get a draft based on the new original as soon as the save is adopted. While a save runs, a scene
+  equal to the old original is still backed up, because that original is about to change.
+- **Discarding:** a running backup is cancelled (copies stop at the next 1 MiB block), then the
+  discard is recorded durably, and only then the window closes or the next question appears. A
+  process that ends while another editor's question is open therefore offers only the undecided one.
+- **Cancelled quit or restore:** every editor that stays open takes its discard back and is backed
+  up at once. An editor whose own close is still being decided is left alone.
+- **Outdated work:** all work of an editor runs in order, and nothing is written after its removal,
+  except for later changes.
+- **Closed without a decision:** the draft stays, and a last backup is started.
+
+**Quitting** starts a backup of all editors first of all and does not wait for it: at a logout macOS
+allows only a moment, and a regular quit ends only after every changed editor was saved or discarded.
+If the process ends during this backup, the previous valid draft stays. The continuous backup is
+the actual protection. Recording a discard is waited for at most 2 seconds per editor, the
+removals before the end at most 2 seconds together (`EditorDraftClock.longestWait`). If a volume does
+not answer in time, Wupsy quits anyway; a discarded draft could then be offered once more.
+
+**Updates:** the answers given while an update is prepared are not final and record nothing; the
+backups go on. The answers become final when Wupsy actually quits for the installation. If the
+update is withdrawn or the installer is lost, the drafts stay or come back.
+
+**Library backup and restore:** backups never contain drafts, and a restore does not touch the drafts
+folder. Before a restore, answers are final as for a quit.
+
+**Status:** `EditorDraftAutosave.status` is prepared for E6. `draft` is `none`, `outdated` or
+`current` and is read from the files, not assumed. `error` holds the last failure until a backup
+succeeds. `none` together with an error means unsaved changes have no protection, for example when
+a discard on a full volume had to delete the draft and no new one fits.
+
+`EditorDraftLifetimeTests` covers the transitions with the real coordinator, including the update
+coordinator; `EditorDraftLifetimeProcessTests` ends real processes at each of them.
+
 ## Discarding and cleaning up
 
 - Discarding renames `draft.json` to `discarded` in one step and flushes with `F_FULLFSYNC`. It
@@ -157,9 +203,8 @@ existing WSS import is the intended way to save it for the first time:
 
 | Section | Content |
 | --- | --- |
-| E4 | Lifetime: save, Save As, discard, quit, maintenance, update. The last backup before quitting may have to copy large files on volumes without clones: account for its duration. Back up again at once after a cancelled quit, in particular when discarding on a completely full volume had to delete the draft. |
-| E5 | Recovery, including the two editors of D4 and the [requirements above](#requirements-for-e5). Run the cleanup of files left behind when Wupsy starts. |
-| E6 | Window, menu entry, marking in the editor, texts in German and English |
+| E5 | Recovery, including the two editors of D4 and the [requirements above](#requirements-for-e5). Run the cleanup of files left behind when Wupsy starts. A process that ends between a save and the removal leaves a draft equal to the saved original: recognize it and do not offer it. |
+| E6 | Window, menu entry, marking in the editor, message for a missing or outdated draft (`EditorDraftStatus`), texts in German and English |
 | E7 | Real logout and restart, practical check of the consequences of a hard power-off of a VM, visual check of the live preview during backups in the visible app, update, macOS 26 and 15, user guides |
 
 Each section needs its own approval. Drafts must not ship before E7.

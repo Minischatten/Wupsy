@@ -310,6 +310,9 @@ import SwiftUI
     var chooseMaskFile: (() async -> URL?)?
     var chooseImageFile: (() async -> URL?)?
     var chooseClose: (() async -> CloseChoice)?
+    /// The changes will not be saved and the editor is about to close or Wupsy to quit.
+    /// Awaited before `resolveChanges` returns.
+    var didDecideDiscard: (() async -> Void)?
     private var closeTask: Task<Bool, Never>?
     @Published var renamingLayer: WSSLayerID?
     var finishInput: (() -> Bool)?
@@ -588,6 +591,7 @@ import SwiftUI
         chooseDependentAdjustment = nil
         choosePathUnlink = nil
         chooseClose = nil
+        didDecideDiscard = nil
         chooseMaskFile = nil
         chooseImageFile = nil
         chooseSaveAsName = nil
@@ -1046,7 +1050,8 @@ import SwiftUI
         return true
     }
 
-    func resolveChanges() async -> Bool {
+    /// `isFinal: false` only collects the decision, as before an update is prepared.
+    func resolveChanges(isFinal: Bool = true) async -> Bool {
         guard !saveAsBusy else { return false }
         if let closeTask { return await closeTask.value }
         guard !closed else { return false }
@@ -1057,7 +1062,9 @@ import SwiftUI
             // the draft that Cancel has to preserve. The sheet blocks input.
             let task = Task { [weak self] in
                 guard let self, await waitForSave(), !closed else { return false }
-                return await chooseDiscardInvalidInput?() ?? false
+                guard await chooseDiscardInvalidInput?() == true else { return false }
+                if isFinal { await didDecideDiscard?() }
+                return true
             }
             closeTask = task
             let result = await task.value
@@ -1072,7 +1079,9 @@ import SwiftUI
             guard isDirty else { return true }
             switch await chooseClose?() ?? .cancel {
             case .cancel: return false
-            case .discard: return true
+            case .discard:
+                if isFinal { await didDecideDiscard?() }
+                return true
             case .save: return await save() && !isDirty
             }
         }
