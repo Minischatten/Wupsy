@@ -211,7 +211,8 @@ wallpaper: a draft of a library image above 512 MiB is not offered as its replac
 - A draft of Save As that is cut off between publication and removal is offered once more.
 - An original that is in the library but whose scene file cannot be read counts as missing.
 - A process that ends while copying leaves temporary folders (`.wupsy-draft-…`), which are never taken for a
-  wallpaper. An unfinished import or first save is [taken back at the next start](WSS-RESOURCE-CLEANUP.md);
+  wallpaper and [go at the next start](WSS-RESOURCE-CLEANUP.md#temporary-working-folders-of-the-editor-r4).
+  An unfinished import or first save is [taken back at the next start](WSS-RESOURCE-CLEANUP.md);
   the draft stays.
 
 `EditorDraftRecoveryTests` covers this with the real coordinator; `EditorDraftRecoveryProcessTests` ends real

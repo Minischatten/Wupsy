@@ -434,9 +434,9 @@ final class DescriptorSampler: @unchecked Sendable {
 
     private func stagingDirectories() throws -> Set<String> {
         Set(
-            try FileManager.default.contentsOfDirectory(
+            try FileManager.default.subpathsOfDirectory(
                 atPath: ProductPaths.current.temporaryRoot.path
-            ).filter { $0.hasPrefix("wupsy-editor-") })
+            ).filter { $0.contains("/wupsy-editor-") && !$0.contains("/asset.") })
     }
 
     /// Uses up every descriptor but `free`, runs `body` and releases them.

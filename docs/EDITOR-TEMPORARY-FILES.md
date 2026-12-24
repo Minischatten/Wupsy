@@ -1,7 +1,8 @@
 # Temporary editor files
 
-The editor stages draft files and resource generations in the user temporary
-directory. It detects missing or altered resources and preserves the saved scene. The separate
+The editor stages draft files and resource generations in one folder per process,
+`wupsy-work-UUID` in the user temporary directory
+([ownership and cleanup](WSS-RESOURCE-CLEANUP.md#temporary-working-folders-of-the-editor-r4)). It detects missing or altered resources and preserves the saved scene. The separate
 [automatic editor drafts](EDITOR-DRAFTS.md) keep their own copies elsewhere. They
 do not use, search for or clean up the files described here.
 
@@ -28,8 +29,9 @@ do not use, search for or clean up the files described here.
   from staging.
 - Closing the editor and regular Quit remove the owned files and discard
   unpublished drafts. Separate editors share no staging.
-- After a crash the files stay. Wupsy neither searches for nor removes staging or
-  draft directories of earlier runs.
+- Quit then removes the folder of the process. After a crash the next start removes
+  it, only with proof of ownership and never while its process runs. Directories of
+  versions before 0.11.1 have no such proof and stay.
 
 ## Consequences of a lost file
 
@@ -139,7 +141,7 @@ Not scheduled for any version.
 
 | Option | Protects | Cost and new risk |
 | --- | --- | --- |
-| B1: own managed work area outside the system temporary directory (for example under Application Support) | staging and drafts against temporary-directory cleanup | large: own cleanup of orphaned sessions with proven ownership (never by name alone), an additional held lock descriptor, backup exclusion, interaction with library backup unchecked |
+| B1: move the work area out of the system temporary directory (for example to Application Support) | staging and drafts against temporary-directory cleanup | medium: ownership, lock and cleanup exist since R4; backup exclusion and interaction with library backup unchecked |
 | C: fall back to reading the editor's own saved project copy, only if it is provably the same generation (identity and fingerprint) | already saved generations, whatever removed the staging file | small to medium: a second read path inside the integrity check; no help for unsaved states or drafts; never substitute another generation |
 | D1: set the access time into the future once when creating staging and draft files | against the age mode as read above, up to about 33 days | small: relies on undocumented behavior; crash leftovers can live longer without a restart; no help against deletion by other means |
 

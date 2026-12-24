@@ -22,6 +22,7 @@ import SwiftUI
     }
     func applicationWillTerminate(_ notification: Notification) {
         Self.updateCoordinator?.shutdown()
+        EditorWorkArea.shared.release()
     }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         Self.launchPlaylist = nil

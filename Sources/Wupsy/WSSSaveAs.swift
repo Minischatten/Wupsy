@@ -153,17 +153,25 @@ final class WSSSaveAsStaging: @unchecked Sendable {
     var url: URL { parent.appendingPathComponent(name) }
     /// The record of a publication into the library. The staging is then its content.
     private let operation: WallpaperOperation?
+    private let announce: ((String) throws -> Void)?
     convenience init(_ operation: WallpaperOperation) throws {
         try self.init(
             parent: operation.url, name: WallpaperOperation.payloadName, operation: operation)
     }
-    convenience init(parent: URL, draft: Bool = false) throws {
+    /// The temporary project of a wallpaper that was never saved. `announce` gets the path of
+    /// every file before it is created.
+    convenience init(
+        parent: URL, draft id: String, announce: @escaping (String) throws -> Void
+    ) throws {
         try self.init(
-            parent: parent,
-            name: (draft ? ProductIdentity.draftPrefix : WallpaperOperation.savePrefix)
-                + UUID().uuidString, operation: nil)
+            parent: parent, name: ProductIdentity.draftPrefix + id, operation: nil,
+            announce: announce)
     }
-    private init(parent: URL, name: String, operation: WallpaperOperation?) throws {
+    private init(
+        parent: URL, name: String, operation: WallpaperOperation?,
+        announce: ((String) throws -> Void)? = nil
+    ) throws {
+        self.announce = announce
         self.parent = parent
         self.name = name
         self.operation = operation
@@ -223,6 +231,7 @@ final class WSSSaveAsStaging: @unchecked Sendable {
     func write(_ bytes: Data, path: String, checkpoint: WSSSaveAsCheckpoint?) throws {
         let (parent, leaf) = try parentDescriptor(path, create: true)
         defer { Darwin.close(parent) }
+        try announce?(path)
         var file = openat(parent, leaf, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, mode_t(0o600))
         guard file >= 0 else { throw WSSSaveAsError.collision }
         defer { if file >= 0 { Darwin.close(file) } }
@@ -245,6 +254,7 @@ final class WSSSaveAsStaging: @unchecked Sendable {
     func place(path: String, _ place: (Int32, String) throws -> Void) throws {
         let (parent, leaf) = try parentDescriptor(path, create: true)
         defer { Darwin.close(parent) }
+        try announce?(path)
         try place(parent, leaf)
         var info = stat()
         guard fstatat(parent, leaf, &info, AT_SYMLINK_NOFOLLOW) == 0 else {

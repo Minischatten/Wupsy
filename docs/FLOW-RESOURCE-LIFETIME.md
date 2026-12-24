@@ -8,7 +8,8 @@ sampling/transport calculations are unchanged.
 
 This section applies to every staged editor generation: image and mask PNGs,
 vector fields and Flow regions. Each owns one file in a private temporary
-directory. It holds **no open file descriptor**: directory and file are opened
+directory inside the [folder of the process](WSS-RESOURCE-CLEANUP.md#temporary-working-folders-of-the-editor-r4),
+which holds one lock descriptor for all of them. The generation itself holds **no open file descriptor**: directory and file are opened
 only while the generation is written, read or removed. Every read opens without
 following symlinks, requires the directory and file identity (device, inode,
 owner, type) recorded at creation, and returns only the bytes that match the

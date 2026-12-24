@@ -168,7 +168,7 @@ enum WSSStagingError: LocalizedError, Equatable {
 // than a process may hold descriptors. Every read checks that directory and file are
 // still the ones created here and that the bytes read match the fingerprint.
 // Snapshots and undo retain the generation independently of the live document.
-enum WSSEditorAssetKind: String, Sendable {
+enum WSSEditorAssetKind: String, CaseIterable, Sendable {
     case png, jpeg, vectorField, flowRegion
     /// PNG and JPEG are the two kinds of image resources a layer can show.
     var isImage: Bool { self == .png || self == .jpeg }
@@ -208,6 +208,11 @@ final class WSSEditorAssetGeneration: @unchecked Sendable {
     private let fileIdentity: FileIdentity
     /// The private staging file. Only diagnostics and tests address it by path.
     var stagingURL: URL { root.appendingPathComponent(stagingName) }
+    private static func stagingName(_ kind: WSSEditorAssetKind) -> String {
+        "asset." + kind.fileExtension
+    }
+    /// Everything a staging directory can contain.
+    static let stagingNames = Set(WSSEditorAssetKind.allCases.map(stagingName))
     static func newPath(extension suffix: String) -> String {
         "assets/editor-" + UUID().uuidString.lowercased() + "." + suffix
     }
@@ -290,18 +295,11 @@ final class WSSEditorAssetGeneration: @unchecked Sendable {
         self.kind = kind
         path = originalPath ?? Self.newPath(extension: kind.fileExtension)
         isOriginal = originalPath != nil
-        stagingName = "asset." + kind.fileExtension
+        stagingName = Self.stagingName(kind)
         self.width = width
         self.height = height
         self.fingerprint = fingerprint
-        var template = Array(
-            ProductPaths.current.temporaryRoot.appendingPathComponent(
-                ProductIdentity.editorTemporaryTemplate
-            ).path.utf8CString)
-        guard let name = mkdtemp(&template) else {
-            throw WSSResourceExhaustion.or(WSSImageImportError.storage)
-        }
-        let root = URL(fileURLWithPath: String(cString: name))
+        let root = try EditorWorkArea.shared.makeGenerationFolder()
         self.root = root
         do {
             (directoryIdentity, fileIdentity) = try stage(stagingName, root)

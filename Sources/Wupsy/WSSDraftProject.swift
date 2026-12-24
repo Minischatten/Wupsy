@@ -12,8 +12,7 @@ final class WSSDraftOwner: @unchecked Sendable {
     var root: URL { staging.url }
     init(wallpaperID: UUID) throws {
         self.wallpaperID = wallpaperID
-        staging = try WSSSaveAsStaging(
-            parent: FileManager.default.temporaryDirectory.resolvingSymlinksInPath(), draft: true)
+        staging = try EditorWorkArea.shared.makeDraftStaging()
     }
     func verify() throws {
         lock.lock()
@@ -82,7 +81,7 @@ actor WSSDraftPreparation {
         restoring draft: EditorDraftFolder, _ manifest: EditorDraftManifest, id: UUID
     ) throws -> WSSLoadedEditorProject {
         let resources = manifest.info.resources
-        let temporary = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
+        let temporary = ProductPaths.current.temporaryRoot
         func volume() throws -> EditorDraftVolume {
             try EditorDraftStore.volume(of: temporary, hooks: draft.hooks)
         }

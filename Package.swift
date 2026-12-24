@@ -18,7 +18,10 @@ let package = Package(
         .executableTarget(
             name: "Wupsy", dependencies: ["CArchive", "WupsyObjC", "Sparkle"],
             resources: [.process("Resources"), .copy("Manual")]),
+        // Runs before the first test, see Tests/WupsyTests/TestTemporaryFolder.swift.
+        .target(name: "WupsyTestStart", path: "Tests/WupsyTestStart"),
         .testTarget(
-            name: "WupsyTests", dependencies: ["Wupsy", "WupsyObjC", "Sparkle"],
+            name: "WupsyTests",
+            dependencies: ["Wupsy", "WupsyObjC", "WupsyTestStart", "Sparkle"],
             exclude: ["Fixtures"]),
     ])

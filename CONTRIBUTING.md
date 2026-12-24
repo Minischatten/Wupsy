@@ -177,6 +177,14 @@ Two accessibility deprecation warnings are accepted in tests. Keep both visible.
 Revisit each exception only when an equivalent public API has been demonstrated
 or the existing call stops working.
 
+### Temporary files of tests
+
+Every test process uses `wupsy-tests-<UUID>` in the temporary directory of the user, also for what the editor
+stages. It is set up before the first test (`Tests/WupsyTestStart`, `TestTemporaryFolder.swift`), and
+`FileManager.temporaryDirectory` returns it in the test module. Processes started by a test inherit it. The
+process that created it removes it at its end, and only this exact folder. If the test run itself is killed,
+the folder stays and is recognizable by its name. Do not use `NSTemporaryDirectory()` for test data.
+
 ## Safety rules for destructive check scripts
 
 Binding for every new or changed check script, on the host as well as in any VM. Existing scripts are not

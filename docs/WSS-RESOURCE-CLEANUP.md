@@ -1,8 +1,8 @@
 # Cleanup of unused resources and orphaned folders
 
-Contract for removing files Wupsy no longer needs. Sections R2 (files of saved wallpapers) and R3
-(interrupted imports, first saves and removals) are implemented and accepted; R4 and R5 follow. The
-sections are mandatory before 0.11.1.
+Contract for removing files Wupsy no longer needs. Sections R2 (files of saved wallpapers), R3
+(interrupted imports, first saves and removals) and R4 (temporary working folders of the editor) are
+implemented and accepted; R5 follows. The sections are mandatory before 0.11.1.
 
 ## Approved decisions
 
@@ -168,18 +168,72 @@ without a mark stay.
 - If a removed wallpaper contains files protected in Finder, their deletion fails and is tried again at every
   start.
 
+## Temporary working folders of the editor (R4)
+
+Code: `EditorWorkArea` (folder of the process), `EditorWorkAreaRecovery` (start). What the files are and
+what happens if one is lost is in [temporary editor files](EDITOR-TEMPORARY-FILES.md).
+
+### One folder per process
+
+All editors of a process stage in `wupsy-work-<UUID>` in the user temporary directory, mode 0700. It is
+created with the first staged file, so a start without an editor creates nothing.
+
+| Entry | Content |
+| --- | --- |
+| `owner.json` | First line: format `wupsy-editor-work`, version 1, the UUID of the folder name, inode and creation date of the folder. Its `flock` is taken when it is created and held until the process ends. |
+| `wupsy-editor-XXXXXX` | One resource generation, one file named `asset.<png\|jpg\|wssvf\|wssregion>`. |
+| `.wupsy-draft-<UUID>` | The project of a wallpaper that was never saved. |
+
+File names in such a project are not fixed. So each one is appended to `owner.json` as a line of its own
+before the file is created. The files themselves carry no mark, because saving clones some of them into the library.
+
+The process number, the name and the age are never used. If something removes or replaces the folder or its
+proof while Wupsy runs, the next staged file goes into a new folder. The process keeps the lock of the old one.
+
+A regular quit removes the folder, if nothing in it is in use any more. A cancelled quit changes nothing.
+
+### At the start
+
+Once, in the background, after the cleanup of the library. Only names of exactly this form are considered.
+
+| Found | Result |
+| --- | --- |
+| Lock taken | Stays, its process runs. This includes the own folder. |
+| Proof missing, damaged, of a later version, linked, or written for another folder | Stays unchanged. |
+| Link in the place of the folder, other owner, writable for others, other volume | Stays unchanged. |
+| Valid proof, lock free | Known files go, then their folders, then the proof, then the folder. |
+| Foreign file, link, or a file with a second hard link in it | Stays with its folders and the proof; everything else goes. Tried again at every start. |
+| Missing rights, errors | The rest stays with the proof. Tried again at every start. |
+
+The lock is held for the whole cleanup, so two starts never work on the same folder. The proof goes last, so
+an interrupted cleanup continues at the next start.
+
+### Limits
+
+- Folders of earlier versions (`wupsy-editor-…` and `.wupsy-draft-…` directly in the temporary directory)
+  have no proof and stay. macOS was observed to remove them at a restart, which is no guarantee.
+- A process that ends within the moment of creating the folder leaves it without a complete proof, and one
+  that ends between removing the proof and the folder leaves it empty. Both stay for macOS.
+- If macOS removes `owner.json` of a running process by age, the rest of that folder stays after its end.
+- A file that someone put in the exact place of a file of Wupsy, as a regular file of the same user, cannot
+  be told apart.
+
+### Tests
+
+Test processes never stage in the temporary directory of the user, see
+[contributing](../CONTRIBUTING.md#temporary-files-of-tests).
+
 ## Remaining sections
 
 | Section | Content |
 | --- | --- |
-| R4 | One working folder per process for all editor files, with an owner file and a lock held for the life of the process. Older folders without an owner file are left to macOS. |
 | R5 | Integration, user guides in both languages, complete test suite once. The VM matrix and CI belong to the release preparation. |
 
 ## Observation: replaced library picture
 
 If the first save of a new scene replaces a picture of the library, the folder of that picture stays under
 `Wallpapers/Media` without a library entry. `testReplaceRetainsIdentityLatestOrderAndBothOriginalFiles`
-expects this explicitly. It is unchanged by R2 and R3; a change needs its own decision.
+expects this explicitly. It is unchanged by R2 to R4; a change needs its own decision.
 
 ## Tests
 
@@ -189,3 +243,6 @@ class on another volume; the path must contain `cleanup-test`.
 `WallpaperOperationRecoveryTests` (decisions) and `WallpaperOperationProcessTests` (processes ended with
 SIGKILL at every step). `WUPSY_OPERATION_VOLUME` runs them on another volume, which also enables
 `testFullVolume`. Use a small volume created for this purpose only, because the test fills it.
+
+`EditorWorkAreaTests` (decisions) and `EditorWorkAreaProcessTests` (several real processes, SIGKILL while
+creating, using and removing a folder).

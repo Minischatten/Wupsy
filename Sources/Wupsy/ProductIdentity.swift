@@ -24,6 +24,8 @@ struct ProductPaths: Sendable {
         cacheRoot = caches.appendingPathComponent(ProductIdentity.name)
         temporaryRoot = temporary
     }
+    /// Set by the tests before anything is staged, so that they never use the folder of the user.
+    nonisolated(unsafe) static var testTemporaryRoot: (() -> URL)?
     static var current: Self {
         let files = FileManager.default
         return Self(
@@ -32,7 +34,7 @@ struct ProductPaths: Sendable {
             caches: files.urls(for: .cachesDirectory, in: .userDomainMask)[0],
             temporary: IsolatedBenchmark.runID.map {
                 IsolatedBenchmark.root(beside: Bundle.main.bundleURL, id: $0)
-            } ?? files.temporaryDirectory.resolvingSymlinksInPath())
+            } ?? testTemporaryRoot?() ?? files.temporaryDirectory.resolvingSymlinksInPath())
     }
     var library: URL { supportRoot.appendingPathComponent("library.json") }
     var playlists: URL { supportRoot.appendingPathComponent("playlists.json") }

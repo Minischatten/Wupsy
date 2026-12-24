@@ -312,7 +312,8 @@ import XCTest
     }
     func testOwnedStagingNeverOverwritesAndRejectsUnsafePaths() throws {
         let owned = try WSSSaveAsStaging(
-            parent: helper.project.handle.root.deletingLastPathComponent())
+            parent: helper.project.handle.root.deletingLastPathComponent(),
+            draft: UUID().uuidString, announce: { _ in })
         defer { try? owned.discard() }
         try owned.write(Data("first".utf8), path: "assets/first.bin", checkpoint: nil)
         XCTAssertThrowsError(
@@ -362,7 +363,8 @@ import XCTest
     }
     func testUnsafeStagingCleanupDoesNotDeleteForeignReplacement() async throws {
         let parent = helper.project.handle.root.deletingLastPathComponent()
-        let owned = try WSSSaveAsStaging(parent: parent)
+        let owned = try WSSSaveAsStaging(
+            parent: parent, draft: UUID().uuidString, announce: { _ in })
         try owned.write(Data("own".utf8), path: "own.txt", checkpoint: nil)
         let moved = parent.appendingPathComponent("moved-" + UUID().uuidString)
         try FileManager.default.moveItem(at: owned.url, to: moved)

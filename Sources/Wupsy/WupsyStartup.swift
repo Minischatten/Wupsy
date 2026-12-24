@@ -156,6 +156,8 @@ enum WupsyStartup {
                 // Once per start, and never in the way of it.
                 Task.detached(priority: .utility) {
                     _ = WallpaperOperationRecovery.cleanUp(context: context)
+                    _ = EditorWorkAreaRecovery.cleanUp(
+                        below: ProductPaths.current.temporaryRoot)
                 }
                 WupsyApp.main()
             }
