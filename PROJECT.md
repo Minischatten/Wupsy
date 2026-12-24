@@ -247,8 +247,9 @@ Each item requires a separate order and explicit maintainer approval.
   switched on in the source. The mandatory cleanup section comes before the release. The original
   wallpaper is never changed, and a deliberately discarded change never reappears.
 - **Mandatory before the release of 0.11.1:** [cleanup of unused resources and orphaned
-  folders](docs/WSS-RESOURCE-CLEANUP.md). R1 (analysis) and R2 (files of saved wallpapers) are accepted.
-  R3 (import folders), R4 (editor working folders) and R5 (integration) each need an order.
+  folders](docs/WSS-RESOURCE-CLEANUP.md). R1 (analysis), R2 (files of saved wallpapers) and
+  R3 (interrupted imports, first saves and removals) are accepted. R4 (editor working folders) and R5
+  (integration) follow.
 - See [future ideas](docs/FUTURE-IDEAS.md). Developer ID and notarization require a business decision.
 
 ### Open observations

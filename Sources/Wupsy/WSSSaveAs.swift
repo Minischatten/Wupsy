@@ -140,9 +140,9 @@ typealias WSSSaveAsCheckpoint = (WSSSaveAsStage) throws -> Void
 
 // Owns exclusively created staging, with inode-checked descriptor-relative cleanup.
 final class WSSSaveAsStaging: @unchecked Sendable {
-    let parent: URL
-    let name: String
-    let parentFD: Int32
+    private(set) var parent: URL
+    private(set) var name: String
+    private(set) var parentFD: Int32
     let directory: Int32
     private let inode: ino_t
     private let device: dev_t
@@ -151,9 +151,22 @@ final class WSSSaveAsStaging: @unchecked Sendable {
     private(set) var published = false
     private var publishedName: String?
     var url: URL { parent.appendingPathComponent(name) }
-    init(parent: URL, draft: Bool = false) throws {
+    /// The record of a publication into the library. The staging is then its content.
+    private let operation: WallpaperOperation?
+    convenience init(_ operation: WallpaperOperation) throws {
+        try self.init(
+            parent: operation.url, name: WallpaperOperation.payloadName, operation: operation)
+    }
+    convenience init(parent: URL, draft: Bool = false) throws {
+        try self.init(
+            parent: parent,
+            name: (draft ? ProductIdentity.draftPrefix : WallpaperOperation.savePrefix)
+                + UUID().uuidString, operation: nil)
+    }
+    private init(parent: URL, name: String, operation: WallpaperOperation?) throws {
         self.parent = parent
-        name = (draft ? ProductIdentity.draftPrefix : ".wss-saveas-") + UUID().uuidString
+        self.name = name
+        self.operation = operation
         let fd = try WSSAssetIO.directory(parent)
         guard mkdirat(fd, name, mode_t(0o700)) == 0 else {
             Darwin.close(fd)
@@ -267,6 +280,7 @@ final class WSSSaveAsStaging: @unchecked Sendable {
     }
     func publish(to leaf: String) throws {
         try verifyOwnership()
+        if let operation { return try publish(operation, to: leaf) }
         guard UUID(uuidString: leaf) != nil,
             renameatx_np(parentFD, name, parentFD, leaf, UInt32(RENAME_EXCL)) == 0
         else { throw WSSSaveAsError.collision }
@@ -274,13 +288,58 @@ final class WSSSaveAsStaging: @unchecked Sendable {
         publishedName = leaf
         guard fsync(parentFD) == 0 else { throw WSSSaveAsError.library }
     }
+    /// The content is recorded before it moves, so that a later start can take it back.
+    private func publish(_ operation: WallpaperOperation, to leaf: String) throws {
+        guard UUID(uuidString: leaf) != nil else { throw WSSSaveAsError.collision }
+        let area = parent.deletingLastPathComponent()
+        let target = try WSSAssetIO.directory(area)
+        do {
+            try operation.recordContent(target: "WSS/" + leaf)
+            guard try operation.publish() else { throw WSSSaveAsError.collision }
+        } catch {
+            // The move may have happened although the call failed.
+            if try operation.target() != .own {
+                Darwin.close(target)
+                throw error
+            }
+            adopt(area, target, leaf)
+            throw WSSSaveAsError.library
+        }
+        adopt(area, target, leaf)
+    }
+    private func adopt(_ area: URL, _ descriptor: Int32, _ leaf: String) {
+        Darwin.close(parentFD)
+        parent = area
+        parentFD = descriptor
+        published = true
+        publishedName = leaf
+    }
     func discard() throws {
         guard !published else { return }
+        if let operation, operation.record.content != nil {
+            try verifyOwnership()
+            try operation.markDiscarded()
+            name = WallpaperOperation.discardName
+        }
         try removeOwnedFiles()
+        try operation?.finish()
     }
     // Only the owning transaction may roll back before its Library commit.
     func rollbackUnregisteredPublication() throws {
+        if let operation {
+            try verifyOwnership()
+            try operation.withdraw()
+            return try operation.dispose()
+        }
         try removeOwnedFiles()
+    }
+    /// After the commit. The record stays for the next start if anything is uncertain.
+    func finishPublication(_ storage: URL) {
+        guard let operation, published else { return }
+        do {
+            try WallpaperOperation.settle(storage)
+            try operation.finish()
+        } catch {}
     }
     private func removeOwnedFiles() throws {
         try verifyOwnership()
@@ -310,14 +369,20 @@ final class WSSSaveAsStaging: @unchecked Sendable {
 
 actor WSSSaveAsPreparation {
     static let projectLimit = 512 * 1024 * 1024
-    func prepare(_ snapshot: WSSSaveAsSnapshot, item: Wallpaper, checkpoint: WSSSaveAsCheckpoint?)
-        throws -> WSSSaveAsStaging
-    {
+    /// `begin` records the operation before the first file is written.
+    func prepare(
+        _ snapshot: WSSSaveAsSnapshot, item: Wallpaper, checkpoint: WSSSaveAsCheckpoint?,
+        begin: @Sendable () throws -> WallpaperOperation
+    ) throws -> WSSSaveAsStaging {
         try snapshot.checkBudget()
         try snapshot.diskBasis.verify(snapshot.source)
         try checkpoint?(.staging)
-        let staging = try WSSSaveAsStaging(
-            parent: URL(fileURLWithPath: item.root).deletingLastPathComponent())
+        let operation = try begin()
+        let staging: WSSSaveAsStaging
+        do { staging = try WSSSaveAsStaging(operation) } catch {
+            try? operation.finish()
+            throw error
+        }
         do {
             for path in snapshot.model.referencedPaths.sorted() {
                 try Task.checkCancellation()

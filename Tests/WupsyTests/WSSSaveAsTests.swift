@@ -229,7 +229,7 @@ import XCTest
         let loaded = try await WSSEditorProjectLoader().load(receipt.project.handle.wallpaper)
         XCTAssertEqual(loaded.document, receipt.project.document)
     }
-    func testPublishedOrphanAfterLibraryFailureIsCompleteAndUnreferenced() async throws {
+    func testPublishedFolderIsTakenBackAfterLibraryFailure() async throws {
         let snapshot = try snapshot()
         do {
             _ = try await store.saveWSSAs(
@@ -237,15 +237,11 @@ import XCTest
                 checkpoint: { if $0 == .libraryPersistence { throw WSSSaveAsError.storage } })
             XCTFail("fault ignored")
         } catch {}
-        let root = helper.project.handle.root.deletingLastPathComponent().appendingPathComponent(
-            snapshot.destinationID.uuidString)
-        XCTAssertTrue(
-            FileManager.default.fileExists(
-                atPath: root.appendingPathComponent("scene.wss.json").path))
+        let folder = helper.project.handle.root.deletingLastPathComponent()
+        XCTAssertEqual(
+            try FileManager.default.contentsOfDirectory(atPath: folder.path),
+            [helper.project.handle.root.lastPathComponent])
         XCTAssertFalse(try store.load().contains { $0.id == snapshot.destinationID })
-        let model = try WSSSceneDocumentV1.load(
-            entry: root.appendingPathComponent("scene.wss.json"), root: root)
-        XCTAssertEqual(model, snapshot.model)
     }
     func testConcurrentLibraryAdditionIsRetainedAtCommit() async throws {
         let other = Wallpaper(title: "Other", path: "/external", root: "/", kind: .image)

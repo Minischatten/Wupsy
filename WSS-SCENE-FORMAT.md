@@ -287,8 +287,9 @@ are copied too. Output is limited to 512 MiB. WSS remains `wss-scene`, version 1
 no new identity, history, toolbar or editor state fields are serialized.
 
 The whole project is validated and exclusively published before the new Library entry
-is atomically persisted, which is the Save-As commit point. Failed Library publication
-can leave a complete unreferenced project; no automatic GC or journal. A is unchanged.
+is atomically persisted, which is the Save-As commit point. After a failed Library
+publication the project is taken back, at the latest at the next start; see
+[resource cleanup](docs/WSS-RESOURCE-CLEANUP.md). A is unchanged.
 Successful Save As switches the same editor window to clean B with empty Undo/Redo,
 without changing desktop or playlist references. Normal Save retains its separate
 manifest-last commit contract and active-UUID refresh rule.

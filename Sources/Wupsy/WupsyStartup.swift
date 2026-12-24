@@ -96,6 +96,8 @@ enum WupsyStartup {
         }
         // Optional and never fatal: skipped on any doubt, see LegacyFolderCleanup.
         if let cleanup { cleanup(context) } else { _ = LegacyFolderCleanup.run(context: context) }
+        // Before anything reads the library: an interrupted removal may hold the only copy.
+        _ = WallpaperOperationRecovery.restoreRemovals(context: context)
         constructRuntime()
     }
 }
@@ -149,7 +151,12 @@ enum WupsyStartup {
             return
         }
         do {
-            try WupsyStartup.run(context: WupsyLaunchContext.current()) {
+            let context = try WupsyLaunchContext.current()
+            try WupsyStartup.run(context: context) {
+                // Once per start, and never in the way of it.
+                Task.detached(priority: .utility) {
+                    _ = WallpaperOperationRecovery.cleanUp(context: context)
+                }
                 WupsyApp.main()
             }
         } catch {

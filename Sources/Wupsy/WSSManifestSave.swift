@@ -171,7 +171,9 @@ enum WSSManifestWriter {
             _ = try WSSStaticResources(
                 scene: snapshot.model.scene(), assets: assets, device: device)
         }
-        let tempName = ".wss-save-" + UUID().uuidString + ".tmp"
+        let tempName = WSSTemporaryFile.manifestName()
+        // Locked until the end of this function, so no other process takes it for a leftover.
+        var mark: WSSTemporaryFile?
         var descriptor: Int32 = -1
         var ownsTemp = false
         var warnings: [String] = []
@@ -182,6 +184,7 @@ enum WSSManifestWriter {
                 directory, tempName, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, mode_t(0o600))
             guard descriptor >= 0 else { throw WSSSaveError.writeFailed(message()) }
             ownsTemp = true
+            mark = WSSTemporaryFile(tempName, in: directory)
             // Preserve security metadata (mode, owner/group and ACL) before writing.
             // If this fails, never publish a replacement with weaker permissions.
             guard fcopyfile(original, descriptor, nil, copyfile_flags_t(COPYFILE_SECURITY)) == 0
@@ -227,6 +230,7 @@ enum WSSManifestWriter {
             }
             // COMMIT: errors from this point are warnings, never an unsaved result.
             ownsTemp = false
+            mark?.clear()
         } catch {
             if descriptor >= 0 { Darwin.close(descriptor) }
             if ownsTemp, unlinkat(directory, tempName, 0) != 0, errno != ENOENT {

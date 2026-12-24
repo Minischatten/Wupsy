@@ -49,7 +49,7 @@ enum WSSAssetPublication {
             return
         }
         guard errno == ENOENT else { throw WSSImageImportError.storage }
-        let temp = ".wss-asset-" + UUID().uuidString
+        let temp = WSSTemporaryFile.assetName()
         let cloned = generation.isOriginal && clone(generation, to: temp, in: folder)
         var fd =
             cloned
@@ -57,6 +57,7 @@ enum WSSAssetPublication {
             : openat(folder, temp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, mode_t(0o600))
         guard fd >= 0 else { throw WSSImageImportError.storage }
         var ownsTemp = true
+        let mark = WSSTemporaryFile(temp, in: folder)
         defer { if fd >= 0 { Darwin.close(fd) } }
         do {
             try checkpoint?(.assetWrite)
@@ -95,6 +96,7 @@ enum WSSAssetPublication {
             generation.recordPublication(identity, inode: UInt64(info.st_ino))
             guard unlinkat(folder, temp, 0) == 0 else { throw WSSImageImportError.cleanup }
             ownsTemp = false
+            mark?.clear()
             guard fsync(folder) == 0, fsync(root) == 0 else { throw WSSImageImportError.storage }
             try checkpoint?(.afterAssetPublish)
         } catch {

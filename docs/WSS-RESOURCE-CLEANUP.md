@@ -1,7 +1,8 @@
 # Cleanup of unused resources and orphaned folders
 
-Contract for removing files Wupsy no longer needs. Section R2 (files of saved wallpapers) is
-implemented; R3 to R5 each need a separate order. The sections are mandatory before 0.11.1.
+Contract for removing files Wupsy no longer needs. Sections R2 (files of saved wallpapers) and R3
+(interrupted imports, first saves and removals) are implemented and accepted; R4 and R5 follow. The
+sections are mandatory before 0.11.1.
 
 ## Approved decisions
 
@@ -77,16 +78,100 @@ session instead (`WSSRemovedResources`).
 
 - Versions before 0.11.1 take no lock and must not run at the same time.
 - On volumes without locks nothing is removed.
-- Empty subfolders stay. So do `.wss-asset-…` and `.wss-save-…` files of a process that ended during a
-  save; they belong to R3.
+- Empty subfolders stay.
 - A secured file is a temporary file. If macOS removes it while an editor stays open for days, Undo to
   it fails like for other [staged files](EDITOR-TEMPORARY-FILES.md#remaining-risk).
+
+## Interrupted imports, first saves and removals (R3)
+
+Code: `WallpaperOperation` (record), `WallpaperOperationRecovery` (start), `ManagedWallpaperStore`,
+`WSSSaveAsStaging`, `WSSTemporaryFile`.
+
+### Record
+
+Every import, first save, Save As and removal of a managed wallpaper starts with a hidden folder:
+`Wallpapers/.import-<UUID>`, `Wallpapers/.remove-<UUID>` or `Wallpapers/WSS/.wss-saveas-<UUID>`.
+
+| Entry | Content |
+| --- | --- |
+| `operation.lock` | Empty. Its `flock` belongs to the running operation and ends with the process. |
+| `operation.json` | Format, version, kind, own identifier and folder identity, wallpaper identifier, target such as `Media/Name`, and the identity of the content as soon as it is known. |
+| `payload` | The unfinished copy, or the wallpaper that is being removed. |
+| `discard` | A former `payload` or published folder that is decided to be deleted. |
+
+An identity is inode and creation date; both must also be on one volume. The device number is not
+recorded, because it changes between mounts. The record is replaced atomically and ordered before
+everything that follows it.
+
+- **Copy** (import, first save, Save As, replaced picture): record, copy into `payload`, flush, record target
+  and content (folder identity and a digest of names, inodes, sizes and dates of all files), move to the target,
+  library entry, flush library, remove record.
+- **Removal:** record with the identity of the folder, move it to `payload`, library change, flush library,
+  rename to `discard`, delete, remove record.
+
+After a normal failure the running process cleans up itself. A published folder whose entry could not be
+written is taken back, for Save As too. If anything stays uncertain, the record stays for the next start.
+After the library entry, a failed cleanup never fails the operation.
+
+### At the start
+
+A committed library restore restarts Wupsy, and every other result of a restore ends it. So the start is
+also the moment after a restore. There is no timer and no run while idle.
+
+1. **Before the library is loaded** (`restoreRemovals`): only `.remove-…` folders. A wallpaper that is still
+   listed returns to its place.
+2. **In the background** (`cleanUp`), once: everything else.
+
+Without a leftover, step 1 lists one folder and step 2 two, plus the folders of the listed scenes for
+temporary files. With a leftover, both hold the library mutation and the lock of the restore
+transaction, and do nothing while a restore journal is open. The library is read after the lock of the
+record was obtained, so that its operation can no longer change it.
+
+| Found | Library | Result |
+| --- | --- | --- |
+| Lock taken | any | Stays, the operation is running. |
+| Lock only, or nothing copied yet | not needed, or without the wallpaper | Record goes. |
+| Copy or published folder | wallpaper listed at the target | Wallpaper stays, record goes. |
+| Copy or published folder | not listed | Copy goes. The published folder goes if identity and digest match. |
+| Removal | listed, place free | Folder returns. Never replaces anything. |
+| Removal | listed, place occupied | Stays. |
+| Removal | not listed | Library is flushed, deletion is finished. |
+| Unreadable or missing library, contradictory entries, damaged, copied or later record, foreign entries, changed content | any | Stays unchanged. |
+
+Repeated and interrupted runs are safe: `discard` is only ever created by one rename, and only after the
+decision. `.DS_Store` counts as no change. Deleting never follows a link and never enters another volume.
+
+### Leftovers of earlier versions
+
+- `.import-<UUID>` with nothing but `payload`, of the same user, with mode 0700 and created at least one hour
+  before the last system start: goes. An empty record folder is treated the same way.
+- `.remove-<UUID>` with the wallpaper itself in it: returns if exactly one entry misses its folder and exactly
+  one such folder contains the entry file, for scenes also every referenced file. Otherwise it stays.
+- `.wss-saveas-<UUID>` without a record and complete folders without an entry: stay.
+
+### Temporary files of a regular save
+
+`.wss-asset-<UUID>` and `.wss-save-<UUID>.tmp` get an extended attribute with their own name and inode,
+and a lock until they are published. The start removes them only if both match, the lock is free and the
+project is listed. Publication under the final name makes the mark invalid; it is then removed. Files
+without a mark stay.
+
+### Limits
+
+- Versions before 0.11.1 leave no record and must not run at the same time.
+- A process that ends between creating a record folder and its lock, or right before removing the folder,
+  leaves an empty folder until the start after the next system restart.
+- While `payload` is still being filled, everything in it counts as part of the copy.
+- Wallpapers moved to another Mac or volume have new identities. Their leftovers stay.
+- On a full volume everything waits for the first start with free space. Until then a wallpaper whose
+  removal was interrupted can appear as missing. Its entry, its playlists and its files are kept.
+- If a removed wallpaper contains files protected in Finder, their deletion fails and is tried again at every
+  start.
 
 ## Remaining sections
 
 | Section | Content |
 | --- | --- |
-| R3 | Orphaned import folders, copies and removals. A `.remove-…` folder can hold the only copy of a wallpaper that is still listed. It must be moved back and never simply deleted. |
 | R4 | One working folder per process for all editor files, with an owner file and a lock held for the life of the process. Older folders without an owner file are left to macOS. |
 | R5 | Integration, user guides in both languages, complete test suite once. The VM matrix and CI belong to the release preparation. |
 
@@ -94,9 +179,13 @@ session instead (`WSSRemovedResources`).
 
 If the first save of a new scene replaces a picture of the library, the folder of that picture stays under
 `Wallpapers/Media` without a library entry. `testReplaceRetainsIdentityLatestOrderAndBothOriginalFiles`
-expects this explicitly. It is unchanged by R2; a change needs its own decision.
+expects this explicitly. It is unchanged by R2 and R3; a change needs its own decision.
 
 ## Tests
 
 `WSSResourceCleanupTests` and `WSSResourceCleanupProcessTests`. `WUPSY_CLEANUP_TEST_ROOT` runs the first
 class on another volume; the path must contain `cleanup-test`.
+
+`WallpaperOperationRecoveryTests` (decisions) and `WallpaperOperationProcessTests` (processes ended with
+SIGKILL at every step). `WUPSY_OPERATION_VOLUME` runs them on another volume, which also enables
+`testFullVolume`. Use a small volume created for this purpose only, because the test fills it.

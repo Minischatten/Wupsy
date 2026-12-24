@@ -20,7 +20,7 @@ Save encodes the typed model, validates those exact candidate bytes through nati
 
 A save result must be reconciled with current editor revisions; later edits must not be marked clean accidentally. Normal Save retains document history. Matching active-wallpaper UUID refreshes to the committed snapshot; Save does not activate another wallpaper or alter playlist definitions.
 
-Save As validates a self-contained independently owned project and exclusively publishes it before atomically persisting the new Library entry. The Library write is that workflow's commit point. It is limited to 512 MiB and copies referenced bytes, including session generations; old A is untouched. Successful takeover switches the same editor to B, clears Undo/Redo and marks B clean. Failed Library publication can leave an unreferenced complete B, without unsafe cleanup inference. Source paths/identities and desktop/playlist references do not silently follow B.
+Save As validates a self-contained independently owned project and exclusively publishes it before atomically persisting the new Library entry. The Library write is that workflow's commit point. It is limited to 512 MiB and copies referenced bytes, including session generations; old A is untouched. Successful takeover switches the same editor to B, clears Undo/Redo and marks B clean. After a failed Library publication B is taken back; what an ended process leaves is finished or reverted at the next start by its [operation record](WSS-RESOURCE-CLEANUP.md). Source paths/identities and desktop/playlist references do not silently follow B.
 
 ## Playback, apply and preview
 
@@ -791,8 +791,8 @@ These limits apply to new imports only. Stored projects are not checked, changed
 or migrated, and backup restore is unchanged. The 50,000 entry limit per project
 does not guarantee that a whole library stays within the backup budget of 100,000
 files; there is no global library limit. A running copy cannot be cancelled and
-shows no progress, and staging folders left by an earlier crash are not removed
-automatically.
+shows no progress. The [next start](WSS-RESOURCE-CLEANUP.md) removes what an ended
+process left behind.
 
 ### Native scene import
 

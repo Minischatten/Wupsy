@@ -138,22 +138,6 @@ actor ManagedWallpaperStore {
             try resolve($0)
         }
     }
-    private func discardTemporary(_ target: URL) throws {
-        try checkRoot()
-        guard target.deletingLastPathComponent() == wallpaperRoot,
-            target.lastPathComponent.hasPrefix(".import-")
-                || target.lastPathComponent.hasPrefix(".remove-")
-        else {
-            throw ImportFailure.message("Unsafe temporary wallpaper cleanup path.")
-        }
-        try Self.checkPath(target)
-        if FileManager.default.fileExists(atPath: target.path) {
-            // Import staging was claimed exclusively by this import. It is removed
-            // whatever a changing source put into it; removal never follows links.
-            if !target.lastPathComponent.hasPrefix(".import-") { try Self.inspectTree(target) }
-            try FileManager.default.removeItem(at: target)
-        }
-    }
     nonisolated static func readableName(_ title: String) -> String {
         let cleaned = title.precomposedStringWithCanonicalMapping.unicodeScalars.map {
             CharacterSet.controlCharacters.contains($0) || "/\\:".unicodeScalars.contains($0)
@@ -169,12 +153,6 @@ actor ManagedWallpaperStore {
             count += size
         }
         return name.isEmpty ? "Wallpaper" : name
-    }
-    private func exclusiveMove(_ source: URL, _ destination: URL) throws {
-        let result = source.path.withCString { old in
-            destination.path.withCString { new in renamex_np(old, new, UInt32(RENAME_EXCL)) }
-        }
-        if result != 0 { throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
     }
     private func validate(_ item: Wallpaper) async throws {
         switch item.kind {
@@ -307,16 +285,28 @@ actor ManagedWallpaperStore {
             throw ImportFailure.message(
                 "Could not create managed wallpaper destination: \(error.localizedDescription)")
         }
-        let temporary = wallpaperRoot.appendingPathComponent(".import-" + UUID().uuidString)
-        // Claim the container exclusively before installing cleanup. A failed copy
-        // must never cause cleanup of a directory that existed before this import.
-        guard temporary.path.withCString({ mkdir($0, 0o700) }) == 0 else {
+        // What the import is about to do is on the volume before the first copied byte.
+        let title =
+            source.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? (project
+                ? originalRoot.lastPathComponent
+                : source.url.deletingPathExtension().lastPathComponent)
+            : source.title
+        let name = Self.readableName(title)
+        func target(_ number: Int) -> String {
+            category + "/" + name + (number == 1 ? "" : " \(number)")
+        }
+        let operation: WallpaperOperation
+        do {
+            operation = try WallpaperOperation.begin(
+                .importing, wallpaper: id, target: target(1), below: wallpaperRoot)
+        } catch {
             throw ImportFailure.message(
-                "Could not create temporary wallpaper destination: \(String(cString: strerror(errno)))"
+                "Could not create temporary wallpaper destination: \(WallpaperOperation.describe(error))"
             )
         }
         do {
-            let staging = temporary.appendingPathComponent("payload")
+            let staging = operation.payload
             do {
                 if source.kind == .scene {
                     try Self.copyScene(from: originalRoot, to: staging)
@@ -350,35 +340,26 @@ actor ManagedWallpaperStore {
             } catch {
                 throw WallpaperImportDiagnostic.wrapping(error, as: .storage)
             }
-            let title =
-                source.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                ? (project
-                    ? originalRoot.lastPathComponent
-                    : source.url.deletingPathExtension().lastPathComponent)
-                : source.title
             var item = Wallpaper(
                 id: id, title: title, path: staging.appendingPathComponent(entry).path,
                 root: staging.path, kind: source.kind, sceneSource: source.sceneSource)
             try await validate(item)
             try Task.checkCancellation()
-            let name = Self.readableName(item.title)
             for number in 1...10_000 {
-                let directory = name + (number == 1 ? "" : " \(number)")
-                let location = ManagedWallpaperLocation(
-                    directory: category + "/" + directory, entry: entry)
+                let directory = target(number)
+                let location = ManagedWallpaperLocation(directory: directory, entry: entry)
                 let final = try folder(for: location)
-                do { try exclusiveMove(staging, final) } catch let error as NSError
-                    where error.domain == NSPOSIXErrorDomain && error.code == Int(EEXIST)
-                { continue } catch {
+                guard WallpaperOperation.isFree(directory, below: wallpaperRoot) else { continue }
+                do {
+                    try operation.recordContent(target: directory)
+                    guard try operation.publish() else { continue }
+                } catch {
                     throw WallpaperImportDiagnostic.wrapping(error, as: .publish)
                 }
                 item.managed = location
                 do {
                     item = try resolve(item)
                     try importCheckpoint(.sourcePublished)
-                    // The empty container is removed before the Library commit. A
-                    // cleanup failure is still a failed import and rolls back its source.
-                    try discardTemporary(temporary)
                     try check(item)
                     // Re-read after validation awaits so another completed import cannot
                     // be lost, even when the actor was re-entered during media validation.
@@ -398,8 +379,7 @@ actor ManagedWallpaperStore {
                             throw WallpaperImportDiagnostic(
                                 .unsafePath, disposition: .invalidOrUnsafe)
                         }
-                        try Self.inspectTree(final)
-                        try fileManager.removeItem(at: final)
+                        try operation.withdraw()
                     } catch {
                         throw WallpaperImportDiagnostic(
                             .rollback, disposition: .invalidOrUnsafe,
@@ -407,13 +387,19 @@ actor ManagedWallpaperStore {
                     }
                     throw original
                 }
+                // COMMIT happened. If anything is uncertain, the record stays and the next
+                // start removes it.
+                do {
+                    try WallpaperOperation.settle(storage)
+                    try operation.finish()
+                } catch {}
                 return item
             }
             throw ImportFailure.message("Could not find an unused wallpaper name.")
         } catch {
             let original = error
             var cleanupFailures: [String] = []
-            do { try discardTemporary(temporary) } catch {
+            do { try operation.dispose() } catch {
                 cleanupFailures.append("Source staging: \(error)")
             }
             if !cleanupFailures.isEmpty {
@@ -458,6 +444,7 @@ actor ManagedWallpaperStore {
         try bytes.write(to: staging.appendingPathComponent(manifest), options: .withoutOverwriting)
         for path in document.referencedPaths.sorted() {
             try Task.checkCancellation()
+            try WallpaperOperation.step(.copying)
             try WSSNativeAssets.validatePath(path)
             let target = staging.appendingPathComponent(path)
             // Spellings that name one file on this volume are copied once.
@@ -562,22 +549,38 @@ actor ManagedWallpaperStore {
             return nil
         }
         try Self.inspectTree(folder)
-        let trash = wallpaperRoot.appendingPathComponent(".remove-" + UUID().uuidString)
-        try exclusiveMove(folder, trash)
+        let operation: WallpaperOperation
+        do {
+            var info = stat()
+            guard lstat(folder.path, &info) == 0 else { throw EditorDraftIO.failure("inspect") }
+            operation = try WallpaperOperation.begin(
+                .removing, wallpaper: item.id, target: location.directory, below: wallpaperRoot,
+                content: .init(folder: .init(info), files: nil))
+            do { try operation.take() } catch {
+                try? operation.finish()
+                throw error
+            }
+        } catch {
+            throw ImportFailure.message(
+                "Could not set the wallpaper aside: \(WallpaperOperation.describe(error))")
+        }
         do { try persist(remaining) } catch {
-            do { try exclusiveMove(trash, folder) } catch let recoveryError {
+            do { try operation.putBack() } catch let recoveryError {
                 throw ImportFailure.message(
-                    "Library update failed; managed files retained at \(trash.path). Restore failed: \(recoveryError.localizedDescription)"
+                    "Library update failed; managed files retained at \(operation.payload.path). Restore failed: \(WallpaperOperation.describe(recoveryError))"
                 )
             }
+            try? operation.finish()
             throw error
         }
         do {
-            try discardTemporary(trash)
+            // Only now the last copy may go. A failure leaves it to the next start.
+            try WallpaperOperation.settle(storage)
+            try operation.dispose()
             return nil
         } catch {
             return
-                "Entry removed, but managed files could not be cleaned up: \(error.localizedDescription)"
+                "Entry removed, but managed files could not be cleaned up: \(WallpaperOperation.describe(error))"
         }
     }
 }
@@ -734,8 +737,14 @@ extension ManagedWallpaperStore {
             kind: .scene, managed: location, sceneSource: .nativeWSS)
         let staging: WSSSaveAsStaging
         do {
+            let place = wallpaperRoot
             staging = try await WSSSaveAsPreparation().prepare(
-                snapshot, item: item, checkpoint: checkpoint)
+                snapshot, item: item, checkpoint: checkpoint,
+                begin: {
+                    try WallpaperOperation.begin(
+                        replacement == nil ? .saving : .replacing, wallpaper: entryID,
+                        target: location.directory, below: place)
+                })
         } catch let error as WSSSaveAsError { throw error } catch { throw WSSSaveAsError.conflict }
         do {
             try checkRoot()
@@ -778,12 +787,13 @@ extension ManagedWallpaperStore {
                     try verifySource(readLibrary().items)
                     try project.diskBasis.verify(project.handle)
                 })
+            staging.finishPublication(storage)
             return WSSSaveAsReceipt(
                 operationID: snapshot.operationID, project: project, warnings: warnings)
         } catch {
             if !staging.published {
                 do { try staging.discard() } catch { throw WSSSaveAsError.cleanup }
-            } else if ownedDraft {
+            } else {
                 do {
                     let current = try readLibrary().items
                     guard
@@ -793,7 +803,11 @@ extension ManagedWallpaperStore {
                         })
                     else { throw WSSSaveAsError.cleanup }
                     try staging.rollbackUnregisteredPublication()
-                } catch { throw WSSSaveAsError.cleanup }
+                } catch {
+                    // The record stays, so the next start decides again. A copy keeps its
+                    // own message, which says that a folder may remain.
+                    if ownedDraft { throw WSSSaveAsError.cleanup }
+                }
             }
             if let known = error as? WSSImagePublicationError { throw known }
             if let known = error as? WSSSaveAsError { throw known }
