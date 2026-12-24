@@ -244,12 +244,10 @@ Each item requires a separate order and explicit maintainer approval.
   Sparkle project publicly in both READMEs, the German and English manual and the German and English website.
   Do not change the website or the documentation of the current release before that.
 - [Automatic editor drafts](docs/EDITOR-DRAFTS.md), planned for 0.11.1: complete, accepted (E1 to E7) and
-  switched on in the source. The mandatory cleanup section comes before the release. The original
-  wallpaper is never changed, and a deliberately discarded change never reappears.
-- **Mandatory before the release of 0.11.1:** [cleanup of unused resources and orphaned
-  folders](docs/WSS-RESOURCE-CLEANUP.md). R1 (analysis), R2 (files of saved wallpapers),
-  R3 (interrupted imports, first saves and removals) and R4 (editor working folders) are accepted. R5
-  (integration) follows.
+  switched on in the source. The original wallpaper is never changed, and a deliberately discarded
+  change never reappears.
+- [Cleanup of unused resources and orphaned folders](docs/WSS-RESOURCE-CLEANUP.md), mandatory for 0.11.1:
+  complete and accepted (R1 to R5).
 - See [future ideas](docs/FUTURE-IDEAS.md). Developer ID and notarization require a business decision.
 
 ### Open observations

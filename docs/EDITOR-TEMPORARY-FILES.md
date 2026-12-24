@@ -45,9 +45,9 @@ synthetic data. They show the consequences, not that macOS causes them.
 | State held only by Redo | the current state saves; redoing into the lost state fails | undo returns to a usable state |
 | All generations of several strokes | only the original state can be saved | none for the later changes |
 | Staging of an already saved mask | later changes cannot be saved although the project copy is intact | none; reopening discards the later changes |
-| A file during Save, before it was copied | Save fails, the manifest is unchanged; an unreferenced asset can remain in the project | as above for the lost state |
+| A file during Save, before it was copied | Save fails, the manifest is unchanged; an unreferenced asset can remain in the project until the next successful save | as above for the lost state |
 | A file after copying, before the manifest is replaced | Save succeeds | not needed |
-| Staging or draft files of a new wallpaper | the first save fails; with lost draft files cleanup fails too and the directory remains | none, the draft is lost |
+| Staging or draft files of a new wallpaper | the first save fails; with lost draft files cleanup fails too and the directory remains until the next start | none, the draft is lost |
 | Files of one of two open editors | the other editor saves normally | not affected |
 
 Existing tests also cover a missing or replaced staging directory, replaced or

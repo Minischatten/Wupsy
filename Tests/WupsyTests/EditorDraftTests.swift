@@ -9,7 +9,8 @@ import XCTest
 final class EditorDraftSandbox {
     let root: URL
     let project: URL
-    var support: URL { root.appendingPathComponent("support") }
+    /// Beside the library. In the app both share one folder.
+    lazy var support = root.appendingPathComponent("support")
     var drafts: URL { support.appendingPathComponent(EditorDraftStore.folderName) }
 
     init(_ root: URL? = nil) throws {

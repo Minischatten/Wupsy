@@ -16,7 +16,7 @@ Generations keep no file descriptor open between accesses ([staging files](FLOW-
 
 ## Save commit points
 
-Save encodes the typed model, validates those exact candidate bytes through native preparation, checks loaded manifest/referenced-asset fingerprints, installs exclusively named immutable generations and atomically replaces scene.wss.json last. The manifest replacement is the save commit. Failure before it leaves the prior saved document authoritative; complete unused generations may remain. No in-place overwrite of original image/mask/field/region bytes is permitted. After the commit, files the new manifest no longer uses are removed under the [cleanup contract](WSS-RESOURCE-CLEANUP.md); the editor secures them for Undo first.
+Save encodes the typed model, validates those exact candidate bytes through native preparation, checks loaded manifest/referenced-asset fingerprints, installs exclusively named immutable generations and atomically replaces scene.wss.json last. The manifest replacement is the save commit. Failure before it leaves the prior saved document authoritative; complete unused generations may remain until the next successful save. No in-place overwrite of original image/mask/field/region bytes is permitted. After the commit, files the new manifest no longer uses are removed under the [cleanup contract](WSS-RESOURCE-CLEANUP.md); the editor secures them for Undo first.
 
 A save result must be reconciled with current editor revisions; later edits must not be marked clean accidentally. Normal Save retains document history. Matching active-wallpaper UUID refreshes to the committed snapshot; Save does not activate another wallpaper or alter playlist definitions.
 

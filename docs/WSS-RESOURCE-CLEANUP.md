@@ -1,8 +1,8 @@
 # Cleanup of unused resources and orphaned folders
 
 Contract for removing files Wupsy no longer needs. Sections R2 (files of saved wallpapers), R3
-(interrupted imports, first saves and removals) and R4 (temporary working folders of the editor) are
-implemented and accepted; R5 follows. The sections are mandatory before 0.11.1.
+(interrupted imports, first saves and removals), R4 (temporary working folders of the editor) and R5
+(integration) are implemented and accepted. All of them are mandatory before 0.11.1.
 
 ## Approved decisions
 
@@ -72,7 +72,9 @@ process never loses files. A reader waits at most two seconds for a running clea
 without the lock.
 
 Work inside the same process that captured a scene before the cleanup reads a removed file from the
-session instead (`WSSRemovedResources`).
+session instead (`WSSRemovedResources`). Replacing the scene file changes the status
+time of the old and of the new file while others read them; `WSSAssetIO.read` then reads the same
+file again instead of reporting it as damaged.
 
 ### Limits
 
@@ -223,11 +225,19 @@ an interrupted cleanup continues at the next start.
 Test processes never stage in the temporary directory of the user, see
 [contributing](../CONTRIBUTING.md#temporary-files-of-tests).
 
-## Remaining sections
+## The sections together
 
-| Section | Content |
-| --- | --- |
-| R5 | Integration, user guides in both languages, complete test suite once. The VM matrix and CI belong to the release preparation. |
+- A start first finishes a restore and returns interrupted removals, then loads the library. The two other
+  cleanups follow in the background. None of them reads or changes the folder of the
+  [automatic drafts](EDITOR-DRAFTS.md), so a draft can be restored after any combination of them.
+- A save that ends after its commit is complete. If its draft is then restored as a new wallpaper, the unused
+  files of the original stay until its own next save.
+- While a wallpaper is open in another process, a save leaves its unused files in place.
+- The locks protect files between processes, not the library list. As before, two processes that change
+  `library.json` at the same time can lose an entry of the other one. Its folder then stays without an entry
+  ([open idea](FUTURE-IDEAS.md#library-changes-by-several-wupsy-processes)).
+
+The VM matrix and CI belong to the release preparation.
 
 ## Observation: replaced library picture
 
@@ -246,3 +256,6 @@ SIGKILL at every step). `WUPSY_OPERATION_VOLUME` runs them on another volume, wh
 
 `EditorWorkAreaTests` (decisions) and `EditorWorkAreaProcessTests` (several real processes, SIGKILL while
 creating, using and removing a folder).
+
+`ResourceCleanupIntegrationTests` (all sections together: editing, aborts, restored drafts, several processes,
+backup, restore, playback).

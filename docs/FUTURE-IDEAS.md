@@ -9,7 +9,7 @@ discarded or forgotten.
 
 ### Safe cleanup of unused resources and orphaned folders
 
-Mandatory before the release of 0.11.1. Approved decisions, contract, remaining sections and the
+Mandatory before the release of 0.11.1, implemented and accepted. Approved decisions, contract, limits and the
 observation about replaced library pictures: [cleanup contract](WSS-RESOURCE-CLEANUP.md).
 
 ## Later versions
@@ -29,6 +29,19 @@ lost. The [check with Wupsy itself](EDITOR-DRAFTS.md#logout-restart-and-power-lo
 confirmed this for logout and restart. Wupsy stays an app without a Dock icon, so
 switching the activation policy is not an option
 ([windows and activation](ARCHITECTURE.md#windows-and-activation)).
+
+### Library changes by several Wupsy processes
+
+Known problem, recorded on 2026-12-24 during the integration check of the resource
+cleanup; older than that cleanup and not caused by it. No implementation approval.
+Each process reads `library.json`, changes its copy and writes the whole list back
+atomically. If two processes do this at the same time, the later write replaces the
+earlier one, and an entry the other process just added or changed can be lost. No
+wallpaper file is deleted: the folder stays, but without a library entry. The locks of
+the [cleanup contract](WSS-RESOURCE-CLEANUP.md#the-sections-together) protect files, not
+this list. To examine later: a lock from reading to writing the list, or a check before
+writing whether the file has changed since it was read, and how a running process takes
+over changes of another one.
 
 ### Timer throttling and GIF playback (App Nap, background scheduling)
 

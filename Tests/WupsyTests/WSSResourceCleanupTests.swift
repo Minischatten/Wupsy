@@ -524,6 +524,38 @@ import XCTest
         await closeEditors()
         XCTAssertThrowsError(try WSSNativeAssets(root: handle.root).read(path, limit: 1 << 20))
     }
+    /// A save replaces the scene file while others read it: they get the old or the new one.
+    func testReadingAFileThatIsBeingReplacedNeverFails() async throws {
+        let root = box.root.appendingPathComponent("replaced", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let target = root.appendingPathComponent("scene.wss.json")
+        let contents = [Data(repeating: 1, count: 3000), Data(repeating: 2, count: 4000)]
+        try contents[0].write(to: target)
+        let replacing = Task.detached {
+            for index in 1...20_000 {
+                let next = root.appendingPathComponent("next")
+                try contents[index % 2].write(to: next)
+                guard Darwin.rename(next.path, target.path) == 0 else {
+                    throw CocoaError(.fileWriteUnknown)
+                }
+            }
+        }
+        let reading = Task.detached { () -> (reads: Int, failures: Int) in
+            var result = (reads: 0, failures: 0)
+            while !Task.isCancelled {
+                let bytes = try? WSSAssetIO.read(root: root, path: "scene.wss.json", limit: 5000)
+                result.reads += 1
+                if bytes.map(contents.contains) != true { result.failures += 1 }
+            }
+            return result
+        }
+        let written = await replacing.result
+        reading.cancel()
+        let result = try await reading.value
+        try written.get()
+        XCTAssertGreaterThan(result.reads, 1000)
+        XCTAssertEqual(result.failures, 0)
+    }
     func testLoadingDuringSavesNeverFails() async throws {
         let document = try await rich()
         let item = try library.items()[0]

@@ -33,6 +33,15 @@ enum WSSAssetIO {
         }
     }
     static func read(_ fd: Int32, limit: Int) throws -> Data {
+        // A save that replaces the file changes the status time of the old and of the new one,
+        // never their content. Then the same file is read again; any other change is an error.
+        for _ in 0..<8 {
+            if let bytes = try readUnchanged(fd, limit: limit) { return bytes }
+        }
+        throw WSSImageImportError.corrupt
+    }
+    /// `nil` if only the status time changed meanwhile.
+    private static func readUnchanged(_ fd: Int32, limit: Int) throws -> Data? {
         var info = stat()
         guard fstat(fd, &info) == 0, info.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG),
             info.st_size >= 0, info.st_size <= limit
@@ -52,11 +61,12 @@ enum WSSAssetIO {
         var after = stat()
         guard fstat(fd, &after) == 0, after.st_size == info.st_size,
             after.st_mtimespec.tv_sec == info.st_mtimespec.tv_sec,
-            after.st_mtimespec.tv_nsec == info.st_mtimespec.tv_nsec,
-            after.st_ctimespec.tv_sec == info.st_ctimespec.tv_sec,
-            after.st_ctimespec.tv_nsec == info.st_ctimespec.tv_nsec
+            after.st_mtimespec.tv_nsec == info.st_mtimespec.tv_nsec
         else { throw WSSImageImportError.corrupt }
-        return bytes
+        let unchanged =
+            after.st_ctimespec.tv_sec == info.st_ctimespec.tv_sec
+            && after.st_ctimespec.tv_nsec == info.st_ctimespec.tv_nsec
+        return unchanged ? bytes : nil
     }
     static func read(root: URL, path: String, limit: Int) throws -> Data {
         try WSSNativeAssets.validatePath(path)

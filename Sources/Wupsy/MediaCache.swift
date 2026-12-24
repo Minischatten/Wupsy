@@ -569,13 +569,14 @@ struct VideoWorkCleanup: Sendable {
         return text
     }
     func trim(to budget: Int64, excluding usedURLs: [URL] = []) throws {
-        let cache = directory.standardizedFileURL.resolvingSymlinksInPath()
+        let cache = directory.standardizedFileURL.resolvingSymlinksInPath().path
         // Only direct members of this cache can be protected. Canonical URLs also
-        // match percent-encoded paths and macOS /var -> /private/var aliases.
+        // match percent-encoded paths and macOS /var -> /private/var aliases. Compared as
+        // paths: a URL formed before its folder existed lacks the final slash.
         let protected = Set(
             (usedURLs + Self.unclaimed).filter { $0.isFileURL }.map {
                 $0.standardizedFileURL.resolvingSymlinksInPath()
-            }.filter { $0.deletingLastPathComponent() == cache })
+            }.filter { $0.deletingLastPathComponent().path == cache }.map(\.path))
         let files =
             (try? FileManager.default.contentsOfDirectory(
                 at: directory,
@@ -590,7 +591,8 @@ struct VideoWorkCleanup: Sendable {
         }
         var total = entries.reduce(Int64(0)) { $0 + Int64($1.1?.fileSize ?? 0) }
         for (url, value) in entries where total > budget {
-            guard !protected.contains(url.standardizedFileURL.resolvingSymlinksInPath()) else {
+            guard !protected.contains(url.standardizedFileURL.resolvingSymlinksInPath().path)
+            else {
                 continue
             }
             try removeFile(url)
