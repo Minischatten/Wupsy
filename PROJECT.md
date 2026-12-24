@@ -60,8 +60,8 @@ Codex does not load this guide automatically.
   drafts](docs/EDITOR-DRAFTS.md), [resource cleanup](docs/WSS-RESOURCE-CLEANUP.md), [backup
   format](BACKUP-FORMAT.md), [restore transaction](RESTORE-TRANSACTION.md), [security](SECURITY.md).
 - [Development, tests and VM](CONTRIBUTING.md), [reorder QA](docs/LIBRARY-REORDER-QA.md),
-  [benchmarks](docs/BENCHMARKS.md), [GIF playback](docs/GIF-PLAYBACK.md) and
-  [Metal presentation](docs/METAL-PRESENTATION.md).
+  [development artifacts](docs/DEVELOPMENT-ARTIFACTS.md), [benchmarks](docs/BENCHMARKS.md),
+  [GIF playback](docs/GIF-PLAYBACK.md) and [Metal presentation](docs/METAL-PRESENTATION.md).
 - [Distribution](DISTRIBUTION.md), [third-party notices](THIRD-PARTY-NOTICES.md), branding
   ([Deutsch](BRANDING.md), [English](BRANDING.en.md)) and [future ideas](docs/FUTURE-IDEAS.md).
 
@@ -124,10 +124,23 @@ would be needed.
 ## Development builds and manual acceptance
 
 A complete, directly launchable ARM64 Release app is sufficient for manual acceptance during development.
-Report the full path to `Wupsy.app`, and build into a separate folder (`DIST_DIR=$PWD/dist/<task>`) so
-earlier builds stay. Create a DMG only for release preparation or on explicit request. Ordinary development
-tasks omit DMG creation, layout verification and checksum verification. Continue running the relevant local
-tests, build checks and app-bundle checks.
+Report the full path to `Wupsy.app`, and build into the build folder of the section (`DIST_DIR`, see
+[below](#build-folders-and-evidence)) so earlier builds stay. Create a DMG only for release preparation or on
+explicit request. Ordinary development tasks omit DMG creation, layout verification and checksum
+verification. Continue running the relevant local tests, build checks and app-bundle checks.
+
+### Build folders and evidence
+
+Binding for every new check section; existing folders and Sparkle labs stay where they are. Details, release
+retention and backup: [development artifacts](docs/DEVELOPMENT-ARTIFACTS.md).
+
+- Temporary work, including the source copy with its `.build`, goes into one new folder per section beside
+  the project: `../Wupsy-Bau/WUPSY-BAU-<id>/`. Never link build folders symbolically.
+- Evidence and everything else to keep goes into `dist/<id>/`, with a `BESTAND.md` that names status, source
+  state and dependencies.
+- A build folder is dispensable only after acceptance, when nothing depends on it, the evidence is secured and
+  source changes to be kept, including new files, are proven to be restorable. Deletion needs explicit approval.
+- Choose an isolated test home by the purpose of the check, not across the board.
 
 ## Releases
 
@@ -161,6 +174,9 @@ afterwards, and never relax the update settings. Only the project maintainer cre
 private key and publishes. Agents never see, request or use it and never confirm its keychain prompts. It never
 enters GitHub, the repository, logs or chats. Every new Sparkle version needs the [recheck of the late
 withdrawal](CONTRIBUTING.md#recheck-after-every-sparkle-update) with real update installations.
+
+Close every release with the [build folder
+check](docs/UPDATE-CHECKLISTE.md#nach-der-veröffentlichung-bauordner-prüfen).
 
 ## Testing and GitHub CI
 
