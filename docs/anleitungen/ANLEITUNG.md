@@ -28,7 +28,7 @@ Alle Benutzeranleitungen liegen in diesem Ordner, auf Deutsch und auf Englisch.
 | Schleim und Schleimpfütze | [Schleim](SCHLEIM.md) | [Slime](SLIME.md) |
 | Blasen | [Blasen](BLASEN.md) | [Bubbles](BUBBLES.md) |
 
-Die technischen Dokumente für Entwickler sind getrennt und werden zur Nutzung von Wupsy nicht gebraucht: [Effektbeschreibungen](../../WSS-EFFECTS.md) und die übrigen Dokumente im Repository.
+Die technischen Dokumente für Entwickler sind getrennt und werden zur Nutzung von Wupsy nicht gebraucht: [Effektbeschreibungen](../effects/WSS-EFFECTS.md) und die übrigen Dokumente im Repository.
 
 ## Installieren und aktualisieren
 
@@ -58,7 +58,7 @@ Das Wupsy-Symbol in der Menüleiste zeigt oben, was Wupsy gerade tut, und bietet
 
 - **Wupsy öffnen** öffnet das Hauptfenster.
 - **Hintergrundbilder pausieren** / **Hintergrundbilder fortsetzen** hält die Wiedergabe an oder setzt sie fort.
-- **Desktop-Widgets bearbeiten** ordnet die [Desktop-Widgets](../../WIDGETS.md) an; der Eintrag wechselt zu **Widget-Bearbeitung beenden**.
+- **Desktop-Widgets bearbeiten** ordnet die [Desktop-Widgets](../formats/WIDGETS.md) an; der Eintrag wechselt zu **Widget-Bearbeitung beenden**.
 - **Offene Editoren** erscheint, solange Editoren geöffnet sind, und holt einen verdeckten oder minimierten Editor nach vorn.
 - **Nicht gesicherte Entwürfe …** zeigt Änderungen, die Wupsy beim Bearbeiten [automatisch festgehalten](EDITOR.de.md#automatische-entwürfe) hat. Eine Zahl nennt die offenen Entwürfe.
 - **Einstellungen …**, eine manuelle Updateprüfung, **Über Wupsy** und **Wupsy beenden**.

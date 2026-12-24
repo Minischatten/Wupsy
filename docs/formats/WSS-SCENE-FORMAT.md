@@ -2,8 +2,8 @@
 
 Supported image effect types are `flow`, `ripple` and `clouds`; native `rain` and
 `cursorTrail` layers remain supported. Native `storm` layers add visible seeded lightning and optional global illumination;
-see the [Storm contract](docs/effects/STORM.md). Native `fog` layers composite soft drifting haze in painter order;
-see the [Fog contract](docs/effects/FOG.md). Unknown effect types, including the removed
+see the [Storm contract](../effects/STORM.md). Native `fog` layers composite soft drifting haze in painter order;
+see the [Fog contract](../effects/FOG.md). Unknown effect types, including the removed
 `surfaceAdvection` and `waterSurface`, fail explicitly, even on hidden layers or
 inside effect chains. No legacy normalization, migration or fallback is performed.
 This boundary also applies to native projects in backup/restore/recovery payloads.
@@ -79,7 +79,7 @@ Existing image entries without `type` retain exactly their former meaning.
 - `composition`: optional `sourceOver` (default) or `replace`. These retain the
   renderer's existing premultiplied-alpha/source-over and replacement contracts.
 - `animation`: optional image rotation block, omitted when disabled. See [Image rotation](#image-rotation).
-- `effects`: optional array, default empty; ordered Flow/Ripple/Clouds stages, including mixtures and repeats, subject to the [shared effect budgets](docs/effects/COMMON.md#ordered-stacks).
+- `effects`: optional array, default empty; ordered Flow/Ripple/Clouds stages, including mixtures and repeats, subject to the [shared effect budgets](../effects/COMMON.md#ordered-stacks).
 
 All numbers must be finite. Center/rotation magnitudes and resulting transform
 components are limited to 1,000,000. PNG origin/UV is top-left; the existing image
@@ -113,7 +113,7 @@ signed cosine, naturally mirroring the back face. An exactly edge-on image
 contributes no draw. Z rotates both axes around the texture center. The Edit
 Canvas and image-effect sizing use the stored base transform. During playback,
 image-based bubble refraction samples its original source texture through the
-same projected pose as the image draw. See the [Bubbles contract](docs/effects/BUBBLES.md#rendering).
+same projected pose as the image draw. See the [Bubbles contract](../effects/BUBBLES.md#rendering).
 
 WSS stays at version 1. Existing wallpapers require no migration. Earlier Wupsy
 decoders without image rotation reject the new field under strict validation.
@@ -143,8 +143,8 @@ layers under strict field validation.
 
 ## Clouds and mask
 
-Clouds parameters, JSON spellings and examples belong to the [Clouds contract](docs/effects/CLOUDS.md).
-Image-mask effect strength and coordinates belong to [shared image rules](docs/effects/COMMON.md#shared-coordinates-and-validation).
+Clouds parameters, JSON spellings and examples belong to the [Clouds contract](../effects/CLOUDS.md).
+Image-mask effect strength and coordinates belong to [shared image rules](../effects/COMMON.md#shared-coordinates-and-validation).
 
 A Clouds/Ripple mask may also use the same explicit asset object as an image:
 `asset`, `encoding`, `width`, `height`, `uvScale`, `filter`, `edge`, `mipmapped`.
@@ -184,7 +184,7 @@ Native entries use `kind: scene` and `sceneSource: nativeWSS`, with no scenePlay
 
 The managed store validates the source through actual native WSS preparation,
 copies the manifest and the files it refers to into a staging area
-([native scene import](docs/ARCHITECTURE.md#native-scene-import)), validates the
+([native scene import](../ARCHITECTURE.md#native-scene-import)), validates the
 copy, then claims
 a collision-safe `Wallpapers/WSS/<name>` directory atomically. Persisted paths are
 relative. Import rollback/removal use the existing managed ownership safeguards.
@@ -197,34 +197,34 @@ resolution policy remain those of the existing WSS renderer. No external parser,
 ## Native Particles layers
 
 A `type: "particles"` layer declares an analytic particle population. The v1 schema,
-defaults, validation and scene budgets are in the [Particles contract](docs/effects/PARTICLES.md).
+defaults, validation and scene budgets are in the [Particles contract](../effects/PARTICLES.md).
 Older readers without the layer type reject the scene under strict validation. Readers
 with early Particles support also reject feature fields they do not recognize, including
 path perspective and depth changes. Existing v1 scenes retain their interpretation.
 
 ## Native Rain layers (additive v1 extension)
 
-See the [Rain layer contract](docs/effects/RAIN.md) for its grammar, example,
+See the [Rain layer contract](../effects/RAIN.md) for its grammar, example,
 parameters, region, mask, composition and instance budget.
 
 ## Ripple v1
 
-See the [Ripple contract](docs/effects/RIPPLE.md) for required/optional JSON,
+See the [Ripple contract](../effects/RIPPLE.md) for required/optional JSON,
 parameters, mask semantics and compatibility.
 
 ## Flow and ordered stacks
 
-See the [Flow contract](docs/effects/FLOW.md) for descriptors, byte formats and
-JSON; [shared stacks](docs/effects/COMMON.md#ordered-stacks) define ordering and budgets.
-The [Ripple contract](docs/effects/RIPPLE.md) owns its spatial extension fields.
+See the [Flow contract](../effects/FLOW.md) for descriptors, byte formats and
+JSON; [shared stacks](../effects/COMMON.md#ordered-stacks) define ordering and budgets.
+The [Ripple contract](../effects/RIPPLE.md) owns its spatial extension fields.
 
 ## Non-destructive native editing
 
-The editor works on a typed native document and independently owned immutable asset generations. Import copies source content; editing the managed copy never rewrites the external original. Missing/invalid project data is an error, never permission to regenerate it. Runtime history and editor session state are not serialized. See [editor workflows](docs/anleitungen/EDITOR.md) and [architecture](docs/ARCHITECTURE.md).
+The editor works on a typed native document and independently owned immutable asset generations. Import copies source content; editing the managed copy never rewrites the external original. Missing/invalid project data is an error, never permission to regenerate it. Runtime history and editor session state are not serialized. See [editor workflows](../anleitungen/EDITOR.md) and [architecture](../ARCHITECTURE.md).
 
 ## Native cursorTrail layer
 
-See the [CursorTrail contract](WSS-TRAIL.md) for its v1 layer grammar, JSON example,
+See the [CursorTrail contract](../effects/WSS-TRAIL.md) for its v1 layer grammar, JSON example,
 parameter/encoding rules, simulation, authoring and scene-wide history budget.
 
 ## Semantic codec and internal manifest save
@@ -236,14 +236,14 @@ resource paths, explicit asset contracts, sampling and seeds retain their meanin
 Unknown fields and unsupported versions remain errors; the 2-MiB manifest limit
 applies to encoded candidates too. No editor state is added to the format.
 
-The editor supports native Ripple, Clouds and Flow controls, Rain/profile and Trail authoring, as described in [the editor guide](docs/anleitungen/EDITOR.md).
+The editor supports native Ripple, Clouds and Flow controls, Rain/profile and Trail authoring, as described in [the editor guide](../anleitungen/EDITOR.md).
 Save never activates a different wallpaper. If its UUID is already active, the
 running desktop refreshes to the committed snapshot; playlist state is preserved.
 Image Add/Replace is limited to PNG/JPEG normalization and immutable generations (development version for 0.10.0: suitable JPEG input is stored natively, see below).
 Save validates the exact encoded bytes and all referenced assets through native
 preparation, checks the loaded manifest/asset fingerprints, and publishes the
 `scene.wss.json` manifest last with an atomic replacement. Existing assets remain untouched.
-See [architecture](docs/ARCHITECTURE.md) for the save lifecycle and failure contract.
+See [architecture](../ARCHITECTURE.md) for the save lifecycle and failure contract.
 
 The editor workspace also permits visibility, image opacity/numeric transforms,
 layer reorder and layer deletion (at least one layer remains). Session layer/effect IDs, selection, edit targets, split positions
@@ -256,7 +256,7 @@ The separate Live Preview shows the full working wallpaper.
 
 Direct Canvas move/scale/rotation edits existing image transform fields or maps a
 session-only Storm authoring frame into its existing position/direction/length/spread
-fields; see the [Storm contract](docs/effects/STORM.md).
+fields; see the [Storm contract](../effects/STORM.md).
 Gesture state and handles are session-local; size and scale retain their existing
 separate meaning, with positive scales and no new persisted fields.
 
@@ -270,13 +270,13 @@ with the same explicit `encoding: "image"` contract (declared dimensions equal t
 lossless removal of metadata segments and trailing data; the coded picture data are unchanged. All other JPEG
 sources, and PNG, HEIC and TIFF, still become PNG. Masks stay PNG. Version 0.9.1 reads such files through
 the same explicit descriptor, but without the 0.10.0 color normalization the decoded pixels can
-differ slightly (see [JPEG resources](docs/WSS-JPEG-RESOURCES.md)). Generations are staged outside the project until
+differ slightly (see [JPEG resources](../WSS-JPEG-RESOURCES.md)). Generations are staged outside the project until
 Save, installed exclusively before the manifest commit, and never overwrite existing
 assets. Replace preserves all layer/effect semantics except the image resource and
 its image contract; aspect ratio changes map into the unchanged quad. Session ownership,
 revisions, undo, staging paths and publication receipts are not serialized. Complete
 unreferenced generations may remain after failed saves or crashes; the next successful
-save removes them under the [cleanup contract](docs/WSS-RESOURCE-CLEANUP.md).
+save removes them under the [cleanup contract](../WSS-RESOURCE-CLEANUP.md).
 
 
 Save As creates a self-contained new managed native WSS project at
@@ -289,7 +289,7 @@ no new identity, history, toolbar or editor state fields are serialized.
 The whole project is validated and exclusively published before the new Library entry
 is atomically persisted, which is the Save-As commit point. After a failed Library
 publication the project is taken back, at the latest at the next start; see
-[resource cleanup](docs/WSS-RESOURCE-CLEANUP.md). A is unchanged.
+[resource cleanup](../WSS-RESOURCE-CLEANUP.md). A is unchanged.
 Successful Save As switches the same editor window to clean B with empty Undo/Redo,
 without changing desktop or playlist references. Normal Save retains its separate
 manifest-last commit contract and active-UUID refresh rule.
@@ -303,12 +303,12 @@ are never modified. Session target IDs, brush/stroke state and undo are not seri
 Mask generations use the same catalog, exclusive asset publication and manifest-last
 Save as image generations, and are physically copied by Save As. Canvas Brush state,
 selected-only overlays and cursor geometry are editor-local and add no format fields.
-Supported mask creation/painting and Flow field/region editing use independent immutable generations and the same save safeguards; see [the editor guide](docs/anleitungen/EDITOR.md).
+Supported mask creation/painting and Flow field/region editing use independent immutable generations and the same save safeguards; see [the editor guide](../anleitungen/EDITOR.md).
 
 ## Starfield
 
 Native `type: "starfield"` layers generate bounded seeded stars directly in painter
-order. See the [Starfield contract](docs/effects/STARFIELD.md) for required fields,
+order. See the [Starfield contract](../effects/STARFIELD.md) for required fields,
 validation, animation, resource limits and compatibility. Optional
 `starfield.shootingStars` adds seeded meteors (disabled when absent). No additional
 assets or format-version change. Optional `starfield.milkyWay` adds a bounded
@@ -328,7 +328,7 @@ adds the optional layer-level `staff` object with required `enabled`, `spacing`,
 `width`, `color` and `opacity` fields when present. Omission keeps the staff off.
 Optional Booleans `staff.extendStart` and `staff.extendEnd` extend the lines of
 an open path to the canvas edge
-([contract](docs/effects/MUSIC-NOTES.md#staff-extension-to-the-canvas-edge));
+([contract](../effects/MUSIC-NOTES.md#staff-extension-to-the-canvas-edge));
 older readers reject them.
 Explicit null, unknown fields and invalid values are rejected even for hidden
 layers and disabled staff. The object configures five static lines rendered behind the notes. It adds no
@@ -372,7 +372,7 @@ Optional layer-level `perspective` contains Boolean `enabled` and numeric
 `start` and `end` (10…200 percent). It defaults to off, with 100 and 30 as
 the Inspector's starting values. It applies only to animated notes and
 staff on active open paths. Inactive settings remain stored.
-See the [Music Notes contract](docs/effects/MUSIC-NOTES.md) for fields, bounds,
+See the [Music Notes contract](../effects/MUSIC-NOTES.md) for fields, bounds,
 playback status and older-reader compatibility.
 
 ### Music Notes surface
@@ -394,7 +394,7 @@ and unknown enum cases are rejected.
 ```
 
 The example shows the initial settings. `intensity` is finite in 0…1. Mapping is `fill` or `stretch`.
-See [surface rendering](docs/effects/MUSIC-NOTES.md#surface-rendering) for the six mode values.
+See [surface rendering](../effects/MUSIC-NOTES.md#surface-rendering) for the six mode values.
 The image uses the fixed sampling and encoding fields shown above. A safe project path must resolve to
 one complete upright 8-bit PNG or JPEG matching the extension and declared dimensions. The standard
 image limits apply. Conflicting definitions of the same asset are invalid.
@@ -452,12 +452,12 @@ load. The path clipboard never carries a group.
 ## Bubbles
 
 Additive native `bubbles` layer with strict fields and a seed. Its only asset is the optional
-scalar `mask` of the source `mask`; see the [Bubbles contract](docs/effects/BUBBLES.md). WSS remains version 1; older Wupsy versions reject a
+scalar `mask` of the source `mask`; see the [Bubbles contract](../effects/BUBBLES.md). WSS remains version 1; older Wupsy versions reject a
 file that contains one.
 
 ## Slime
 
-See the [Slime contract](docs/effects/SLIME.md) for layer parameters,
+See the [Slime contract](../effects/SLIME.md) for layer parameters,
 strict validation, coordinates, budgets, and older-reader behavior.
 The surface flow end behavior `flowEnd: "drain"` and its optional `drainIntake`
 (1…8 slime widths, default 2, written only when it differs) are additive. WSS
@@ -465,12 +465,12 @@ remains version 1 and existing projects need no migration. Wupsy 0.9.1 and
 earlier reject a project that uses `drain` as a whole, under strict field
 validation. Drain is an end behavior of the existing Slime effect, not a new effect.
 A painted `slimePuddle` may carry the additive keys `drainMask` and `drain` (the
-mask based [puddle drain](docs/effects/SLIME.md#puddle-drain)); without a drain
+mask based [puddle drain](../effects/SLIME.md#puddle-drain)); without a drain
 mask nothing of it is written. WSS remains version 1, existing projects need no
 migration, and Wupsy 0.9.1 and earlier reject such a layer under strict field
 validation.
 
-Drop sources can name a puddle as their target (the [target puddle](docs/effects/SLIME.md#target-puddle)):
+Drop sources can name a puddle as their target (the [target puddle](../effects/SLIME.md#target-puddle)):
 a `slimePuddle` layer may carry an optional scene-unique UUID `puddleID`, and a
 direct drop or hanging filament `slime` object the optional `targetPuddle` with
 that UUID and `targetPerspective` (written only as `false`, only with a target).

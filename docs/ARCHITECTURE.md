@@ -4,7 +4,7 @@
 
 ProductIdentity/ProductPaths centralize Wupsy's bundle/preference identity and Application Support/cache roots. The app does not discover Ambient data. Tests inject synthetic roots and isolated preference domains; they must not mutate the user's library. Native scenes, media and local web content are supported; external engine parsers/profiles and derived-project conversions are absent.
 
-The native path is typed WSSSceneDocumentV1 → validated WSSScene → independently owned resources → player. [Scene format](../WSS-SCENE-FORMAT.md) is the persistence contract. Unknown fields/types/versions and unsafe resources fail closed, including hidden nodes. Runtime resource and pass budgets apply before rendering; identity stages do not skip asset validation.
+The native path is typed WSSSceneDocumentV1 → validated WSSScene → independently owned resources → player. [Scene format](formats/WSS-SCENE-FORMAT.md) is the persistence contract. Unknown fields/types/versions and unsafe resources fail closed, including hidden nodes. Runtime resource and pass budgets apply before rendering; identity stages do not skip asset validation.
 
 ## Document and resource ownership
 
@@ -573,7 +573,7 @@ The static canvas draws on demand, without a player/display link, capped at 2560
 
 Image transform and opacity updates can reuse prepared textures when the rest of the model matches. Fog and Storm parameter updates at unchanged layer slots can reuse immutable prepared resources. A fog mask descriptor change requires fresh preparation. Storm cache keys invalidate changed geometry. Edits incompatible with prepared resources require full preparation. Compatible updates keep player/clock/context ownership. Preview uses a separate coalescing worker with session/revision stale-result checks and keeps the last valid preview until replacement. Full resource replacement preserves elapsed time and pause/visibility but resets pointer/Trail history. Direction-field input unlocks after validated model/Undo adoption, without waiting for preview; authoring feedback also remains independent of preview currency. Active preview jobs pin only their referenced generation handles and coalesce pending revisions. Save does not wait for preview. Enlarging preview transfers the same surface. Presentation is session-only.
 
-[Image rotation](../WSS-SCENE-FORMAT.md#image-rotation) evaluates a projected
+[Image rotation](formats/WSS-SCENE-FORMAT.md#image-rotation) evaluates a projected
 basis from scene time and can share prepared image and effect resources across
 parameter edits. Rotation adds no prepared textures, render passes or permanent
 GPU buffers. A visible rotating layer with positive opacity can change a still
@@ -1160,11 +1160,11 @@ High-level maintenance admission and the filesystem mutation barrier solve diffe
 
 Paths are descriptor-relative/no-follow where required. Reject symlink traversal, special files, ambiguous Unicode/case names and destinations not owned by the operation. Cleanup is limited to proven ownership/token/inode scope; a plausible UUID or directory name is insufficient. Atomic rename is not a substitute for durable journaling when multiple roots/preferences must change.
 
-[Backup format](../BACKUP-FORMAT.md) defines saved-state snapshots, inventories, resource closure, size limits and no private-data redaction guarantee. [Restore transaction](../RESTORE-TRANSACTION.md) defines fixed slots, intent journals, sync ordering, preference projections, rollback, postcommit cleanup and startup recovery. Recovery runs before normal controllers. Restore must not activate backed-up wallpaper/playlist state or write back old runtime state after publication.
+[Backup format](formats/BACKUP-FORMAT.md) defines saved-state snapshots, inventories, resource closure, size limits and no private-data redaction guarantee. [Restore transaction](formats/RESTORE-TRANSACTION.md) defines fixed slots, intent journals, sync ordering, preference projections, rollback, postcommit cleanup and startup recovery. Recovery runs before normal controllers. Restore must not activate backed-up wallpaper/playlist state or write back old runtime state after publication.
 
 ## Update installation
 
-`UpdateInstallCoordinator` runs one update against the abstract `UpdateEngine`; `UpdateInstallPresentation` shows it. `SparkleUpdateEngine` is the only file that imports Sparkle and uses its public interfaces only. The production key and feed address come only from `scripts/update-settings.json`. While its key is empty, builds carry neither: Sparkle refuses to start, a manual search reports that checking is not possible and an automatic search stays silent. [Signed updates](../DISTRIBUTION.md#signed-updates) describes the publishing side.
+`UpdateInstallCoordinator` runs one update against the abstract `UpdateEngine`; `UpdateInstallPresentation` shows it. `SparkleUpdateEngine` is the only file that imports Sparkle and uses its public interfaces only. The production key and feed address come only from `scripts/update-settings.json`. While its key is empty, builds carry neither: Sparkle refuses to start, a manual search reports that checking is not possible and an automatic search stays silent. [Signed updates](releases/DISTRIBUTION.md#signed-updates) describes the publishing side.
 
 - All decisions (editors, backup, consent to an incomplete backup) come before the download. A prepared update is approved or withdrawn in the same call and never waits for the user: from that point any end of the process installs it.
 - Only `approved` may lead to an installation. Every other orderly quit withdraws the update first. A withdrawal counts only once the engine is idle; if that cannot be confirmed, Wupsy refuses to quit until the user allows it.

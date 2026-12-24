@@ -2,7 +2,7 @@
 
 Model defaults describe native constructors; required JSON fields must still be supplied. Slider ranges may be narrower than valid stored ranges.
 
-See [shared image coordinates, validation and stacks](COMMON.md), [scene assets and mask descriptors](../../WSS-SCENE-FORMAT.md#asset-and-resource-boundary) and [editor workflows](../anleitungen/EDITOR.md).
+See [shared image coordinates, validation and stacks](COMMON.md), [scene assets and mask descriptors](../formats/WSS-SCENE-FORMAT.md#asset-and-resource-boundary) and [editor workflows](../anleitungen/EDITOR.md).
 
 Ripple sums six seeded waves into local image displacement. It has no imported normal map and no physical shoreline or water-volume model.
 
@@ -35,7 +35,7 @@ An image layer may contain a native Ripple stage:
 
 `mask` is optional; absent/null means full coverage. See the shared
 [image-mask semantics](COMMON.md#shared-coordinates-and-validation) and
-[safe paths, scalar decoding and descriptor spelling](../../WSS-SCENE-FORMAT.md#clouds-and-mask).
+[safe paths, scalar decoding and descriptor spelling](../formats/WSS-SCENE-FORMAT.md#clouds-and-mask).
 Unknown fields, missing files, symlinks and nonfinite/out-of-range numbers fail.
 Mixed/repeated stages follow the shared stack contract; older strict readers
 may reject capabilities they do not recognize.

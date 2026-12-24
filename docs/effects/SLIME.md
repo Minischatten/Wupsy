@@ -1150,7 +1150,7 @@ The layer has two further optional keys beside `transform` and `slime`:
 
 Both are required in surface flow. In the other modes they are optional, still
 validated and kept. With both present the layer can be a member of a
-[path group](../../WSS-SCENE-FORMAT.md#path-groups) (`pathLink`), in every mode. `transform` stays required and keeps the attachment pad of
+[path group](../formats/WSS-SCENE-FORMAT.md#path-groups) (`pathLink`), in every mode. `transform` stays required and keeps the attachment pad of
 the falling modes.
 
 Optional keys of the `slime` object, omitted at their defaults:

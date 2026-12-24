@@ -4,7 +4,7 @@ Wupsy is a native macOS app derived from Ambient. Keep upstream copyright and li
 
 ## Development and checks
 
-Use Xcode with a Swift 6 toolchain, selected by xcode-select. The package uses Swift 5 language mode, system frameworks and the pinned [Sparkle package](DISTRIBUTION.md#embedded-sparkle-framework), which the first build downloads.
+Use Xcode with a Swift 6 toolchain, selected by xcode-select. The package uses Swift 5 language mode, system frameworks and the pinned [Sparkle package](docs/releases/DISTRIBUTION.md#embedded-sparkle-framework), which the first build downloads.
 
 **Development toolchain.** Known to build the project: Swift 6.3.3 (Xcode 26.6, the macOS 26 test VM) and Swift 6.4.2 (Xcode 27.2, the development Mac), and the regular macOS workflow on `macos-26`. A minimum compiler version has not been established, and older Swift compilers need not be supported. One older toolchain was tried: Swift 6.2.4 (Xcode 26.3 on a `macos-15` runner, December 2026) stops with "the compiler is unable to type-check this expression in reasonable time" at six expressions (`WSSColorClipboard.swift:47`, `WSSRippleEffect.swift:53` and `:71`, `WSSSlimePuddleField.swift:225` and `:235`, `WSSStaticResources.swift:1172`). By decision these are not rewritten for it. The development toolchain and the deployment target are separate: the deployment target is macOS 14.0 (`Package.swift`, `scripts/config.sh`) and says which systems the finished app runs on; it says nothing about which compiler builds it, and an app built with the regular toolchain is the thing whose macOS 14 and 15 compatibility is checked. Python is needed only for the packaging layout tools (3.11+) and the standalone procedural fixture generators (3.10+).
 
@@ -14,7 +14,7 @@ swift test --build-system swiftbuild --jobs 2
 bash scripts/build-app.sh
 ```
 
-For focused changes, first run the relevant test filters. The complete suite includes renderer and native AppKit tests that may need a real macOS display session; optional environment-dependent skips must be reported rather than hidden. Use synthetic fixtures and injected roots/preferences, never productive user data. See [distribution](DISTRIBUTION.md) for bundle/signature checks and optional packaging.
+For focused changes, first run the relevant test filters. The complete suite includes renderer and native AppKit tests that may need a real macOS display session; optional environment-dependent skips must be reported rather than hidden. Use synthetic fixtures and injected roots/preferences, never productive user data. See [distribution](docs/releases/DISTRIBUTION.md) for bundle/signature checks and optional packaging.
 
 Formatting is xcrun swift-format using .swift-format. The format script without --check edits source, tests and Swift scripts; run it deliberately. CI checks formatting/tests and builds a development DMG without signing secrets or automatic publication.
 
@@ -81,7 +81,7 @@ Changing the desktop list requires explicit review and approval.
   XCTest starts and completions must each match the selected names exactly once.
   Runtime skips stay visible. The press without a value change
   (`testAPressWithoutChangeKeepsTheNotice`) stays in CI and must pass.
-- The [release gate](DISTRIBUTION.md#github-releases) verifies both selections
+- The [release gate](docs/releases/DISTRIBUTION.md#github-releases) verifies both selections
   against the checked-out desktop list. Run `python3 scripts/test-ci-inventory.py`
   for offline selection and gate regression checks.
 - The test jobs register the app's document and drag types with
@@ -290,12 +290,12 @@ python3 scripts/sync-vm.py --check
   (`sync-vm.py` refuses a destination with `.git`). Pass the full commit SHA as
   the first argument; version and build default to the release being prepared.
   The same script has an artifact mode for an existing CI release DMG, without a
-  build or test run ([usage](DISTRIBUTION.md#checking-a-ci-release-artifact)). The final
+  build or test run ([usage](docs/releases/DISTRIBUTION.md#checking-a-ci-release-artifact)). The final
   release check requires a manual acceptance file (`--abnahme`); `--nur-technisch` is never
   a release approval; the full mode is a development check only
-  ([acceptance](DISTRIBUTION.md#manual-release-acceptance)). Its
+  ([acceptance](docs/releases/DISTRIBUTION.md#manual-release-acceptance)). Its
   layout check uses a separate Python 3.13 environment in `~/WupsyVM/venvs/release-layout`
-  ([setup](DISTRIBUTION.md#python-environment-for-the-layout-check)).
+  ([setup](docs/releases/DISTRIBUTION.md#python-environment-for-the-layout-check)).
 
 ### Compiler compatibility check
 
@@ -321,7 +321,7 @@ Start with [PROJECT.md](PROJECT.md) and read only the contracts needed for the c
 - Tests: isolated unit, filesystem, renderer, editor, playback and recovery checks.
 - Test-Wallpaper: self-generated fixtures and their parameter/rights descriptions.
 - scripts: build/verification, formatting and deterministic fixture generation.
-- [Editor](docs/anleitungen/EDITOR.md), [architecture](docs/ARCHITECTURE.md), [scene format](WSS-SCENE-FORMAT.md), [effect contracts via the index](WSS-EFFECTS.md), [Trail](WSS-TRAIL.md), [backup](BACKUP-FORMAT.md) and [restore](RESTORE-TRANSACTION.md) define the current contracts.
+- [Editor](docs/anleitungen/EDITOR.md), [architecture](docs/ARCHITECTURE.md), [scene format](docs/formats/WSS-SCENE-FORMAT.md), [effect contracts via the index](docs/effects/WSS-EFFECTS.md), [Trail](docs/effects/WSS-TRAIL.md), [backup](docs/formats/BACKUP-FORMAT.md) and [restore](docs/formats/RESTORE-TRANSACTION.md) define the current contracts.
 
 ## Change requirements
 

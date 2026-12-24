@@ -47,9 +47,9 @@ Codex does not load this guide automatically.
 
 ## Documentation routes
 
-- Product and content: [README](README.md), [scene support](SCENE-SUPPORT.md), [widgets](WIDGETS.md).
-- WSS: [effects index](WSS-EFFECTS.md), [shared contracts](docs/effects/COMMON.md), [scene
-  format](WSS-SCENE-FORMAT.md), [JPEG resources](docs/WSS-JPEG-RESOURCES.md), [path
+- Product and content: [README](README.md), [scene support](docs/formats/SCENE-SUPPORT.md), [widgets](docs/formats/WIDGETS.md).
+- WSS: [effects index](docs/effects/WSS-EFFECTS.md), [shared contracts](docs/effects/COMMON.md), [scene
+  format](docs/formats/WSS-SCENE-FORMAT.md), [JPEG resources](docs/WSS-JPEG-RESOURCES.md), [path
   clipboard](docs/formats/WSS-PATH-CLIPBOARD.md), [inspector units](docs/INSPECTOR-UNITS.md).
 - All bilingual user guides live in `docs/anleitungen/` and are indexed by the general guide
   ([English](docs/anleitungen/GUIDE.md#guides-for-every-topic),
@@ -58,17 +58,17 @@ Codex does not load this guide automatically.
   Effect contracts live in `docs/effects/`.
 - [Architecture](docs/ARCHITECTURE.md), [editor temporary files](docs/EDITOR-TEMPORARY-FILES.md), [editor
   drafts](docs/EDITOR-DRAFTS.md), [resource cleanup](docs/WSS-RESOURCE-CLEANUP.md), [backup
-  format](BACKUP-FORMAT.md), [restore transaction](RESTORE-TRANSACTION.md), [security](SECURITY.md).
+  format](docs/formats/BACKUP-FORMAT.md), [restore transaction](docs/formats/RESTORE-TRANSACTION.md), [security](SECURITY.md).
 - [Development, tests and VM](CONTRIBUTING.md), [reorder QA](docs/LIBRARY-REORDER-QA.md),
   [development artifacts](docs/DEVELOPMENT-ARTIFACTS.md), [benchmarks](docs/BENCHMARKS.md),
   [GIF playback](docs/GIF-PLAYBACK.md) and [Metal presentation](docs/METAL-PRESENTATION.md).
-- [Distribution](DISTRIBUTION.md), [third-party notices](THIRD-PARTY-NOTICES.md), branding
+- [Distribution](docs/releases/DISTRIBUTION.md), [third-party notices](THIRD-PARTY-NOTICES.md), branding
   ([Deutsch](BRANDING.md), [English](BRANDING.en.md)) and [future ideas](docs/FUTURE-IDEAS.md).
 
 ## Key architecture decisions
 
 Contracts and reasons are in [architecture](docs/ARCHITECTURE.md) and the [scene
-format](WSS-SCENE-FORMAT.md).
+format](docs/formats/WSS-SCENE-FORMAT.md).
 
 - Native WSS scenes only: typed, strictly validated documents; no conversion or fallback for unsupported
   data.
@@ -83,7 +83,7 @@ format](WSS-SCENE-FORMAT.md).
   rule](docs/ARCHITECTURE.md#update-window-order)).
 - Web wallpapers are trusted content with unrestricted network access; custom widgets run offline without
   scripts ([security](SECURITY.md)).
-- Releases are ad-hoc signed, without Developer ID or notarization ([distribution](DISTRIBUTION.md)).
+- Releases are ad-hoc signed, without Developer ID or notarization ([distribution](docs/releases/DISTRIBUTION.md)).
 - The built-in manual is native SwiftUI on the Foundation Markdown parser, adds no dependency, and reads
   `docs/anleitungen/` as its only source ([manual contract](docs/MANUAL.md)). It follows the global interface
   size only through `WupsyAppearanceScope`, with no scaling or setting of its own, and nothing is cut off or
@@ -160,8 +160,8 @@ only where a release changes stated facts, such as the number of effects, and pr
 GitHub in the release notes. After the FTP upload, have the project maintainer verify the public site in both
 languages before closing the release.
 
-Follow the [distribution procedure](DISTRIBUTION.md#github-releases). Verify the original CI DMG in a
-clean checkout of the exact candidate. Final [manual acceptance](DISTRIBUTION.md#manual-release-acceptance)
+Follow the [distribution procedure](docs/releases/DISTRIBUTION.md#github-releases). Verify the original CI DMG in a
+clean checkout of the exact candidate. Final [manual acceptance](docs/releases/DISTRIBUTION.md#manual-release-acceptance)
 requires `verify-release-vm.sh --artifact` with `--abnahme <file>` bound to commit, version, build and DMG
 checksum. Only exit 0 qualifies. Exit 3 leaves layout unverified and `--nur-technisch` exits 4 on technical
 success. Full mode is for development. `--require-manual` checks only the built-in manual.
@@ -169,7 +169,7 @@ success. Full mode is for development. `--require-manual` checks only the built-
 ### Signed updates
 
 Every release needs a signed `appcast.xml` made with `scripts/update-release.py`. Any deviation stops the
-release ([process](DISTRIBUTION.md#signed-updates)). Sign only the accepted original CI DMG, never change it
+release ([process](docs/releases/DISTRIBUTION.md#signed-updates)). Sign only the accepted original CI DMG, never change it
 afterwards, and never relax the update settings. Only the project maintainer creates, backs up and uses the
 private key and publishes. Agents never see, request or use it and never confirm its keychain prompts. It never
 enters GitHub, the repository, logs or chats. Every new Sparkle version needs the [recheck of the late
@@ -236,10 +236,10 @@ check](docs/UPDATE-CHECKLISTE.md#nach-der-veröffentlichung-bauordner-prüfen).
 
 [Wupsy 0.11.0 (Build 8)](https://github.com/Minischatten/Wupsy/releases/tag/v0.11.0) is the current
 release, published 2026-12-21 at `9c1bc2cec46a822bc59230044eafe0fcc0958a0a`.
-[Linked paths](WSS-SCENE-FORMAT.md#path-groups) and [Music Notes surfaces](docs/effects/MUSIC-NOTES.md)
+[Linked paths](docs/formats/WSS-SCENE-FORMAT.md#path-groups) and [Music Notes surfaces](docs/effects/MUSIC-NOTES.md)
 use WSS version 1. Not released yet: [update installation](docs/ARCHITECTURE.md#update-installation) with
 Sparkle 2.11.1, accepted with its [limitations](docs/ARCHITECTURE.md#update-limitations).
-Preserve the [backup compatibility rules](BACKUP-FORMAT.md) when changing storage.
+Preserve the [backup compatibility rules](docs/formats/BACKUP-FORMAT.md) when changing storage.
 Report coverage gaps. macOS 14 has no practical verification. macOS 15 coverage is limited to the
 [0.10.0 artifact and representative development workflows](CONTRIBUTING.md#macos-15-artifact-check).
 Older Swift builds are outside the [supported toolchain](CONTRIBUTING.md#development-and-checks).
@@ -288,7 +288,7 @@ Investigate only on recurrence or explicit request. Causes remain unconfirmed.
   ([playlists](docs/ARCHITECTURE.md#cancelling-a-pending-activation)).
 - Media transitions: readiness is no confirmed picture on glass, especially for web pages; delays depend on
   the case ([delays](docs/ARCHITECTURE.md#delays-when-changing-media)).
-- Custom widget transparency relies on a private WebView key ([widgets](WIDGETS.md)). Web wallpaper scripts
+- Custom widget transparency relies on a private WebView key ([widgets](docs/formats/WIDGETS.md)). Web wallpaper scripts
   may access the network ([security](SECURITY.md)); HTML web wallpapers unload during pause and reload on
   resume (intended).
 - Editor sessions or drafts kept open for days can lose temporary files; unsaved work can become unsaveable

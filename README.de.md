@@ -54,7 +54,7 @@ GIF-Animationen, MP4-Wiedergabe mit Qualitätsstufen und lokale Web-Wallpaper wu
 
 Eine ausgewählte HTML-Datei wird **allein** importiert; aus ihrem Ordner wird nichts weiter kopiert. Verwendet ein Web-Wallpaper weitere lokale Dateien wie Stylesheets, Skripte oder Bilder, importiere den ganzen Projektordner mit `index.html` auf oberster Ebene. Der Ordnerimport kopiert alles darin, wähle also nur einen Ordner, der zum Wallpaper gehört.
 
-Web-Wallpaper spielen lokale Projekte auf dem Desktop ab. Ihre Skripte können auf das Netzwerk zugreifen. WSS-Projekte benötigen ihre referenzierten Ressourcen. WSS-Fehlermeldungen beim Import, beim Vorbereiten der Wiedergabe oder beim Öffnen im Editor geben Hinweise und bieten kopierbare technische Details. Wallpaper-Engine-Projekte, PKG/TEX-Dateien und beliebige externe Shader werden nicht unterstützt. Ältere Wupsy-Versionen können Szenen mit neueren Funktionen ablehnen. Verwende nur Inhalte, zu deren Nutzung du berechtigt bist. Persönliche Wallpaper-Fotos und Masken sind nicht enthalten. [Szenenunterstützung](SCENE-SUPPORT.md) · [WSS-Format](WSS-SCENE-FORMAT.md)
+Web-Wallpaper spielen lokale Projekte auf dem Desktop ab. Ihre Skripte können auf das Netzwerk zugreifen. WSS-Projekte benötigen ihre referenzierten Ressourcen. WSS-Fehlermeldungen beim Import, beim Vorbereiten der Wiedergabe oder beim Öffnen im Editor geben Hinweise und bieten kopierbare technische Details. Wallpaper-Engine-Projekte, PKG/TEX-Dateien und beliebige externe Shader werden nicht unterstützt. Ältere Wupsy-Versionen können Szenen mit neueren Funktionen ablehnen. Verwende nur Inhalte, zu deren Nutzung du berechtigt bist. Persönliche Wallpaper-Fotos und Masken sind nicht enthalten. [Szenenunterstützung](docs/formats/SCENE-SUPPORT.md) · [WSS-Format](docs/formats/WSS-SCENE-FORMAT.md)
 
 ## Eingebauter Wallpaper-Editor
 
@@ -97,17 +97,17 @@ Ordne Ebenen an, benenne oder dupliziere sie und blende sie ein oder aus. Die Eb
 
 Ältere Versionen können Szenen mit Abfluss oder Zielpfütze auch dann ablehnen, wenn sie Schleim bereits unterstützen.
 
-[Alle Anleitungen](docs/anleitungen/ANLEITUNG.md#anleitungen-zu-jedem-thema) · [Partikel](docs/anleitungen/PARTIKEL.md) · [Blasen](docs/anleitungen/BLASEN.md) · [Schleim-Anleitung](docs/anleitungen/SCHLEIM.md) · [Musiknoten-Anleitung](docs/anleitungen/MUSIKNOTEN.md) · [Effektindex](WSS-EFFECTS.md) · [Maustrail](WSS-TRAIL.md)
+[Alle Anleitungen](docs/anleitungen/ANLEITUNG.md#anleitungen-zu-jedem-thema) · [Partikel](docs/anleitungen/PARTIKEL.md) · [Blasen](docs/anleitungen/BLASEN.md) · [Schleim-Anleitung](docs/anleitungen/SCHLEIM.md) · [Musiknoten-Anleitung](docs/anleitungen/MUSIKNOTEN.md) · [Effektindex](docs/effects/WSS-EFFECTS.md) · [Maustrail](docs/effects/WSS-TRAIL.md)
 
 ## Desktop-Widgets
 
-Füge Widgets für Uhrzeit, Datum, CPU-Auslastung, geschätzte Speichernutzung und Netzwerkaktivität hinzu. Wähle **Desktop-Widgets bearbeiten**, ordne die aktivierten Widgets an und wähle **Widget-Bearbeitung beenden**. Du kannst auch ein eigenes HTML/CSS-Widget erstellen und sein Paket importieren oder exportieren. Eigene Widgets laufen offline. [Anleitung zum Widget-Paketformat](WIDGETS.md)
+Füge Widgets für Uhrzeit, Datum, CPU-Auslastung, geschätzte Speichernutzung und Netzwerkaktivität hinzu. Wähle **Desktop-Widgets bearbeiten**, ordne die aktivierten Widgets an und wähle **Widget-Bearbeitung beenden**. Du kannst auch ein eigenes HTML/CSS-Widget erstellen und sein Paket importieren oder exportieren. Eigene Widgets laufen offline. [Anleitung zum Widget-Paketformat](docs/formats/WIDGETS.md)
 
 ## Daten und Sicherungskopien
 
 Wupsy verwendet `~/Library/Application Support/Wupsy`, `~/Library/Caches/Wupsy` und die Einstellungsdomain `com.wirdschonsoftware.wupsy`. Ambient-Daten werden weder gesucht noch migriert. Native Szenen liegen unter `Wallpapers/WSS/`, Medien unter `Wallpapers/Media/` und Web-Wallpaper unter `Wallpapers/Web/`.
 
-Erstelle und lade Mediathekssicherungen über die Einstellungen. Sicherungen sind unverschlüsselt und können private Medien, Web-Quelldateien und Metadaten enthalten. Bewahre sie vertraulich auf. Die Wiederherstellung ersetzt die Mediathek nach Bestätigung, klärt den Zustand offener Editoren und erfordert einen Neustart von Wupsy. Gesicherte Wallpaper und Wiedergabelisten bleiben inaktiv. Die Sicherung erfasst gespeicherte Projekte ohne ungesicherte Entwürfe oder Rückgängig-Verlauf. Zum Wiederherstellen muss Wupsy auch die enthaltenen Szenenfunktionen unterstützen. [Sicherungsformat](BACKUP-FORMAT.md) · [Sicherheit der Wiederherstellung](RESTORE-TRANSACTION.md)
+Erstelle und lade Mediathekssicherungen über die Einstellungen. Sicherungen sind unverschlüsselt und können private Medien, Web-Quelldateien und Metadaten enthalten. Bewahre sie vertraulich auf. Die Wiederherstellung ersetzt die Mediathek nach Bestätigung, klärt den Zustand offener Editoren und erfordert einen Neustart von Wupsy. Gesicherte Wallpaper und Wiedergabelisten bleiben inaktiv. Die Sicherung erfasst gespeicherte Projekte ohne ungesicherte Entwürfe oder Rückgängig-Verlauf. Zum Wiederherstellen muss Wupsy auch die enthaltenen Szenenfunktionen unterstützen. [Sicherungsformat](docs/formats/BACKUP-FORMAT.md) · [Sicherheit der Wiederherstellung](docs/formats/RESTORE-TRANSACTION.md)
 
 Bewahre vor dem Update eine Sicherung aus 0.10.0 auf. Ältere Versionen können Sicherungen mit verknüpften Pfaden oder Musiknotenoberflächen ablehnen. Bei Dateinamen mit zerlegbaren Zeichen wie ä oder é können sie neue Sicherungen weder prüfen noch wiederherstellen.
 
@@ -131,7 +131,7 @@ python3 -m venv .venv
 LAYOUT_PYTHON="$PWD/.venv/bin/python" bash scripts/build-dmg.sh
 ```
 
-Siehe [Bereitstellung und Signierung](DISTRIBUTION.md). Entwicklungsbuilds benötigen keine geheimen Signierungsdaten. [Mitwirken](CONTRIBUTING.md) beschreibt Prüfungen und die Code-Struktur; die [Sicherheitshinweise](SECURITY.md) erläutern das Melden von Problemen und den vertrauenswürdigen Umgang mit Inhalten.
+Siehe [Bereitstellung und Signierung](docs/releases/DISTRIBUTION.md). Entwicklungsbuilds benötigen keine geheimen Signierungsdaten. [Mitwirken](CONTRIBUTING.md) beschreibt Prüfungen und die Code-Struktur; die [Sicherheitshinweise](SECURITY.md) erläutern das Melden von Problemen und den vertrauenswürdigen Umgang mit Inhalten.
 
 [Projektwegweiser](PROJECT.md) · [Architektur](docs/ARCHITECTURE.md)
 

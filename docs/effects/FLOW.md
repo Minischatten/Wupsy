@@ -2,7 +2,7 @@
 
 Model defaults describe native constructors; required JSON fields must still be supplied. Slider ranges may be narrower than valid stored ranges.
 
-See [shared image coordinates, validation and stacks](COMMON.md), [scene assets and mask descriptors](../../WSS-SCENE-FORMAT.md#asset-and-resource-boundary) and [editor workflows](../anleitungen/EDITOR.md).
+See [shared image coordinates, validation and stacks](COMMON.md), [scene assets and mask descriptors](../formats/WSS-SCENE-FORMAT.md#asset-and-resource-boundary) and [editor workflows](../anleitungen/EDITOR.md).
 
 Flow performs bounded image transport along a local vector field. Three overlapping age windows blend finite source samples. It is not unlimited advection, frame feedback or fluid simulation; crossfades can soften or duplicate image details.
 
@@ -52,4 +52,4 @@ defaults in the table above. All field and region formats described here are ver
 See [Flow resource lifetime](../FLOW-RESOURCE-LIFETIME.md) for immutable generations,
 session/staging/working budgets, directional Undo policy and atomic adoption.
 Field/region GPU texture limits are specified above; aggregate decoded-image accounting
-is in the [scene asset contract](../../WSS-SCENE-FORMAT.md#asset-and-resource-boundary).
+is in the [scene asset contract](../formats/WSS-SCENE-FORMAT.md#asset-and-resource-boundary).

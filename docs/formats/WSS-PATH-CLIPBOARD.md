@@ -3,7 +3,7 @@
 A Bézier path shape as plain JSON text on the clipboard. In the Wupsy editor,
 **Copy Path** writes it and **Paste Path** reads it. Any other tool can write it
 too: put the text on the clipboard and paste. The version of this format has
-nothing to do with the version of the [WSS scene format](../../WSS-SCENE-FORMAT.md).
+nothing to do with the version of the [WSS scene format](WSS-SCENE-FORMAT.md).
 
 **Copy Path** writes one pasteboard item with two representations. Plain text
 remains version 1. The type `com.wirdschonsoftware.wupsy.path-v2` holds UTF-8
@@ -61,7 +61,7 @@ Single symbols cannot import these groups. Free single symbols cannot use this d
 Geometry and selected groups, including any new image ID, pass full scene validation
 together and form one undo operation. No automatic adjustment of other settings occurs.
 
-Neither version carries a [path group](../../WSS-SCENE-FORMAT.md#path-groups): a path copied
+Neither version carries a [path group](WSS-SCENE-FORMAT.md#path-groups): a path copied
 from a linked layer is an ordinary path, and pasting never creates, extends or removes a
 group. Pasting into a linked layer writes the geometry to every member of its group and
 validates them together; the selected groups and the pasted direction stay with the

@@ -29,7 +29,7 @@ inversely related conventional tension.
 The UI exposes handle reach directly as **Kurvenauslenkung / Curve amount**,
 rather than temporal filtering. The JSON parameter, range/default, reset and
 strict-reader/encoding compatibility belong to the
-[Trail parameter contract](../WSS-TRAIL.md#parameter-contract).
+[Trail parameter contract](effects/WSS-TRAIL.md#parameter-contract).
 
 Five equal t subdivisions remain per connection, with two triangles per subdivision.
 This gives up to 30 triangle vertices per connection and controls polygonal

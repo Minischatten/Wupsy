@@ -6,7 +6,7 @@ Model defaults describe native constructors; required JSON fields must still be 
 
 Image effects operate in logical local image units, with X right and Y down. Movement/shading angles use 0° up, 90° right, 180° down and 270° left. Layer transforms map these coordinates into the lower-left-origin canvas. Raster density does not scale speed, wavelength or displacement.
 
-All numeric parameters must be finite; seeds are UInt32 (0…4294967295). Unknown effect types and fields fail validation, including on hidden layers or neutral stages. Image masks use normalized local UV and the [scalar decoding/sampling contract](../../WSS-SCENE-FORMAT.md#clouds-and-mask): zero leaves the incoming image unchanged, one applies the full effect. Masks do not have an independent transform. Black coverage does not authorize invalid resources.
+All numeric parameters must be finite; seeds are UInt32 (0…4294967295). Unknown effect types and fields fail validation, including on hidden layers or neutral stages. Image masks use normalized local UV and the [scalar decoding/sampling contract](../formats/WSS-SCENE-FORMAT.md#clouds-and-mask): zero leaves the incoming image unchanged, one applies the full effect. Masks do not have an independent transform. Black coverage does not authorize invalid resources.
 
 ## Seeds in the editor
 
@@ -43,10 +43,10 @@ creation may fail even below nominal byte limits. These are implementation safet
 ceilings, not guaranteed performance targets.
 
 Scene manifest/canvas/layer, asset-read and decoded-image/mask ceilings belong to
-the [scene asset contract](../../WSS-SCENE-FORMAT.md#asset-and-resource-boundary).
+the [scene asset contract](../formats/WSS-SCENE-FORMAT.md#asset-and-resource-boundary).
 Vector/region texture limits belong to [Flow](FLOW.md); editor session/staging/working
 limits to [Flow resource lifetime](../FLOW-RESOURCE-LIFETIME.md).
 Rain and CursorTrail have separate layer contracts, coordinates and blend rules:
-see [Rain](RAIN.md) and [Trail](../../WSS-TRAIL.md).
+see [Rain](RAIN.md) and [Trail](WSS-TRAIL.md).
 Playback clock, pause/resume and preview ownership belong to
 [architecture](../ARCHITECTURE.md#playback-apply-and-preview).

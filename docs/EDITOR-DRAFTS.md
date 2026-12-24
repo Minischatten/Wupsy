@@ -53,7 +53,7 @@ One line of valid JSON with fixed field order:
 
 - The digest covers every byte after the `sha256` field. It is checked before anything is
   parsed and does not depend on re-encoding.
-- `scene` is the canonical [scene format](../WSS-SCENE-FORMAT.md), at most 2 MiB.
+- `scene` is the canonical [scene format](formats/WSS-SCENE-FORMAT.md), at most 2 MiB.
 - `info` holds the title, the base, the resource list, the time of the last change of content
   and the Wupsy version. Unknown fields are refused.
 - The base is either a library wallpaper (identifier, fingerprint of its scene file, one digest

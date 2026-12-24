@@ -21,8 +21,8 @@ Effektspezifische Budgets und Beziehungen zwischen Feldern gelten zusätzlich.
   und Frequenzwerte, Seeds und Stückzahlen ohne räumliche Transformation.
 
 Grundlage sind die Inspector-Controls in `Sources/Wupsy`, deren Bereiche,
-`Resources/Localizable.xcstrings`, die [WSS-Spezifikation](../WSS-SCENE-FORMAT.md),
-die [Effektverträge](effects) und der [CursorTrail-Vertrag](../WSS-TRAIL.md).
+`Resources/Localizable.xcstrings`, die [WSS-Spezifikation](formats/WSS-SCENE-FORMAT.md),
+die [Effektverträge](effects) und der [CursorTrail-Vertrag](effects/WSS-TRAIL.md).
 Native Farbfelder öffnen die macOS-Farbauswahl. Der Inspector besitzt dafür
 keine eigenen numerischen RGB-Eingabefelder. Ebenso sind Rain-Seed und
 Rain-Deckkraftspanne, CursorTrail-Emissionsrate, Ausblendzeiten und Seed

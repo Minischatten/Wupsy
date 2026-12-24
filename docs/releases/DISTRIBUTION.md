@@ -29,7 +29,7 @@ The app embeds the official [Sparkle](https://sparkle-project.org/) 2.11.1 packa
 - `python3 scripts/test-verify-app.py <Wupsy.app>` proves that damaged or relaxed copies are rejected.
 - SwiftPM looks for GitHub credentials in the keychain when it downloads the archive and can wait for a macOS prompt. The download is public. The build scripts turn this off; for other first builds run `swift package --disable-keychain --disable-netrc resolve` once.
 
-A new Sparkle version needs a separate decision: new address and checksum, `SPARKLE_DIGEST` (`verify-app.py --digest <Sparkle.framework>`), license text, and the binding [recheck of the late withdrawal](CONTRIBUTING.md#recheck-after-every-sparkle-update) with real update installations.
+A new Sparkle version needs a separate decision: new address and checksum, `SPARKLE_DIGEST` (`verify-app.py --digest <Sparkle.framework>`), license text, and the binding [recheck of the late withdrawal](../../CONTRIBUTING.md#recheck-after-every-sparkle-update) with real update installations.
 
 Wallpaper files are never included. New wallpaper imports are copied into the user’s managed Application Support library; historical external entries retain their existing paths.
 
@@ -37,7 +37,7 @@ Wallpaper files are never included. New wallpaper imports are copied into the us
 
 Binding for every release from the first one that contains the production key. Installed copies accept an
 update only if both the feed and the DMG carry a valid Ed25519 signature of the key inside the installed app.
-Personal steps are in the [checklist](docs/UPDATE-CHECKLISTE.md) (German).
+Personal steps are in the [checklist](../UPDATE-CHECKLISTE.md) (German).
 
 ### Responsibilities
 
@@ -115,7 +115,7 @@ A missing or swapped language always stops a release. The app still shows the ot
 that fallback is only for unexpected cases and never a reason to publish.
 
 The checks prevent faulty releases. They do not remove the known runtime risks of Sparkle during an installation
-(see [architecture](docs/ARCHITECTURE.md#update-installation)).
+(see [architecture](../ARCHITECTURE.md#update-installation)).
 
 Tests: `<layout python> scripts/test-update-release.py <DMG from build-dmg.sh>` runs the complete way and all
 counter-checks with a throwaway key, without keychain or network. Run it after every change to these scripts and
@@ -169,14 +169,14 @@ Do not commit certificates, private keys, provisioning files, Keychain databases
 
 ## GitHub releases
 
-The `macOS` workflow in `.github/workflows/ci.yml` runs only through `workflow_dispatch`; pushes and pull requests do not start it. The project maintainer triggers runs; development agents never start, query, monitor or wait for them ([binding rules](PROJECT.md#testing-and-github-ci)). A complete run is mandatory before every release.
+The `macOS` workflow in `.github/workflows/ci.yml` runs only through `workflow_dispatch`; pushes and pull requests do not start it. The project maintainer triggers runs; development agents never start, query, monitor or wait for them ([binding rules](../../PROJECT.md#testing-and-github-ci)). A complete run is mandatory before every release.
 
 Before the final CI run, complete the [compiler and formatter compatibility
-checks](CONTRIBUTING.md#compiler-compatibility-check) on the compatible toolchain
-and the [physical Mac presentation checks](docs/METAL-PRESENTATION.md#tests-that-require-presentation).
+checks](../../CONTRIBUTING.md#compiler-compatibility-check) on the compatible toolchain
+and the [physical Mac presentation checks](../METAL-PRESENTATION.md#tests-that-require-presentation).
 The full unfiltered local regression on a physical Mac is mandatory. In the release
 record, identify the tested commit, machine, log and passing result for each
-[desktop test](scripts/ci-desktop-tests.txt). Verify one start and one successful
+[desktop test](../../scripts/ci-desktop-tests.txt). Verify one start and one successful
 completion per identity. Missing, skipped or failed cases block release. If the
 candidate changed, document both commits and check the diff including product
 code, test helpers, fixtures and build settings. Renew the physical checks if
@@ -202,8 +202,8 @@ The artifact is uploaded whatever the test jobs do. A failed check in steps 1–
 
 1. Check out the same commit.
 2. Register the app's document and drag types with Launch Services (`scripts/register-test-app.sh`), from the same Info.plist as the release build, so that the tests, which run outside the app bundle, find them.
-3. Build the tests with the [optimized debug test build](CONTRIBUTING.md#optimized-test-build) options (`--build-system swiftbuild --jobs 2 -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug`). Assertions and standard library debug checks stay active; never use plain `-O`.
-4. List the suite, select the part and upload the selection ([split test run](CONTRIBUTING.md#split-test-run-and-resource-log-in-ci)).
+3. Build the tests with the [optimized debug test build](../../CONTRIBUTING.md#optimized-test-build) options (`--build-system swiftbuild --jobs 2 -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug`). Assertions and standard library debug checks stay active; never use plain `-O`.
+4. List the suite, select the part and upload the selection ([split test run](../../CONTRIBUTING.md#split-test-run-and-resource-log-in-ci)).
 5. Run the part. Require successful execution, the expected XCTest totals and exactly one start and completion per selected identity. The slider press without a value change must pass.
 
 **Release gate** (`release-gate`, on `ubuntu-latest`) runs after the three jobs, also after failures, and fails unless all of these hold for the run's commit (`scripts/ci-release-gate.sh check`):
@@ -233,7 +233,7 @@ The build scripts fail unless these checks pass:
 already built. It starts no product build and no test run, and it leaves the DMG,
 its checksum file and the checkout unchanged. It creates no replacement app or DMG.
 Run it in the macOS 26 VM from a clean checkout of the release commit (see
-[source synchronization](CONTRIBUTING.md#source-synchronization)); the script comes
+[source synchronization](../../CONTRIBUTING.md#source-synchronization)); the script comes
 from that checkout. The final release check requires a confirmed manual acceptance
 file; a purely technical check must be requested explicitly and is never a release
 approval ([acceptance file](#manual-release-acceptance)).
@@ -354,7 +354,7 @@ that rests on the confirming person. The release approval stays with the maintai
 
 Before step 1, change the version-dependent values in one preparation commit: `VERSION`, the default `BUILD_NUMBER` in `scripts/config.sh` (it rises by one per release, CI sets none), the expected values in `OverviewActionsTests.testBuildMetadataDefaults` and the defaults of the full mode in `scripts/verify-release-vm.sh`. Everything else (Info.plist, DMG name, About window, update check) is derived.
 
-1. If Swift code changed since the last successful check, run the [compiler compatibility check](CONTRIBUTING.md#compiler-compatibility-check) in the macOS 26 VM first.
+1. If Swift code changed since the last successful check, run the [compiler compatibility check](../../CONTRIBUTING.md#compiler-compatibility-check) in the macOS 26 VM first.
 2. Push the intended source commit to `main` and note its full SHA.
 3. In GitHub, open **Actions → macOS → Run workflow**, select `main` and start one run. Confirm that the run's commit matches the intended SHA.
 4. Wait for the run to finish with a successful **Release gate** job. If a job failed or was aborted, **Re-run failed jobs** in the same run is allowed; start a new run instead after a code change.
@@ -365,11 +365,11 @@ Before step 1, change the version-dependent values in one preparation commit: `V
    shasum -a 256 -c Wupsy-*.dmg.sha256
    ```
 
-Test the downloaded DMG's installation and app startup before release. A maintainer then creates the release tag at the exact source commit used by the successful run and uploads the verified DMG, its matching `.sha256` file and the signed `appcast.xml` to a draft release as described in [signed updates](#signed-updates), rather than uploading the enclosing Actions artifact ZIP. The checksum refers to the DMG, not the artifact ZIP. Further release obligations (README files, website) are in [PROJECT.md](PROJECT.md#releases).
+Test the downloaded DMG's installation and app startup before release. A maintainer then creates the release tag at the exact source commit used by the successful run and uploads the verified DMG, its matching `.sha256` file and the signed `appcast.xml` to a draft release as described in [signed updates](#signed-updates), rather than uploading the enclosing Actions artifact ZIP. The checksum refers to the DMG, not the artifact ZIP. Further release obligations (README files, website) are in [PROJECT.md](../../PROJECT.md#releases).
 
 CI uses no signing secrets, neither for Apple nor for updates. It uploads development artifacts only; it does not create tags, publish GitHub releases or notarize the app. Preview releases must say they are ad-hoc signed, not Developer ID signed and not notarized. Verify that no personal wallpaper assets or local paths enter the archive. The local build procedure above remains an alternative for maintainers.
 
-See [third-party notices](THIRD-PARTY-NOTICES.md) for current attribution and historical provenance limits. No personal wallpaper media is included. Branding reuse is separately described in [German](BRANDING.md) and [English](BRANDING.en.md), subject to existing rights.
+See [third-party notices](../../THIRD-PARTY-NOTICES.md) for current attribution and historical provenance limits. No personal wallpaper media is included. Branding reuse is separately described in [German](../../BRANDING.md) and [English](../../BRANDING.en.md), subject to existing rights.
 
 ## Distribution branding
 

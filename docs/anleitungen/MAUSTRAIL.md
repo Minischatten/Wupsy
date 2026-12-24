@@ -50,4 +50,4 @@ Die folgenden Werte sind Vorschläge innerhalb der zulässigen Bereiche. Passe s
 - **Der Trail wirkt eckig.** Erhöhe die **Kurvenauslenkung** leicht.
 - **Ich möchte nur eine Farbe.** Stelle beide Farben auf dieselbe Farbe.
 
-[Zur deutschen Editor-Anleitung](EDITOR.de.md) · [Technische Dokumentation zum Maustrail](../../WSS-TRAIL.md)
+[Zur deutschen Editor-Anleitung](EDITOR.de.md) · [Technische Dokumentation zum Maustrail](../effects/WSS-TRAIL.md)

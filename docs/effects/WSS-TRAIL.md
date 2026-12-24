@@ -1,6 +1,6 @@
 # Native WSS cursor trail
 
-The native, texture-free cursorTrail layer is editable in Wupsy. Its mathematical geometry and historical provenance limits are described in [the curve contract](docs/CURSOR-TRAIL-CURVES.md). No reference images, video pixels, captured pointer tracks or external curve implementation are included.
+The native, texture-free cursorTrail layer is editable in Wupsy. Its mathematical geometry and historical provenance limits are described in [the curve contract](../CURSOR-TRAIL-CURVES.md). No reference images, video pixels, captured pointer tracks or external curve implementation are included.
 
 ## Parameter contract
 
@@ -41,7 +41,7 @@ the integrated native player resets state on stop/restart and wallpaper changes.
 These are documented native choices, not claims of exact historical WE behavior.
 
 Connection geometry, subdivisions, normals and Float-order compatibility are defined
-in the [curve contract](docs/CURSOR-TRAIL-CURVES.md#mathematical-requirements).
+in the [curve contract](../CURSOR-TRAIL-CURVES.md#mathematical-requirements).
 `curveSmoothing` changes handle reach, not temporal smoothing; zero stays on the chord,
 larger values may overshoot. Color/alpha interpolation and configured width are unchanged.
 The geometry helper knows no ages or opacity values. The retained default is a
@@ -87,7 +87,7 @@ document; cursor position and runtime history are never persisted.
 }
 ```
 
-See the [scene format](WSS-SCENE-FORMAT.md) for the surrounding document grammar.
+See the [scene format](../formats/WSS-SCENE-FORMAT.md) for the surrounding document grammar.
 
 ## Repeatable QA
 
@@ -128,7 +128,7 @@ New layers use length clamp(0.25*min(canvas),1,4096), width
 clamp(min(canvas)/180,2,24), lifetime 1, emissionRate 32, fades 0.1/0.9,
 opacity 1, edgeSoftness 0.65, seed 1 and two linear colors (0,0.7,1)/(1,0.25,0).
 These concrete canvas-derived values are stored only when adding a new layer.
-Total lifetime × emissionRate across all trail layers is limited to 4096; the [scene layer budget](WSS-SCENE-FORMAT.md#canvas-and-layers) also applies.
+Total lifetime × emissionRate across all trail layers is limited to 4096; the [scene layer budget](../formats/WSS-SCENE-FORMAT.md#canvas-and-layers) also applies.
 
 Only the shared local-pointer live preview animates trails; cursor movement does
 not mutate documents. Parameter/structure changes may replace the player and clear

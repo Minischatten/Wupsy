@@ -54,7 +54,7 @@ GIF animation, MP4 playback with quality settings, and local web wallpapers were
 
 A selected HTML file is imported **alone**; nothing else from its folder is copied. If a web wallpaper uses further local files such as stylesheets, scripts or images, import its whole project folder, with `index.html` at the top level. Folder import copies everything in the folder, so select only a folder that belongs to the wallpaper.
 
-Web wallpapers play local projects on the desktop. Their scripts may access the network. WSS projects require their referenced assets. WSS errors during import, wallpaper preparation or editor opening provide guidance and copyable technical details. Wallpaper Engine projects, PKG/TEX files and arbitrary external shaders are unsupported. Older Wupsy versions may reject scenes that use newer features. Use only content you have permission to use. Personal wallpaper photos and masks are not included. [Scene support](SCENE-SUPPORT.md) · [WSS format](WSS-SCENE-FORMAT.md)
+Web wallpapers play local projects on the desktop. Their scripts may access the network. WSS projects require their referenced assets. WSS errors during import, wallpaper preparation or editor opening provide guidance and copyable technical details. Wallpaper Engine projects, PKG/TEX files and arbitrary external shaders are unsupported. Older Wupsy versions may reject scenes that use newer features. Use only content you have permission to use. Personal wallpaper photos and masks are not included. [Scene support](docs/formats/SCENE-SUPPORT.md) · [WSS format](docs/formats/WSS-SCENE-FORMAT.md)
 
 ## Built-in wallpaper editor
 
@@ -97,17 +97,17 @@ Use the gauge in Live Preview to open optional frame, CPU and memory diagnostics
 
 Older versions that support Slime can still reject scenes with drains or target puddles.
 
-[All guides](docs/anleitungen/GUIDE.md#guides-for-every-topic) · [Particles](docs/anleitungen/PARTICLES.md) · [Bubbles](docs/anleitungen/BUBBLES.md) · [Slime guide](docs/anleitungen/SLIME.md) · [Music Notes guide](docs/anleitungen/MUSIC-NOTES.md) · [Effect index](WSS-EFFECTS.md) · [Cursor Trail](WSS-TRAIL.md)
+[All guides](docs/anleitungen/GUIDE.md#guides-for-every-topic) · [Particles](docs/anleitungen/PARTICLES.md) · [Bubbles](docs/anleitungen/BUBBLES.md) · [Slime guide](docs/anleitungen/SLIME.md) · [Music Notes guide](docs/anleitungen/MUSIC-NOTES.md) · [Effect index](docs/effects/WSS-EFFECTS.md) · [Cursor Trail](docs/effects/WSS-TRAIL.md)
 
 ## Desktop widgets
 
-Add widgets for time, date, CPU usage, estimated memory use and network activity. Choose **Edit on desktop** to arrange enabled widgets, then choose **Done**. You can also create a local HTML/CSS widget and import or export its package. Custom widgets run offline. [Widget package guide](WIDGETS.md)
+Add widgets for time, date, CPU usage, estimated memory use and network activity. Choose **Edit on desktop** to arrange enabled widgets, then choose **Done**. You can also create a local HTML/CSS widget and import or export its package. Custom widgets run offline. [Widget package guide](docs/formats/WIDGETS.md)
 
 ## Data and backups
 
 Wupsy uses `~/Library/Application Support/Wupsy`, `~/Library/Caches/Wupsy` and the preference domain `com.wirdschonsoftware.wupsy`. It does not search for or migrate Ambient data. Native scenes are stored under `Wallpapers/WSS/`, media under `Wallpapers/Media/` and web wallpapers under `Wallpapers/Web/`.
 
-Create and restore library backups from Settings. Backups are unencrypted and can contain private media, web sources and metadata. Store them privately. Restore replaces the library after confirmation, handles open editor sessions and requires restarting Wupsy. It leaves backed-up wallpapers and playlists inactive. Backups capture saved projects without unsaved editor drafts or Undo history. To restore a backup, Wupsy must also support the scene features inside it. [Backup format](BACKUP-FORMAT.md) · [Restore safety](RESTORE-TRANSACTION.md)
+Create and restore library backups from Settings. Backups are unencrypted and can contain private media, web sources and metadata. Store them privately. Restore replaces the library after confirmation, handles open editor sessions and requires restarting Wupsy. It leaves backed-up wallpapers and playlists inactive. Backups capture saved projects without unsaved editor drafts or Undo history. To restore a backup, Wupsy must also support the scene features inside it. [Backup format](docs/formats/BACKUP-FORMAT.md) · [Restore safety](docs/formats/RESTORE-TRANSACTION.md)
 
 Keep a backup made with 0.10.0 before updating. Older versions may reject backups containing linked paths or Music Notes surfaces. If filenames contain decomposable characters such as ä or é, older versions cannot verify or restore new backups.
 
@@ -131,7 +131,7 @@ python3 -m venv .venv
 LAYOUT_PYTHON="$PWD/.venv/bin/python" bash scripts/build-dmg.sh
 ```
 
-See [distribution and signing](DISTRIBUTION.md). Development builds need no signing secrets. [Contributing](CONTRIBUTING.md) covers checks and code layout; [security guidance](SECURITY.md) covers reporting and content trust.
+See [distribution and signing](docs/releases/DISTRIBUTION.md). Development builds need no signing secrets. [Contributing](CONTRIBUTING.md) covers checks and code layout; [security guidance](SECURITY.md) covers reporting and content trust.
 
 [Project guide](PROJECT.md) · [Architecture](docs/ARCHITECTURE.md)
 

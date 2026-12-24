@@ -4,7 +4,7 @@
 
 For future changes, run the same development build on both supported test systems.
 Use synthetic media in a separate test macOS account, as described in
-[the restore acceptance contract](../RESTORE-TRANSACTION.md#safe-manual-acceptance).
+[the restore acceptance contract](formats/RESTORE-TRANSACTION.md#safe-manual-acceptance).
 The app has no general isolated-root launch option. Do not use the production
 library or preferences.
 

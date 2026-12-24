@@ -60,7 +60,7 @@ The version 1 layer object accepts `type`, `visible` (defaults to true),
 optional `mask` and the required `fog` object. The decoder also accepts the
 legacy `preset` values `ground` and `atmosphere` from Wupsy 0.7.0. They have
 no effect on the model or rendering and are omitted on the next save.
-The mask uses the [explicit scalar asset contract](../../WSS-SCENE-FORMAT.md#clouds-and-mask).
+The mask uses the [explicit scalar asset contract](../formats/WSS-SCENE-FORMAT.md#clouds-and-mask).
 Older Wupsy versions reject fog objects containing the new field. Existing
 unmasked projects load without migration. All keys in the following `fog` object are required:
 

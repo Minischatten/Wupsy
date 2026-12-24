@@ -52,7 +52,7 @@ Open/display/save do not add profiles. This is an additive v1 extension;
 older strict readers reject unknown fields.
 
 The optional layer-level `mask` uses the native image descriptor; see
-[descriptor, scalar decoding and path contracts](../../WSS-SCENE-FORMAT.md#asset-and-resource-boundary).
+[descriptor, scalar decoding and path contracts](../formats/WSS-SCENE-FORMAT.md#asset-and-resource-boundary).
 Rain has no image/effects fields; only an explicit mask adds an asset dependency.
-Scene-wide asset budgets are in the [scene format](../../WSS-SCENE-FORMAT.md#asset-and-resource-boundary);
+Scene-wide asset budgets are in the [scene format](../formats/WSS-SCENE-FORMAT.md#asset-and-resource-boundary);
 playback time and preview ownership are in [architecture](../ARCHITECTURE.md#playback-apply-and-preview).

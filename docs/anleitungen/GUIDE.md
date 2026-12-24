@@ -28,7 +28,7 @@ All user guides are in this folder, in English and in German.
 | Slime and Slime Puddle | [Slime](SLIME.md) | [Schleim](SCHLEIM.md) |
 | Bubbles | [Bubbles](BUBBLES.md) | [Blasen](BLASEN.md) |
 
-The technical documents for developers are separate and are not needed to use Wupsy: [effect contracts](../../WSS-EFFECTS.md) and the other documents in the repository.
+The technical documents for developers are separate and are not needed to use Wupsy: [effect contracts](../effects/WSS-EFFECTS.md) and the other documents in the repository.
 
 ## Install and update
 
@@ -58,7 +58,7 @@ The Wupsy icon in the menu bar shows what Wupsy is doing at the top and offers:
 
 - **Open Wupsy** opens the main window.
 - **Pause Wallpapers** / **Resume Wallpapers** pauses or continues playback.
-- **Edit Desktop Widgets** arranges the [desktop widgets](../../WIDGETS.md); the item changes to **Done Editing Widgets**.
+- **Edit Desktop Widgets** arranges the [desktop widgets](../formats/WIDGETS.md); the item changes to **Done Editing Widgets**.
 - **Open Editors** appears while editors are open and brings a covered or minimized editor to the front.
 - **Unsaved Drafts…** shows changes that Wupsy [kept automatically](EDITOR.md#automatic-drafts) while you edited. A number gives the open drafts.
 - **Settings…**, a manual update check, **About Wupsy** and **Quit Wupsy**.

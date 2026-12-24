@@ -129,5 +129,5 @@ signatures depend on them. Restore to the original paths, because the labs use f
 project, such as the Python installation behind a virtual environment, are not covered by it.
 
 Key material is separate: the production key only as described under [signing
-key](../DISTRIBUTION.md#signing-key), and folders with test keys never unencrypted in a general backup. New key
+key](releases/DISTRIBUTION.md#signing-key), and folders with test keys never unencrypted in a general backup. New key
 material never goes into `Wupsy-Bau`, `dist` or the archive.

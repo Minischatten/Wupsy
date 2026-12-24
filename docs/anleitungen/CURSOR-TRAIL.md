@@ -50,4 +50,4 @@ The values below are suggestions within the allowed ranges. Adjust them to your 
 - **The trail looks angular.** Raise **Curve amount** slightly.
 - **I want one color only.** Set both colors to the same color.
 
-[Back to the English editor guide](EDITOR.md) · [Technical documentation for Cursor Trail](../../WSS-TRAIL.md)
+[Back to the English editor guide](EDITOR.md) · [Technical documentation for Cursor Trail](../effects/WSS-TRAIL.md)

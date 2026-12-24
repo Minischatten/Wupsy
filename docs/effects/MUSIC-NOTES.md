@@ -104,7 +104,7 @@ It retains the movement rectangle, layer order, visibility and any saved curve.
 
 ## Surface rendering
 
-The [optional surface](../../WSS-SCENE-FORMAT.md#music-notes-surface) uses the same local coordinates
+The [optional surface](../formats/WSS-SCENE-FORMAT.md#music-notes-surface) uses the same local coordinates
 in regional and path draws, including free and anchored symbols. Atlas coverage remains independent.
 Use the original quad corners with Y flipped. `stretch` uses that full UV range. For `fill`, scale the
 offset from the center by (min(1,r), min(1,1/r)), where r is symbol aspect (clef 0.5, others 1) divided
@@ -455,7 +455,7 @@ the layer's canvas transform and are not part of this contract.
 
 Path groups: the optional layer key `pathLink` links Music Notes, Slime and
 Bézier Particles layers that share one path geometry; the invariant and its
-validation (`WSSPathLink.swift`) are in the [scene format](../../WSS-SCENE-FORMAT.md#path-groups).
+validation (`WSSPathLink.swift`) are in the [scene format](../formats/WSS-SCENE-FORMAT.md#path-groups).
 The path tools edit a whole group (`WSSPathGroupChange.swift`): dragging anchors
 and grips, inserting, removing and smoothing anchors, templates, opening and
 closing, and drawing or extending with the pen write the new anchors, `closed`

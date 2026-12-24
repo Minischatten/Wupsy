@@ -351,7 +351,7 @@ Save As creates an independently owned managed project, limited to 512 MiB, with
 
 After a successful Save, Wupsy removes files from the wallpaper's project that the saved state no longer uses, for example a replaced image. Undo and Redo keep working until you close the editor, and a further Save after Undo puts the files back. Your original files outside the library are never touched. Files whose origin Wupsy cannot prove stay.
 
-Closing resolves unsaved changes. A library backup captures the saved state, not the [automatic drafts](#automatic-drafts) or Undo history. Restore resolves all editors and drains runtime before irreversible publication, then requires quitting/reopening. See [architecture](../ARCHITECTURE.md), [backup](../../BACKUP-FORMAT.md) and [restore](../../RESTORE-TRANSACTION.md).
+Closing resolves unsaved changes. A library backup captures the saved state, not the [automatic drafts](#automatic-drafts) or Undo history. Restore resolves all editors and drains runtime before irreversible publication, then requires quitting/reopening. See [architecture](../ARCHITECTURE.md), [backup](../formats/BACKUP-FORMAT.md) and [restore](../formats/RESTORE-TRANSACTION.md).
 
 Managed static images can be opened with “Edit Wallpaper…” as independent WSS drafts. First Save offers an additional scene (default) or replacement of the original entry. Reopening the same source focuses its existing editor session. Only single-image inputs are accepted; multipage TIFFs are rejected. Normalization uses eight-bit sRGB PNG, so HDR/wide-gamut fidelity is not preserved. Source provenance remains session-only and is not encoded in scene JSON.
 

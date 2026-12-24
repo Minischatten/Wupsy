@@ -1,7 +1,7 @@
 # Checkliste: Signaturschlüssel und Veröffentlichung
 
 Persönliche Schritte des Projektverantwortlichen. Hintergründe und Regeln stehen in
-[DISTRIBUTION.md](../DISTRIBUTION.md#signed-updates). Alle Befehle laufen im Projektordner, in einem eigenen
+[DISTRIBUTION.md](releases/DISTRIBUTION.md#signed-updates). Alle Befehle laufen im Projektordner, in einem eigenen
 Terminalfenster.
 
 Private Schlüssel und Kennwörter nie in einen Chat, eine Datei oder ein Bildschirmfoto übernehmen. Der öffentliche
@@ -69,7 +69,7 @@ Den Schlüssel im Schlüsselbund nie löschen, auch nicht zur Probe. Auf einem n
 8. [ ] Mit einer installierten vorherigen Version nach Updates suchen und das Update installieren.
 
 Bei **ABBRUCH** nichts veröffentlichen und keine Datei von Hand anpassen. Das Vorgehen steht unter
-[fehlerhafte Releases](../DISTRIBUTION.md#incomplete-or-faulty-releases).
+[fehlerhafte Releases](releases/DISTRIBUTION.md#incomplete-or-faulty-releases).
 
 ## Nach der Veröffentlichung: Bauordner prüfen
 
@@ -98,6 +98,6 @@ Schritte 1 bis 7 löschen nichts.
 
 - **Mac verloren oder Schlüsselbund gelöscht:** mit `restore` aus KeePassXC zurückholen.
 - **Schlüssel vielleicht in fremden Händen:** nichts mehr veröffentlichen, GitHub-Konto sichern, dann
-  [Schlüssel wechseln](../DISTRIBUTION.md#signing-key).
+  [Schlüssel wechseln](releases/DISTRIBUTION.md#signing-key).
 - **Schlüssel und alle Sicherungen verloren:** Bestehende Installationen bekommen keine Updates mehr. Neuer
   Schlüssel, neuer Release, einmalige manuelle Installation für alle.

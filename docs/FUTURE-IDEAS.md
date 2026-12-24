@@ -2,7 +2,7 @@
 
 Feature ideas that are not implemented. Except for the mandatory section for 0.11.1
 below, nothing here is part of the current release scope: the ordered next work and the approval rules are in the
-[release plan](../PROJECT.md#release-plan). Deferred does not mean fixed,
+[open work](../PROJECT.md#open-work). Deferred does not mean fixed,
 discarded or forgotten.
 
 ## Mandatory before 0.11.1
@@ -90,7 +90,7 @@ object (start and end, width at both, number and sense of turns, generated ancho
 and depth changes), then editable with the existing tools, possibly shared by
 Slime and Music Notes and within the anchor and depth change limits. The parametric
 spiral generator for spatial Bézier paths is the planned order after the air and
-soap bubbles ([release plan](../PROJECT.md#release-plan)); the other points stay
+soap bubbles ([open work](../PROJECT.md#open-work)); the other points stay
 open.
 
 ### Extended slime drain
