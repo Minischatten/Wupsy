@@ -10,20 +10,30 @@ enum WSSAssetPublication {
         checkpoint: WSSManifestWriter.Checkpoint?, verifyTarget: () throws -> Void
     ) throws {
         let parts = generation.path.split(separator: "/").map(String.init)
-        guard parts.count == 2, parts[0] == "assets", parts[1].hasPrefix("editor-"),
-            parts[1].hasSuffix("." + generation.kind.fileExtension)
+        guard
+            generation.isOriginal
+                || (parts.count == 2 && parts[0] == "assets" && parts[1].hasPrefix("editor-")
+                    && parts[1].hasSuffix("." + generation.kind.fileExtension))
         else { throw WSSImageImportError.storage }
-        if mkdirat(root, "assets", mode_t(0o755)) != 0, errno != EEXIST {
-            throw WSSImageImportError.storage
-        }
-        let folder = openat(root, "assets", O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
-        guard folder >= 0 else { throw WSSImageImportError.storage }
-        defer { Darwin.close(folder) }
+        do {
+            try WSSResourceCleanup.withFolder(of: generation.path, below: root, create: true) {
+                try install(
+                    generation, directory: root, folder: $0, name: $1, identity: identity,
+                    checkpoint: checkpoint, verifyTarget: verifyTarget)
+            }
+        } catch is EditorDraftError { throw WSSImageImportError.storage }
+        WSSRemovedResources.shared.forget(
+            generation.path, project: URL(fileURLWithPath: identity.root))
+    }
+    private static func install(
+        _ generation: WSSImageGeneration, directory root: Int32, folder: Int32, name: String,
+        identity: WSSProjectDiskBasis.Identity,
+        checkpoint: WSSManifestWriter.Checkpoint?, verifyTarget: () throws -> Void
+    ) throws {
         var folderInfo = stat()
         guard fstat(folder, &folderInfo) == 0, folderInfo.st_uid == geteuid() else {
             throw WSSImageImportError.storage
         }
-        let name = parts[1]
         // Retry may reuse ONLY an inode this exact generation published itself in
         // this project. Fingerprint equality alone never establishes ownership.
         let existing = openat(folder, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
@@ -40,13 +50,25 @@ enum WSSAssetPublication {
         }
         guard errno == ENOENT else { throw WSSImageImportError.storage }
         let temp = ".wss-asset-" + UUID().uuidString
-        var fd = openat(folder, temp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, mode_t(0o600))
+        let cloned = generation.isOriginal && clone(generation, to: temp, in: folder)
+        var fd =
+            cloned
+            ? openat(folder, temp, O_RDONLY | O_NOFOLLOW)
+            : openat(folder, temp, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, mode_t(0o600))
         guard fd >= 0 else { throw WSSImageImportError.storage }
         var ownsTemp = true
         defer { if fd >= 0 { Darwin.close(fd) } }
         do {
             try checkpoint?(.assetWrite)
-            try WSSAssetIO.write(generation.read(), to: fd, checkpoint: checkpoint)
+            if cloned {
+                guard
+                    WSSContentFingerprint(
+                        try WSSAssetIO.read(fd, limit: generation.fingerprint.byteCount))
+                        == generation.fingerprint
+                else { throw WSSStagingError.changed }
+            } else {
+                try WSSAssetIO.write(generation.read(), to: fd, checkpoint: checkpoint)
+            }
             guard fchmod(fd, mode_t(0o444)) == 0, fsync(fd) == 0 else {
                 throw WSSImageImportError.storage
             }
@@ -59,11 +81,10 @@ enum WSSAssetPublication {
             try checkpoint?(.assetPublish)
             try verifyTarget()
             // Ensure the pinned assets directory is still the authoritative one.
-            let current = openat(root, "assets", O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
-            guard current >= 0 else { throw WSSImageImportError.storage }
             var currentInfo = stat()
-            let checked = fstat(current, &currentInfo)
-            Darwin.close(current)
+            let checked = try WSSResourceCleanup.withFolder(of: generation.path, below: root) {
+                current, _ in fstat(current, &currentInfo)
+            }
             guard checked == 0, currentInfo.st_ino == folderInfo.st_ino,
                 currentInfo.st_dev == folderInfo.st_dev, currentInfo.st_uid == geteuid()
             else { throw WSSImageImportError.storage }
@@ -82,5 +103,13 @@ enum WSSAssetPublication {
             }
             throw error
         }
+    }
+    /// A returning file shares its content with the session. False leads to a full write.
+    private static func clone(_ generation: WSSImageGeneration, to name: String, in folder: Int32)
+        -> Bool
+    {
+        guard let source = try? generation.openChecked() else { return false }
+        defer { Darwin.close(source) }
+        return fclonefileat(source, folder, name, 0) == 0
     }
 }

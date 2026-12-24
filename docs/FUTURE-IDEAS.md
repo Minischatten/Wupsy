@@ -9,36 +9,8 @@ discarded or forgotten.
 
 ### Safe cleanup of unused resources and orphaned folders
 
-Recorded on 2026-12-23. Binding development section after E7 of the
-[automatic editor drafts](EDITOR-DRAFTS.md#open-sections) and before the release of
-0.11.1. Neither analysis nor implementation has started; both need a separate order.
-
-Existing defect, observed in regular use: after replacing a background picture and
-saving successfully, the original picture file that is no longer used stays in the
-wallpaper folder. This matches the finding from E3 that a regular save removes no old
-resources. E5 also showed that an import cut off by the end of the process leaves an
-unfinished `.import-…` folder in the library.
-
-To examine in particular:
-
-- Pictures, masks, direction fields and other resources that are no longer referenced.
-- Protection of the Undo and Redo history.
-- Protection of running previews and active access to resources.
-- Cleanup only after a successful save.
-- Leftovers that already exist in the library.
-- Unfinished import folders after a process end, as found in E5.
-- Effects on backup, export and the automatic editor drafts.
-- Protection of unknown and foreign files.
-
-Added on 2026-12-24 after E7: orphaned temporary working folders of the editor
-(`wupsy-editor-…` and `.wupsy-draft-…`) in the user's temporary directory. They
-[stay after a crash](EDITOR-TEMPORARY-FILES.md). The E7 checks, with many deliberate process
-ends, left 1,063 folders of about 4.9 GB, mostly from tests. To examine and then clean up safely:
-
-- Distinguish reliably between folders that are really orphaned and folders still used by
-  a running Wupsy process, including a second instance.
-- Never delete a folder because of its name or age alone.
-- If it is not certain that a folder is orphaned, it stays.
+Mandatory before the release of 0.11.1. Approved decisions, contract, remaining sections and the
+observation about replaced library pictures: [cleanup contract](WSS-RESOURCE-CLEANUP.md).
 
 ## Later versions
 

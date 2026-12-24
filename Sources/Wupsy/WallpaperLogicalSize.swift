@@ -27,6 +27,8 @@ enum WallpaperLogicalSize {
             guard item.url.lastPathComponent == "scene.wss.json",
                 item.url.deletingLastPathComponent().path == root.path
             else { throw Failure.unsafe }
+            let lock = WSSProjectLock.reading(root)
+            defer { lock?.release() }
             let fd = try WSSAssetIO.directory(root)
             defer { close(fd) }
             let entry = try openFile(fd, "scene.wss.json")

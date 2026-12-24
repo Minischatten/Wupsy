@@ -449,6 +449,8 @@ actor ManagedWallpaperStore {
     /// nothing else. Sources are opened without following links.
     private static func copyScene(from root: URL, to staging: URL) throws {
         let manifest = "scene.wss.json"
+        let lock = WSSProjectLock.reading(root)
+        defer { lock?.release() }
         let bytes = try WSSNativeAssets(root: root).read(
             manifest, limit: WSSSceneDocumentV1.byteLimit)
         let document = try WSSSceneDocumentV1.decode(data: bytes)

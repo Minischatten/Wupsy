@@ -233,10 +233,12 @@ import XCTest
         XCTAssertTrue(saved)
         XCTAssertEqual(
             try WSSSceneDocumentV1.load(entry: helper.item.url, root: project.handle.root), deleted)
+        // The mask left the scene and the folder, but not the Undo history.
         for path in paths {
-            XCTAssertTrue(
+            XCTAssertEqual(
                 FileManager.default.fileExists(
-                    atPath: project.handle.root.appendingPathComponent(path).path))
+                    atPath: project.handle.root.appendingPathComponent(path).path),
+                deleted.referencedPaths.contains(path))
         }
         doc.undoManager.undo()
         XCTAssertEqual(doc.state.workingModel, before)

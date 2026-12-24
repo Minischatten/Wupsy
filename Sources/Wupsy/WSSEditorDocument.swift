@@ -282,6 +282,10 @@ import SwiftUI
     var publishDraft: PublishDraft?
     private(set) var draftPublicationReceipt: WSSSaveAsReceipt?
     private var draftCleanupTask: Task<Void, Never>?
+    /// Removes files that had to stay as long as Undo could need them.
+    var cleanUpResources: ((WSSResourceCleanup.Request, WSSProjectDiskBasis) async -> Void)?
+    /// Held for the whole session, so that no other process removes files this editor uses.
+    private var projectLock: WSSProjectLock?
     var requestSaveAs: (() async -> Bool)?
     var chooseFirstSaveName: ((String) async -> String?)?
     var chooseSaveAsName: ((String) async -> String?)?
@@ -388,6 +392,7 @@ import SwiftUI
         previewResources = project.resources
         undoManager.groupsByEvent = false
         self.project = project
+        projectLock = project.lock
         if let front = project.scene.layers.last, front.visible,
             front.isPositionableRegion || front.hasBubblesSourceHandles
         {
@@ -562,6 +567,8 @@ import SwiftUI
         previewTask = nil
         desiredPreview = nil
         let owner = project.handle.draftOwner
+        let cleanUp = cleanUpResources
+        cleanUpResources = nil
         do {
             let masks = maskSessionStorage
             let directions = directionSessionStorage
@@ -579,6 +586,17 @@ import SwiftUI
                 do { try owner?.discard() } catch {
                     NSLog("Wupsy: owned draft cleanup failed: %@", error.localizedDescription)
                 }
+                let lock = self.projectLock
+                self.projectLock = nil
+                if let cleanUp,
+                    let request = self.state.retained.finalRequest(
+                        lock: lock,
+                        needed: self.state.savedModel.referencedPaths.union(
+                            self.state.workingModel.referencedPaths))
+                {
+                    await cleanUp(request, self.state.diskBasis)
+                }
+                lock?.release()
             }
         }
         state.close()
@@ -937,7 +955,7 @@ import SwiftUI
                 guard !closed, !importingImage, finishEditing() else { return false }
                 if project.handle.origin == .draft { return await saveDraft() }
                 guard isDirty else { return true }
-                guard let saveService, let snapshot = state.beginSave() else { return false }
+                guard let saveService, var snapshot = state.beginSave() else { return false }
                 savingIdentity = identity
                 saving = true
                 let task = Task { [weak self] in
@@ -948,7 +966,9 @@ import SwiftUI
                         savingIdentity = nil
                     }
                     do {
+                        snapshot.cleanup = await prepareCleanup(snapshot)
                         let receipt = try await saveService(snapshot)
+                        if let result = receipt.cleanup { state.retained.finish(result) }
                         guard !closed else { return false }
                         state.accept(receipt)
                         restoration = nil
@@ -973,6 +993,21 @@ import SwiftUI
                 return await task.value
 
             }) ?? false
+    }
+    /// Secures what the save drops, away from the main actor: Undo still needs it.
+    private func prepareCleanup(_ snapshot: WSSSaveSnapshot) async -> WSSResourceCleanup.Request {
+        let retained = state.retained
+        let session = state.sessionAssets
+        let root = project.handle.root
+        let lock = projectLock
+        var request = await Task.detached(priority: .userInitiated) {
+            let candidates = retained.prepare(snapshot, session: session, root: root)
+            return WSSResourceCleanup.Request(
+                candidates: candidates, lock: lock ?? .reading(root))
+        }.value
+        projectLock = request.lock
+        request.reserved = state.pathsOnlyOnDisk
+        return request
     }
     private func saveDraft() async -> Bool {
         guard let publishDraft else { return false }
@@ -1029,6 +1064,7 @@ import SwiftUI
                 guard !closed else { return true }
                 // In-place takeover preserves the native window, pan/zoom and its player clock.
                 project = receipt.project
+                projectLock = receipt.project.lock
                 restoration = nil
                 libraryImageSource = nil
                 libraryImageReplacement = nil

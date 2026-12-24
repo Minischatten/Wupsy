@@ -893,7 +893,15 @@ struct WSSNativeAssets: WSSImageAssetSource {
         } catch { throw WSSDocumentError.unsafePath(path) }
         guard let info = try? file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
             info.isRegularFile == true, let size = info.fileSize
-        else { throw WSSDocumentError.missingAsset(path) }
+        else {
+            // A cleanup took the file after this work had captured its scene.
+            guard let generation = WSSRemovedResources.shared.generation(path, project: root)
+            else { throw WSSDocumentError.missingAsset(path) }
+            let bytes = try generation.read()
+            guard bytes.count <= limit else { throw WSSDocumentError.invalid("asset size") }
+            try didRead?(path, bytes)
+            return bytes
+        }
         guard size <= limit else { throw WSSDocumentError.invalid("asset size: " + path) }
         do {
             let bytes = try WSSAssetIO.read(root: directory, path: path, limit: limit)

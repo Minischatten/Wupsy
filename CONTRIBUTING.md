@@ -321,6 +321,6 @@ Preserve saved precision, strict validation, resource limits and immutable asset
 
 Save, Save As, active-wallpaper refresh, playlist switching and restore have distinct commit points. Keep stale-result rejection, cancellation and failure behavior explicit; consult architecture and restore contracts before changing them. Unsupported project data must fail with an actionable error rather than disappear or invoke a fallback converter.
 
-Use independent immutable generations for image/mask/field edits. Do not overwrite original media, remove old generations needed by Undo or perform automatic cleanup of unproven ownership. Filesystem tests must cover failure and symlink/path boundaries.
+Use independent immutable generations for image/mask/field edits. Do not overwrite original media, remove old generations needed by Undo or perform automatic cleanup of unproven ownership; the only permitted removal of resource files follows the [cleanup contract](docs/WSS-RESOURCE-CLEANUP.md). Filesystem tests must cover failure and symlink/path boundaries.
 
 New code/media must have documented origins and compatible permissions; algorithm names alone are not evidence of implementation provenance. Report security issues using [SECURITY.md](SECURITY.md).

@@ -112,6 +112,7 @@ struct WupsyApp: App {
             save: { try await library.saveWSSManifest($0) },
             saveAs: { try await library.saveWSSAs($0) },
             publishDraft: { try await library.publishWSSDraft($0) },
+            cleanUpResources: { await library.cleanUpWSSResources($0, basis: $1) },
             onTermination: { library.prepareToQuit() },
             finishRuntime: { await library.finishVideoPreparations() },
             makeDraftWriter: drafts.map { store in

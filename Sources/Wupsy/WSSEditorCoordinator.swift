@@ -34,6 +34,7 @@ extension WSSEditorWindow {
 @MainActor final class WSSEditorCoordinator: ObservableObject {
     typealias Load = (Wallpaper) async throws -> WSSLoadedEditorProject
     typealias MakeWindow = (WSSEditorDocument, @escaping () -> Void) throws -> any WSSEditorWindow
+    typealias CleanUpResources = (WSSResourceCleanup.Request, WSSProjectDiskBasis) async -> Void
     typealias MakeDraftWriter = @MainActor () -> EditorDraftWriter
     private struct Pending {
         let token: UUID
@@ -92,6 +93,7 @@ extension WSSEditorWindow {
     private let lookup: (UUID) throws -> Wallpaper
     private let libraryTitle: (UUID) -> String?
     private let load: Load
+    private let cleanUpResources: CleanUpResources?
     private let makeWindow: MakeWindow
     private var pending: [UUID: Pending] = [:]
     private var saveAsReservations: Set<UUID> = []
@@ -128,6 +130,7 @@ extension WSSEditorWindow {
         libraryTitle: @escaping (UUID) -> String? = { _ in nil },
         save: WSSEditorDocument.Save? = nil,
         saveAs: SaveAs? = nil, publishDraft: SaveAs? = nil,
+        cleanUpResources: CleanUpResources? = nil,
         onTermination: @escaping () -> Void = {},
         finishRuntime: @escaping () async -> Void = {},
         load: Load? = nil, makeWindow: MakeWindow? = nil,
@@ -143,6 +146,7 @@ extension WSSEditorWindow {
         self.save = save
         self.saveAs = saveAs
         self.publishDraft = publishDraft
+        self.cleanUpResources = cleanUpResources
         self.makeDraftWriter = makeDraftWriter
         self.draftClock = draftClock
         self.recovery = recovery
@@ -308,7 +312,7 @@ extension WSSEditorWindow {
         guard sessions[id] == nil, pending[id] == nil else {
             throw WSSSaveAsError.collision
         }
-        let document = WSSEditorDocument(project: project, save: save)
+        let document = makeDocument(project)
         if let publishDraft {
             document.publishDraft = { snapshot in
                 let receipt = try await publishDraft(snapshot)
@@ -446,7 +450,7 @@ extension WSSEditorWindow {
                 return false
             }
             try claim.folder.hooks.restore(.projectPrepared)
-            let document = WSSEditorDocument(project: project, save: save)
+            let document = makeDocument(project)
             let window: any WSSEditorWindow
             do {
                 do { try document.restore(restoration(of: claim, .original), insertion) } catch {
@@ -568,7 +572,7 @@ extension WSSEditorWindow {
                         pending[id] = nil
                         return
                     }
-                    let document = WSSEditorDocument(project: project, save: save)
+                    let document = makeDocument(project)
                     configureSaveAs(document)
                     let window = try makeWindow(document) { [weak self] in
                         self?.windowClosed(wallpaperID: id)
@@ -585,6 +589,11 @@ extension WSSEditorWindow {
             try await task.value
 
         }
+    }
+    private func makeDocument(_ project: WSSLoadedEditorProject) -> WSSEditorDocument {
+        let document = WSSEditorDocument(project: project, save: save)
+        document.cleanUpResources = cleanUpResources
+        return document
     }
     private func makeSession(
         _ document: WSSEditorDocument, _ window: any WSSEditorWindow, order: Int? = nil,
@@ -767,7 +776,7 @@ extension WSSEditorWindow {
                         target.sceneSource == expected.sceneSource, target.path == expected.path,
                         target.root == expected.root
                     else { throw WSSSaveAsError.invalid }
-                    let replacement = WSSEditorDocument(project: receipt.project, save: save)
+                    let replacement = makeDocument(receipt.project)
                     replacement.playing = document.playing
                     let index = document.selectedLayer
                     if replacement.identity.layers.indices.contains(index) {
@@ -1009,6 +1018,9 @@ extension WSSEditorWindow {
             endDrafts(session)
             session.document.close()
             session.window.close()
+            // Also awaited if `finishTermination` runs only after this.
+            let document = session.document
+            documentDrains.track(Task { await document.closeAndDrainForMaintenance() })
         }
     }
 }

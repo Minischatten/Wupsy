@@ -257,6 +257,7 @@ import XCTest
     }
     func testAddReplaceMultipleGenerationsSaveReopenAndUndoAfterSave() async throws {
         let before = try helper.helper.snapshot()
+        let old = doc.state.savedModel.referencedPaths
         let added = try await generation()
         let replaced = try await generation(10, 16)
         try await doc.installImage(added)
@@ -269,7 +270,9 @@ import XCTest
         XCTAssertEqual(loaded.document, model)
         XCTAssertEqual(Set(loaded.diskBasis.assets.keys), model.referencedPaths)
         for (path, bytes) in before where !path.hasSuffix("scene.wss.json") {
-            XCTAssertEqual(try helper.helper.snapshot()[path], bytes)
+            // The save removes the replaced file; Undo and the next save bring it back.
+            let isReplaced = old.subtracting(model.referencedPaths).contains { path.hasSuffix($0) }
+            XCTAssertEqual(try helper.helper.snapshot()[path], isReplaced ? nil : bytes, path)
         }
         doc.undoManager.undo()
         XCTAssertTrue(doc.isDirty)
@@ -277,6 +280,10 @@ import XCTest
         XCTAssertTrue(doc.previewIsCurrent)
         let resaved = await doc.save()
         XCTAssertTrue(resaved)
+        for (path, bytes) in before
+        where doc.state.workingModel.referencedPaths.contains(where: { path.hasSuffix($0) }) {
+            XCTAssertEqual(try helper.helper.snapshot()[path], bytes)
+        }
         doc.undoManager.redo()
         await doc.waitForPreview()
         XCTAssertTrue(doc.previewIsCurrent)

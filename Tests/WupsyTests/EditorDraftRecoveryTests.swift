@@ -467,8 +467,15 @@ extension DraftLibrary {
         }
     }
 
-    /// A file that only Undo brought back is still in the project, but not in its saved scene.
+    /// A file that only Undo brought back is not in the saved scene. The save removed it from
+    /// the project, or had to leave it there.
     func testProjectFileThatTheSavedSceneNoLongerUses() async throws {
+        try await checkFileFromUndo(staysInProject: false)
+    }
+    func testProjectFileThatHadToStayInTheProject() async throws {
+        try await checkFileFromUndo(staysInProject: true)
+    }
+    private func checkFileFromUndo(staysInProject: Bool) async throws {
         let item = try library.items()[0]
         try await library.coordinator.open(wallpaperID: item.id)
         try library.enrich(library.windows[0].document)
@@ -479,6 +486,7 @@ extension DraftLibrary {
         let full = document.state.workingModel
         var less = full
         less.layers.removeLast()
+        if staysInProject { document.state.retained.limit = 0 }
         document.installMutation(less, ids: WSSEditorIdentity(less), selected: nil)
         await save()
         document.installMutation(full, ids: WSSEditorIdentity(full), selected: nil)
@@ -490,7 +498,9 @@ extension DraftLibrary {
             return XCTFail()
         }
         let restored = library.windows[0].document
-        XCTAssertEqual(restored.state.workingModel, full)
+        XCTAssertEqual(try DraftLibrary.content(restored), content)
+        // A file that left the project returns as a new one.
+        XCTAssertEqual(restored.state.workingModel == full, staysInProject)
         await save()
         XCTAssertEqual(try library.content(of: item), content)
     }

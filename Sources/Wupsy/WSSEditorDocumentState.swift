@@ -10,6 +10,8 @@ struct WSSSaveSnapshot {
     let resourceCatalog: [String: WSSContentFingerprint]?
     let sessionAssets: [String: WSSImageGeneration]
     let resourceLease: WSSSessionResourceLease?
+    /// Set by the document before a save that also removes unused files.
+    var cleanup: WSSResourceCleanup.Request?
     init(
         sessionID: UUID, operationID: UUID, revision: UInt64, model: WSSSceneDocumentV1,
         savedModel: WSSSceneDocumentV1, diskBasis: WSSProjectDiskBasis,
@@ -37,6 +39,7 @@ struct WSSSaveReceipt {
     let snapshot: WSSSaveSnapshot
     let diskBasis: WSSProjectDiskBasis
     let outcome: Outcome
+    var cleanup: WSSResourceCleanup.Result?
 }
 
 // Internal value-state core only. No UI binding, autosave or undo history.
@@ -50,9 +53,25 @@ struct WSSEditorDocumentState {
     private(set) var resourceCatalog: [String: WSSContentFingerprint]
     private var ownedGenerations: [String: WSSImageGeneration] = [:]
     private let resourcePool = WSSSessionResourcePool()
+    let retained = WSSRetainedResources()
     private var vectorGenerationPaths: Set<String> = []
+    /// Without a live generation nothing needs a file of this session any more.
+    private var stagedPaths: Set<String> = []
     var sessionAssets: [String: WSSImageGeneration] {
         closed ? [:] : resourcePool.liveGenerations()
+    }
+    /// Staged files, and originals that are no longer in the wallpaper folder. For whoever
+    /// writes the scene somewhere; the limits of the session count only `sessionAssets`.
+    var writableAssets: [String: WSSImageGeneration] {
+        guard !closed else { return [:] }
+        return sessionAssets.merging(
+            retained.generations.filter { diskBasis.assets[$0.key] == nil }
+        ) { staged, _ in staged }
+    }
+    /// Files the session may need and only the wallpaper folder has.
+    var pathsOnlyOnDisk: Set<String> {
+        Set(resourceCatalog.keys).subtracting(stagedPaths)
+            .subtracting(retained.generations.keys)
     }
     var protectedGenerationPaths: Set<String> {
         workingModel.referencedPaths.union(savedModel.referencedPaths).union(
@@ -108,6 +127,7 @@ struct WSSEditorDocumentState {
         vectorGenerationPaths = vectorGenerationPaths.intersection(live.keys)
         for generation in generations {
             ownedGenerations[generation.path] = generation
+            stagedPaths.insert(generation.path)
             resourceCatalog[generation.path] = generation.fingerprint
             if generation.kind == .vectorField || generation.kind == .flowRegion {
                 vectorGenerationPaths.insert(generation.path)
@@ -151,7 +171,7 @@ struct WSSEditorDocumentState {
             resourceCatalog: resourceCatalog.filter {
                 workingModel.referencedPaths.contains($0.key)
             },
-            sessionAssets: sessionAssets.filter { workingModel.referencedPaths.contains($0.key) },
+            sessionAssets: writableAssets.filter { workingModel.referencedPaths.contains($0.key) },
             resourceLease: resourcePool.pin(workingModel.referencedPaths))
     }
     mutating func accept(_ receipt: WSSSaveReceipt) {
@@ -174,5 +194,6 @@ struct WSSEditorDocumentState {
         closed = true
         pending = nil
         ownedGenerations.removeAll()
+        retained.close()
     }
 }

@@ -258,14 +258,37 @@ enum WSSManifestWriter {
 extension ManagedWallpaperStore {
     func commitWSSManifest(
         _ candidate: WSSValidatedManifestCandidate,
-        checkpoint: WSSManifestWriter.Checkpoint? = nil
+        checkpoint: WSSManifestWriter.Checkpoint? = nil,
+        cleanupHook: WSSResourceCleanup.Hook? = nil
     ) throws -> WSSSaveReceipt {
         let backupLease = try LibraryMutationBarrier.shared.mutation()
         defer { withExtendedLifetime(backupLease) {} }
-        func verify() throws {
-            let identity = candidate.snapshot.diskBasis.identity
+        let verify = proof(of: candidate.snapshot.diskBasis.identity)
+        var receipt = try WSSManifestWriter.commit(
+            candidate, verifyTarget: verify, checkpoint: checkpoint)
+        // The save is complete. Nothing from here on can make it fail.
+        if case .committed = receipt.outcome, let request = candidate.snapshot.cleanup {
+            receipt.cleanup = WSSResourceCleanup.run(
+                request, basis: receipt.diskBasis, verify: verify, hook: cleanupHook)
+        }
+        return receipt
+    }
+    /// The last attempt for files that had to stay while an editor was open. `basis` is what
+    /// that editor saved last; another manifest in the folder ends the attempt.
+    func cleanUpWSSResources(_ request: WSSResourceCleanup.Request, basis: WSSProjectDiskBasis)
+        -> WSSResourceCleanup.Result
+    {
+        guard let backupLease = try? LibraryMutationBarrier.shared.mutation() else {
+            return .nothing(request)
+        }
+        defer { withExtendedLifetime(backupLease) {} }
+        return WSSResourceCleanup.run(request, basis: basis, verify: proof(of: basis.identity))
+    }
+    /// Throws unless the library still has exactly this wallpaper in exactly this folder.
+    private func proof(of identity: WSSProjectDiskBasis.Identity) -> () throws -> Void {
+        {
             let items: [Wallpaper]
-            do { items = try load() } catch { throw WSSSaveError.targetDisappeared }
+            do { items = try self.load() } catch { throw WSSSaveError.targetDisappeared }
             guard let managed = identity.managed, identity.draftToken == nil,
                 items.filter({ $0.id == identity.wallpaperID }).count == 1,
                 let item = items.first(where: { $0.id == identity.wallpaperID }),
@@ -274,13 +297,12 @@ extension ManagedWallpaperStore {
                 items.filter({ $0.managed?.directory == managed.directory }).count == 1
             else { throw WSSSaveError.targetDisappeared }
             let handle: WSSProjectHandle
-            do { handle = try WSSExistingProjectResolver.resolve(resolve(item)) } catch {
+            do { handle = try WSSExistingProjectResolver.resolve(self.resolve(item)) } catch {
                 throw WSSSaveError.targetDisappeared
             }
             guard try WSSProjectDiskBasis.Identity(handle) == identity else {
                 throw WSSSaveError.targetDisappeared
             }
         }
-        return try WSSManifestWriter.commit(candidate, verifyTarget: verify, checkpoint: checkpoint)
     }
 }

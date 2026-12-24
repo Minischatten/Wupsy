@@ -367,7 +367,7 @@ extension EditorDraftAutosave {
         init(_ document: WSSEditorDocument, title: String) throws {
             let state = document.state
             let handle = document.project.handle
-            let staged = state.sessionAssets
+            let staged = state.writableAssets
             var used: [WSSEditorAssetGeneration] = []
             let resources = try state.workingModel.referencedPaths.sorted().map {
                 path -> EditorDraftSnapshot.Source in

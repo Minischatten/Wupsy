@@ -885,6 +885,8 @@ actor WSSStaticPreparation {
     func prepare(_ wallpaper: Wallpaper) async throws -> WSSStaticResources {
         if wallpaper.sceneSource == .nativeWSS {
             let root = URL(fileURLWithPath: wallpaper.root)
+            let lock = WSSProjectLock.reading(root)
+            defer { lock?.release() }
             let document = try WSSSceneDocumentV1.load(entry: wallpaper.url, root: root)
             try Task.checkCancellation()
             guard let device = MTLCreateSystemDefaultDevice() else {

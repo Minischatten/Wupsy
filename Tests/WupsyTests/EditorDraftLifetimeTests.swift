@@ -53,6 +53,10 @@ import XCTest
     var windowError: Error?
     /// Interrupts the publication of a new wallpaper.
     nonisolated(unsafe) var publication: WSSSaveAsCheckpoint?
+    /// Interrupts a regular save, and the removal of unused files after it.
+    nonisolated(unsafe) var manifestStep: WSSManifestWriter.Checkpoint?
+    nonisolated(unsafe) var cleanupStep: WSSResourceCleanup.Hook?
+    var lastCleanup: WSSResourceCleanup.Result?
 
     init(
         _ box: EditorDraftSandbox, regularSaveLimit: Int = WSSSaveAsPreparation.projectLimit,
@@ -82,7 +86,10 @@ import XCTest
                 let item = try XCTUnwrap(store.load().first { $0.id == id })
                 let candidate = try await WSSManifestSaveValidator().prepare(
                     snapshot, handle: WSSExistingProjectResolver.resolve(item))
-                let receipt = try await store.commitWSSManifest(candidate)
+                let receipt = try await store.commitWSSManifest(
+                    candidate, checkpoint: { [unowned self] in try manifestStep?($0) },
+                    cleanupHook: { [unowned self] in try cleanupStep?($0) })
+                lastCleanup = receipt.cleanup
                 try await afterSave()
                 return receipt
             },
@@ -98,6 +105,9 @@ import XCTest
                     snapshot, checkpoint: { [unowned self] in try publication?($0) })
                 try await afterSave()
                 return receipt
+            },
+            cleanUpResources: { [unowned self] in
+                lastCleanup = await store.cleanUpWSSResources($0, basis: $1)
             },
             makeWindow: { [unowned self] document, close in
                 if let windowError { throw windowError }

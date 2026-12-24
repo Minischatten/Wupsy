@@ -47,6 +47,8 @@ struct WSSLoadedEditorProject {
     let assets: WSSNativeAssets
     let resources: WSSStaticResources
     let diskBasis: WSSProjectDiskBasis
+    /// Keeps the files of a library wallpaper from being removed while this is in use.
+    var lock: WSSProjectLock?
 }
 
 actor WSSEditorProjectLoader {
@@ -57,6 +59,7 @@ actor WSSEditorProjectLoader {
     }
     nonisolated static func read(handle: WSSProjectHandle) throws -> WSSLoadedEditorProject {
         try Task.checkCancellation()
+        let lock = handle.wallpaper.managed == nil ? nil : WSSProjectLock.reading(handle.root)
         let identity = try WSSProjectDiskBasis.Identity(handle)
         guard handle.entry.lastPathComponent == "scene.wss.json",
             handle.entry.deletingLastPathComponent().standardizedFileURL.path
@@ -82,6 +85,6 @@ actor WSSEditorProjectLoader {
         assets.didRead = nil
         return WSSLoadedEditorProject(
             handle: handle, document: document, scene: scene, assets: assets, resources: resources,
-            diskBasis: basis)
+            diskBasis: basis, lock: lock)
     }
 }

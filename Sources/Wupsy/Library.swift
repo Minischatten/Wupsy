@@ -783,6 +783,13 @@ import os
         }
     }
 
+    /// After an editor has closed. Without a result for anyone: what stays, stays.
+    func cleanUpWSSResources(_ request: WSSResourceCleanup.Request, basis: WSSProjectDiskBasis)
+        async
+    {
+        _ = await managedStore.cleanUpWSSResources(request, basis: basis)
+    }
+
     // A post-commit playback failure remains a committed save, with a separate warning.
     func completeWSSSave(_ receipt: WSSSaveReceipt, playback: PreparedScenePlayback?)
         -> WSSSaveReceipt
@@ -800,7 +807,7 @@ import os
                 outcome: .committed(
                     warnings: warnings + [
                         EditorText.desktopWarning.format(EditorErrorPresentation.message(error))
-                    ]))
+                    ]), cleanup: receipt.cleanup)
         }
     }
 

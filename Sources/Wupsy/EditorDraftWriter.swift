@@ -428,6 +428,12 @@ actor EditorDraftWriter {
             directory = next
         }
         let file = openat(directory, name, EditorDraftIO.fileFlags)
+        if file < 0, errno == ENOENT,
+            let generation = WSSRemovedResources.shared.generation(
+                source.path, project: source.root)
+        {
+            return try generation.openChecked()
+        }
         guard file >= 0 else { throw unavailable() }
         return file
     }

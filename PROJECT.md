@@ -57,8 +57,8 @@ Codex does not load this guide automatically.
   reads these guides as its sole source. `docs/EDITOR.md` and `docs/EDITOR.de.md` point to the editor guides.
   Effect contracts live in `docs/effects/`.
 - [Architecture](docs/ARCHITECTURE.md), [editor temporary files](docs/EDITOR-TEMPORARY-FILES.md), [editor
-  drafts](docs/EDITOR-DRAFTS.md), [backup format](BACKUP-FORMAT.md), [restore
-  transaction](RESTORE-TRANSACTION.md), [security](SECURITY.md).
+  drafts](docs/EDITOR-DRAFTS.md), [resource cleanup](docs/WSS-RESOURCE-CLEANUP.md), [backup
+  format](BACKUP-FORMAT.md), [restore transaction](RESTORE-TRANSACTION.md), [security](SECURITY.md).
 - [Development, tests and VM](CONTRIBUTING.md), [reorder QA](docs/LIBRARY-REORDER-QA.md),
   [benchmarks](docs/BENCHMARKS.md), [GIF playback](docs/GIF-PLAYBACK.md) and
   [Metal presentation](docs/METAL-PRESENTATION.md).
@@ -190,6 +190,19 @@ withdrawal](CONTRIBUTING.md#recheck-after-every-sparkle-update) with real update
   VM](CONTRIBUTING.md#macos-26-test-vm) before another complete CI run. Only the project maintainer starts
   and shuts it down.
 
+### Test conditions and artifacts
+
+- Regular functional tests must work reliably under ordinary background load. Normal use of the Mac, such as
+  Safari playing a video, should generally remain possible while they run.
+- Never assume background load as the cause of a test failure without a traceable investigation.
+- Investigate time-dependent and repeatedly unstable tests for their test conditions and synchronization
+  mechanisms. Never raise waiting times across the board or weaken test conditions to hide failures.
+- Comparative performance measurements and explicitly time-critical special checks may still require a
+  controlled environment with as little load as possible.
+- Justify and agree necessary restrictions on the maintainer's personal use of the Mac beforehand.
+- Never overwrite existing check artifacts without asking. If a name is taken, use a new, clearly named
+  subfolder.
+
 ## Performance measurement rules
 
 - Prefer short, targeted measurements.
@@ -233,9 +246,9 @@ Each item requires a separate order and explicit maintainer approval.
 - [Automatic editor drafts](docs/EDITOR-DRAFTS.md), planned for 0.11.1: complete, accepted (E1 to E7) and
   switched on in the source. The mandatory cleanup section comes before the release. The original
   wallpaper is never changed, and a deliberately discarded change never reappears.
-- **Mandatory after E7 and before the release of 0.11.1:** [safe cleanup of resources no longer needed and
-  orphaned folders](docs/FUTURE-IDEAS.md#safe-cleanup-of-unused-resources-and-orphaned-folders).
-  Known defect: after replacing a picture and saving, its old file stays in the wallpaper folder.
+- **Mandatory before the release of 0.11.1:** [cleanup of unused resources and orphaned
+  folders](docs/WSS-RESOURCE-CLEANUP.md). R1 (analysis) and R2 (files of saved wallpapers) are accepted.
+  R3 (import folders), R4 (editor working folders) and R5 (integration) each need an order.
 - See [future ideas](docs/FUTURE-IDEAS.md). Developer ID and notarization require a business decision.
 
 ### Open observations

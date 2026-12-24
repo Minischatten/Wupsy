@@ -73,7 +73,7 @@ paths and library/playlist/favorite relationships before publication.
 ## Saved state, ownership and completeness
 
 WSS backups contain exact saved manifest bytes plus `referencedPaths` only.
-Unreferenced immutable generations remain untouched in the live library but are
+A backup never changes the live library. Unreferenced files that are still there are
 excluded from backup. Original packages, media and GIFs are copied byte-for-byte.
 Managed Loose/Web project trees are preserved, without attempting dependency
 minimization or downloading remote web resources. Existing native working projects

@@ -70,7 +70,7 @@ struct WSSSaveAsSnapshot {
         _ = try model.encoded()
         self.model = model
         catalog = state.resourceCatalog.filter { model.referencedPaths.contains($0.key) }
-        generations = state.sessionAssets.filter { model.referencedPaths.contains($0.key) }
+        generations = state.writableAssets.filter { model.referencedPaths.contains($0.key) }
         guard Set(catalog.keys) == model.referencedPaths else { throw WSSSaveAsError.conflict }
     }
     static func title(_ name: String) throws -> String {

@@ -185,6 +185,8 @@ enum WSSEditorAssetKind: String, Sendable {
 final class WSSEditorAssetGeneration: @unchecked Sendable {
     let kind: WSSEditorAssetKind
     let path: String
+    /// A file the wallpaper already had, kept under its own name. See `WSSRetainedResources`.
+    let isOriginal: Bool
     private let stagingName: String
     let fingerprint: WSSContentFingerprint
     let width: Int
@@ -258,11 +260,12 @@ final class WSSEditorAssetGeneration: @unchecked Sendable {
     /// with exactly this content, so that a large file never passes through memory.
     convenience init(
         restoring content: EditorDraftFingerprint, as generation: EditorDraftGeneration,
+        originalPath: String? = nil,
         place: (String, Int32) throws -> Void
     ) throws {
         try self.init(
             fingerprint: WSSContentFingerprint(content), width: generation.width,
-            height: generation.height, kind: generation.kind
+            height: generation.height, kind: generation.kind, originalPath: originalPath
         ) { name, root in
             let directory = try WSSAssetIO.directory(root)
             defer { Darwin.close(directory) }
@@ -281,10 +284,12 @@ final class WSSEditorAssetGeneration: @unchecked Sendable {
     }
     private init(
         fingerprint: WSSContentFingerprint, width: Int, height: Int, kind: WSSEditorAssetKind,
+        originalPath: String? = nil,
         stage: (String, URL) throws -> (FileIdentity, FileIdentity)
     ) throws {
         self.kind = kind
-        path = Self.newPath(extension: kind.fileExtension)
+        path = originalPath ?? Self.newPath(extension: kind.fileExtension)
+        isOriginal = originalPath != nil
         stagingName = "asset." + kind.fileExtension
         self.width = width
         self.height = height

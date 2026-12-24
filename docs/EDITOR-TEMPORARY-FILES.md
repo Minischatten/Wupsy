@@ -13,6 +13,7 @@ do not use, search for or clean up the files described here.
 | Vector fields and Flow regions | the same | until saved; states held only for Undo or Redo stay temporary |
 | Draft of a new, never saved wallpaper | a `.wupsy-draft-UUID` directory with `scene.wss.json` and assets | until the first save |
 | Resources of saved projects | managed library | no |
+| Files a save removed from a project, [kept for Undo](WSS-RESOURCE-CLEANUP.md#securing-files-for-undo) | the same as generations | until the editor closes or a save after Undo puts them back |
 
 - Staged generations are immutable, hold no open descriptor and are checked by
   identity and fingerprint on every read

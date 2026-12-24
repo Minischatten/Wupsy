@@ -275,7 +275,8 @@ Save, installed exclusively before the manifest commit, and never overwrite exis
 assets. Replace preserves all layer/effect semantics except the image resource and
 its image contract; aspect ratio changes map into the unchanged quad. Session ownership,
 revisions, undo, staging paths and publication receipts are not serialized. Complete
-unreferenced generations may remain after failed saves or crashes; no automatic GC.
+unreferenced generations may remain after failed saves or crashes; the next successful
+save removes them under the [cleanup contract](docs/WSS-RESOURCE-CLEANUP.md).
 
 
 Save As creates a self-contained new managed native WSS project at
