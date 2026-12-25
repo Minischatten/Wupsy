@@ -352,7 +352,7 @@ that rests on the confirming person. The release approval stays with the maintai
 
 ### Building a release candidate
 
-Before step 1, change the version-dependent values in one preparation commit: `VERSION`, the default `BUILD_NUMBER` in `scripts/config.sh` (it rises by one per release, CI sets none), the expected values in `OverviewActionsTests.testBuildMetadataDefaults` and the defaults of the full mode in `scripts/verify-release-vm.sh`. Everything else (Info.plist, DMG name, About window, update check) is derived.
+Before step 1, change the version-dependent values in one preparation commit: `VERSION`, the default `BUILD_NUMBER` in `scripts/config.sh` (it rises by one per release, CI sets none), the expected values in `OverviewActionsTests.testBuildMetadataDefaults`, the defaults of the full mode in `scripts/verify-release-vm.sh` and `ShellSuccessPaths.BUILD_NUMBER` in `scripts/test-release-acceptance.py`, which must equal the default build number. Everything else (Info.plist, DMG name, About window, update check) is derived.
 
 1. If Swift code changed since the last successful check, run the [compiler compatibility check](../../CONTRIBUTING.md#compiler-compatibility-check) in the macOS 26 VM first.
 2. Push the intended source commit to `main` and note its full SHA.
