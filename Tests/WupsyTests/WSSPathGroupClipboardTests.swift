@@ -32,14 +32,14 @@ import simd
     func linked(_ layer: Layer, _ id: UUID?) -> Layer { scenes.linked(layer, id) }
 
     /// A source shape other than the group's: an S-curve in another rectangle.
-    static let otherPath = Path(
+    nonisolated static let otherPath = Path(
         enabled: true, closed: false, direction: .forward,
         anchors: [
             .init(position: [0.05, 0.2], incoming: [0.05, 0.2], outgoing: [0.3, 0.95]),
             .init(position: [0.5, 0.5], incoming: [0.3, 0.1], outgoing: [0.7, 0.9]),
             .init(position: [0.95, 0.8], incoming: [0.7, 0.05], outgoing: [0.95, 0.8]),
         ])
-    static let otherRegion = Region(x: 60, y: 50, width: 300, height: 180)
+    nonisolated static let otherRegion = Region(x: 60, y: 50, width: 300, height: 180)
 
     static func source(_ path: Path = otherPath, region: Region = otherRegion) -> Layer {
         var layer = Format.notes(path, region: region)
