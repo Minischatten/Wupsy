@@ -4,7 +4,7 @@
 
 Diese Anleitung erklärt, wie du Wupsy installierst, Hintergrundbilder abspielst und verwaltest, Playlists nutzt, Qualität und Bildschirme einstellst und was du tun kannst, wenn etwas nicht wie erwartet funktioniert. Der eingebaute Editor hat eine eigene [Editor-Anleitung](EDITOR.de.md); jeder Effekt hat eine eigene Anleitung (siehe [Anleitungen zu jedem Thema](#anleitungen-zu-jedem-thema)).
 
-Inhalt: [Anleitungen zu jedem Thema](#anleitungen-zu-jedem-thema) · [Installieren und aktualisieren](#installieren-und-aktualisieren) · [Grundlagen](#grundlagen) · [Mediathek und unterstützte Medien](#mediathek-und-unterstützte-medien) · [Wiedergabe und Wechsel](#wiedergabe-und-wechsel) · [Qualität, Auflösung und Bildrate](#qualität-auflösung-und-bildrate) · [Playlists](#playlists) · [Bildschirme und Unterbrechungen](#bildschirme-und-unterbrechungen) · [Performance-Diagnose](#performance-diagnose) · [Sichern und Wiederherstellen](#sichern-und-wiederherstellen) · [Häufige Fragen](#häufige-fragen) · [Wenn du eine frühere Version kennst](#wenn-du-eine-frühere-version-kennst)
+Inhalt: [Anleitungen zu jedem Thema](#anleitungen-zu-jedem-thema) · [Installieren und aktualisieren](#installieren-und-aktualisieren) · [Grundlagen](#grundlagen) · [Mediathek und unterstützte Medien](#mediathek-und-unterstützte-medien) · [Wiedergabe und Wechsel](#wiedergabe-und-wechsel) · [Qualität, Auflösung und Bildrate](#qualität-auflösung-und-bildrate) · [Playlists](#playlists) · [Bildschirme und Unterbrechungen](#bildschirme-und-unterbrechungen) · [Performance-Diagnose](#performance-diagnose) · [Sichern und Wiederherstellen](#sichern-und-wiederherstellen) · [Häufige Fragen](#häufige-fragen) · [Wenn du eine frühere Version kennst](#wenn-du-eine-frühere-version-kennst) · [Danksagung](#danksagung)
 
 ## Anleitungen zu jedem Thema
 
@@ -32,7 +32,7 @@ Die technischen Dokumente für Entwickler sind getrennt und werden zur Nutzung v
 
 ## Installieren und aktualisieren
 
-**Voraussetzungen.** Wupsy läuft auf Macs mit **Apple-Chip (Apple silicon)** und ist für **macOS 14 oder neuer** gedacht. Getestet wurde es unter macOS 26 und 27. Einzelne Arbeitsabläufe wurden auch in einer virtuellen Maschine mit macOS 15 geprüft. Das erlaubt keine Aussage über Leistung oder Bildausgabe auf physischen Monitoren. Für macOS 14 fehlt der praktische Nachweis. Intel-Macs werden nicht unterstützt.
+**Voraussetzungen.** Wupsy läuft auf Macs mit **Apple-Chip (Apple silicon)** und ist für **macOS 14 oder neuer** gedacht. Getestet wurde es unter macOS 26 und 27. Einzelne Arbeitsabläufe, darunter Updateinstallation und automatische Entwürfe, wurden mit Entwicklungsbuilds auch in einer virtuellen Maschine mit macOS 15 geprüft. Die Updateinstallation ist bisher nur zwischen Entwicklungsbuilds geprüft. Das erlaubt keine Aussage über Leistung oder Bildausgabe auf physischen Monitoren. Für macOS 14 fehlt der praktische Nachweis. Intel-Macs werden nicht unterstützt.
 
 **Installieren.**
 
@@ -44,9 +44,24 @@ Der Download trägt eine Ad-hoc-Signatur, keine Apple-Developer-ID-Signatur, und
 
 **Erster Start.** Wupsy hat kein Dock-Symbol und erscheint nicht im Programmumschalter (⌘-Tab). Du findest es als Symbol in der Menüleiste. Beim Start öffnet Wupsy sein Hauptfenster mit der Übersicht. Schließt du das Fenster, laufen Wupsy und das Hintergrundbild weiter; zum Beenden wählst du im Menü der Menüleiste **Wupsy beenden**. Danach ist wieder dein macOS-Hintergrundbild sichtbar.
 
-**Aktualisieren.** Unter **Einstellungen → Allgemein** sucht **Automatisch nach Updates suchen** selbstständig nach neuen Versionen; **Jetzt nach Updates suchen** im Menü der Menüleiste tut es auf Anfrage. Wupsy zeigt nur einen Hinweis und öffnet die Downloadseite; es installiert nichts selbst. Zum Aktualisieren beendest du Wupsy, kopierst die neue `Wupsy.app` in **Programme** und ersetzt die alte.
+**Von Version 0.11.0 oder älter aktualisieren.** Diese Versionen können Updates nicht selbst installieren. Installiere die neue Version einmal von Hand: Beende Wupsy, kopiere die neue `Wupsy.app` in **Programme** und ersetze die alte. Lass eine ältere Version nicht gleichzeitig mit der neuen laufen. Ab Version 0.11.1 kann Wupsy spätere Updates selbst installieren.
 
-Deine Hintergrundbilder, Playlists, Favoriten und Einstellungen liegen außerhalb der App, in `~/Library/Application Support/Wupsy`, `~/Library/Caches/Wupsy` und in den Einstellungen von Wupsy. Das Ersetzen der App berührt sie nicht. Vor einer Aktualisierung ist trotzdem eine [Sicherung](#sichern-und-wiederherstellen) sinnvoll.
+**In Wupsy aktualisieren.** Wähle **Jetzt nach Updates suchen** im Menü der Menüleiste oder schalte unter **Einstellungen → Allgemein** die Option **Automatisch nach Updates suchen** ein. Wupsy sucht dann etwa einmal am Tag nach einer neuen Version, solange es läuft. Ohne deine Zustimmung wird nichts geladen oder installiert.
+
+1. Gibt es eine neue Version, zeigt ein Fenster ihre Nummer und die Versionshinweise.
+2. Wähle **Backup erstellen und Update installieren** (empfohlen) oder **Update installieren**. **Abbrechen** ändert nichts. Das Backup ist eine normale [Sicherung der Mediathek](#sichern-und-wiederherstellen), und die Datei bleibt dir erhalten. Schlägt das Backup fehl oder brichst du es ab, installiert Wupsy das Update nicht.
+3. Enthält ein offener Editor ungesicherte Änderungen, fragt Wupsy zuerst, was damit geschehen soll.
+4. Wupsy lädt das Update, prüft seine Signatur, beendet sich und startet neu. Danach bestätigt eine Meldung die neue Version. Sie kann hinter dem Fenster liegen, in dem du gerade arbeitest.
+
+Brichst du bei einer angebotenen Version ab, bietet Wupsy sie frühestens nach sieben Tagen wieder automatisch an. Selbst danach suchen kannst du jederzeit.
+
+**Ein Update abbrechen oder unterbrechen.** Während des Ladens und Vorbereitens kannst du abbrechen, und Wupsy nimmt das Update dann zurück. Lässt sich das nicht bestätigen, sagt Wupsy es dir: Das Update wird beim Beenden dann möglicherweise noch installiert. Auch wenn Wupsy kurz vor der Installation unerwartet endet, kann das Update installiert werden. Wurde ein Update nicht abgeschlossen, suche erneut nach Updates oder installiere die neue Version von Hand.
+
+**Speicherort der App.** Wupsy kann sich nur in einem Ordner aktualisieren, den du ändern darfst, nicht auf dem Diskimage. Normalerweise braucht ein Update kein Administratorpasswort. Ändern sich die Rechte während des Updates, kann macOS danach fragen, und Wupsy reagiert erst wieder, wenn du geantwortet hast.
+
+Liegt Wupsy auf einem externen Laufwerk, kann macOS beim Aktualisieren nach dem Zugriff auf Wechselmedien fragen. Beantworte die Frage, damit das Update weitergeht. Am einfachsten aktualisierst du Wupsy im Ordner „Programme“ auf dem internen Laufwerk.
+
+Deine Hintergrundbilder, Playlists, Favoriten und Einstellungen liegen außerhalb der App, in `~/Library/Application Support/Wupsy`, `~/Library/Caches/Wupsy` und in den Einstellungen von Wupsy. Ein Update ersetzt nur die App und lässt diese Daten an ihrem Platz. Vor einer Aktualisierung ist trotzdem eine [Sicherung](#sichern-und-wiederherstellen) sinnvoll.
 
 **Bei der Anmeldung starten.** Schalte **Einstellungen → Allgemein → Bei der Anmeldung starten** ein. Verlangt macOS eine Freigabe, nutze **In den Anmeldeobjekten erlauben …**. Beim Start stellt Wupsy das Hintergrundbild oder die Playlist wieder her, die beim Beenden aktiv waren. Eine von dir gesetzte Pause bleibt ebenfalls erhalten.
 
@@ -253,7 +268,7 @@ Unter **Einstellungen → Mediathek**:
 
 Eine Sicherung ist **nicht verschlüsselt** und kann private Bilder, Web-Quellen und Metadaten enthalten; bewahre sie daher privat auf. Fehlen Quelldaten eines Hintergrundbilds in der Mediathek, scheitert die Sicherung. Eine optimierte Kopie reicht nicht aus. Eine Sicherung mit neuen Szenenfunktionen wie Partikeln, Bildrotation oder verknüpften Pfaden solltest du in einer Version wiederherstellen, die diese Funktionen unterstützt. Während eine Sicherung oder Wiederherstellung läuft, warten andere Änderungen an der Mediathek.
 
-Erstelle **vor einem Update** eine Sicherung deiner Mediathek. Bewahre sie auf, falls du später zur vorherigen Wupsy-Version zurückkehren möchtest. Sicherungen aus neueren Versionen lassen sich mit älteren Versionen möglicherweise nicht wiederherstellen.
+Erstelle **vor einem Update** eine Sicherung deiner Mediathek. Installiert Wupsy ein Update selbst, bietet es dir das an. Bewahre die Sicherung auf, falls du später zur vorherigen Wupsy-Version zurückkehren möchtest. Sicherungen aus neueren Versionen lassen sich mit älteren Versionen möglicherweise nicht wiederherstellen.
 
 ## Häufige Fragen
 
@@ -279,6 +294,8 @@ Erstelle **vor einem Update** eine Sicherung deiner Mediathek. Bewahre sie auf, 
 
 **Die Playlist lässt sich nicht einschalten.** Sie braucht mindestens zwei verschiedene, verfügbare Hintergrundbilder. Solange ein anderer Wechsel aussteht, sind manche Aktionen gesperrt, bis er abgeschlossen ist oder du die Playlist ausschaltest.
 
+**Wupsy kann an seinem Ort nicht aktualisiert werden.** Wupsy liegt auf einem Diskimage, oder du darfst seinen Ordner nicht ändern. Beende Wupsy, bewege es in **Programme** und öffne es von dort, siehe [Installieren und aktualisieren](#installieren-und-aktualisieren).
+
 **macOS blockiert Wupsy beim ersten Start.** Gib es unter **Systemeinstellungen → Datenschutz & Sicherheit** frei, siehe [Installieren und aktualisieren](#installieren-und-aktualisieren).
 
 **Wo liegen meine Daten?** In `~/Library/Application Support/Wupsy` (Hintergrundbilder, Playlists) und `~/Library/Caches/Wupsy` (optimierte Videos und Vorschaubilder). Nutze eine [Sicherung](#sichern-und-wiederherstellen), statt diese Ordner zu kopieren.
@@ -292,3 +309,13 @@ Für Benutzer von Wupsy 0.9.0 und früher sind diese Verhaltensweisen anders ode
 - In Playlists spielt ein Doppelklick ab einem Eintrag; ein einfacher Klick markiert ihn nur.
 - Beim Import und Anwenden werden Bilder, GIFs und Web-Ordner gegen Grenzen geprüft, und Ablehnungen werden erklärt.
 - Der Editor erklärt erreichte Grenzen in verständlichen Worten, benennt fehlende temporäre Dateien und kann Farben und HEX-Werte kopieren und einfügen. Siehe die [Editor-Anleitung](EDITOR.de.md).
+
+Wenn du Wupsy 0.11.0 oder früher benutzt hast, sind auch diese Funktionen neu:
+
+- Wupsy kann Updates selbst installieren. Siehe [Installieren und aktualisieren](#installieren-und-aktualisieren).
+- Der Editor hält nicht gesicherte Änderungen als [automatische Entwürfe](EDITOR.de.md#automatische-entwürfe) fest.
+- Nach dem Sichern entfernt Wupsy ungenutzte Dateien aus dem Projekt des Hintergrundbilds, wenn es [sicher feststellen kann, dass sie nicht mehr gebraucht werden](EDITOR.de.md#sichern-sichern-unter-und-schließen). Andere Dateien bleiben erhalten.
+
+## Danksagung
+
+Wupsy verwendet das Open-Source-Framework [Sparkle](https://sparkle-project.org/) für die automatische Updateinstallation. Vielen Dank an die Entwickler und Mitwirkenden des Sparkle-Projekts.

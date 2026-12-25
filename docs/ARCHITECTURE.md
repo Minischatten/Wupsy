@@ -1213,8 +1213,7 @@ Paths are descriptor-relative/no-follow where required. Reject symlink traversal
   Sparkle reports other authorization failures as a general launch error, which keeps the general message.
 - **External drives.** macOS can ask for access to files on a removable volume after the approval, when Wupsy has
   already quit (seen once on macOS 27.3.1). Until it is answered, the update is not installed and Wupsy stays
-  closed. After a refusal the app is unchanged. Accepted. The user guides get this note with the first release
-  that installs updates itself:
+  closed. After a refusal the app is unchanged. Accepted. The user guides carry this note:
   - Deutsch: „Liegt Wupsy auf einem externen Laufwerk, kann macOS beim Aktualisieren nach dem Zugriff auf
     Wechselmedien fragen. Beantworte die Frage, damit das Update weitergeht. Am einfachsten aktualisierst du
     Wupsy im Ordner „Programme“ auf dem internen Laufwerk.“

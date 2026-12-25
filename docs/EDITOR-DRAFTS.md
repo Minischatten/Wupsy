@@ -301,8 +301,7 @@ without an error.
 
 ## Open sections
 
-The development sections E1 to E7 are done and accepted. The mandatory
-[safe cleanup of unused resources](FUTURE-IDEAS.md#safe-cleanup-of-unused-resources-and-orphaned-folders)
-follows before the release of 0.11.1.
+The development sections E1 to E7 are done and accepted, as is the
+[safe cleanup of unused resources](WSS-RESOURCE-CLEANUP.md).
 
 macOS 14 has no practical check: there is no test system for it.

@@ -7,7 +7,7 @@ Wupsy ist eine native macOS-App für animierte Wallpaper, eigene Szenen und Desk
 
 ## Download und Installation
 
-Wupsy benötigt **Apple silicon (ARM64)**. Die technische Mindestversion ist **macOS 14.0**. Praktische Prüfungen fanden unter macOS 26 und 27 statt. Unter macOS 15 wurden der Start der veröffentlichten Version 0.10.0 und typische Arbeitsabläufe mit einem Entwicklungsbuild geprüft. Die virtuelle Grafik der Testumgebung erlaubt keine Aussage über die tatsächliche Bildausgabe auf physischen Monitoren oder die Leistung. Für macOS 14 fehlt der praktische Nachweis. Die Releaseprüfungen für 0.11.0 stehen noch aus. Der aktuelle Download ist ad-hoc signiert und hat weder eine Apple-Developer-ID-Signatur noch eine Notarisierung.
+Wupsy benötigt **Apple silicon (ARM64)**. Die technische Mindestversion ist **macOS 14.0**. Praktische Prüfungen fanden unter macOS 26 und 27 statt. Unter macOS 15 wurden der Start der veröffentlichten Version 0.10.0 und, mit Entwicklungsbuilds in einer virtuellen Maschine, typische Arbeitsabläufe, Updateinstallationen und automatische Entwürfe geprüft. Die Updateinstallation ist bisher nur zwischen Entwicklungsbuilds geprüft, am umfangreichsten unter macOS 26. Die virtuelle Grafik der Testumgebung erlaubt keine Aussage über die tatsächliche Bildausgabe auf physischen Monitoren oder die Leistung. Für macOS 14 fehlt der praktische Nachweis. Der aktuelle Download ist ad-hoc signiert und hat weder eine Apple-Developer-ID-Signatur noch eine Notarisierung.
 
 1. Lade unter **Assets** die `.dmg` und die zugehörige Datei `.dmg.sha256` herunter. [Aktuelles GitHub-Release](https://github.com/Minischatten/Wupsy/releases/latest)
 2. Wechsle im Terminal in den Ordner mit beiden Dateien und führe den folgenden Befehl aus. Ersetze `<version>` durch die Version im heruntergeladenen Dateinamen. Fahre fort, sobald die Prüfung `OK` meldet.
@@ -18,7 +18,15 @@ Wupsy benötigt **Apple silicon (ARM64)**. Die technische Mindestversion ist **m
 
 3. Öffne das Disk-Image, kopiere `Wupsy.app` nach **Programme** und warte, bis der Kopiervorgang abgeschlossen ist. Wirf dann das Disk-Image aus und öffne die kopierte App. Falls macOS den Start blockiert, kannst du die App unter **Systemeinstellungen → Datenschutz & Sicherheit** freigeben.
 
-Sichere vor einem Update deine [Mediathek](#daten-und-sicherungskopien). Du kannst Wupsy auch [aus dem Quellcode bauen](#build).
+Du kannst Wupsy auch [aus dem Quellcode bauen](#build).
+
+### Updates
+
+Ab Version 0.11.1 kann Wupsy Updates selbst installieren. **Version 0.11.0 und ältere Versionen können das nicht. Installiere die neue Version deshalb einmal von Hand:** Beende Wupsy und ersetze die App in **Programme** wie oben beschrieben. Deine Mediathek und deine Einstellungen liegen außerhalb der App und bleiben erhalten.
+
+Wähle **Jetzt nach Updates suchen** im Menü der Menüleiste oder schalte unter **Einstellungen → Allgemein** die Option **Automatisch nach Updates suchen** ein. Wupsy zeigt die Versionshinweise und lädt das Update erst, wenn du zustimmst. Du kannst im selben Schritt deine [Mediathek sichern](#daten-und-sicherungskopien), ohne Sicherung installieren oder abbrechen. Danach prüft Wupsy die Signatur des Updates, beendet sich und startet neu.
+
+Liegt Wupsy auf einem externen Laufwerk, kann macOS beim Aktualisieren nach dem Zugriff auf Wechselmedien fragen. Beantworte die Frage, damit das Update weitergeht. Am einfachsten aktualisierst du Wupsy im Ordner „Programme“ auf dem internen Laufwerk. [Mehr zu Updates](docs/anleitungen/ANLEITUNG.md#installieren-und-aktualisieren)
 
 ## Benutzeranleitungen
 
@@ -60,9 +68,11 @@ Web-Wallpaper spielen lokale Projekte auf dem Desktop ab. Ihre Skripte können a
 
 Erstelle eine WSS-Szene, öffne ein vorhandenes Projekt oder bearbeite ein verwaltetes statisches Wallpaper als Entwurf. Der Editor akzeptiert PNG-, JPEG-, HEIC- und TIFF-Dateien, die genau ein Bild enthalten. Geeignete JPEGs speichert Wupsy ohne erneute Komprimierung und entfernt dabei Metadaten wie Kamera, Aufnahmezeit und Ort. Das ist keine umfassende Datenschutzgarantie. Andere unterstützte Bilder werden in Standard-sRGB-PNG umgewandelt, wobei HDR und erweiterter Farbumfang verloren gehen. Unvollständige JPEGs lehnt der Editor ab. Beim ersten Sichern eines Entwurfs kannst du eine neue Szene hinzufügen oder den bisherigen Mediathekseintrag ersetzen. Beim Ersetzen bleiben Reihenfolge, Favoritenstatus und Verweise in Wiedergabelisten erhalten. Importierte Originale bleiben unverändert.
 
-Ordne Ebenen an, benenne oder dupliziere sie und blende sie ein oder aus. Die Ebenenliste zeigt die vorderste Ebene oben: Obere Zeilen liegen vor den unteren. Verschiebe, skaliere und drehe Bildebenen, passe ihre Deckkraft an und kombiniere Bildeffekte in einer festgelegten Reihenfolge. Male Masken, um die Wirkungsbereiche unterstützter Effekte festzulegen. Für Strömung kannst du zusätzlich Bewegungsrichtungen und Regionen malen. Kopiere und füge Farben zwischen Farbfeldern und Szenen ein, als HEX-Werte oder im eigenen Wupsy-Format, das die exakte Farbe erhält. Der Editor zeigt eine verständliche Meldung, wenn eine Ressourcengrenze das Hinzufügen oder Sichern verhindert. Nutze die statische Arbeitsfläche für das Layout und die Live-Vorschau zum Prüfen der Animation; angehalten kannst du sie Bild für Bild durchgehen. Rückgängig und Wiederholen helfen beim Überarbeiten. Sichern aktualisiert das Projekt, Sichern unter erstellt eine unabhängige Kopie und Zurücksetzen stellt den zuletzt gesicherten Stand wieder her. Gelegentlich übergibt das macOS-Farbpanel eine neu gewählte Sternenfeld-Farbe nicht an den Editor. [Editor-Anleitung](docs/anleitungen/EDITOR.de.md)
+Ordne Ebenen an, benenne oder dupliziere sie und blende sie ein oder aus. Die Ebenenliste zeigt die vorderste Ebene oben: Obere Zeilen liegen vor den unteren. Verschiebe, skaliere und drehe Bildebenen, passe ihre Deckkraft an und kombiniere Bildeffekte in einer festgelegten Reihenfolge. Male Masken, um die Wirkungsbereiche unterstützter Effekte festzulegen. Für Strömung kannst du zusätzlich Bewegungsrichtungen und Regionen malen. Kopiere und füge Farben zwischen Farbfeldern und Szenen ein, als HEX-Werte oder im eigenen Wupsy-Format, das die exakte Farbe erhält. Der Editor zeigt eine verständliche Meldung, wenn eine Ressourcengrenze das Hinzufügen oder Sichern verhindert. Nutze die statische Arbeitsfläche für das Layout und die Live-Vorschau zum Prüfen der Animation; angehalten kannst du sie Bild für Bild durchgehen. Rückgängig und Wiederholen helfen beim Überarbeiten. Sichern aktualisiert das Projekt. Ungenutzte Dateien entfernt Wupsy danach nur, wenn es sicher feststellen kann, dass sie nicht mehr gebraucht werden; andere bleiben vorerst oder dauerhaft liegen. Sichern unter erstellt eine unabhängige Kopie, und Zurücksetzen stellt den zuletzt gesicherten Stand wieder her. Gelegentlich übergibt das macOS-Farbpanel eine neu gewählte Sternenfeld-Farbe nicht an den Editor. [Editor-Anleitung](docs/anleitungen/EDITOR.de.md)
 
 **Vorschau und Eingaben.** In der pausierten großen Live-Vorschau gehst du mit ← und → ein Einzelbild zurück oder vor. Bei voneinander abhängigen Schleimwerten und Blasenradien bietet Wupsy passende gemeinsame Änderungen an oder erklärt, warum eine Eingabe nicht möglich ist.
+
+**Automatische Entwürfe.** Während du bearbeitest, hält Wupsy deine nicht gesicherten Änderungen im Hintergrund als Entwurf fest. Endet Wupsy unerwartet, kannst du den Entwurf nach dem nächsten Start wiederherstellen. Die Änderungen der letzten Sekunden können fehlen. Ein Entwurf ändert das gesicherte Wallpaper nie und ersetzt weder das Sichern noch eine Sicherung der Mediathek. [Automatische Entwürfe](docs/anleitungen/EDITOR.de.md#automatische-entwürfe)
 
 **Bildebenen.** Außerhalb von Text- und Zahlenfeldern fügst du mit **⌘V** ein kopiertes Bild als neue Ebene ein. Unter **Animation** lässt du es kontinuierlich oder pendelnd um X, Y oder Z rotieren. Die [Bildrotation](docs/anleitungen/EDITOR.de.md#bildrotation-bildebenen-drehen) gehört zur Bildebene.
 
@@ -109,7 +119,7 @@ Wupsy verwendet `~/Library/Application Support/Wupsy`, `~/Library/Caches/Wupsy` 
 
 Erstelle und lade Mediathekssicherungen über die Einstellungen. Sicherungen sind unverschlüsselt und können private Medien, Web-Quelldateien und Metadaten enthalten. Bewahre sie vertraulich auf. Die Wiederherstellung ersetzt die Mediathek nach Bestätigung, klärt den Zustand offener Editoren und erfordert einen Neustart von Wupsy. Gesicherte Wallpaper und Wiedergabelisten bleiben inaktiv. Die Sicherung erfasst gespeicherte Projekte ohne ungesicherte Entwürfe oder Rückgängig-Verlauf. Zum Wiederherstellen muss Wupsy auch die enthaltenen Szenenfunktionen unterstützen. [Sicherungsformat](docs/formats/BACKUP-FORMAT.md) · [Sicherheit der Wiederherstellung](docs/formats/RESTORE-TRANSACTION.md)
 
-Bewahre vor dem Update eine Sicherung aus 0.10.0 auf. Ältere Versionen können Sicherungen mit verknüpften Pfaden oder Musiknotenoberflächen ablehnen. Bei Dateinamen mit zerlegbaren Zeichen wie ä oder é können sie neue Sicherungen weder prüfen noch wiederherstellen.
+Sichere deine Mediathek vor einem Update und bewahre diese Sicherung auf, falls du zur vorherigen Version zurückkehren möchtest. Wupsy 0.10.0 und ältere Versionen können Sicherungen mit verknüpften Pfaden oder Musiknotenoberflächen ablehnen. Bei Dateinamen mit zerlegbaren Zeichen wie ä oder é können diese Versionen neue Sicherungen weder prüfen noch wiederherstellen.
 
 ## Build
 
@@ -121,7 +131,7 @@ bash scripts/build-app.sh
 open dist/Wupsy.app
 ```
 
-Das Paket verwendet den Swift-5-Sprachmodus und macOS-Systemframeworks einschließlich der systemeigenen libarchive. Die Paketierung zielt auf arm64; die Bereitstellung für Intel ist nicht getestet. Die Version wird aus VERSION gelesen; die Buildnummer wird in scripts/config.sh festgelegt.
+Das Paket verwendet den Swift-5-Sprachmodus, macOS-Systemframeworks einschließlich der systemeigenen libarchive und eine fest vorgegebene Version des Sparkle-Frameworks, die der erste Build herunterlädt. Die Paketierung zielt auf arm64; die Bereitstellung für Intel ist nicht getestet. Die Version wird aus VERSION gelesen; die Buildnummer wird in scripts/config.sh festgelegt.
 
 Für die optionale Paketierung als Disk-Image werden Python 3.11+ und die auf feste Versionen gesetzten Layout-Werkzeuge benötigt:
 
@@ -138,5 +148,7 @@ Siehe [Bereitstellung und Signierung](docs/releases/DISTRIBUTION.md). Entwicklun
 ## Lizenz und Herkunft
 
 Wupsy ist ein unabhängig weiterentwickelter Fork von [Ambient](https://github.com/Claude-Reverser/Ambient), ursprünglich von Claude-Reverser und weiteren Mitwirkenden. Die ursprüngliche [MIT-Lizenz samt Copyright-Hinweisen](LICENSE) bleibt erhalten. Die [Drittanbieterhinweise](THIRD-PARTY-NOTICES.md) nennen aktuelle Quellenangaben und historische Grenzen des Herkunftsnachweises.
+
+Wupsy verwendet das Open-Source-Framework [Sparkle](https://sparkle-project.org/) für die automatische Updateinstallation. Vielen Dank an die Entwickler und Mitwirkenden des Sparkle-Projekts.
 
 Für die drei ausdrücklich aufgeführten WSS-Branding-Grafiken und ihre technischen Darstellungen als Symbole beziehungsweise Hintergründe gelten gesonderte Nutzungsregeln: [Deutsch](BRANDING.md) / [English](BRANDING.en.md), mit [Brand/LICENSE](Brand/LICENSE). Unveränderte offizielle Apps, DMGs und unveränderte offizielle Quellcodekopien dürfen mit ihren Grafiken und Hinweisen weitergegeben werden. Veränderte Builds/Forks müssen diese offiziellen Grafiken ersetzen oder entfernen, sofern keine gesonderte Erlaubnis vorliegt; bereits bestehende Rechte bleiben vorbehalten. Dies schränkt weder MIT-lizenzierten Code ein noch nachträglich die Nutzung von Ambient-Assets; es werden weder exklusive Urheberrechte an KI-Grafiken noch eingetragene Markenrechte behauptet.

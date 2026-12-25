@@ -347,9 +347,9 @@ The static Edit Canvas shows image layout without image effects, Rain or Trail. 
 
 Editing updates the working model. Save validates encoded JSON, referenced assets and loaded fingerprints, installs immutable assets first and atomically replaces scene.wss.json last. Save never chooses another desktop wallpaper; an already active matching UUID refreshes to the committed snapshot without changing playlist state.
 
-Save As creates an independently owned managed project, limited to 512 MiB, with a new title/identity. Successful publication switches the same editor to clean B with empty Undo/Redo, leaving A and desktop/playlist references unchanged. If Save As fails, no copy stays in the library: Wupsy removes the unfinished copy at once or, if that is not possible, at a later start. A and your changes in the editor are kept.
+Save As creates an independently owned managed project, limited to 512 MiB, with a new title/identity. Successful publication switches the same editor to clean B with empty Undo/Redo, leaving A and desktop/playlist references unchanged. If Save As fails, Wupsy removes the unfinished copy at once or, if that is not possible, tries again at a later start. A and your changes in the editor are kept.
 
-After a successful Save, Wupsy removes files from the wallpaper's project that the saved state no longer uses, for example a replaced image. Undo and Redo keep working until you close the editor, and a further Save after Undo puts the files back. Your original files outside the library are never touched. Files whose origin Wupsy cannot prove stay.
+After a successful Save, Wupsy removes files from the wallpaper's project that the saved state no longer uses, for example a replaced image. It does so only if it can safely tell that a file is no longer needed. If that is not possible yet, for example because another Wupsy process has the wallpaper open, the file stays, and Wupsy tries again at a later save or after the editor closes. Undo and Redo keep working until you close the editor, and a further Save after Undo puts the files back. Your original files outside the library are never touched. Files whose origin Wupsy cannot prove stay permanently, including some left by earlier versions.
 
 Closing resolves unsaved changes. A library backup captures the saved state, not the [automatic drafts](#automatic-drafts) or Undo history. Restore resolves all editors and drains runtime before irreversible publication, then requires quitting/reopening. See [architecture](../ARCHITECTURE.md), [backup](../formats/BACKUP-FORMAT.md) and [restore](../formats/RESTORE-TRANSACTION.md).
 
@@ -398,7 +398,7 @@ What opens depends on the saved original:
 | Original | What opens |
 | --- | --- |
 | Unchanged | The wallpaper with your unsaved changes. **Save** updates it as usual. |
-| Changed or replaced since | Two editors: the current original, and your draft as a new wallpaper. Wupsy does not merge them and overwrites nothing. |
+| Changed or replaced since | Your draft as a new wallpaper. The current original also opens in a second editor if it can still be opened. Wupsy does not merge them and overwrites nothing. |
 | No longer available | Your draft as a new wallpaper. |
 | Never saved | Your draft as a new wallpaper. |
 
@@ -417,7 +417,7 @@ A damaged draft or one from a newer version of Wupsy cannot be restored. It is s
 
 ## Saving problems and temporary files
 
-While you edit, the editor keeps imported or replaced images, painted masks and direction fields in temporary working files in the system's temporary folder. A wallpaper that was never saved also lives there until then. **Save** copies the files into the wallpaper's project. Closing the editor or quitting Wupsy regularly removes the working files. After a crash, the next start of Wupsy removes what was left behind. That does not affect your changes: you find them in the [automatic drafts](#automatic-drafts), which are stored separately and stay until you save or discard them.
+While you edit, the editor keeps imported or replaced images, painted masks and direction fields in temporary working files in the system's temporary folder. A wallpaper that was never saved also lives there until then. **Save** copies the files into the wallpaper's project. Closing the editor or quitting Wupsy regularly removes the working files. After a crash, the next start of Wupsy removes leftovers that it can clearly identify as its own. Others stay, including those of earlier versions. That does not affect your changes: you find them in the [automatic drafts](#automatic-drafts), which are stored separately and stay until you save or discard them.
 
 If such a file is missing, was changed or replaced, or cannot be read, or if the system runs short of resources (open files, storage or memory), the action fails with a message instead of writing wrong data. Wupsy does not know why a file is gone and never claims a cause. What the message says about your work depends on the action:
 

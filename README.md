@@ -7,7 +7,7 @@ Wupsy is a native macOS app for animated desktop wallpapers, custom scenes and d
 
 ## Download and install
 
-Wupsy requires **Apple silicon (ARM64)**. The minimum system version is **macOS 14.0**. Wupsy has been tested on macOS 26 and 27. On macOS 15, testing covered startup of the published 0.10.0 app and representative workflows with a development build. Virtual graphics cannot confirm presentation on physical displays or performance. macOS 14 remains untested in practice. Release checks for 0.11.0 are still pending. The current download uses an ad-hoc signature and has no Apple Developer ID signature or notarization.
+Wupsy requires **Apple silicon (ARM64)**. The minimum system version is **macOS 14.0**. Wupsy has been tested on macOS 26 and 27. On macOS 15, testing covered startup of the published 0.10.0 app and, with development builds in a virtual machine, representative workflows, update installations and automatic drafts. Update installation has so far been tested only between development builds, most extensively on macOS 26. Virtual graphics cannot confirm presentation on physical displays or performance. macOS 14 remains untested in practice. The current download uses an ad-hoc signature and has no Apple Developer ID signature or notarization.
 
 1. Download the `.dmg` and its matching `.dmg.sha256` file from the **Assets** section. [Latest GitHub release](https://github.com/Minischatten/Wupsy/releases/latest)
 2. In Terminal, go to the folder containing both files and run the command below. Replace `<version>` with the version in the downloaded filename. Continue when the checksum reports `OK`.
@@ -18,7 +18,15 @@ Wupsy requires **Apple silicon (ARM64)**. The minimum system version is **macOS 
 
 3. Open the disk image, copy `Wupsy.app` to **Applications**, wait for the copy to finish, then eject the disk image and open the copied app. If macOS blocks the app, you can approve it under **System Settings → Privacy & Security**.
 
-[Back up your library](#data-and-backups) before updating. You can also [build from source](#build).
+You can also [build from source](#build).
+
+### Updates
+
+From version 0.11.1, Wupsy can install updates itself. **Version 0.11.0 and earlier cannot do this, so install the new version once by hand:** quit Wupsy and replace the app in **Applications** as described above. Your library and settings are stored outside the app and stay in place.
+
+Choose **Check for updates now** in the menu bar menu, or turn on **Automatically check for updates** under **Settings → General**. Wupsy shows the release notes and downloads the update only after you agree. You can [back up your library](#data-and-backups) in the same step, install without a backup or cancel. Wupsy then checks the signature of the update, quits and reopens.
+
+If Wupsy is on an external drive, macOS may ask for access to removable volumes during an update. Answer the question so the update can continue. Updating is easiest when Wupsy is in the Applications folder on the internal drive. [More about updates](docs/anleitungen/GUIDE.md#install-and-update)
 
 ## User guides
 
@@ -60,9 +68,11 @@ Web wallpapers play local projects on the desktop. Their scripts may access the 
 
 Create a WSS scene, open an existing project, or open a managed static wallpaper as an editable draft. The editor accepts PNG, JPEG, HEIC and TIFF files that contain exactly one image. Wupsy saves eligible JPEGs without recompression and strips metadata such as camera, capture time and location. This is not a comprehensive privacy guarantee. Other supported images are converted to standard sRGB PNG, losing HDR and wide-gamut fidelity. The editor rejects incomplete JPEGs. The first save of a draft can add a new scene or replace the library entry while keeping its order, favorite status and playlist references. Imported originals remain intact.
 
-Arrange, rename, duplicate, show or hide layers. The layer list shows the front layer at the top: upper rows appear in front of lower rows. Move, resize and rotate image layers, adjust opacity, and combine image effects in an ordered stack. Paint masks for supported effects to choose where they appear. With Flow you can also paint movement directions and regions. Copy and paste colors between color fields and scenes, as HEX values or in Wupsy's own format that keeps the exact color. The editor shows a clear message when a resource limit prevents adding or saving something. Use the static canvas to arrange the scene and Live Preview to check animation; while it is paused, you can step through it frame by frame. Undo and Redo let you revise edits. Save updates the project, Save As creates an independent copy, and Revert restores the last saved scene. The macOS color panel can occasionally fail to pass a new Starfield color to the editor. [Editor guide](docs/anleitungen/EDITOR.md)
+Arrange, rename, duplicate, show or hide layers. The layer list shows the front layer at the top: upper rows appear in front of lower rows. Move, resize and rotate image layers, adjust opacity, and combine image effects in an ordered stack. Paint masks for supported effects to choose where they appear. With Flow you can also paint movement directions and regions. Copy and paste colors between color fields and scenes, as HEX values or in Wupsy's own format that keeps the exact color. The editor shows a clear message when a resource limit prevents adding or saving something. Use the static canvas to arrange the scene and Live Preview to check animation; while it is paused, you can step through it frame by frame. Undo and Redo let you revise edits. Save updates the project. Wupsy then removes unused files from it only if it can safely tell that they are no longer needed; other files stay for now or permanently. Save As creates an independent copy, and Revert restores the last saved scene. The macOS color panel can occasionally fail to pass a new Starfield color to the editor. [Editor guide](docs/anleitungen/EDITOR.md)
 
 **Preview and input.** In the paused expanded Live Preview, press ← or → to step back or forward one frame. For interdependent Slime settings and bubble radii, Wupsy offers to adjust related values together or explains why a change is unavailable.
+
+**Automatic drafts.** While you edit, Wupsy keeps a draft of your unsaved changes in the background. If Wupsy ends unexpectedly, you can restore the draft after the next start. Changes from the last few seconds may be missing. A draft never changes the saved wallpaper and does not replace saving or a library backup. [Automatic drafts](docs/anleitungen/EDITOR.md#automatic-drafts)
 
 **Image layers.** Outside text and number fields, press **⌘V** to paste a copied image as a new layer. Under **Animation**, choose continuous or pendulum motion around X, Y or Z. [Image rotation](docs/anleitungen/EDITOR.md#image-rotation-rotate-image-layers) is a property of the image layer.
 
@@ -109,7 +119,7 @@ Wupsy uses `~/Library/Application Support/Wupsy`, `~/Library/Caches/Wupsy` and t
 
 Create and restore library backups from Settings. Backups are unencrypted and can contain private media, web sources and metadata. Store them privately. Restore replaces the library after confirmation, handles open editor sessions and requires restarting Wupsy. It leaves backed-up wallpapers and playlists inactive. Backups capture saved projects without unsaved editor drafts or Undo history. To restore a backup, Wupsy must also support the scene features inside it. [Backup format](docs/formats/BACKUP-FORMAT.md) · [Restore safety](docs/formats/RESTORE-TRANSACTION.md)
 
-Keep a backup made with 0.10.0 before updating. Older versions may reject backups containing linked paths or Music Notes surfaces. If filenames contain decomposable characters such as ä or é, older versions cannot verify or restore new backups.
+Back up your library before updating and keep that backup in case you want to return to your previous version. Wupsy 0.10.0 and earlier may reject backups containing linked paths or Music Notes surfaces. If filenames contain decomposable characters such as ä or é, these versions cannot verify or restore new backups.
 
 ## Build
 
@@ -121,7 +131,7 @@ bash scripts/build-app.sh
 open dist/Wupsy.app
 ```
 
-The package uses Swift 5 language mode and macOS system frameworks, including system libarchive. Packaging targets arm64; Intel distribution is not tested. Version is read from VERSION; build number is configured in scripts/config.sh.
+The package uses Swift 5 language mode, macOS system frameworks including system libarchive, and a pinned version of the Sparkle framework, which the first build downloads. Packaging targets arm64; Intel distribution is not tested. Version is read from VERSION; build number is configured in scripts/config.sh.
 
 For optional disk-image packaging, Python 3.11+ and the pinned layout tools are required:
 
@@ -138,5 +148,7 @@ See [distribution and signing](docs/releases/DISTRIBUTION.md). Development build
 ## License and origin
 
 Wupsy is an independently developed fork of [Ambient](https://github.com/Claude-Reverser/Ambient), by Claude-Reverser and contributors. The original [MIT license and copyright](LICENSE) are retained. See [third-party notices](THIRD-PARTY-NOTICES.md) for current attribution and historical provenance limits.
+
+Wupsy uses the open-source [Sparkle](https://sparkle-project.org/) framework for automatic update installation. Many thanks to the developers and contributors of the Sparkle project.
 
 The three specifically listed WSS branding graphics and their technical icon/background representations have separate usage rules: [Deutsch](BRANDING.md) / [English](BRANDING.en.md), with [Brand/LICENSE](Brand/LICENSE). Unchanged official apps, DMGs and unchanged official source copies may be redistributed with their graphics and notices. Modified builds/forks must replace or remove those official graphics unless separately permitted, subject to pre-existing rights. This does not restrict MIT-licensed code or retroactively restrict Ambient assets; no exclusive AI-art copyright or registered trademark is claimed.

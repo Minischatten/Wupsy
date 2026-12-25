@@ -4,7 +4,7 @@
 
 This guide explains how to install Wupsy, play and organize wallpapers, use playlists, adjust quality and displays, and what to do when something does not behave as expected. The built-in wallpaper editor has its own [editor guide](EDITOR.md); every effect has a guide of its own (see [Guides for every topic](#guides-for-every-topic)).
 
-Contents: [Guides for every topic](#guides-for-every-topic) · [Install and update](#install-and-update) · [The basics](#the-basics) · [Library and supported media](#library-and-supported-media) · [Playback and switching](#playback-and-switching) · [Quality, resolution and frame rate](#quality-resolution-and-frame-rate) · [Playlists](#playlists) · [Displays and interruptions](#displays-and-interruptions) · [Performance diagnostics](#performance-diagnostics) · [Backup and restore](#backup-and-restore) · [Frequently asked questions](#frequently-asked-questions) · [If you know an earlier version](#if-you-know-an-earlier-version)
+Contents: [Guides for every topic](#guides-for-every-topic) · [Install and update](#install-and-update) · [The basics](#the-basics) · [Library and supported media](#library-and-supported-media) · [Playback and switching](#playback-and-switching) · [Quality, resolution and frame rate](#quality-resolution-and-frame-rate) · [Playlists](#playlists) · [Displays and interruptions](#displays-and-interruptions) · [Performance diagnostics](#performance-diagnostics) · [Backup and restore](#backup-and-restore) · [Frequently asked questions](#frequently-asked-questions) · [If you know an earlier version](#if-you-know-an-earlier-version) · [Acknowledgements](#acknowledgements)
 
 ## Guides for every topic
 
@@ -32,7 +32,7 @@ The technical documents for developers are separate and are not needed to use Wu
 
 ## Install and update
 
-**Requirements.** Wupsy runs on Macs with **Apple silicon** and targets **macOS 14 or later**. It has been tested on macOS 26 and 27. Selected workflows were also tested in a macOS 15 virtual machine. This does not confirm performance or output on physical displays. macOS 14 remains untested in practice. Intel Macs are not supported.
+**Requirements.** Wupsy runs on Macs with **Apple silicon** and targets **macOS 14 or later**. It has been tested on macOS 26 and 27. Selected workflows, including update installation and automatic drafts, were also tested with development builds in a macOS 15 virtual machine. Update installation has so far been tested only between development builds. This does not confirm performance or output on physical displays. macOS 14 remains untested in practice. Intel Macs are not supported.
 
 **Install.**
 
@@ -44,9 +44,24 @@ The download carries an ad-hoc signature, not an Apple Developer ID signature, a
 
 **First start.** Wupsy has no Dock icon and is not listed in the Command-Tab switcher. You find it as an icon in the menu bar. On start, it opens its main window with the Overview page. Closing that window leaves Wupsy and the wallpaper running; choose **Quit Wupsy** in the menu bar menu to end it. After quitting, your macOS wallpaper is visible again.
 
-**Update.** In **Settings → General**, **Automatically check for updates** looks for new versions on its own; **Check for updates now** in the menu bar menu does it on request. Wupsy only shows a notice and opens the download page; it does not install anything itself. To update, quit Wupsy, copy the new `Wupsy.app` to **Applications** and replace the old one.
+**Update from version 0.11.0 or earlier.** These versions cannot install updates themselves. Install the new version once by hand: quit Wupsy, copy the new `Wupsy.app` to **Applications** and replace the old one. Do not run an older version at the same time as the new one. From version 0.11.1, Wupsy can install later updates itself.
 
-Your wallpapers, playlists, favorites and settings are stored outside the app, in `~/Library/Application Support/Wupsy`, `~/Library/Caches/Wupsy` and the preferences of Wupsy. Replacing the app does not touch them. Before an update, a [backup](#backup-and-restore) is still a good idea.
+**Update within Wupsy.** Choose **Check for updates now** in the menu bar menu, or turn on **Automatically check for updates** in **Settings → General**. Wupsy then looks for a new version about once a day while it is running. Nothing is downloaded or installed without your consent.
+
+1. When there is a new version, a window shows its number and the release notes.
+2. Choose **Back Up and Install Update** (recommended) or **Install Update**. **Cancel** changes nothing. The backup is a normal [library backup](#backup-and-restore), and you keep the file. If the backup fails or you cancel it, Wupsy does not install the update.
+3. If an open editor has unsaved changes, Wupsy asks what to do with them first.
+4. Wupsy downloads the update, checks its signature, quits and reopens. A message then confirms the new version. It can be behind the window you are working in.
+
+After you cancel an offered version, Wupsy offers it automatically again after seven days at the earliest. You can check for it yourself at any time.
+
+**Cancel or interrupt an update.** You can cancel during the download and preparation, and Wupsy then withdraws the update. If Wupsy cannot confirm this, it tells you: the update might still be installed when you quit. If Wupsy ends unexpectedly shortly before the installation, the update can be installed as well. If an update was not completed, check for updates again or install the new version by hand.
+
+**Location of the app.** Wupsy can update itself only in a folder that you are allowed to change, not on the disk image. An update normally needs no administrator password. If the permissions change during the update, macOS may ask for one, and Wupsy does not respond until you answer.
+
+If Wupsy is on an external drive, macOS may ask for access to removable volumes during an update. Answer the question so the update can continue. Updating is easiest when Wupsy is in the Applications folder on the internal drive.
+
+Your wallpapers, playlists, favorites and settings are stored outside the app, in `~/Library/Application Support/Wupsy`, `~/Library/Caches/Wupsy` and the preferences of Wupsy. An update replaces only the app and leaves this data in place. Before an update, a [backup](#backup-and-restore) is still a good idea.
 
 **Launch at login.** Switch on **Settings → General → Launch at Login**. If macOS asks for approval, use **Approve in Login Items…**. On start, Wupsy restores the wallpaper or playlist that was active when you quit. A pause you set yourself is kept as well.
 
@@ -253,7 +268,7 @@ In **Settings → Library**:
 
 A backup is **not encrypted** and may contain private images, web sources and metadata, so store it privately. Backup fails if wallpaper source data is missing from the library. An optimized copy cannot replace it. Restore backups containing new scene features such as particles, image rotation or linked paths in a version that supports those features. While a backup or restore runs, other library changes wait.
 
-Back up your library **before updating**. Keep this backup in case you want to return to your previous version of Wupsy. Older versions may be unable to restore backups made with newer versions.
+Back up your library **before updating**. When Wupsy installs an update itself, it offers to do this for you. Keep this backup in case you want to return to your previous version of Wupsy. Older versions may be unable to restore backups made with newer versions.
 
 ## Frequently asked questions
 
@@ -279,6 +294,8 @@ Back up your library **before updating**. Keep this backup in case you want to r
 
 **The playlist does not switch on.** It needs at least two different, available wallpapers. While another change is pending, some actions are locked until it finishes or you switch the playlist off.
 
+**Wupsy cannot be updated in its location.** Wupsy is on a disk image, or you are not allowed to change its folder. Quit Wupsy, move it to **Applications** and open it from there, see [Install and update](#install-and-update).
+
 **macOS blocks Wupsy at the first start.** Approve it in **System Settings → Privacy & Security**, see [Install and update](#install-and-update).
 
 **Where is my data?** In `~/Library/Application Support/Wupsy` (wallpapers, playlists) and `~/Library/Caches/Wupsy` (optimized videos and thumbnails). Use a [backup](#backup-and-restore) rather than copying these folders.
@@ -292,3 +309,13 @@ For users of Wupsy 0.9.0 and earlier, these behaviors are different or new:
 - In playlists, a double click plays from an entry; a single click only marks it.
 - Imports and applying check images, GIFs and web folders against limits and explain refusals.
 - The editor explains reached limits in plain words, names missing temporary files, and can copy and paste colors and HEX values. See the [editor guide](EDITOR.md).
+
+If you used Wupsy 0.11.0 or earlier, these functions are also new:
+
+- Wupsy can install updates itself. See [Install and update](#install-and-update).
+- The editor keeps unsaved changes as [automatic drafts](EDITOR.md#automatic-drafts).
+- After saving, Wupsy removes unused files from the wallpaper's project if it can [safely tell that they are no longer needed](EDITOR.md#save-save-as-and-close). Other files stay.
+
+## Acknowledgements
+
+Wupsy uses the open-source [Sparkle](https://sparkle-project.org/) framework for automatic update installation. Many thanks to the developers and contributors of the Sparkle project.
