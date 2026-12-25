@@ -551,7 +551,7 @@ import XCTest
         }
         let written = await replacing.result
         reading.cancel()
-        let result = try await reading.value
+        let result = await reading.value
         try written.get()
         XCTAssertGreaterThan(result.reads, 1000)
         XCTAssertEqual(result.failures, 0)

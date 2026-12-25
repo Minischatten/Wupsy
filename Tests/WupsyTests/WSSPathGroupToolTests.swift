@@ -166,7 +166,6 @@ import simd
         let layers = scenes.individualMembers().map { linked($0, id) }
         try await edit(layers, select: 2) { editor, ids in
             let original = editor.state.workingModel
-            let revision = editor.state.workingRevision
             editor.beginMusicNotesPathEditing(ids[2])
             // Escape after valid drafts.
             XCTAssertTrue(editor.beginMusicNotesPathGesture(.anchor(1)))

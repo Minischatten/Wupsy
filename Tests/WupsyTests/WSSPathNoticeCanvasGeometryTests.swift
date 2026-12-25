@@ -163,9 +163,9 @@ import simd
         ) { editor, window in
             let content = try XCTUnwrap(window.contentView)
             content.layoutSubtreeIfNeeded()
-            func find(_ view: NSView) -> WSSCanvasScrollView? {
+            @MainActor func find(_ view: NSView) -> WSSCanvasScrollView? {
                 if let canvas = view as? WSSCanvasScrollView { return canvas }
-                return view.subviews.lazy.compactMap(find).first
+                return view.subviews.lazy.compactMap { find($0) }.first
             }
             let harness = Harness(
                 editor: editor, window: window, canvas: try XCTUnwrap(find(content)))

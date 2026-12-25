@@ -1,7 +1,7 @@
 # Future ideas
 
 Feature ideas that are not implemented. Except for the mandatory section for 0.11.1 and
-the first section of 0.12.0 below, nothing here is part of the current release scope: the ordered next work and the approval rules are in the
+the sections for 0.12.0 below, nothing here is part of the current release scope: the ordered next work and the approval rules are in the
 [open work](../PROJECT.md#open-work). Deferred does not mean fixed,
 discarded or forgotten.
 
@@ -34,6 +34,31 @@ display of external links as plain text. The implementation needs its own order.
   their acknowledgements.
 
 The current contract is in the [manual documentation](MANUAL.md).
+
+## Also noted for 0.12.0, without priority
+
+Recorded on 2026-12-25 after the VM checks for 0.11.1. They come after the manual improvements above and
+the extended Music Notes surfaces, do not block 0.11.1 and need their own order. Both change
+tests only and matter only for runs on an HFS+ volume of their own.
+
+### Interrupt a running copy without timing
+
+`testKilledInTheMiddleOfACopy` in `WallpaperOperationProcessTests` watches the copy from outside. On HFS+ in the
+macOS 26 VM the copy was finished before the test noticed it, in all six runs.
+
+- Stop a real, running copy at a chosen file, for example through a `FileManager` delegate in the child
+  process, and end the process there with SIGKILL. All current assertions stay.
+- Check first whether such a delegate works reliably: the import uses `FileManager.default`.
+
+### Cleanup checks with and without clone support
+
+Nine tests in `WSSResourceCleanupTests` expect unused files to go at the next save. Without clone support, as on
+HFS+, the [contract](WSS-RESOURCE-CLEANUP.md#securing-files-for-undo) keeps them until the editor closes.
+
+- Find out whether cloning from the test volume into the temporary work area works with an attempt that is
+  independent of the product code.
+- With clones, all assertions stay as they are. Without them, exactly the expected files stay unchanged, and they
+  are gone after the editor has closed, except files that are protected on purpose.
 
 ## Later versions
 

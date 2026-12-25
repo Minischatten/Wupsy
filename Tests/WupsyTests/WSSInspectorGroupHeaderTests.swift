@@ -152,7 +152,7 @@ import XCTest
                     string($0, "accessibilityLabel") == title
                         && string($0, "accessibilityRole") == NSAccessibility.Role.button.rawValue
                 }, title)
-            _ = button.perform(Selector(("accessibilityPerformPress")))
+            _ = button.perform(#selector(NSAccessibilityProtocol.accessibilityPerformPress))
             try await settle()
         }
         let revision = doc.state.workingRevision
