@@ -31,7 +31,7 @@ enum LibraryBackupResult {
     private var panel: NSPanel?
     private var jobLease: MaintenanceCoordinator.Lease?
     private let maintenance: MaintenanceCoordinator
-    private let chooseDestination: () -> URL?
+    private let chooseDestination: @MainActor () -> URL?
     private let perform: Perform
     typealias Perform = (
         _ storage: URL, _ destination: URL, _ preferences: LibraryBackupPreferences,
@@ -41,7 +41,8 @@ enum LibraryBackupResult {
     /// Tests replace the file dialog and wrap the work.
     init(
         maintenance: MaintenanceCoordinator? = nil,
-        chooseDestination: @escaping () -> URL? = LibraryBackupCoordinator.askForDestination,
+        chooseDestination: @escaping @MainActor () -> URL? =
+            LibraryBackupCoordinator.askForDestination,
         perform: @escaping Perform = {
             try await LibraryBackupCoordinator.perform(
                 storage: $0, destination: $1, preferences: $2, release: $3, progress: $4)

@@ -1,7 +1,7 @@
 # Future ideas
 
-Feature ideas that are not implemented. Except for the mandatory section for 0.11.1
-below, nothing here is part of the current release scope: the ordered next work and the approval rules are in the
+Feature ideas that are not implemented. Except for the mandatory section for 0.11.1 and
+the first section of 0.12.0 below, nothing here is part of the current release scope: the ordered next work and the approval rules are in the
 [open work](../PROJECT.md#open-work). Deferred does not mean fixed,
 discarded or forgotten.
 
@@ -11,6 +11,29 @@ discarded or forgotten.
 
 Mandatory before the release of 0.11.1, implemented and accepted. Approved decisions, contract, limits and the
 observation about replaced library pictures: [cleanup contract](WSS-RESOURCE-CLEANUP.md).
+
+## First development section of 0.12.0
+
+### External links and navigation in the manual
+
+Binding decision of 2026-12-25: this is the first development section of 0.12.0 and comes
+before the extension of the Music Notes surfaces. Version 0.11.1 keeps the current
+display of external links as plain text. The implementation needs its own order.
+
+- Show external HTTPS links in the manual as clickable links and open them in the
+  default browser.
+- They must work with mouse, keyboard and VoiceOver.
+- The existing internal navigation of the manual stays unchanged.
+- Examine the open navigation finding of the 0.11.1 manual check: after a chapter change
+  through the chapter list, the text sometimes did not start at the beginning of the
+  chapter (1 of 18 observed changes with real mouse clicks, several times under remote
+  control in the background). The personal check could not reproduce it. It stays open and
+  does not count as fixed. Unconfirmed assumption: `ManualDocumentView` repeats the scroll
+  request only for sections, not for the start of a chapter.
+- Practical acceptance case: the Sparkle link that both user guides already contain in
+  their acknowledgements.
+
+The current contract is in the [manual documentation](MANUAL.md).
 
 ## Later versions
 

@@ -805,7 +805,7 @@ import XCTest
             XCTAssertEqual(engine.calls.last, "cancelDownload")
             try await wait(.idle)
             guard case .location(lost)? = updates.notice else { return XCTFail("no notice") }
-            XCTAssertNil(try attempts.load())
+            XCTAssertNil(attempts.load())
             XCTAssertFalse(maintenance.jobIsActive)
             problem = nil
         }

@@ -253,6 +253,8 @@ See also [accepted compiler warnings](CONTRIBUTING.md#compiler-warnings).
 
 Each item requires a separate order and explicit maintainer approval.
 
+- First development section of 0.12.0, binding and before the extension of the Music Notes surfaces:
+  [external links and navigation in the manual](docs/FUTURE-IDEAS.md#external-links-and-navigation-in-the-manual).
 - [Parametric spirals](docs/FUTURE-IDEAS.md#easier-bézier-path-editing), further path tools and
   [context help](docs/FUTURE-IDEAS.md#context-help-from-the-editor) await a decision.
 - Consider a specific restore message when the failure cause is certain. Keep the general fallback

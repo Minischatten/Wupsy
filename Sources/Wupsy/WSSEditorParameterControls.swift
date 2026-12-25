@@ -284,7 +284,7 @@ struct WSSParameterTextField: NSViewRepresentable {
     var maximumFractionDigits: Int? = nil
     var locale: Locale = .current
     func exactText(_ value: Double) -> String {
-        guard let digits = maximumFractionDigits else {
+        guard maximumFractionDigits != nil else {
             return value.formatted(
                 .number.grouping(.never).precision(.fractionLength(0...16)).locale(locale))
         }
