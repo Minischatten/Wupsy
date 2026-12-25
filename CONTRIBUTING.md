@@ -300,10 +300,14 @@ python3 scripts/sync-vm.py --check
 ### Compiler compatibility check
 
 Binding rule. Before a planned complete GitHub CI run, if Swift code changed
-since the last successful check, run both in the VM:
+since the last successful check, run all three in the VM:
 
 - `scripts/build-app.sh` (optimized ARM64 release build)
 - `swift build --build-tests --build-system swiftbuild`
+- `swift test list --skip-build --build-system swiftbuild` after the test build, with
+  the same options as that build. It must exit with 0, which proves that the test
+  bundle and its libraries load, and list the complete test inventory: compare the
+  `WupsyTests.` lines with the inventory of the same source state on the host.
 
 A newer Swift on the host and a debug build do not prove that the code compiles
 with the VM's Swift version.

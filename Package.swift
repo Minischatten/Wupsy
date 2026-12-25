@@ -23,5 +23,10 @@ let package = Package(
         .testTarget(
             name: "WupsyTests",
             dependencies: ["Wupsy", "WupsyObjC", "WupsyTestStart", "Sparkle"],
-            exclude: ["Fixtures"]),
+            exclude: ["Fixtures"],
+            // Swift 6.3 omits this path in the test bundle, newer versions add it. It leads
+            // to the folder with Sparkle.framework beside the bundle. Test target only.
+            linkerSettings: [
+                .unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@loader_path/../../../"])
+            ]),
     ])
