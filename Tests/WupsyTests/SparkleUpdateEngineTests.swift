@@ -586,8 +586,9 @@ import XCTest
         XCTAssertEqual(events.last, .failed(.installerLost))
         XCTAssertEqual(log.last, "ok")
         updater.end(sparkle(.installationError))
-        // An installer that stays is cancelled, but only once.
-        try? await Task.sleep(for: .milliseconds(40))
+        // An installer that stays is cancelled, but only once. The waiting time of the
+        // cleanup starts later than this test's own, so a fixed time could end first.
+        await until { updater.checks == 2 }
         XCTAssertEqual(updater.checks, 2)
         try found(.installing)
         XCTAssertEqual(log.last, "offer skip")

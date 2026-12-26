@@ -289,9 +289,10 @@ import XCTest
 
     private static let endless = "const loop=()=>{for(;;){}};"
 
-    /// Script that runs `body` once the next frame after the call has been drawn.
-    private static func afterNextFrame(_ body: String) -> String {
-        "requestAnimationFrame(()=>setTimeout(()=>{\(body)},0))"
+    /// Script that runs `body` right after the current event, without waiting for a
+    /// frame: a late frame would let the picture be taken before `body` runs.
+    private static func afterThisEvent(_ body: String) -> String {
+        "setTimeout(()=>{\(body)},0)"
     }
 
     private func loopingPages() throws -> [(String, Wallpaper)] {
@@ -301,13 +302,12 @@ import XCTest
         return [
             ("while loading", try page("loop-load", background + "<script>for(;;){}</script>")),
             (
-                // Starts only after the load event and the next frame, so the page is
-                // loaded and drawn before it blocks; no fixed delay that a slow
-                // first page could outlast.
+                // Starts right after the load event, so the page is loaded before it
+                // blocks; no frame or fixed delay that a slow page could outlast.
                 "during the picture",
                 try page(
                     "loop-late",
-                    background + "<script>onload=()=>\(Self.afterNextFrame("for(;;){}"))</script>")
+                    background + "<script>onload=()=>\(Self.afterThisEvent("for(;;){}"))</script>")
             ),
             (
                 "inline frame",
@@ -549,7 +549,7 @@ import XCTest
     func testSessionReleasesItsViewWhileThePictureIsStillOutstanding() async throws {
         let item = try page(
             "finite",
-            "<body style='background:#00c000'><script>onload=()=>\(Self.afterNextFrame("const end=Date.now()+8000;while(Date.now()<end){}"))</script></body>"
+            "<body style='background:#00c000'><script>onload=()=>\(Self.afterThisEvent("const end=Date.now()+8000;while(Date.now()<end){}"))</script></body>"
         )
         let settings = shortLimits()
         weak var view: NSView?

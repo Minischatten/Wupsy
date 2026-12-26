@@ -185,6 +185,14 @@ stages. It is set up before the first test (`Tests/WupsyTestStart`, `TestTempora
 process that created it removes it at its end, and only this exact folder. If the test run itself is killed,
 the folder stays and is recognizable by its name. Do not use `NSTemporaryDirectory()` for test data.
 
+### Isolated copies for builds
+
+- Never copy a used build folder, including its generated build files, as the base for another build.
+- For isolated instrumentation and counter-checks use fresh source clones, each with its own build folder.
+
+Generated build files can contain absolute paths. Building a copy can then change or delete files outside its
+own build folder.
+
 ## Safety rules for destructive check scripts
 
 Binding for every new or changed check script, on the host as well as in any VM. Existing scripts are not
