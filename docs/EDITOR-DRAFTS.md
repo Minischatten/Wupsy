@@ -3,10 +3,9 @@
 Safety copies of unsaved editor changes, to be offered after an unexpected end of Wupsy.
 Not a second save: the original wallpaper is never changed.
 
-**State:** complete and switched on in the source, not released yet (planned for 0.11.1). The user
-guides describe it in [English](anleitungen/EDITOR.md#automatic-drafts) and
-[German](anleitungen/EDITOR.de.md#automatische-entwürfe). Not to be confused with `WSSDraftOwner`, the
-temporary workspace of a wallpaper that was never saved.
+**State:** complete, released with 0.11.1. The user guides describe it in
+[English](anleitungen/EDITOR.md#automatic-drafts) and [German](anleitungen/EDITOR.de.md#automatische-entwürfe).
+Not to be confused with `WSSDraftOwner`, the temporary workspace of a wallpaper that was never saved.
 
 ## Decisions
 
@@ -251,8 +250,11 @@ processes at every step of a restore and of the first save.
 
 Checked in E7 with isolated copies of the app in VMs, eight situations each.
 
-- **Logout and restart:** macOS sends Wupsy an ordinary quit request, although it has no Dock icon, but does
-  not wait for the answer. An open question does not hold it up. The continuous backup is the protection.
+- **Logout and restart:** macOS sends Wupsy an ordinary quit request, although it has no Dock icon, but only
+  after it has committed to the logout, and does not wait for a delayed answer. An open question does not hold
+  it up. The continuous backup is the protection. Before that, a small test app without a Dock icon under macOS
+  26.7.4 was ended 1.7 seconds after the request. Wupsy stays an app without a Dock icon, so switching the
+  activation policy is not an option ([windows and activation](ARCHITECTURE.md#windows-and-activation)).
 - **No earlier signal worth using:** `NSWorkspace.willPowerOffNotification` arrives within milliseconds of the
   quit request. The distributed `com.apple.logoutInitiated` came 0.15 to 0.4 seconds earlier, but it is
   undocumented. The backup at the quit request was finished in time in the checks, so there is no additional

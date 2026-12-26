@@ -2,7 +2,7 @@
 
 Contract for removing files Wupsy no longer needs. Sections R2 (files of saved wallpapers), R3
 (interrupted imports, first saves and removals), R4 (temporary working folders of the editor) and R5
-(integration) are implemented and accepted. All of them are mandatory before 0.11.1.
+(integration) are implemented, accepted and released with 0.11.1.
 
 ## Approved decisions
 

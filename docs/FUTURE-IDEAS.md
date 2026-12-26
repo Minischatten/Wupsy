@@ -1,16 +1,21 @@
 # Future ideas
 
-Feature ideas that are not implemented. Except for the mandatory section for 0.11.1 and
-the sections for 0.12.0 below, nothing here is part of the current release scope: the ordered next work and the approval rules are in the
-[open work](../PROJECT.md#open-work). Deferred does not mean fixed,
-discarded or forgotten.
+Feature ideas and noted tasks that are not implemented. Except for the sections for 0.12.0 below, nothing here
+is part of the current release scope: the ordered next work and the approval rules are in the
+[open work](../PROJECT.md#open-work). Deferred does not mean fixed, discarded or forgotten.
 
-## Mandatory before 0.11.1
+## Separate task after 0.11.1
 
-### Safe cleanup of unused resources and orphaned folders
+### Leftover test preference files
 
-Mandatory before the release of 0.11.1, implemented and accepted. Approved decisions, contract, limits and the
-observation about replaced library pictures: [cleanup contract](WSS-RESOURCE-CLEANUP.md).
+Recorded on 2026-12-25 during the local regression for 0.11.1. Test runs leave preference files of their own in the
+user's preferences folder; one full run added 735, and the folder already held more than 88,000 files before it.
+No effect on Wupsy itself is known. Needs its own order; deletion only after explicit approval.
+
+- Find out why the test preferences stay behind, and prevent new ones.
+- List the existing ones unambiguously and prepare a safe, controlled cleanup.
+- Protect productive Wupsy preferences and those of other apps
+  ([safety rules](../CONTRIBUTING.md#safety-rules-for-destructive-check-scripts)).
 
 ## First development section of 0.12.0
 
@@ -38,17 +43,14 @@ The current contract is in the [manual documentation](MANUAL.md).
 ## Also noted for 0.12.0, without priority
 
 Recorded on 2026-12-25 after the VM checks for 0.11.1. They come after the manual improvements above and
-the extended Music Notes surfaces, do not block 0.11.1 and need their own order. Both change
-tests only and matter only for runs on an HFS+ volume of their own.
+the extended Music Notes surfaces and need their own order. Both change tests only, for different reasons: the
+first is a timing problem on HFS+ and APFS, the second concerns volumes without clone support.
 
 ### Interrupt a running copy without timing
 
-`testKilledInTheMiddleOfACopy` in `WallpaperOperationProcessTests` watches the copy from outside. On HFS+ in the
-macOS 26 VM the copy was finished before the test noticed it, in all six runs.
-
-Added on 2026-12-26: contrary to the note above, this is not limited to HFS+. On the regular APFS volume of the VM
-the test also misses the running copy occasionally. The planned solution stays the same: a deterministic
-interruption point, as described here.
+`testKilledInTheMiddleOfACopy` in `WallpaperOperationProcessTests` watches the copy from outside and can miss it when
+the copy finishes first. In the macOS 26 VM this happened in all six runs on HFS+ and occasionally on the regular APFS
+volume. Planned solution: a deterministic interruption point.
 
 - Stop a real, running copy at a chosen file, for example through a `FileManager` delegate in the child
   process, and end the process there with SIGKILL. All current assertions stay.
@@ -68,19 +70,12 @@ HFS+, the [contract](WSS-RESOURCE-CLEANUP.md#securing-files-for-undo) keeps them
 
 Optional, without a scheduled version.
 
-### Automatic recovery copy of unsaved editor changes
+### Clearer message for a missing update feed
 
-Recorded on 2026-12-22, approved on 2026-12-23 and implemented, planned for Wupsy
-0.11.1. Decisions, format and limits are in [automatic editor drafts](EDITOR-DRAFTS.md).
-
-Reason: at logout macOS asks apps without a Dock icon to quit only after it has
-committed to the logout, and does not wait for a delayed answer. A small test app
-under macOS 26.7.4 was ended 1.7 seconds after the request. The editor's question
-about unsaved changes therefore cannot hold up a logout, and unsaved changes would be
-lost. The [check with Wupsy itself](EDITOR-DRAFTS.md#logout-restart-and-power-loss)
-confirmed this for logout and restart. Wupsy stays an app without a Dock icon, so
-switching the activation policy is not an option
-([windows and activation](ARCHITECTURE.md#windows-and-activation)).
+Recorded on 2026-12-26 during the acceptance of 0.11.1, without priority. If the latest release contains no
+`appcast.xml`, GitHub answers with 404, and Wupsy reports that the update service cannot be reached. That sounds like
+a connection problem. A later version could name the missing update information instead, in German and English.
+The update installation itself is not affected.
 
 ### Library changes by several Wupsy processes
 

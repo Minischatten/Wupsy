@@ -234,18 +234,18 @@ check](docs/UPDATE-CHECKLISTE.md#nach-der-veröffentlichung-bauordner-prüfen).
 
 ## Current state
 
-[Wupsy 0.11.0 (Build 8)](https://github.com/Minischatten/Wupsy/releases/tag/v0.11.0) is the current
-release, published 2026-12-21 at `9c1bc2cec46a822bc59230044eafe0fcc0958a0a`.
-[Linked paths](docs/formats/WSS-SCENE-FORMAT.md#path-groups) and [Music Notes surfaces](docs/effects/MUSIC-NOTES.md)
-use WSS version 1. Not released yet, accepted and planned for 0.11.1 (Build 9): [update
+[Wupsy 0.11.1 (Build 9)](https://github.com/Minischatten/Wupsy/releases/tag/v0.11.1) is the current
+release, published 2026-12-26 at `f30a46d6f65452e861d2a94e19003df8d57f25c8`. It brings [update
 installation](docs/ARCHITECTURE.md#update-installation) with Sparkle 2.11.1 and its
 [limitations](docs/ARCHITECTURE.md#update-limitations), [automatic editor drafts](docs/EDITOR-DRAFTS.md) and
-[cleanup of unused resources and orphaned folders](docs/WSS-RESOURCE-CLEANUP.md). READMEs and user guides
-already describe 0.11.1.
+[cleanup of unused resources and orphaned folders](docs/WSS-RESOURCE-CLEANUP.md). Completed for this release:
+full local regression on a physical Mac, complete CI run with release gate, macOS 15 artifact check, artifact and
+personal acceptance on macOS 26, signature, public files and update feed, and the manual change from 0.11.0 on a
+physical Mac. Linked paths and Music Notes surfaces use WSS version 1.
 Preserve the [backup compatibility rules](docs/formats/BACKUP-FORMAT.md) when changing storage.
-Report coverage gaps. macOS 14 has no practical verification. macOS 15 coverage is limited to the
-[0.10.0 artifact](CONTRIBUTING.md#macos-15-artifact-check) and development builds, including editor drafts and
-update installation with Sparkle 2.11.0. Real update installations with Sparkle 2.11.1 ran with Wupsy on macOS 26.
+Report coverage gaps. macOS 14 has no practical verification. macOS 15 coverage is limited to the artifact
+checks of [0.10.0 and 0.11.1](CONTRIBUTING.md#macos-15-artifact-check) and development builds, including editor
+drafts and update installation with Sparkle 2.11.0. Real update installations with Sparkle 2.11.1 ran with Wupsy on macOS 26.
 Older Swift builds are outside the [supported toolchain](CONTRIBUTING.md#development-and-checks).
 See also [accepted compiler warnings](CONTRIBUTING.md#compiler-warnings).
 
@@ -261,10 +261,10 @@ Each item requires a separate order and explicit maintainer approval.
   for ambiguous failures.
 - Defer general memory work, further Slime measurements, [editor temporary file hardening](docs/EDITOR-TEMPORARY-FILES.md#deferred-hardening-options),
   widget timer and window observer frequency, automatic fullscreen pause and GIF decoding stage 2.
-- Release 0.11.1. With its publication, thank the Sparkle project on the German and English website as well.
-  Do not change the website before that. The [macOS 15 artifact check](CONTRIBUTING.md#macos-15-artifact-check)
-  is mandatory for this release. Accepted exception: 0.11.0 has no Sparkle, so checking the manual change from
-  0.11.0 to 0.11.1 replaces the final public update installation. The first one follows with the next release.
+- **Mandatory for the next release:** the first automatic update installation between two published versions, from
+  an installed 0.11.1. It was not possible for 0.11.1, because 0.11.0 has no Sparkle (accepted exception).
+- Separate cleanup task after 0.11.1: [test preference files](docs/FUTURE-IDEAS.md#leftover-test-preference-files)
+  that test runs leave behind.
 - See [future ideas](docs/FUTURE-IDEAS.md). Developer ID and notarization require a business decision.
 
 ### Open observations
