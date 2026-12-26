@@ -46,6 +46,10 @@ tests only and matter only for runs on an HFS+ volume of their own.
 `testKilledInTheMiddleOfACopy` in `WallpaperOperationProcessTests` watches the copy from outside. On HFS+ in the
 macOS 26 VM the copy was finished before the test noticed it, in all six runs.
 
+Added on 2026-12-26: contrary to the note above, this is not limited to HFS+. On the regular APFS volume of the VM
+the test also misses the running copy occasionally. The planned solution stays the same: a deterministic
+interruption point, as described here.
+
 - Stop a real, running copy at a chosen file, for example through a `FileManager` delegate in the child
   process, and end the process there with SIGKILL. All current assertions stay.
 - Check first whether such a delegate works reliably: the import uses `FileManager.default`.

@@ -79,6 +79,8 @@ actor EditorDraftWriter {
     /// Sources found with other content. They are not copied again until they change.
     private var rejected: [String: EditorDraftIO.Stamp] = [:]
     private var isDiscarded = false
+    /// The adopted draft still has the note about its restore.
+    private var isRestoring = false
     private var failures = 0
     /// Uptime of the next regular attempt after a failure, otherwise 0.
     private(set) var retryAt: TimeInterval = 0
@@ -135,17 +137,24 @@ actor EditorDraftWriter {
             }
         }
         folder = claim.folder
+        isRestoring = true
         files = found
         last = Published(
             snapshot: nil, scene: (try? claim.manifest.scene.encoded()) ?? Data(), info: info,
             stamp: stamp)
     }
     /// The editor is open. A later end of Wupsy is no failed restore any more.
-    func finishRestoring() { try? folder?.setRestoring(false) }
+    func finishRestoring() {
+        guard isRestoring else { return }
+        isRestoring = false
+        try? folder?.setRestoring(false)
+    }
 
     /// `urgent` skips the waiting time after a failure, for the last chance before the
     /// editor closes. Never use it for the regular rhythm.
     func write(_ snapshot: EditorDraftSnapshot, urgent: Bool = false) throws -> Outcome {
+        // Only an open editor writes, and its first backup may overtake the call above.
+        finishRestoring()
         guard !isDiscarded else { return .discarded }
         guard urgent || uptime() >= retryAt else { return .postponed(until: retryAt) }
         do {

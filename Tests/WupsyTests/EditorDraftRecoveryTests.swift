@@ -1088,6 +1088,29 @@ extension DraftLibrary {
         XCTAssertFalse(FileManager.default.fileExists(atPath: box.folder(id).path))
     }
 
+    /// The first backup of the restored editor may reach the writer before the end of the
+    /// restore does.
+    func testFirstBackupEndsTheRestore() async throws {
+        let (_, _, id) = try await interrupted()
+        let claim = try await library.recovery.claim(id)
+        let note = box.folder(id).appendingPathComponent("restoring").path
+        XCTAssertTrue(FileManager.default.fileExists(atPath: note))
+        nonisolated(unsafe) var noted: [Bool] = []
+        let hooks = EditorDraftHooks(step: {
+            if $0 == .manifestPartlyWritten {
+                noted.append(FileManager.default.fileExists(atPath: note))
+            }
+        })
+        let writer = EditorDraftWriter(store: box.store(hooks), appVersion: "1", appBuild: "1")
+        try await writer.adopt(claim)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: note))
+        _ = try await writer.write(
+            EditorDraftSnapshot(
+                scene: try EditorDraftSandbox.scene([]), title: "T",
+                base: .unsaved(document: UUID(), replacing: nil), resources: []))
+        XCTAssertEqual(noted, [false])
+    }
+
     /// Names that only differ in spelling meet on most volumes.
     func testSpellingsOfOneNameStayApart() async throws {
         let picture = try WSSImageImportTests().image(width: 10, height: 6)
