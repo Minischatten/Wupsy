@@ -115,6 +115,19 @@ import XCTest
             try await Task.sleep(for: .milliseconds(60))
             window.contentView?.layoutSubtreeIfNeeded()
         }
+        await displayCycle()
+    }
+
+    /// Waits until the main run loop has finished its current pass with the display cycle.
+    /// A layout forced from outside can leave the split view with provisional columns that
+    /// only the display cycle of the same pass settles, before anything is shown.
+    private func displayCycle() async {
+        await withCheckedContinuation { continuation in
+            let observer = CFRunLoopObserverCreateWithHandler(
+                nil, CFRunLoopActivity.beforeWaiting.rawValue, false, Int.max
+            ) { _, _ in continuation.resume() }
+            CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+        }
     }
 
     /// Scrolls the inspector so that the top of the picker lies `margin` below the top of

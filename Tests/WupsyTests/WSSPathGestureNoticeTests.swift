@@ -139,7 +139,7 @@ import simd
         let before = doc.state.workingModel
         XCTAssertTrue(doc.beginMusicNotesPathGesture(.anchor(9)))
         doc.dragMusicNotesPath(by: SIMD2(0.0, 0.0004))
-        try await Task.sleep(for: .milliseconds(250))
+        await doc.musicNotesPathPreviewTask?.value
         let installed = try XCTUnwrap(current(id))
         XCTAssertNotEqual(installed, start, "A valid intermediate step was taken over")
         let path = try XCTUnwrap(current(id))
