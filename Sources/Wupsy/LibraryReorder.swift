@@ -98,7 +98,9 @@ struct LibraryCardDrop: DropDelegate {
     func dropUpdated(info: DropInfo) -> DropProposal? {
         let allowed = validateDrop(info: info)
         let reorder = isReorder(info)
-        if !reorder { importTargetChanged(allowed) }
+        // SwiftUI can send a final update after performDrop. Only dropEntered
+        // may activate a file target, otherwise that update restores the overlay.
+        if !reorder && !allowed { importTargetChanged(false) }
         guard allowed else { return DropProposal(operation: .forbidden) }
         if reorder {
             // SwiftUI's Transferable source offers copy on macOS. Only the ephemeral

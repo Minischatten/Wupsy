@@ -103,6 +103,9 @@ import XCTest
         XCTAssertTrue(destination.prepareForDragOperation(fileInfo))
         XCTAssertTrue(destination.performDragOperation(fileInfo))
         XCTAssertEqual(importTargetChanges.last, false)
+        // macOS 26 can update the same destination again before the session ends.
+        XCTAssertEqual(destination.draggingUpdated(fileInfo), .copy)
+        XCTAssertEqual(importTargetChanges.last, false)
         destination.concludeDragOperation(fileInfo)
         XCTAssertEqual(importCalls.count, 1)
         let fileProviders = try XCTUnwrap(importCalls.first)
@@ -113,6 +116,18 @@ import XCTest
             })
         XCTAssertNil(controller.insertion)
         XCTAssertEqual(library.items, items)
+
+        XCTAssertEqual(destination.draggingEntered(fileInfo), .copy)
+        XCTAssertEqual(importTargetChanges.last, true)
+        let restore = try library.maintenance.reserve(.restore)
+        try library.maintenance.freeze()
+        XCTAssertEqual(destination.draggingUpdated(fileInfo), [])
+        XCTAssertEqual(importTargetChanges.last, false)
+        try library.maintenance.cancelFreeze()
+        restore.finish()
+        XCTAssertEqual(destination.draggingUpdated(fileInfo), .copy)
+        XCTAssertEqual(importTargetChanges.last, false)
+        destination.draggingExited(fileInfo)
 
         let pasteboard = NSPasteboard.withUniqueName()
         defer { pasteboard.releaseGlobally() }
