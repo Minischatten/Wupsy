@@ -1020,7 +1020,7 @@ extension DraftLibrary {
 
     func testOffers() async throws {
         let (item, _, id) = try await interrupted()
-        let suite = "wupsy-draft-offers-" + UUID().uuidString
+        let suite = testDomain("wupsy-draft-offers")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         func offers() -> EditorDraftOffers {

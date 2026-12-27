@@ -436,3 +436,9 @@ private func memory() -> String {
         }
     }
 }
+
+/// The preview has no benchmark mode; the real type needs most of the library.
+enum IsolatedBenchmark {
+    static let runID: String? = nil
+    static func root(beside bundle: URL, id: String) -> URL { bundle }
+}

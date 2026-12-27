@@ -5,6 +5,7 @@ import SwiftUI
 /// `WupsyMetrics`, so the window follows the global interface size like the other windows.
 struct ManualWindowView: View {
     @ObservedObject var session: ManualSession
+    @ObservedObject var assistance: ManualAssistance
     @Environment(\.wupsyMetrics) private var metrics
 
     var body: some View {
@@ -29,13 +30,17 @@ struct ManualWindowView: View {
                             }
                         }
                         .frame(width: metrics.points(ManualWindowLayout.chaptersWidth))
+                        // Tab goes through one column after the other, not from row to row
+                        // across all three.
+                        .focusSection()
                         ManualDivider(vertical: true)
                     }
-                    reading
+                    reading.focusSection()
                     if layout.showsOutline {
                         ManualDivider(vertical: true)
                         ManualOutlineSidebar(session: session)
                             .frame(width: metrics.points(ManualWindowLayout.outlineWidth))
+                            .focusSection()
                     }
                 }
                 // Without the chapter sidebar the results float over the reading area; the
@@ -76,6 +81,8 @@ struct ManualWindowView: View {
         if let document = session.document {
             ManualDocumentView(
                 document: document, scrollRequest: session.scrollRequest,
+                loadsWholeChapter: assistance.needsWholeChapter,
+                guidesVoiceOver: assistance.voiceOver,
                 onTopBlock: { session.topBlockChanged($0) }, onLink: { session.open($0) }
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -60,7 +60,7 @@ Ordered lists keep the start number of the source (the Foundation parser provide
 
 `ManualLinkResolver.classify` returns one of: same document, another chapter (with
 language), the other language version of the current chapter, technical document (path
-inside the repository, outside `docs/anleitungen/`), external `http(s)` (never navigable),
+inside the repository, outside `docs/anleitungen/`), external `http(s)`,
 or invalid (empty, absolute path, other scheme, `..` after a name, unknown guide file,
 traversal, control characters, backslash). Only manifest files become chapters, so a
 relative path can never open another file. `ManualSource` also reads only manifest names,
@@ -124,9 +124,12 @@ native font role, so nothing is scaled twice. Colours and fonts come from `Wupsy
 A scale change redraws the same document; it is not parsed again. Position is kept by
 `scrollPosition(id:)` on the block ids; a `ManualScrollRequest` (block and serial) scrolls to a heading.
 
-Links: only links to sections, chapters and the other language are activated. They are
-given to `onLink` as `ManualLinkTarget`; navigation is up to H4. Technical, external and
-invalid links are plain text. Text selection is per block; cross-block selection is not
+Links: links to sections, chapters and the other language and complete `https` addresses
+(`ManualLinkTarget.browserURL`) are activated. They are given to `onLink` as
+`ManualLinkTarget`; navigation is up to H4. `ManualSession.open` hands a web address to the
+default browser and changes neither chapter, position nor history. VoiceOver reads "opens in
+browser" after the link text. Technical and invalid links and every other scheme, also `http`,
+are plain text. Text selection is per block; cross-block selection is not
 provided.
 
 Visual acceptance: isolated test app, built by `bash scripts/build-manual-preview.sh` to
@@ -135,6 +138,17 @@ opens the library and plays no wallpaper. Options for screenshots: `--chapter`,
 `--language`, `--scale`, `--size`, `--section`, `--shot`. With `--manual-window` (last on the
 command line) it shows the real `ManualWindow` and runs the steps of `--then`. Fixtures for elements that the
 guides do not use are in `Tests/WupsyTests/Fixtures/ManualRendering`.
+
+With options it has to be started like this, otherwise no window appears: macOS takes values such as
+`de` for files to open, and macOS 27 shows no window when the executable is started directly. Use a
+local folder for output and pictures; `open` failed with one on an external volume.
+
+```bash
+open -n dist/ManualPreview.app --stdout "$TMPDIR/preview.log" --args -NSTreatUnknownArgumentsAsOpen NO --manual-window --language de --shot "$TMPDIR/preview.png"
+```
+
+`IsolatedBenchmark` at the end of `scripts/manual-preview.swift` is a substitute for the preview only.
+The real type needs most of the library. The app target compiles `Sources/Wupsy` and never sees it.
 
 Acceptance of H3 (2026-12-07): text selection and copying, link activation with visible
 output, scale change with an open document, wide tables at 150 % in a small window and the
@@ -272,11 +286,16 @@ many, few and no results, table hits, opening and ending the search.
 **Fix during H5: jump into another chapter.** A link, result or context that led into another
 chapter to a place far down arrived at the chapter start, because the new scroll view ignored
 a position set before its first layout (`ManualDocumentView` now asks once more after the
-layout). The session level (the scroll request carries the target block, also across chapters)
+layout; since 2026-12-27 also for the chapter start, see below). The session level (the scroll request carries the target block, also across chapters)
 is tested; the view level was checked with the preview app (`ManualPreview --language en
 --size 1100x700 --then "search:interface size,open:1,expectscroll:1000" --manual-window
 --shot FILE` prints `EXPECT OK` or exits with status 1) and with screenshots before and after
 the change. `expectscroll` itself was first run in H6c, see [Final integration](#final-integration-h6c).
+
+**Chapter start after a section jump (2026-12-27).** A chapter opened from the list right after
+a jump to a section started at the block number of that section, if it had that many blocks,
+because the request was repeated only for `block > 0`. It is now repeated for every block.
+`testAChapterOpenedAfterASectionJumpStartsAtItsBeginning` covers the sequence.
 
 **Not part of H5 / limits.** Real key input was accepted by hand; VoiceOver is not accepted
 yet (H6). No stemming (the part "datei" finds
@@ -295,8 +314,8 @@ confirmed without VoiceOver.
 
 **Now** (the visual renderer is unchanged):
 - `ManualRichText` keeps `textSelection` and `openURL` for the eye and the mouse, and gives
-  VoiceOver a representation (`accessibilityRepresentation`) of plain `Text` with the same
-  links: no text areas, selection and copy stay. Headings carry `accessibilityHeading` (levels
+  VoiceOver a representation (`accessibilityRepresentation`) of plain `Text` (links: see
+  [below](#operating-the-reading-area-2026-12-27)): no text areas, selection and copy stay. Headings carry `accessibilityHeading` (levels
   1 and 2), so the heading rotor (VO+Command+H) works.
 - Regions with a name, in reading order: toolbar, chapter list (or search results), reading
   area, "On this page". No extra groups inside them.
@@ -306,12 +325,12 @@ confirmed without VoiceOver.
   after typing has paused (no announcement per keystroke); the results list is a named region
   of buttons whose label is chapter, section and snippet, the selected one is marked selected.
 - Selection and automatic section marking in the outline do not move VoiceOver focus; nothing is
-  posted for scrolling.
+  posted for scrolling. Only a change of chapter moves it, see below.
 
 **Keyboard without VoiceOver** is unchanged: ⌘? opens the manual, ⌘F the search, arrows and
 Return move and open results, Escape ends the search. Tab reaches buttons only if "Full
-Keyboard Access" is on in System Settings, as everywhere in macOS; paragraphs are not in the
-tab order. No global event monitors, private API or permission requests.
+Keyboard Access" is on in System Settings, as everywhere in macOS; links in the
+text are tab stops of their own (see below), paragraphs are not in the tab order. No global event monitors, private API or permission requests.
 
 **The start message "Wupsy Manual Preview wurde gestartet".** The name exists only in the
 preview app (`scripts/build-manual-preview.sh`), not in the product app. It was not reproduced
@@ -332,6 +351,47 @@ area, reading the manual text, keyboard use of the search. It was found cumberso
 because the VoiceOver key combinations were unfamiliar. Not confirmed and therefore not
 claimed: rotor, link and table navigation. No professional accessibility audit and no claim of
 full accessibility.
+
+### Operating the reading area (2026-12-27)
+
+Status: accepted by the project maintainer on 2026-12-27 after a personal check with keyboard and
+VoiceOver, including the correction of order and markings (H3.1) and the limits: a paragraph with links
+is a group that VoiceOver enters with VO+Shift+Down, and a wrapped link is marked in its first line only.
+
+Causes found: a `LazyVStack` builds only what is near the visible part, so keyboard and VoiceOver
+could not get further; links inside a SwiftUI `Text` are neither tab stops nor pressable from
+outside; and SwiftUI orders elements by their lower edge.
+
+- **Loading.** With VoiceOver or keyboard navigation the chapter is built completely (`VStack`),
+  otherwise lazily as before. `ManualAssistance` watches both settings while the manual is open:
+  VoiceOver by KVO, keyboard navigation once per second, because that property is not observable.
+  A change keeps the reading position. Price: a chapter change takes 0.3 to 0.6 instead of about 0.1
+  seconds, and the open manual needs roughly 60 to 100 MB more.
+- **Links.** `ManualLinkElements` puts one invisible element per link above the text: focusable,
+  Return, pressable `AXLink`; web links add "opens in the browser", links in tables carry their
+  column. It never takes the mouse, so clicking and selecting work on the text below.
+  `ManualLinkGeometry` computes the rectangles with TextKit from the same fonts and exactly the
+  same width; a test compares them with the drawn pixels. Whoever changes fonts or line spacing in
+  `ManualInlineText` or `ManualRichText` has to change them there too.
+- **Order.** `manualReadingOrder` gives blocks and their parts explicit sort priorities. That is
+  only the order of the tree. Two others go by the place on the page: Tab, and the order in which a
+  scroll area hands its children to VoiceOver (`accessibilityChildrenInNavigationOrder`, sorted by
+  the vertical middle). Therefore:
+  - The element of a wrapped link is its first line only. A rectangle around all lines begins at
+    the left edge and is sorted among other links. The highlight still covers all lines.
+  - A paragraph with links is a group of its own, otherwise it comes between its own links.
+  - Every table cell is a focus section.
+- **Focus.** Chapter list, reading area and outline are focus sections. The focused link is
+  highlighted and scrolled into view with some room; its block becomes the reading position, for
+  the outline and for Back. `ManualLinkReveal` does the scrolling and exists only while a link is
+  focused, because hidden SwiftUI views still enlarge the frame of the row around them.
+- **Change of chapter.** After Return Tab goes on at the start of the new text. VoiceOver is moved
+  there and hears the area and the chapter title. A jump within the same chapter does not move it.
+
+Tests: `ManualLinkElementTests`, and in `ManualAccessibilityTests` completeness, tree order,
+VoiceOver order and frames of every chapter in both languages. Tab does not work in the test
+process; key presses, scrolling, external reading and pressing were measured in a
+running probe app. The speech of VoiceOver itself cannot be tested automatically.
 
 **Observation "list".** VoiceOver sometimes calls the reading area a list. In the tree the
 area is `AXScrollArea` "Handbuchtext" (label present); its only child is SwiftUI's own
@@ -482,7 +542,8 @@ passed on the host. This also corrects the earlier H5 note that SwiftUI does not
 test process: with the real window ordered front it does. The script's `expectscroll` step
 itself could not be run and the cause of the missing preview window was not investigated
 further; the automated check on the real window was accepted as its replacement and the
-regression point is closed.
+regression point is closed. On 2026-12-27 the cause was found (see the start command under
+[Renderer](#renderer-h3)) and the step ran on macOS 27.3.1 and 26.7.4: `EXPECT OK`.
 
 **Window and integration.** Covered by existing automated tests (`ManualWindow*`, session,
 navigation, search, accessibility, independence, 209 targeted tests on the host and in the macOS

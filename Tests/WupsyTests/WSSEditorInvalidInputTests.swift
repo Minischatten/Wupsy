@@ -17,7 +17,7 @@ import XCTest
         _ = NSApplication.shared
         fixture = WSSMaskManagementTests()
         try await fixture.setUp()
-        suite = "Wupsy-InvalidInput-" + UUID().uuidString
+        suite = testDomain("Wupsy-InvalidInput")
         defaults = UserDefaults(suiteName: suite)!
         doc.snapping = WSSSnappingSettings(defaults: defaults)
         controller = WSSEditorWindowController(

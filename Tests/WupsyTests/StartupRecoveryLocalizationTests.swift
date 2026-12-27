@@ -76,7 +76,7 @@ final class StartupRecoveryLocalizationTests: XCTestCase {
             try bytes.write(to: path)
             let context = WupsyLaunchContext(
                 supportRoot: root,
-                preferenceDomain: "startup-localization.tests." + UUID().uuidString)
+                preferenceDomain: testDomain("startup-localization.tests"))
             var constructed = false
             var probed = false
             XCTAssertThrowsError(

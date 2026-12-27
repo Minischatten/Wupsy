@@ -24,7 +24,7 @@ import XCTest
 
     override func setUp() async throws {
         _ = NSApplication.shared
-        suite = "wupsy-draft-presentation-" + UUID().uuidString
+        suite = testDomain("wupsy-draft-presentation")
         defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         box = try EditorDraftSandbox()
         manual = ManualDraftClock()

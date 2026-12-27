@@ -22,6 +22,7 @@ enum ProductText: String, CaseIterable {
     case manualMenu = "core.manualMenu"
     case quitHint = "core.quitHint"
     case loginError = "core.loginError"
+    case developmentRestriction = "core.developmentRestriction"
     case newWallpaper = "core.newWallpaper"
     case importWallpaper = "core.importWallpaper"
     case wallpaperMenu = "core.wallpaperMenu"

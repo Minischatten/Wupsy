@@ -5,9 +5,10 @@ import XCTest
 
 /// A library folder with two wallpapers, a scene and a picture, and sources for more.
 struct OperationFixture {
+    private static let domain = testDomain("wallpaper-operation-tests")
     let root: URL
     var context: WupsyLaunchContext {
-        .init(supportRoot: root, preferenceDomain: "wallpaper-operation-tests")
+        .init(supportRoot: root, preferenceDomain: Self.domain)
     }
     var store: ManagedWallpaperStore {
         ManagedWallpaperStore(storage: root.appendingPathComponent("library.json"))

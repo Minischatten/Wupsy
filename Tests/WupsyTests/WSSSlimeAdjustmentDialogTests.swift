@@ -18,7 +18,7 @@ import XCTest
         _ = NSApplication.shared
         fixture = WSSMaskManagementTests()
         try await fixture.setUp()
-        suite = "Wupsy-Adjustment-" + UUID().uuidString
+        suite = testDomain("Wupsy-Adjustment")
         defaults = UserDefaults(suiteName: suite)!
         doc.snapping = WSSSnappingSettings(defaults: defaults)
         controller = WSSEditorWindowController(

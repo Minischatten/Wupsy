@@ -13073,6 +13073,24 @@
         }
       }
     },
+    "core.developmentRestriction": {
+      "extractionState": "manual",
+      "comment": "Product core: developmentRestriction",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Development build: launching at login and updates are turned off."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwicklungsversion: Der Start bei der Anmeldung und Updates sind abgeschaltet."
+          }
+        }
+      }
+    },
     "core.loginError": {
       "extractionState": "manual",
       "comment": "Product core: loginError",
@@ -27090,6 +27108,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Maskenstrich konnte nicht angewendet werden, weil diese Editorsitzung ihr Budget von %lld MiB für temporäre Dateien erreicht hat. Es zählen die Bilder, Masken und Richtungsfelder des aktuellen Stands und früherer Rückgängig- und Wiederholen-Schritte; das Entfernen einer Ebene oder Maske gibt dieses Budget nicht frei. Die bisherige Maske bleibt unverändert. Sichere das Hintergrundbild, schließe den Editor und öffne es erneut, um mit einer neuen Sitzung zu beginnen."
+          }
+        }
+      }
+    },
+    "manual.link.opensInBrowser": {
+      "extractionState": "manual",
+      "comment": "Manual accessibility: read after the text of a web link",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "opens in browser"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "öffnet im Browser"
           }
         }
       }

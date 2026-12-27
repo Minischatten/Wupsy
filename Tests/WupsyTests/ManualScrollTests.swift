@@ -9,7 +9,7 @@ import XCTest
 @MainActor final class ManualScrollTests: XCTestCase {
     private func open() async throws -> (window: NSWindow, session: ManualSession) {
         _ = NSApplication.shared
-        let name = "manual-scroll-tests-" + UUID().uuidString
+        let name = testDomain("manual-scroll-tests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         let frame = "ManualScrollTest" + UUID().uuidString
         addTeardownBlock {
@@ -117,5 +117,33 @@ import XCTest
         session.goForward()
         await session.settle()
         XCTAssertEqual(session.chapterID, "shortcuts")
+    }
+
+    /// A chapter opened from the list right after a jump to a section used to start at the block
+    /// number of that section instead of its beginning, if it had that many blocks.
+    func testAChapterOpenedAfterASectionJumpStartsAtItsBeginning() async throws {
+        let (window, session) = try await open()
+        for (first, second) in [("particles", "general"), ("general", "editor"), ("rain", "slime")]
+        {
+            session.navigate(chapter: first)
+            await session.settle()
+            let document = try XCTUnwrap(session.document)
+            let section = try XCTUnwrap(
+                ManualOutline.items(of: document).last { $0.level == 2 }, first)
+            session.navigate(section: section.id)
+            _ = try await expectScroll(window, atLeast: 500, "section in \(first)")
+            try await settleScroll()
+            let block = try XCTUnwrap(session.scrollRequest?.block)
+
+            session.navigate(chapter: second)
+            await session.settle()
+            try await settleScroll()
+            XCTAssertGreaterThan(
+                try XCTUnwrap(session.document).blocks.count, block,
+                "\(second) needs the block, or the test proves nothing")
+            XCTAssertEqual(
+                reading(window)?.contentView.bounds.origin.y ?? -1, 0, accuracy: 1,
+                "\(first) to \(second)")
+        }
     }
 }

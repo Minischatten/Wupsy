@@ -15,7 +15,7 @@ final class LibraryBackupTests: XCTestCase {
         ).resolvingSymlinksInPath()
         try FileManager.default.createDirectory(
             at: storage.deletingLastPathComponent(), withIntermediateDirectories: true)
-        suite = "backup-tests." + UUID().uuidString
+        suite = testDomain("backup-tests")
         defaults = UserDefaults(suiteName: suite)!
     }
     override func tearDownWithError() throws {

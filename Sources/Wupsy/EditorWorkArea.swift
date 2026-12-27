@@ -9,7 +9,7 @@ import Foundation
 /// temporary project before that file is created, because those names are not fixed.
 /// Created with the first staged file. Contract: docs/WSS-RESOURCE-CLEANUP.md.
 final class EditorWorkArea: @unchecked Sendable {
-    static let shared = EditorWorkArea { ProductPaths.current.temporaryRoot }
+    static let shared = EditorWorkArea { ProductPaths.current.existingTemporaryRoot() }
 
     static let prefix = "wupsy-work-"
     static let ownerName = "owner.json"

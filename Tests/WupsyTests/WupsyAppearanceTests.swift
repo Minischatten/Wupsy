@@ -33,7 +33,7 @@ import XCTest
     }
 
     private func isolatedDefaults() throws -> (UserDefaults, String) {
-        let suite = "WupsyAppearanceTests." + UUID().uuidString
+        let suite = testDomain("WupsyAppearanceTests")
         return (try XCTUnwrap(UserDefaults(suiteName: suite)), suite)
     }
 

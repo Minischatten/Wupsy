@@ -29,6 +29,8 @@ enum ManualShortcut {
     private let appearance: WupsyAppearance
     private let frameName: String
     private let activates: Bool
+    private let openInBrowser: (URL) -> Void
+    private let makeAssistance: @MainActor () -> ManualAssistance
 
     private(set) var window: NSWindow?
     private(set) var session: ManualSession?
@@ -45,13 +47,17 @@ enum ManualShortcut {
         },
         preferences: ManualPreferences = ManualPreferences(),
         appearance: WupsyAppearance? = nil, frameName: String = "WupsyManualWindow",
-        activates: Bool = true
+        activates: Bool = true,
+        openInBrowser: @escaping (URL) -> Void = { NSWorkspace.shared.open($0) },
+        assistance: @escaping @MainActor () -> ManualAssistance = { ManualAssistance() }
     ) {
         makeLibrary = library
         self.preferences = preferences
         self.appearance = appearance ?? .shared
         self.frameName = frameName
         self.activates = activates
+        self.openInBrowser = openInBrowser
+        makeAssistance = assistance
     }
 
     // MARK: Entry points
@@ -78,7 +84,8 @@ enum ManualShortcut {
     private func prepare() -> Bool {
         if window != nil { return true }
         do {
-            let session = ManualSession(library: try makeLibrary(), preferences: preferences)
+            let session = ManualSession(
+                library: try makeLibrary(), preferences: preferences, openInBrowser: openInBrowser)
             build(session)
             return true
         } catch {
@@ -113,9 +120,11 @@ enum ManualShortcut {
             if session?.canGoForward == true { session?.goForward() }
         }
         window.onFind = { [weak session] in session?.requestSearchFocus() }
+        let assistance = makeAssistance()
         let hosting = NSHostingView(
             rootView: WupsyAppearanceScope(appearance) {
-                ManualWindowView(session: session).preferredColorScheme(.dark)
+                ManualWindowView(session: session, assistance: assistance)
+                    .preferredColorScheme(.dark)
                     .tint(WupsyTheme.accent)
             })
         // The window decides its size, not the content.

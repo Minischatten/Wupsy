@@ -13,7 +13,7 @@ import XCTest
     private var storage: URL { root.appendingPathComponent("library.json") }
 
     override func setUpWithError() throws {
-        suite = "WupsyRenameTests-" + UUID().uuidString
+        suite = testDomain("WupsyRenameTests")
         root = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
             .resolvingSymlinksInPath()
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

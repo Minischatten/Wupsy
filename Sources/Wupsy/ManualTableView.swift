@@ -7,6 +7,7 @@ struct ManualTableView: View {
     @Environment(\.wupsyMetrics) private var metrics
     @Environment(\.manualContentWidth) private var contentWidth
     @Environment(\.manualLanguage) private var language
+    @Environment(\.manualReadingOrder) private var order
 
     private var allRows: [[[ManualSpan]]] { [table.header] + table.rows }
 
@@ -24,7 +25,9 @@ struct ManualTableView: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(
             ManualText.tableSummary(
-                rows: allRows.count, columns: table.header.count, language: language))
+                rows: allRows.count, columns: table.header.count, language: language)
+        )
+        .accessibilitySortPriority(order)
     }
 
     private func columnSizing() -> ManualTableSizing.Result {
@@ -60,7 +63,9 @@ struct ManualTableView: View {
                         }
                         cell(
                             row.indices.contains(column) ? row[column] : [], header: rowIndex == 0,
-                            column: column, width: width)
+                            column: column, width: width
+                        )
+                        .environment(\.manualReadingOrder, Double(widths.count - column))
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -93,6 +98,9 @@ struct ManualTableView: View {
         .padding(.horizontal, metrics.points(ManualRenderStyle.tableCellInsetX))
         .padding(.vertical, metrics.points(ManualRenderStyle.tableCellInsetY))
         .frame(width: width, alignment: alignment.frameAlignment)
+        // Tab goes by the place on the page: without this a link in the second line of a cell
+        // would come after the links of the cells beside it.
+        .focusSection()
     }
 
     /// The text of the column heading, for the cells below it.

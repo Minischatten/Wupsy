@@ -14,6 +14,7 @@ struct WupsySettings: View {
     let restore: LibraryRestoreUI
     @ObservedObject var updates: UpdateCheckCoordinator
     @ObservedObject var maintenance: MaintenanceCoordinator
+    var variant = ProductVariant.running
     @State private var loginStatus = SMAppService.mainApp.status
     @State private var loginError: String?
 
@@ -71,6 +72,12 @@ struct WupsySettings: View {
 
     private var general: some View {
         Form {
+            if !variant.allowsLoginItemAndUpdates {
+                Section {
+                    Text(ProductText.developmentRestriction.text).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             Section {
                 Toggle(
                     ProductText.launchLogin.text,
@@ -85,13 +92,14 @@ struct WupsySettings: View {
                     Text(loginError).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-            }.disabled(!maintenance.allowsNewOperations)
+            }.disabled(!maintenance.allowsNewOperations || !variant.allowsLoginItemAndUpdates)
             Section {
                 Toggle(
                     UpdateText.automatic.text(),
                     isOn: Binding(
-                        get: { updates.automaticEnabled }, set: updates.setAutomatic))
-            }.disabled(maintenance.state != .normal)
+                        get: { variant.allowsLoginItemAndUpdates && updates.automaticEnabled },
+                        set: { if variant.allowsLoginItemAndUpdates { updates.setAutomatic($0) } }))
+            }.disabled(maintenance.state != .normal || !variant.allowsLoginItemAndUpdates)
         }
         .formStyle(.grouped)
         .onAppear { refreshLoginStatus() }
@@ -106,17 +114,24 @@ struct WupsySettings: View {
         status == .enabled || status == .requiresApproval
     }
 
+    /// Refuses a development build whatever the interface allows.
+    static func changeLoginItem(
+        _ enabled: Bool, variant: ProductVariant, register: () throws -> Void,
+        unregister: () throws -> Void
+    ) throws {
+        guard variant.allowsLoginItemAndUpdates else { return }
+        try enabled ? register() : unregister()
+    }
+
     private func refreshLoginStatus() {
         loginStatus = SMAppService.mainApp.status
     }
 
     private func setLoginEnabled(_ enabled: Bool) {
         do {
-            if enabled {
-                try SMAppService.mainApp.register()
-            } else {
-                try SMAppService.mainApp.unregister()
-            }
+            try Self.changeLoginItem(
+                enabled, variant: variant, register: SMAppService.mainApp.register,
+                unregister: SMAppService.mainApp.unregister)
             loginError = nil
         } catch {
             loginError = ProductText.loginError.text

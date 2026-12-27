@@ -32,6 +32,7 @@ struct ManualHistoryEntry: Equatable {
     private let loader: Loader
     private let preferences: ManualPreferences
     private let now: () -> Date
+    private let openInBrowser: (URL) -> Void
 
     @Published private(set) var language: ManualLanguage
     @Published private(set) var chapterID: String
@@ -85,12 +86,14 @@ struct ManualHistoryEntry: Equatable {
 
     init(
         manifest: ManualManifest, loader: @escaping Loader, preferences: ManualPreferences,
-        appLanguage: ManualLanguage = .app, now: @escaping () -> Date = Date.init
+        appLanguage: ManualLanguage = .app, now: @escaping () -> Date = Date.init,
+        openInBrowser: @escaping (URL) -> Void = { _ in }
     ) {
         self.manifest = manifest
         self.loader = loader
         self.preferences = preferences
         self.now = now
+        self.openInBrowser = openInBrowser
         let language = preferences.resolvedLanguage(appLanguage: appLanguage)
         let first = manifest.chapters.first?.id ?? ""
         self.language = language
@@ -102,11 +105,14 @@ struct ManualHistoryEntry: Equatable {
         loadTitles(language)
     }
 
-    convenience init(library: ManualLibrary, preferences: ManualPreferences) {
+    convenience init(
+        library: ManualLibrary, preferences: ManualPreferences,
+        openInBrowser: @escaping (URL) -> Void = { _ in }
+    ) {
         self.init(
             manifest: library.manifest,
             loader: { try library.document(chapter: $0, language: $1) },
-            preferences: preferences)
+            preferences: preferences, openInBrowser: openInBrowser)
     }
 
     /// Stops all work. The session is not used again afterwards.
@@ -162,7 +168,10 @@ struct ManualHistoryEntry: Equatable {
             navigate(chapter: id, anchor: anchor)
         case .otherLanguage(let linked, _):
             setLanguage(linked)
-        case .technical, .external, .invalid:
+        case .external:
+            // Chapter, position and history stay as they are.
+            if let url = target.browserURL { openInBrowser(url) }
+        case .technical, .invalid:
             break
         }
     }

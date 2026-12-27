@@ -707,7 +707,7 @@ import XCTest
         defer { try? FileManager.default.removeItem(at: folder) }
         let contents = folder.appendingPathComponent("Contents")
         try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
-        let domain = "test.wupsy.feed." + UUID().uuidString
+        let domain = testDomain("test.wupsy.feed")
         try PropertyListSerialization.data(
             fromPropertyList: ["CFBundleIdentifier": domain, "CFBundleVersion": "8"],
             format: .xml, options: 0

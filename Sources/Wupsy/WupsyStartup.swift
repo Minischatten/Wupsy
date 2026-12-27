@@ -14,12 +14,16 @@ struct WupsyLaunchContext {
         guard NSClassFromString("XCTestCase") == nil else {
             throw LibraryBackupError("Tests must inject an isolated launch context.")
         }
-        guard let domain = Bundle.main.bundleIdentifier, domain == ProductIdentity.bundleIdentifier
-        else {
+        return Self(
+            supportRoot: ProductPaths.current.supportRoot,
+            preferenceDomain: try variant(host: Bundle.main.bundleIdentifier).bundleIdentifier)
+    }
+    /// Exactly the two known identifiers may start normally.
+    static func variant(host: String?) throws -> ProductVariant {
+        guard let variant = ProductVariant(bundleIdentifier: host) else {
             throw LibraryBackupError("Wupsy could not determine its preference domain.")
         }
-        return Self(
-            supportRoot: ProductPaths.current.supportRoot, preferenceDomain: domain)
+        return variant
     }
 }
 

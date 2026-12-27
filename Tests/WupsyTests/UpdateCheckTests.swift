@@ -72,7 +72,7 @@ private actor UpdateFakeClient: ReleaseChecking {
     private var opened: [URL] = []
 
     override func setUpWithError() throws {
-        domain = "wupsy-update-tests." + UUID().uuidString
+        domain = testDomain("wupsy-update-tests")
         defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
         clock = UpdateTestClock()
         presenter = UpdateTestPresenter()
@@ -106,6 +106,22 @@ private actor UpdateFakeClient: ReleaseChecking {
             version: try ReleaseVersion(version),
             url: try GitHubRelease.validatedURL(
                 "https://github.com/Minischatten/Wupsy/releases/tag/" + version, tag: version))
+    }
+    func testDevelopmentBuildNeverChecksEvenWithTheSettingOn() throws {
+        let suite = testDomain("WupsyUpdateVariant")
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        // The regular app proves that this start would check. The installed version of the test
+        // process is unknown, so that no request leaves it.
+        for (variant, checks) in [(ProductVariant.development, false), (.regular, true)] {
+            defaults.set(true, forKey: "updates.automaticEnabled")
+            let updates = UpdateCheckCoordinator.live(defaults: defaults, variant: variant)
+            defer { updates.shutdown() }
+            updates.start()
+            if variant == .development { updates.checkNow() }
+            XCTAssertEqual(updates.checking, checks)
+            XCTAssertEqual(defaults.object(forKey: "updates.lastAttemptAt") != nil, checks)
+        }
     }
     func testNumericVersionsAndInvalidInput() throws {
         XCTAssertEqual(try ReleaseVersion("v00.05.001").description, "0.5.1")

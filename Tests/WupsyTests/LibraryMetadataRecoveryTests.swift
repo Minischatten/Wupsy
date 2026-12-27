@@ -172,7 +172,8 @@ final class LibraryMetadataRecoveryTests: XCTestCase {
             }
             var constructed = false
             try WupsyStartup.run(
-                context: .init(supportRoot: root, preferenceDomain: "metadata-recovery.tests"),
+                context: .init(
+                    supportRoot: root, preferenceDomain: testDomain("metadata-recovery.tests")),
                 probe: { context in
                     // Metadata recovery must finish before the restore-journal probe.
                     XCTAssertEqual(try self.metadata(), self.original)
@@ -304,7 +305,8 @@ final class LibraryMetadataRecoveryTests: XCTestCase {
         var runtime = false
         XCTAssertThrowsError(
             try WupsyStartup.run(
-                context: .init(supportRoot: root, preferenceDomain: "metadata-recovery.tests")
+                context: .init(
+                    supportRoot: root, preferenceDomain: testDomain("metadata-recovery.tests"))
             ) { runtime = true })
         XCTAssertFalse(runtime)
         try valid.write(to: journalURL)

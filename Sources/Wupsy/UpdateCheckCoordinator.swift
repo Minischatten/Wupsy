@@ -82,13 +82,16 @@ enum UpdateCheckAction { case open, skip, close }
     }
     /// The GitHub release is only a hint. The presenter starts the authenticated search.
     static func live(
-        defaults: UserDefaults, presenter: (any UpdatePresenting)? = nil
+        defaults: UserDefaults, presenter: (any UpdatePresenting)? = nil,
+        variant: ProductVariant = .running
     ) -> UpdateCheckCoordinator {
         let maintenance = MaintenanceCoordinator.shared
         let coordinator = UpdateCheckCoordinator(
             defaults: defaults, client: GitHubReleaseClient(),
             version: { try ReleaseVersion.installed() }, presenter: presenter,
-            canOperate: { maintenance.state == .normal },
+            canOperate: {
+                variant.allowsLoginItemAndUpdates && maintenance.state == .normal
+            },
             openURL: { NSWorkspace.shared.open($0) })
         // Events only wake the same due-date check; menus never start requests.
         let workspace = NSWorkspace.shared.notificationCenter

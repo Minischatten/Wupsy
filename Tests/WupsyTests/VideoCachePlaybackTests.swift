@@ -13,7 +13,7 @@ import XCTest
     private var libraries: [Library] = []
 
     override func setUpWithError() throws {
-        suite = "WupsyVideoCacheTests-" + UUID().uuidString
+        suite = testDomain("WupsyVideoCacheTests")
         root = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
         cache = root.appendingPathComponent("Video cache")
         try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)

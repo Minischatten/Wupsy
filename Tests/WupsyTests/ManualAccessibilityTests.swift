@@ -60,14 +60,23 @@ import XCTest
         let window: NSWindow
         let session: ManualSession
         let appearance: WupsyAppearance
+        let settings: Settings
+    }
+
+    /// Stands in for the system settings, so the tests do not depend on those of the computer.
+    private final class Settings {
+        var voiceOver = false
+        var keyboardNavigation = false
+        var assistance: ManualAssistance?
     }
 
     private func open(
         width: CGFloat = 1300, language: ManualLanguage = .de,
-        scale: WupsyInterfaceScale = .standard
+        scale: WupsyInterfaceScale = .standard, keyboardNavigation: Bool = false,
+        openInBrowser: @escaping (URL) -> Void = { _ in }
     ) async throws -> Fixture {
         _ = NSApplication.shared
-        let name = "manual-ax-tests-" + UUID().uuidString
+        let name = testDomain("manual-ax-tests")
         let defaults = UserDefaults(suiteName: name)!
         let frame = "ManualAXTest" + UUID().uuidString
         addTeardownBlock {
@@ -78,8 +87,18 @@ import XCTest
         appearance.scale = scale
         let preferences = ManualPreferences(defaults: defaults)
         preferences.language = language
+        let settings = Settings()
+        settings.keyboardNavigation = keyboardNavigation
         let manual = ManualWindow(
-            preferences: preferences, appearance: appearance, frameName: frame, activates: false)
+            preferences: preferences, appearance: appearance, frameName: frame, activates: false,
+            openInBrowser: openInBrowser,
+            assistance: {
+                let assistance = ManualAssistance(
+                    voiceOver: { settings.voiceOver },
+                    keyboardNavigation: { settings.keyboardNavigation })
+                settings.assistance = assistance
+                return assistance
+            })
         manual.show()
         enableEnhancedUserInterface()
         let window = try XCTUnwrap(manual.window)
@@ -88,7 +107,9 @@ import XCTest
         let session = try XCTUnwrap(manual.session)
         await session.settle()
         addTeardownBlock { @MainActor in manual.close() }
-        return Fixture(manual: manual, window: window, session: session, appearance: appearance)
+        return Fixture(
+            manual: manual, window: window, session: session, appearance: appearance,
+            settings: settings)
     }
 
     /// Waits until the tree satisfies a condition (SwiftUI builds it after the layout).
@@ -212,6 +233,20 @@ import XCTest
         XCTAssertTrue(links.allSatisfy { !$0.label.isEmpty })
     }
 
+    func testWebLinksSayThatTheyOpenInTheBrowser() async throws {
+        for (language, label) in [
+            (ManualLanguage.de, "Sparkle, öffnet im Browser"), (.en, "Sparkle, opens in browser"),
+        ] {
+            let fixture = try await open(language: language)
+            let document = try XCTUnwrap(fixture.session.document)
+            // The acknowledgements are the last section of the guide.
+            let section = try XCTUnwrap(ManualOutline.items(of: document).last)
+            fixture.session.navigate(section: section.id)
+            let root = try await tree(fixture) { $0.first(role: "AXLink", label: label) != nil }
+            XCTAssertNotNil(root.first(role: "AXLink", label: label), label)
+        }
+    }
+
     func testTablesNameRowsAndColumnsAndKeepTheirLinks() async throws {
         let fixture = try await open()
         let root = try await tree(fixture) {
@@ -228,6 +263,212 @@ import XCTest
         XCTAssertNotNil(bodyRow.first(role: "AXLink"))
         // The header row is no heading list entry.
         XCTAssertFalse(table.children[0].children.contains { $0.role == "AXHeading" })
+    }
+
+    // MARK: Whole chapters and links
+
+    /// Every text of a block in the order it has to be read: role and text.
+    private func expected(_ blocks: [ManualBlock], _ language: ManualLanguage) -> [String] {
+        func rich(_ spans: [ManualSpan], heading: Bool = false) -> [String] {
+            let text = spans.map(\.text).joined()
+            let links = ManualLinkItem.items(in: spans)
+            let onlyLink = !heading && links.count == 1 && links[0].text == text
+            return
+                (onlyLink || text.isEmpty
+                ? [] : [(heading ? "AXHeading " : "AXStaticText ") + text])
+                + links.map { "AXLink " + $0.label(language: language) }
+        }
+        return blocks.flatMap { block -> [String] in
+            switch block {
+            case .heading(_, _, let spans): return rich(spans, heading: true)
+            case .paragraph(let spans): return rich(spans)
+            case .quote(let blocks): return expected(blocks, language)
+            case .table(let table):
+                return ([table.header] + table.rows).flatMap { $0.flatMap { rich($0) } }
+            case .list(let ordered, let start, let items):
+                return items.enumerated().flatMap { index, item in
+                    (ordered ? ["AXStaticText \(start + index)."] : [])
+                        + expected(item.blocks, language)
+                }
+            }
+        }
+    }
+
+    private func texts(_ root: Node, _ language: ManualLanguage) -> [String] {
+        let reading = root.children.first {
+            $0.label == ManualText.reading.text(language: language)
+        }
+        func ordered(_ node: Node) -> [Node] { [node] + node.children.flatMap(ordered) }
+        return (reading.map(ordered) ?? []).compactMap { node in
+            switch node.role {
+            // An empty table cell is an element too, but there is nothing to read.
+            case "AXStaticText": return node.value.isEmpty ? nil : "AXStaticText " + node.value
+            case "AXHeading", "AXLink": return node.role + " " + node.label
+            default: return nil
+            }
+        }
+    }
+
+    func testKeyboardNavigationMakesEveryTextOfEveryChapterReadableInOrder() async throws {
+        for language in ManualLanguage.allCases {
+            let fixture = try await open(language: language, keyboardNavigation: true)
+            for chapter in fixture.session.manifest.chapters.map(\.id) {
+                fixture.session.navigate(chapter: chapter)
+                await fixture.session.settle()
+                let wanted = expected(
+                    try XCTUnwrap(fixture.session.document).blocks, language)
+                XCTAssertGreaterThan(wanted.count, 10, chapter)
+                let found = texts(
+                    try await tree(fixture) { self.texts($0, language) == wanted }, language)
+                XCTAssertEqual(found.count, wanted.count, "\(chapter) \(language)")
+                if let index = zip(found, wanted).enumerated().first(where: { $1.0 != $1.1 }) {
+                    XCTFail("\(chapter) \(language) \(index.offset): \(index.element)")
+                }
+            }
+            fixture.manual.close()
+        }
+    }
+
+    /// VoiceOver does not simply follow the tree: a scroll area hands out its children in an order
+    /// of its own, by their place on the page. So this order is read here, at several widths,
+    /// because it depends on where the links wrap.
+    func testVoiceOverMovesThroughEveryChapterInReadingOrder() async throws {
+        for language in ManualLanguage.allCases {
+            let fixture = try await open(language: language, keyboardNavigation: true)
+            for chapter in fixture.session.manifest.chapters.map(\.id) {
+                fixture.session.navigate(chapter: chapter)
+                await fixture.session.settle()
+                let wanted = expected(
+                    try XCTUnwrap(fixture.session.document).blocks, language)
+                for width in chapter == "general" ? [1300, 1000, 820] : [1000] {
+                    fixture.window.setContentSize(NSSize(width: CGFloat(width), height: 800))
+                    let root = try await tree(fixture) {
+                        self.texts($0, language) == wanted
+                            && self.readingElements($0, language).map(\.text) == wanted
+                    }
+                    let place = "\(chapter) \(language) \(width)"
+                    let found = readingElements(root, language)
+                    XCTAssertEqual(found.count, wanted.count, place)
+                    if let index = zip(found.map(\.text), wanted).enumerated()
+                        .first(where: { $1.0 != $1.1 })
+                    {
+                        XCTFail("\(place) \(index.offset): \(index.element)")
+                    }
+                    checkFrames(root, language, place)
+                }
+            }
+            fixture.manual.close()
+        }
+    }
+
+    private func frame(_ object: NSObject) -> CGRect {
+        (object.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue ?? .null
+    }
+
+    private func readingElements(
+        _ root: Node, _ language: ManualLanguage
+    ) -> [(text: String, frame: CGRect)] {
+        func walk(_ object: NSObject) -> [(text: String, frame: CGRect)] {
+            let role = read(object, "accessibilityRole")
+            let value = read(object, "accessibilityValue")
+            var own: [(text: String, frame: CGRect)] = []
+            if role == "AXStaticText", !value.isEmpty {
+                own = [(role + " " + value, frame(object))]
+            } else if role == "AXHeading" || role == "AXLink" {
+                own = [(role + " " + read(object, "accessibilityLabel"), frame(object))]
+            }
+            let key = "accessibilityChildrenInNavigationOrder"
+            let children =
+                object.responds(to: NSSelectorFromString(key))
+                ? object.value(forKey: key) as? [NSObject] : nil
+            return own + (children ?? []).flatMap(walk)
+        }
+        let reading = root.children.first {
+            $0.label == ManualText.reading.text(language: language)
+        }
+        return reading.map { walk($0.object) } ?? []
+    }
+
+    /// What VoiceOver marks is not larger than what it says: a link does not reach into other
+    /// lines, table rows and list items do not reach into the next one.
+    private func checkFrames(_ root: Node, _ language: ManualLanguage, _ place: String) {
+        for element in readingElements(root, language) where element.text.hasPrefix("AXLink") {
+            XCTAssertLessThan(element.frame.height, 20, "\(place) \(element.text)")
+        }
+        let reading = root.children.first {
+            $0.label == ManualText.reading.text(language: language)
+        }
+        for parent in reading.map({ [$0] + $0.descendants }) ?? [] {
+            let groups = parent.children.filter { $0.role == "AXGroup" }
+            for (upper, lower) in zip(groups, groups.dropFirst()) {
+                XCTAssertGreaterThanOrEqual(
+                    frame(upper.object).minY + 1, frame(lower.object).maxY,
+                    "\(place) \(upper.label) \(lower.label)")
+            }
+        }
+    }
+
+    /// The frame of a link is the link itself: VoiceOver draws its cursor there.
+    func testLinkElementsAreAsLargeAsTheirText() async throws {
+        let fixture = try await open(keyboardNavigation: true)
+        defer { fixture.manual.close() }
+        func link(_ root: Node) -> Node? { root.first(role: "AXLink", label: "Editor-Anleitung") }
+        let root = try await tree(fixture) { link($0) != nil }
+        let element = try XCTUnwrap(link(root)).object
+        let frame = try XCTUnwrap(element.value(forKey: "accessibilityFrame") as? NSValue).rectValue
+        XCTAssertEqual(frame.height, 17, accuracy: 2)
+        XCTAssertEqual(frame.width, 105, accuracy: 3)
+    }
+
+    func testChangingTheSettingsChangesTheLoadingAndKeepsThePlace() async throws {
+        let fixture = try await open()
+        fixture.session.navigate(chapter: "editor")
+        await fixture.session.settle()
+        let document = try XCTUnwrap(fixture.session.document)
+        let all = expected(document.blocks, .de).count
+        let section = try XCTUnwrap(
+            ManualOutline.items(of: document).last { $0.level == 2 })
+        fixture.session.navigate(section: section.id)
+        try await Task.sleep(nanoseconds: 900_000_000)
+        let entry = fixture.session.history[fixture.session.historyIndex]
+        let partly = try await tree(fixture)
+        XCTAssertLessThan(texts(partly, .de).count, all)
+
+        for (voiceOver, keyboard) in [
+            (true, false), (false, false), (false, true), (true, true), (false, false),
+        ] {
+            fixture.settings.voiceOver = voiceOver
+            fixture.settings.keyboardNavigation = keyboard
+            // Nobody calls refresh: the open manual has to notice it by itself.
+            let whole = voiceOver || keyboard
+            let root = try await tree(fixture) { (self.texts($0, .de).count == all) == whole }
+            XCTAssertEqual(texts(root, .de).count == all, whole, "\(voiceOver) \(keyboard)")
+            try await Task.sleep(nanoseconds: 900_000_000)
+            XCTAssertEqual(fixture.session.activeSection, section.id, "\(voiceOver) \(keyboard)")
+            XCTAssertEqual(
+                fixture.session.history[fixture.session.historyIndex], entry,
+                "\(voiceOver) \(keyboard)")
+        }
+    }
+
+    func testAssistanceIsReleasedWithTheWindow() async throws {
+        let fixture = try await open(keyboardNavigation: true)
+        weak var assistance: ManualAssistance?
+        assistance = fixture.settings.assistance
+        XCTAssertEqual(assistance?.needsWholeChapter, true)
+        fixture.settings.assistance = nil
+        fixture.manual.close()
+        for _ in 0..<30 where assistance != nil {
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        XCTAssertNil(assistance)
+    }
+
+    func testTheArrivalNamesTheReadingAreaAndTheChapter() throws {
+        let library = try ManualLibrary(source: XCTUnwrap(ManualSource.bundled))
+        XCTAssertEqual(
+            ManualDocumentView.arrivalText(try library.document(chapter: "editor", language: .de)),
+            "Handbuchtext, Nativer Editor")
     }
 
     // MARK: Navigation

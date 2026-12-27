@@ -28,14 +28,15 @@ import XCTest
     private var loads = 0
 
     private func defaults() -> UserDefaults {
-        let name = "manual-session-tests-" + UUID().uuidString
+        let name = testDomain("manual-session-tests")
         let defaults = UserDefaults(suiteName: name)!
         addTeardownBlock { defaults.removePersistentDomain(forName: name) }
         return defaults
     }
 
     private func session(
-        defaults: UserDefaults? = nil, appLanguage: ManualLanguage = .en
+        defaults: UserDefaults? = nil, appLanguage: ManualLanguage = .en,
+        openInBrowser: @escaping (URL) -> Void = { _ in }
     ) async -> ManualSession {
         let manifest = self.manifest
         let sources = self.sources
@@ -48,7 +49,7 @@ import XCTest
                 return try ManualParser(manifest: manifest).parse(markdown: text, file: file)
             },
             preferences: ManualPreferences(defaults: defaults ?? self.defaults()),
-            appLanguage: appLanguage, now: { self.clock })
+            appLanguage: appLanguage, now: { self.clock }, openInBrowser: openInBrowser)
         await session.settle()
         return session
     }
@@ -198,6 +199,36 @@ import XCTest
         }
         XCTAssertEqual(session.history.count, before)
         XCTAssertEqual(session.chapterID, "beta")
+    }
+
+    func testWebLinksOpenInTheBrowserAndLeaveTheManualWhereItIs() async throws {
+        var opened: [String] = []
+        let session = await session(openInBrowser: { opened.append($0.absoluteString) })
+        await settled(session) { session.navigate(section: "two") }
+        clock += 1
+        session.topBlockChanged(7)
+        let history = session.history
+        let request = session.scrollRequest
+        await settled(session) { session.open(.external(url: "https://example.com/a?b=c#d")) }
+        XCTAssertEqual(opened, ["https://example.com/a?b=c#d"])
+        // Only complete https addresses leave the manual.
+        for address in [
+            "http://example.com", "https:", "https:///x", "file:///etc/hosts", "mailto:a@b.c",
+            "javascript:alert(1)", "wupsy-manual://link/0",
+        ] {
+            await settled(session) { session.open(.external(url: address)) }
+        }
+        XCTAssertEqual(opened.count, 1)
+        XCTAssertEqual(session.history, history)
+        XCTAssertEqual(session.historyIndex, history.count - 1)
+        XCTAssertEqual(session.scrollRequest, request)
+        XCTAssertEqual(session.chapterID, "alpha")
+        XCTAssertEqual(session.language, .en)
+        // The manual works on as before.
+        await settled(session) { session.navigate(chapter: "beta") }
+        await settled(session) { session.goBack() }
+        XCTAssertEqual(session.chapterID, "alpha")
+        XCTAssertEqual(session.scrollRequest?.block, 7)
     }
 
     func testLanguageLinksUseTheLanguageSwitchWithoutAnEntry() async throws {
@@ -363,7 +394,7 @@ import XCTest
 
     private func makeWindow(frame: String) -> ManualWindow {
         _ = NSApplication.shared
-        let name = "manual-window-tests-" + UUID().uuidString
+        let name = testDomain("manual-window-tests")
         let defaults = UserDefaults(suiteName: name)!
         addTeardownBlock {
             defaults.removePersistentDomain(forName: name)

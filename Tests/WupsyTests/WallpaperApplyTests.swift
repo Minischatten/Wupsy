@@ -11,7 +11,7 @@ import XCTest
     private var libraries: [Library] = []
 
     override func setUpWithError() throws {
-        suite = "WupsyApplyTests-" + UUID().uuidString
+        suite = testDomain("WupsyApplyTests")
         defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defaults.set(false, forKey: "conserve")
         defaults.set(false, forKey: "pauseOnBattery")

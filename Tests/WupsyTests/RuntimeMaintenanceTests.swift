@@ -9,7 +9,7 @@ import XCTest
         try helper.setUpWithError()
         defer { try? helper.tearDownWithError() }
         let item = try await helper.store.importWallpaper(helper.nativeSource(), existing: [])
-        let suite = "runtime-maintenance.tests." + UUID().uuidString
+        let suite = testDomain("runtime-maintenance.tests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set(false, forKey: "conserve")
@@ -53,7 +53,7 @@ import XCTest
     }
     func testTerminalLibraryStopWaitsForAcceptedSelectionWriteback() async throws {
         let maintenance = MaintenanceCoordinator()
-        let suite = "runtime-drain.tests." + UUID().uuidString
+        let suite = testDomain("runtime-drain.tests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(suite)

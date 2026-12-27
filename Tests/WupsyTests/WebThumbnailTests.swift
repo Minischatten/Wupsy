@@ -895,7 +895,7 @@ import XCTest
     }
 
     func testImportPreparesThePictureAndRemovalDeletesIt() async throws {
-        let suite = "WupsyWebThumbnailTests-" + UUID().uuidString
+        let suite = testDomain("WupsyWebThumbnailTests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let captures = Captures()

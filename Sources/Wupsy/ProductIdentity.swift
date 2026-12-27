@@ -1,10 +1,39 @@
 import Foundation
 
+/// The regular app and the optional development build with its own data. Same program code;
+/// only the bundle identifier decides. Rules: CONTRIBUTING.md, "Personal checks, identifiers
+/// and test data".
+enum ProductVariant: CaseIterable {
+    case regular, development
+
+    /// Nil for every other identifier.
+    init?(bundleIdentifier: String?) {
+        guard let match = Self.allCases.first(where: { $0.bundleIdentifier == bundleIdentifier })
+        else { return nil }
+        self = match
+    }
+    /// Tests, benchmarks and previews have identifiers of their own and count as regular here.
+    /// A normal start refuses them, see `WupsyLaunchContext`.
+    static let running = Self(bundleIdentifier: Bundle.main.bundleIdentifier) ?? .regular
+
+    var bundleIdentifier: String {
+        switch self {
+        case .regular: return "com.wirdschonsoftware.wupsy"
+        case .development: return "com.wirdschonsoftware.wupsydev"
+        }
+    }
+    var name: String { self == .regular ? "Wupsy" : "Wupsy Dev" }
+    /// Below Application Support and Caches.
+    var folderName: String { self == .regular ? "Wupsy" : "WupsyDev" }
+    /// A development build never starts at login and never searches for or installs updates.
+    var allowsLoginItemAndUpdates: Bool { self == .regular }
+}
+
 // Product boundaries only; never probes another application's namespace.
 // Inject base directories in tests. Constructing this value performs no I/O.
 enum ProductIdentity {
-    static let name = "Wupsy"
-    static let bundleIdentifier = "com.wirdschonsoftware.wupsy"
+    static let name = ProductVariant.running.name
+    static let bundleIdentifier = ProductVariant.running.bundleIdentifier
     static let benchmarkDomain =
         bundleIdentifier + ".benchmark" + (IsolatedBenchmark.runID.map { "." + $0 } ?? "")
     static let backupFormat = "wupsy-library-backup"
@@ -19,10 +48,19 @@ struct ProductPaths: Sendable {
     let cacheRoot: URL
     let temporaryRoot: URL
 
-    init(applicationSupport: URL, caches: URL, temporary: URL) {
-        supportRoot = applicationSupport.appendingPathComponent(ProductIdentity.name)
-        cacheRoot = caches.appendingPathComponent(ProductIdentity.name)
-        temporaryRoot = temporary
+    init(
+        applicationSupport: URL, caches: URL, temporary: URL, variant: ProductVariant = .regular
+    ) {
+        supportRoot = applicationSupport.appendingPathComponent(variant.folderName)
+        cacheRoot = caches.appendingPathComponent(variant.folderName)
+        temporaryRoot =
+            variant == .regular ? temporary : temporary.appendingPathComponent(variant.folderName)
+    }
+    /// The regular app uses the temporary folder of the user, which always exists. The folder of
+    /// a development build is created when needed; a failure shows up at the first use.
+    func existingTemporaryRoot(variant: ProductVariant = .running) -> URL {
+        if variant == .development { _ = mkdir(temporaryRoot.path, 0o700) }
+        return temporaryRoot
     }
     /// Set by the tests before anything is staged, so that they never use the folder of the user.
     nonisolated(unsafe) static var testTemporaryRoot: (() -> URL)?
@@ -34,7 +72,8 @@ struct ProductPaths: Sendable {
             caches: files.urls(for: .cachesDirectory, in: .userDomainMask)[0],
             temporary: IsolatedBenchmark.runID.map {
                 IsolatedBenchmark.root(beside: Bundle.main.bundleURL, id: $0)
-            } ?? testTemporaryRoot?() ?? files.temporaryDirectory.resolvingSymlinksInPath())
+            } ?? testTemporaryRoot?() ?? files.temporaryDirectory.resolvingSymlinksInPath(),
+            variant: .running)
     }
     var library: URL { supportRoot.appendingPathComponent("library.json") }
     var playlists: URL { supportRoot.appendingPathComponent("playlists.json") }

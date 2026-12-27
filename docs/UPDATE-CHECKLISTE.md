@@ -82,8 +82,9 @@ Schritte 1 bis 7 löschen nichts.
 2. [ ] Von keinem als entbehrlich eingestuften Ordner hängen andere Prüfungen oder dauerhaft benötigte Werkzeuge ab.
 3. [ ] Nachweise sind gesichert und per Prüfsumme verglichen. Für aufzuhebende Quelländerungen ist die vollständige
    Wiederherstellung einschließlich neuer Dateien nachgewiesen.
-4. [ ] In `dist` sind durch neue Abschnitte keine temporären Bauordner, Zwischenspeicher, VM-Dateien oder Schlüssel
-   hinzugekommen.
+4. [ ] In `dist` sind durch neue Abschnitte keine temporären Bauordner, Zwischenspeicher, VM-Dateien, Schlüssel oder
+   ohne Begründung aufbewahrten App-Bundles hinzugekommen. Testdaten außerhalb der Bauordner sind laut `BESTAND.md`
+   bereinigt oder als offen vermerkt.
 5. [ ] Die neue und die unmittelbar vorherige Version liegen mit allen veröffentlichten Dateien im Archiv, die
    Prüfsummen stimmen. Die [Nachweise aller Versionen](DEVELOPMENT-ARTIFACTS.md#published-releases) sind vorhanden.
 6. [ ] Nur wenn ältere Installationspakete gelöscht werden sollen: Keine Prüfung braucht sie. Jedes Paket wurde

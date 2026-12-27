@@ -18,8 +18,8 @@ import XCTest
             applicationSupport: root.appendingPathComponent("Support"),
             caches: root.appendingPathComponent("Caches"), temporary: root)
         try files.createDirectory(at: root, withIntermediateDirectories: true)
-        domain = "wupsy-tests." + UUID().uuidString
-        oldDomain = "ambient-rejection-tests." + UUID().uuidString
+        domain = testDomain("wupsy-tests")
+        oldDomain = testDomain("ambient-rejection-tests")
         defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
         oldDefaults = try XCTUnwrap(UserDefaults(suiteName: oldDomain))
     }
@@ -49,6 +49,31 @@ import XCTest
         XCTAssertTrue(ProductIdentity.backupPartialPrefix.hasPrefix(".Wupsy-"))
         XCTAssertTrue(ProductIdentity.draftPrefix.hasPrefix(".wupsy-"))
         XCTAssertTrue(ProductIdentity.editorTemporaryTemplate.hasPrefix("wupsy-"))
+    }
+    func testDevelopmentVariantSharesNoIdentifierOrFolderWithTheRegularApp() throws {
+        XCTAssertEqual(
+            ProductVariant.development.bundleIdentifier, "com.wirdschonsoftware.wupsydev")
+        XCTAssertEqual(ProductVariant.running, .regular)
+        let development = ProductPaths(
+            applicationSupport: root.appendingPathComponent("Support"),
+            caches: root.appendingPathComponent("Caches"), temporary: root, variant: .development)
+        XCTAssertEqual(development.library.path, root.path + "/Support/WupsyDev/library.json")
+        XCTAssertEqual(development.playlists.path, root.path + "/Support/WupsyDev/playlists.json")
+        XCTAssertEqual(development.videoCache.path, root.path + "/Caches/WupsyDev/Video-v2")
+        XCTAssertEqual(development.webThumbnails.path, root.path + "/Caches/WupsyDev/WebPreviews")
+        XCTAssertEqual(development.temporaryRoot.path, root.path + "/WupsyDev")
+        XCTAssertEqual(paths.temporaryRoot, root)
+
+        XCTAssertEqual(paths.existingTemporaryRoot(variant: .regular), root)
+        XCTAssertFalse(files.fileExists(atPath: development.temporaryRoot.path))
+        for _ in 0..<2 {
+            let created = development.existingTemporaryRoot(variant: .development)
+            var isFolder: ObjCBool = false
+            XCTAssertTrue(files.fileExists(atPath: created.path, isDirectory: &isFolder))
+            XCTAssertTrue(isFolder.boolValue)
+        }
+        // Nothing but that folder: no migration and no empty library.
+        XCTAssertEqual(try files.contentsOfDirectory(atPath: root.path), ["WupsyDev"])
     }
     func testFreshRuntimeIgnoresOldLibraryPlaylistsPreferencesAndRecovery() throws {
         let sentinels = try [

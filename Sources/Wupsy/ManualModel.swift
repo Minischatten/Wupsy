@@ -10,16 +10,26 @@ enum ManualLinkTarget: Equatable, Sendable {
     case otherLanguage(language: ManualLanguage, anchor: String?)
     /// A file of the repository outside the manual. It is shown as plain text, never opened.
     case technical(path: String)
-    /// An `http` or `https` address. The manual itself makes no network access.
+    /// An `http` or `https` address. The manual itself makes no network access; only `https`
+    /// can be handed to the default browser, see `browserURL`.
     case external(url: String)
     case invalid(ManualLinkProblem)
 
-    /// Whether the link may become clickable in a manual view.
+    /// Whether the link leads to a place in the manual.
     var isNavigable: Bool {
         switch self {
         case .sameDocument, .chapter, .otherLanguage: return true
         case .technical, .external, .invalid: return false
         }
+    }
+
+    /// The address to open in the default browser; nil for everything except complete `https`
+    /// addresses, which then stays plain text.
+    var browserURL: URL? {
+        guard case .external(let address) = self, let url = URL(string: address),
+            url.scheme?.lowercased() == "https", url.host()?.isEmpty == false
+        else { return nil }
+        return url
     }
 }
 

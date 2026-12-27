@@ -173,6 +173,43 @@ final class ManualRenderingTests: XCTestCase {
         XCTAssertLessThan(activatable.count, links.count, "technical and invalid stay text")
     }
 
+    func testTheSparkleLinkOfBothGuidesOpensInTheBrowserAndSaysSo() throws {
+        let library = try ManualLibrary(source: XCTUnwrap(ManualSource.bundled))
+        for (language, note) in [
+            (ManualLanguage.en, "opens in browser"), (.de, "öffnet im Browser"),
+        ] {
+            let document = try library.document(chapter: "general", language: language)
+            let spans = try XCTUnwrap(
+                document.blocks.compactMap { block -> [ManualSpan]? in
+                    guard case .paragraph(let spans) = block,
+                        spans.contains(where: { $0.link?.target.browserURL != nil })
+                    else { return nil }
+                    return spans
+                }.first)
+            let shown = ManualInlineText.make(spans, size: 14)
+            XCTAssertEqual(
+                shown.links.values.compactMap(\.browserURL?.absoluteString),
+                ["https://sparkle-project.org/"])
+            // Only VoiceOver gets the note; both ways lead to the same target.
+            XCTAssertFalse(String(shown.text.characters).contains(note))
+            let links = ManualLinkItem.items(in: spans)
+            XCTAssertEqual(links.map(\.target), Array(shown.links.values))
+            XCTAssertEqual(links.map { $0.label(language: language) }, ["Sparkle, " + note])
+        }
+    }
+
+    func testOnlyHTTPSBecomesAWebLink() {
+        func links(_ address: String) -> Int {
+            let link = ManualLink(destination: address, target: .external(url: address))
+            return ManualInlineText.make([ManualSpan(text: "x", link: link)], size: 14).links.count
+        }
+        XCTAssertEqual(links("https://example.com"), 1)
+        XCTAssertEqual(links("HTTPS://example.com"), 1)
+        for address in ["http://example.com", "https:", "ftp://example.com", "file:///tmp"] {
+            XCTAssertEqual(links(address), 0, address)
+        }
+    }
+
     func testLinksInTableCellsReachTheLinkHandlerInAllGuides() throws {
         let library = try ManualLibrary(source: XCTUnwrap(ManualSource.bundled))
         var checked = 0

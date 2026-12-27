@@ -118,7 +118,7 @@ import XCTest
     }
     func testTerminalRuntimeGatesAndWriteFreeWidgetShutdown() async throws {
         let coordinator = MaintenanceCoordinator()
-        let suite = "maintenance.tests." + UUID().uuidString
+        let suite = testDomain("maintenance.tests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(suite)

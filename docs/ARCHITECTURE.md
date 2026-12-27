@@ -2,7 +2,7 @@
 
 ## Identity, data and isolation
 
-ProductIdentity/ProductPaths centralize Wupsy's bundle/preference identity and Application Support/cache roots. The app does not discover Ambient data. Tests inject synthetic roots and isolated preference domains; they must not mutate the user's library. Native scenes, media and local web content are supported; external engine parsers/profiles and derived-project conversions are absent.
+ProductIdentity/ProductPaths centralize Wupsy's bundle/preference identity and Application Support/cache roots. `ProductVariant` knows exactly two identifiers: the regular app uses the folders `Wupsy`, a development build (`com.wirdschonsoftware.wupsydev`) uses `WupsyDev` below Application Support, Caches and the temporary folder, has no login item and never creates the update installation. Program code and backup format are the same; every other identifier is refused at a normal start. The app does not discover Ambient data. Tests inject synthetic roots and isolated preference domains; they must not mutate the user's library. Native scenes, media and local web content are supported; external engine parsers/profiles and derived-project conversions are absent.
 
 The native path is typed WSSSceneDocumentV1 → validated WSSScene → independently owned resources → player. [Scene format](formats/WSS-SCENE-FORMAT.md) is the persistence contract. Unknown fields/types/versions and unsafe resources fail closed, including hidden nodes. Runtime resource and pass budgets apply before rendering; identity stages do not skip asset validation.
 

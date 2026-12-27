@@ -20,6 +20,7 @@ enum ManualText: String, CaseIterable {
     case loadFailed = "manual.window.loadFailed"
     case reading = "manual.window.reading"
     case toolbar = "manual.window.toolbar"
+    case opensInBrowser = "manual.link.opensInBrowser"
     case tableHeaderRow = "manual.table.headerRow"
     case tableRow = "manual.table.row"
     case tableColumn = "manual.table.column"

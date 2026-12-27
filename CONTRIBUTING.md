@@ -14,7 +14,7 @@ swift test --build-system swiftbuild --jobs 2
 bash scripts/build-app.sh
 ```
 
-For focused changes, first run the relevant test filters. The complete suite includes renderer and native AppKit tests that may need a real macOS display session; optional environment-dependent skips must be reported rather than hidden. Use synthetic fixtures and injected roots/preferences, never productive user data. See [distribution](docs/releases/DISTRIBUTION.md) for bundle/signature checks and optional packaging.
+For focused changes, first run the relevant test filters. The complete suite includes renderer and native AppKit tests that may need a real macOS display session; optional environment-dependent skips must be reported rather than hidden. Automated tests use synthetic fixtures and injected roots/preferences, never productive user data; for personal checks see [below](#personal-checks-identifiers-and-test-data). See [distribution](docs/releases/DISTRIBUTION.md) for bundle/signature checks and optional packaging.
 
 Formatting is xcrun swift-format using .swift-format. The format script without --check edits source, tests and Swift scripts; run it deliberately. CI checks formatting/tests and builds a development DMG without signing secrets or automatic publication.
 
@@ -27,7 +27,52 @@ For each interactive playback check, make a fresh app copy and generate an upper
 - Set both `HOME` and `CFFIXED_USER_HOME` to the absolute path of its fresh `Home` directory. Create `Library/{Preferences,Caches,Application Support}` under it.
 - Put the synthetic managed library `Wupsy-benchmark-no-library.json`, its `Wallpapers` tree, `Wupsy-benchmark-playlists.json` and `initial.json` in the run directory. The initial settings require a Boolean `manuallyPaused` and allow an optional `activeWallpaper` string.
 
-Run the copy's executable with exactly `--benchmark --isolated-benchmark <UUID>`. Check stderr for both paths and the suite. Invalid paths, inconsistent identifiers and reused runs abort startup. Prepare a fresh copy for each retry. Ordinary `--benchmark` requires none of these settings.
+Run the copy's executable with exactly `--benchmark --isolated-benchmark <UUID>`. Check stderr for both paths and the suite. Invalid paths, inconsistent identifiers and reused runs abort startup. Prepare a fresh copy for each retry. Ordinary `--benchmark` requires none of these settings. Start it through
+`check_data.py run`, so that the settings and caches macOS stores outside `Home` are removed at the end:
+
+```sh
+python3 scripts/check_data.py run --identifier <domain> --identifier <domain>.host -- <executable> --benchmark --isolated-benchmark <UUID>
+```
+
+### Personal checks, identifiers and test data
+
+Binding for every new check.
+
+**Personal checks.** A separate development identifier is no general requirement. Realistic checks with the
+regular identifier `com.wirdschonsoftware.wupsy` and the real library are allowed if the project maintainer has
+approved them and a current, verified library backup exists. A backup is current as long as it contains everything
+the maintainer wants to keep; unimportant test wallpapers added since then need no new backup. The maintainer decides
+this when approving the check. Automated tests keep using isolated synthetic data. Deliberate destructive fault checks, such as interrupted
+writes, damaged files or forced failures, stay in separate check environments. Procedures written for a separate
+test account, such as the [restore acceptance](docs/formats/RESTORE-TRANSACTION.md#safe-manual-acceptance), keep
+their own conditions.
+
+**Development identifier.** The fixed, optional identifier for development builds is
+`com.wirdschonsoftware.wupsydev`. Regular development builds use either it or the regular identifier, never
+changing ones.
+
+- **Default:** `build-app.sh` builds `Wupsy.app` with the regular identifier. Started normally, it uses the real
+  library and settings, and the rule for personal checks applies.
+- **Only when explicitly needed:** `build-app.sh --development` builds `WupsyDev.app`, shown as "Wupsy Dev", from the
+  same program code. It keeps library, playlists, drafts, caches, temporary editor folders and settings
+  [apart](docs/ARCHITECTURE.md#identity-data-and-isolation), starts with an empty library and takes nothing over.
+  Launching at login and updates are locked, and the app contains neither update key nor feed. `verify-app.py`
+  accepts it only with `--development`; release and disk image checks reject it.
+
+Both apps can run at the same time but then both draw on the desktop. Quit the other one for visual checks.
+
+**Other identifiers.** Automated tests and special check environments may use a different identifier only where it
+is technically necessary, for example for the [isolated benchmark launches](#isolated-benchmark-launches), whose
+UUID the app verifies. The editor list check and the preview programs have fixed identifiers of their own. A new name contains `wupsy` and the unique identifier of the check, so that everything it
+leaves can be attributed later.
+
+**Temporary test data.** Test data, settings and caches do not stay permanently after a completed check. This
+includes what macOS stores outside the build folder under the identifier, such as preferences, caches and
+Application Support. Record identifiers and storage places in the section's
+[`BESTAND.md`](docs/DEVELOPMENT-ARTIFACTS.md#bestandmd). Required evidence, measurements, reports and check
+environments still in use are kept. Tests and check apps [remove their own data](#temporary-files-of-tests). All
+other leftovers need the approval of the project maintainer. Every deletion follows the
+[safety rules](#safety-rules-for-destructive-check-scripts).
 
 ## Test and CI notes
 
@@ -181,9 +226,21 @@ or the existing call stops working.
 
 Every test process uses `wupsy-tests-<UUID>` in the temporary directory of the user, also for what the editor
 stages. It is set up before the first test (`Tests/WupsyTestStart`, `TestTemporaryFolder.swift`), and
-`FileManager.temporaryDirectory` returns it in the test module. Processes started by a test inherit it. The
-process that created it removes it at its end, and only this exact folder. If the test run itself is killed,
-the folder stays and is recognizable by its name. Do not use `NSTemporaryDirectory()` for test data.
+`FileManager.temporaryDirectory` returns it in the test module. Processes started by a test inherit it. Do not
+use `NSTemporaryDirectory()` for test data.
+
+**Settings.** Name the preference domain of a test with `testDomain("Name")`, never with a plain string. It
+returns a complete path inside the test folder, and `cfprefsd` keeps the file there. With a plain name the file
+lands in `~/Library/Preferences`, whatever `HOME` or `CFFIXED_USER_HOME` say, and stays there empty after the
+test has cleared it. A test checks the sources for this.
+
+**Cleanup.** The process that created the folder removes it at its end, and only this exact folder. After a crash
+or a kill a watcher (`scripts/check_data.py watch`) does so. Only a power failure leaves the folder behind.
+
+**Check apps** with an identifier of their own run through `scripts/check_data.py`, on the command line or as a
+module as in `scripts/editor-list/check.py`. If the script itself was killed, `check_data.py finish <record>`
+completes the cleanup of that run; the path of the record is printed at the start. The counter-checks need no app:
+`python3 scripts/test-check-data.py`.
 
 ### Isolated copies for builds
 
@@ -214,6 +271,56 @@ the whole `~/Library/Caches` folder of the VM user.
 8. **Secure first, then clean up.** Copy logs and check data and compare them by checksum.
 9. **Verify the restore before deleting a backup.** The restored state must match the backup.
 10. **Incidents** are reported at once, and the faulty script is kept as evidence.
+
+### Approved exceptions to rule 3
+
+Older leftovers often carry no check identifier in their name. The project maintainer can approve an exception to
+rule 3 for them, under these conditions:
+
+- The approval is explicit, comes before the run and names rule 3, the exact targets as a checked, fixed path
+  list, and the operation. For a long list, its checksum identifies it.
+- It covers only this list and this operation, including a later step only if the approval names it. It is no
+  precedent for other cleanups.
+- It lifts rule 3 only. All other rules stay in force, and parent folders such as `Caches`, `Library` or the home
+  folder are never a target.
+- Every target is clearly attributable to Wupsy. A matching time alone is not enough; unclear targets stay.
+- The approval and the list are kept with the log of the operation.
+
+### Data of the development identifier
+
+For exactly these literal targets, `wupsydev` in any letter case counts as the identifier that rule 3 demands. This
+is no permission to delete: every cleanup needs the approval of the project maintainer for that one operation, and
+`WupsyDev.app` must not be running. All other rules stay in force.
+
+- `~/Library/Application Support/WupsyDev`
+- `~/Library/Caches/WupsyDev`
+- `~/Library/Caches/com.wirdschonsoftware.wupsydev`
+- `~/Library/HTTPStorages/com.wirdschonsoftware.wupsydev`
+- `~/Library/HTTPStorages/com.wirdschonsoftware.wupsydev.binarycookies`
+- `~/Library/Preferences/com.wirdschonsoftware.wupsydev.plist`
+- `~/Library/WebKit/com.wirdschonsoftware.wupsydev`
+- `WupsyDev` directly in the temporary folder of the user (`getconf DARWIN_USER_TEMP_DIR`)
+- `com.wirdschonsoftware.wupsydev` directly in the cache folder of the user (`getconf DARWIN_USER_CACHE_DIR`)
+
+A script contains the complete resolved paths. Never search for the beginning of a name: the regular identifier is
+the beginning of both.
+
+### Data of a check run
+
+A check run may remove temporary data without a separate approval if all of these hold:
+
+- The run created the data itself. For a folder of its own, the run created it under a new UUID. For data that
+  macOS stores under the identifier of a check app, every target was verified as absent before the start.
+- Before the start, the run recorded its identifier and the complete resolved paths of all targets. This record
+  is the fixed list of rule 1. Its paths may be built only from the fixed places in `scripts/check_data.py` and
+  the exact identifier.
+- Only `scripts/check_data.py` deletes, or the test process its own folder, and only after the processes of the
+  run have ended.
+- If the cleanup was interrupted, it may be completed for exactly this record.
+
+Never allowed on this basis: data of the regular app or of `WupsyDev`, backups, required evidence, data of
+another run, and any selection by the beginning of a name, by age or by time. Leftovers without a record need
+the approval of the project maintainer. All other rules stay in force.
 
 ## Recheck after every Sparkle update
 

@@ -33,7 +33,7 @@ import simd
         json["layers"] = layers
         try JSONSerialization.data(withJSONObject: json).write(to: item.url)
         project = try await WSSEditorProjectLoader().load(item)
-        suite = "wupsy.tests.snapping." + UUID().uuidString
+        suite = testDomain("wupsy.tests.snapping")
         defaults = UserDefaults(suiteName: suite)
     }
 

@@ -20,7 +20,7 @@ import XCTest
         try await fixture.setUp()
         try doc.addRain()
         try doc.addTrail()
-        suite = "Wupsy-KeyboardMove-" + UUID().uuidString
+        suite = testDomain("Wupsy-KeyboardMove")
         defaults = UserDefaults(suiteName: suite)!
         controller = WSSEditorWindowController(
             document: doc, onClose: {},

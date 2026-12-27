@@ -28,7 +28,7 @@ import XCTest
         root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             .resolvingSymlinksInPath()
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        suite = "LibraryMove-" + UUID().uuidString
+        suite = testDomain("LibraryMove")
         defaults = UserDefaults(suiteName: suite)!
         items = (0..<5).map {
             Wallpaper(

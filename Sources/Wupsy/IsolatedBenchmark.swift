@@ -13,9 +13,10 @@ enum IsolatedBenchmark {
             .appendingPathComponent(id)
     }
 
+    /// `settingsDomain` is for tests only: another place for the settings of the verified domain.
     static func prepare(
         arguments: [String], app: URL, paths: ProductPaths, host: String?, domain: String,
-        expected: String?
+        expected: String?, settingsDomain: String? = nil
     ) throws {
         guard arguments.count == 4, arguments[1] == "--benchmark", arguments[2] == flag,
             let id = UUID(uuidString: arguments[3])?.uuidString, id == arguments[3],
@@ -42,8 +43,8 @@ enum IsolatedBenchmark {
                 info.st_nlink == 1
             else { throw LibraryBackupError("Missing or unsafe file: " + file.lastPathComponent) }
         }
-        guard let defaults = UserDefaults(suiteName: domain),
-            defaults.persistentDomain(forName: domain) == nil
+        guard let defaults = UserDefaults(suiteName: settingsDomain ?? domain),
+            defaults.persistentDomain(forName: settingsDomain ?? domain) == nil
         else { throw LibraryBackupError("Test preferences already exist.") }
         // Claim the recovery root exclusively before any runtime can use this run.
         guard mkdirat(fd, paths.benchmarkSupport.lastPathComponent, 0o700) == 0 else {

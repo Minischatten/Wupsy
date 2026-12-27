@@ -5,7 +5,7 @@ import SwiftUI
     static weak var editorCoordinator: WSSEditorCoordinator?
     static weak var restoreCoordinator: LibraryRestoreCoordinator?
     static weak var updateCoordinator: UpdateCheckCoordinator?
-    /// Nil in benchmark runs; see docs/ARCHITECTURE.md, "Update installation".
+    /// Nil in benchmark runs and development builds; see docs/ARCHITECTURE.md, "Update installation".
     static var installPresentation: UpdateInstallPresentation?
     /// Nil in benchmark runs; see docs/EDITOR-DRAFTS.md.
     static var draftPresentation: EditorDraftPresentation?
@@ -122,9 +122,11 @@ struct WupsyApp: App {
         _editors = StateObject(wrappedValue: editors)
         let backup = LibraryBackupCoordinator()
         _backup = StateObject(wrappedValue: backup)
-        // Benchmark runs never start a network check, even with retained suite settings.
+        // Benchmark runs and development builds never start a network check, even with retained
+        // or restored settings.
+        let updatesAllowed = !benchmark && ProductVariant.running.allowsLoginItemAndUpdates
         let install =
-            benchmark
+            !updatesAllowed
             ? nil
             : UpdateInstallPresentation.live(library: library, editors: editors, backup: backup)
         let updates = UpdateCheckCoordinator.live(
@@ -133,7 +135,7 @@ struct WupsyApp: App {
             presenter: install)
         install?.onWindowClosed = { [weak updates] in updates?.flushPresentation() }
         _updates = StateObject(wrappedValue: updates)
-        WupsyDelegate.updateCoordinator = benchmark ? nil : updates
+        WupsyDelegate.updateCoordinator = updatesAllowed ? updates : nil
         WupsyDelegate.installPresentation = install
         WupsyDelegate.draftPresentation = recovery.map {
             EditorDraftPresentation(

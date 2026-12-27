@@ -170,7 +170,7 @@ final class WSSCloudsFixtureTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: root) }
         let source = root.appendingPathComponent("Source")
         try FileManager.default.copyItem(at: fixture, to: source)
-        let suite = "WSSFixture-" + UUID().uuidString
+        let suite = testDomain("WSSFixture")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         for key in ["conserve", "pauseOnBattery", "allDisplays"] {

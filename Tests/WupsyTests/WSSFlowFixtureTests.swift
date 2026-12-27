@@ -135,7 +135,7 @@ final class WSSFlowFixtureTests: XCTestCase {
         defer { try? helper.tearDownWithError() }
         let source = helper.root.appendingPathComponent("FlowSource")
         try FileManager.default.copyItem(at: root.appendingPathComponent("WSS-Flow-v1"), to: source)
-        let suite = "FlowImport-" + UUID().uuidString
+        let suite = testDomain("FlowImport")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         for key in ["conserve", "pauseOnBattery", "allDisplays"] {

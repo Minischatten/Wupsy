@@ -1,6 +1,6 @@
 """Validate the product identity of a built app without launching it.
 
-    verify-app.py <Wupsy.app> <version> <build> [--require-manual] [--allow-update-test]
+    verify-app.py <Wupsy.app> <version> <build> [--require-manual] [--allow-update-test] [--development]
     verify-app.py --same <Wupsy.app> <Wupsy.app>      every file, link and mode is equal
     verify-app.py --digest <folder>                   digest for SPARKLE_DIGEST
 """
@@ -62,7 +62,7 @@ def tree_digest(root):
     return hashlib.sha256('\n'.join(sorted(lines)).encode()).hexdigest()
 
 
-def verify_sparkle(app, info, allow_test):
+def verify_sparkle(app, info, allow_test, development=False):
     """Only the unchanged official framework, only strict settings, no other native code."""
     frameworks = app / 'Contents/Frameworks'
     if not frameworks.is_dir() or [p.name for p in frameworks.iterdir()] != [SPARKLE.name]:
@@ -79,7 +79,11 @@ def verify_sparkle(app, info, allow_test):
     production = json.loads(UPDATE_SOURCE.read_text(encoding='utf-8'))
     # Before the first production key, apps carry neither key nor feed.
     expected = (production['publicKey'], production['feedURL']) if production['publicKey'] else (None, None)
-    if (key, feed) != expected:
+    if development:
+        # No updates at all, not even from a test feed.
+        if (key, feed) != (None, None):
+            raise ValueError('A development build must not contain an update key or feed')
+    elif (key, feed) != expected:
         if not allow_test:
             raise ValueError(f'Unexpected update key or feed: {key!r}, {feed!r}')
         if not isinstance(key, str) or len(base64.b64decode(key, validate=True)) != 32 \
@@ -178,13 +182,17 @@ def verify_manual(resource_bundle, require, source):
                 raise ValueError(f'Stale manual resource, differs from docs/anleitungen: {name}')
 
 
-def verify(app, version, build, require_manual=False, manual_source=None, allow_test=False):
+def verify(app, version, build, require_manual=False, manual_source=None, allow_test=False,
+           development=False):
     with (app / 'Contents/Info.plist').open('rb') as source:
         info = plistlib.load(source)
+    # Only the explicit option accepts the development variant, and then nothing else.
+    identifier, app_name = (('com.wirdschonsoftware.wupsydev', 'Wupsy Dev') if development
+                            else ('com.wirdschonsoftware.wupsy', 'Wupsy'))
     expected = {
         'CFBundleExecutable': 'Wupsy',
-        'CFBundleIdentifier': 'com.wirdschonsoftware.wupsy',
-        'CFBundleName': 'Wupsy', 'CFBundleDisplayName': 'Wupsy',
+        'CFBundleIdentifier': identifier,
+        'CFBundleName': app_name, 'CFBundleDisplayName': app_name,
         'CFBundleDevelopmentRegion': 'en', 'CFBundleLocalizations': ['en', 'de'],
         'CFBundleIconFile': 'Wupsy.icns', 'CFBundlePackageType': 'APPL',
         'CFBundleShortVersionString': version, 'CFBundleVersion': build,
@@ -218,7 +226,7 @@ def verify(app, version, build, require_manual=False, manual_source=None, allow_
         if not list(resource_bundle.rglob(f'{language}.lproj/Localizable.strings')):
             raise ValueError(f'Missing {language} localization')
     verify_manual(resource_bundle, require_manual, manual_source)
-    verify_sparkle(app, info, allow_test)
+    verify_sparkle(app, info, allow_test, development)
     for path in app.rglob('*'):
         if app / SPARKLE in path.parents:
             continue  # Compared completely above.
@@ -226,12 +234,13 @@ def verify(app, version, build, require_manual=False, manual_source=None, allow_
             raise ValueError(f'Unexpected product resource: {path}')
         if path.name == '.DS_Store':
             raise ValueError(f'Unexpected Finder metadata: {path}')
-    print(f'Verified app: Wupsy {version} ({build})')
+    print(f'Verified app: {app_name} {version} ({build})')
 
 
 if __name__ == '__main__':
     try:
-        arguments = [a for a in sys.argv[1:] if a not in ('--require-manual', '--allow-update-test')]
+        arguments = [a for a in sys.argv[1:]
+                     if a not in ('--require-manual', '--allow-update-test', '--development')]
         required = '--require-manual' in sys.argv
         if arguments[0] == '--digest':
             sys.exit(print(tree_digest(Path(arguments[1]))))
@@ -242,6 +251,7 @@ if __name__ == '__main__':
             sys.exit(print('Both apps are identical'))
         # --require-manual (used by the build) demands the guides and compares them with docs/anleitungen.
         verify(Path(arguments[0]), arguments[1], arguments[2], required,
-               MANUAL_SOURCE if required else None, '--allow-update-test' in sys.argv)
+               MANUAL_SOURCE if required else None, '--allow-update-test' in sys.argv,
+               '--development' in sys.argv)
     except (OSError, ValueError, KeyError, IndexError, subprocess.CalledProcessError) as error:
         sys.exit(f'App verification failed: {error}')

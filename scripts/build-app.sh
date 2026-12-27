@@ -2,6 +2,16 @@
 set -euo pipefail
 source "$(dirname "$0")/config.sh"
 cd "$ROOT"
+# --development: WupsyDev.app with its own identifier, library and settings, without login item
+# and updates. An argument on purpose: no variable can turn a release build into this.
+VARIANT=()
+if [ $# -eq 1 ] && [ "$1" = "--development" ]; then
+    VARIANT=(--development)
+    APP_PATH="$DIST_DIR/WupsyDev.app"
+elif [ $# -ne 0 ]; then
+    echo "Usage: $0 [--development]" >&2
+    exit 2
+fi
 if [ -n "${SIGNING_IDENTITY:-}" ]; then
     # Its nested code would have to be signed again in the documented order first.
     echo "Developer ID signing does not support the embedded Sparkle.framework yet. Unset SIGNING_IDENTITY." >&2
@@ -87,8 +97,8 @@ mkdir -p "$BUNDLE_PATH/Contents/Resources/Brand"
 cp Brand/LICENSE "$BUNDLE_PATH/Contents/Resources/Brand/LICENSE"
 cp Brand/WSS_Logo.png "$BUNDLE_PATH/Contents/Resources/"
 cp Brand/Wupsy-MenuBar-Icon-v1.png "$BUNDLE_PATH/Contents/Resources/"
-"$ROOT/scripts/app-info-plist.sh" "$BUNDLE_PATH/Contents/Info.plist"
-python3 scripts/verify-app.py "$BUNDLE_PATH" "$VERSION" "$BUILD_NUMBER" --require-manual --allow-update-test
+"$ROOT/scripts/app-info-plist.sh" "$BUNDLE_PATH/Contents/Info.plist" ${VARIANT[@]+"${VARIANT[@]}"}
+python3 scripts/verify-app.py "$BUNDLE_PATH" "$VERSION" "$BUILD_NUMBER" --require-manual --allow-update-test ${VARIANT[@]+"${VARIANT[@]}"}
 # Argument-domain language overrides are process-local; no user preferences or
 # application data are written. The verifier exits before normal startup.
 "$BINARY" --verify-localization en -AppleLanguages '(en)'

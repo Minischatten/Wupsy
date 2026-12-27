@@ -8,7 +8,7 @@ final class LegacyFolderCleanupTests: XCTestCase {
     var support: URL { base.appendingPathComponent("Support") }
     var wallpapers: URL { support.appendingPathComponent("Wallpapers") }
     var context: WupsyLaunchContext {
-        .init(supportRoot: support, preferenceDomain: "legacy-cleanup.tests." + UUID().uuidString)
+        .init(supportRoot: support, preferenceDomain: testDomain("legacy-cleanup.tests"))
     }
     let files = FileManager.default
     static let historical = ["NativeProjects", "Packages", "Loose"]

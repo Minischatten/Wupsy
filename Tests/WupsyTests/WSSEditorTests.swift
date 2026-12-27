@@ -383,7 +383,7 @@ final class WSSEditorProjectTests: XCTestCase {
         )
         let storage = helper.root.appendingPathComponent("library.json")
         try JSONEncoder().encode([a, b]).write(to: storage)
-        let suite = "WSSEditorIntegration-" + UUID().uuidString
+        let suite = testDomain("WSSEditorIntegration")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set(false, forKey: "conserve")

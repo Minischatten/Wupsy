@@ -40,7 +40,7 @@ final class SceneRenderResolutionTests: XCTestCase {
         XCTAssertEqual(QualityProfile.original.fps, 60)
     }
     @MainActor func testPersistenceAndIndependentSettings() throws {
-        let name = "WupsyResolutionTests." + UUID().uuidString
+        let name = testDomain("WupsyResolutionTests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let storage = FileManager.default.temporaryDirectory.appendingPathComponent(

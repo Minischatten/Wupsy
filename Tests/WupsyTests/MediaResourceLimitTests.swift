@@ -14,7 +14,7 @@ import XCTest
     private let files = FileManager.default
 
     override func setUpWithError() throws {
-        suite = "WupsyMediaLimits-" + UUID().uuidString
+        suite = testDomain("WupsyMediaLimits")
         defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defaults.set(false, forKey: "conserve")
         defaults.set(false, forKey: "pauseOnBattery")

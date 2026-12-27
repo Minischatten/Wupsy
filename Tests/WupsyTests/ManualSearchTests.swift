@@ -357,7 +357,7 @@ final class ManualSearchCoreTests: XCTestCase {
     private func session() async -> ManualSession {
         let manifest = self.manifest
         let sources = self.sources
-        let name = "manual-search-tests-" + UUID().uuidString
+        let name = testDomain("manual-search-tests")
         let defaults = UserDefaults(suiteName: name)!
         addTeardownBlock { defaults.removePersistentDomain(forName: name) }
         let session = ManualSession(

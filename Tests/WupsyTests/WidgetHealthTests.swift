@@ -149,7 +149,7 @@ final class WidgetHealthTests: XCTestCase {
     }
     @MainActor func testSeparateWidgetsDragPersistsWithoutMovingOtherWidgets() throws {
         _ = NSApplication.shared
-        let suite = "WidgetDragTest-" + UUID().uuidString
+        let suite = testDomain("WidgetDragTest")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         guard !NSScreen.screens.isEmpty else { throw XCTSkip("Requires an active display session") }
@@ -193,7 +193,7 @@ final class WidgetHealthTests: XCTestCase {
 
     @MainActor func testResizingReusesWindowsAndOtherWidgetContent() throws {
         _ = NSApplication.shared
-        let suite = "WidgetResizeTest-" + UUID().uuidString
+        let suite = testDomain("WidgetResizeTest")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         guard !NSScreen.screens.isEmpty else { throw XCTSkip("Requires an active display session") }

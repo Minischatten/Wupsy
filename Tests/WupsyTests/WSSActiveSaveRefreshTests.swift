@@ -40,7 +40,7 @@ import XCTest
         defer { try? helper.tearDownWithError() }
         let storage = helper.root.appendingPathComponent("library.json")
         try JSONEncoder().encode([project.handle.wallpaper]).write(to: storage)
-        let suite = "WSSRefresh-" + UUID().uuidString
+        let suite = testDomain("WSSRefresh")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set("eco", forKey: "profile")
@@ -105,7 +105,7 @@ import XCTest
         )
         let storage = helper.root.appendingPathComponent("library.json")
         try JSONEncoder().encode([project.handle.wallpaper, other]).write(to: storage)
-        let suite = "WSSRefresh-" + UUID().uuidString
+        let suite = testDomain("WSSRefresh")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set("eco", forKey: "profile")
@@ -161,7 +161,7 @@ import XCTest
         defer { try? helper.tearDownWithError() }
         let storage = helper.root.appendingPathComponent("library.json")
         try JSONEncoder().encode([project.handle.wallpaper]).write(to: storage)
-        let suite = "WSSRefresh-" + UUID().uuidString
+        let suite = testDomain("WSSRefresh")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set("eco", forKey: "profile")
@@ -212,7 +212,7 @@ import XCTest
         )
         let storage = helper.root.appendingPathComponent("library.json")
         try JSONEncoder().encode([project.handle.wallpaper, other]).write(to: storage)
-        let suite = "WSSRefresh-" + UUID().uuidString
+        let suite = testDomain("WSSRefresh")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set("eco", forKey: "profile")

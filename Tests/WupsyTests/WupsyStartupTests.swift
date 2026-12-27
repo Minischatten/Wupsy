@@ -8,7 +8,7 @@ final class WupsyStartupTests: XCTestCase {
             .appendingPathComponent("startup.tests." + UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let context = WupsyLaunchContext(
-            supportRoot: root, preferenceDomain: "startup.tests." + UUID().uuidString)
+            supportRoot: root, preferenceDomain: testDomain("startup.tests"))
         for exists in [false, true] {
             if exists {
                 try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -20,12 +20,25 @@ final class WupsyStartupTests: XCTestCase {
             XCTAssertTrue(constructed)
         }
     }
+    func testOnlyTheTwoKnownIdentifiersMayStart() throws {
+        XCTAssertEqual(
+            try WupsyLaunchContext.variant(host: "com.wirdschonsoftware.wupsy"), .regular)
+        XCTAssertEqual(
+            try WupsyLaunchContext.variant(host: "com.wirdschonsoftware.wupsydev"), .development)
+        for host in [
+            nil, "", "com.wirdschonsoftware.wups", "com.wirdschonsoftware.wupsy.dev",
+            "com.wirdschonsoftware.wupsydev2", "com.wirdschonsoftware.WupsyDev",
+            "com.wirdschonsoftware.wupsy.listtest", "com.wirdschonsoftware.wupsy.benchmark",
+        ] {
+            XCTAssertThrowsError(try WupsyLaunchContext.variant(host: host), host ?? "nil")
+        }
+    }
     func testWrongRootRestoreDirectoryAndJournalTypesFailClosed() throws {
         let root = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
             .appendingPathComponent("startup.tests." + UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let context = WupsyLaunchContext(
-            supportRoot: root, preferenceDomain: "startup.tests." + UUID().uuidString)
+            supportRoot: root, preferenceDomain: testDomain("startup.tests"))
         try Data().write(to: root)
         XCTAssertThrowsError(try WupsyStartup.needsRecovery(context))
         try FileManager.default.removeItem(at: root)

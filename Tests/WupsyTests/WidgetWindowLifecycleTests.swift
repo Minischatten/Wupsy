@@ -34,7 +34,7 @@ import XCTest
     }
     private func withWidgets(_ body: (DesktopWidgets) async throws -> Void) async throws {
         _ = NSApplication.shared
-        let domain = "widget-window.tests." + UUID().uuidString
+        let domain = testDomain("widget-window.tests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
         let widgets = DesktopWidgets(defaults: defaults, maintenance: MaintenanceCoordinator())
         defer {

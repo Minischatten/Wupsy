@@ -23,10 +23,17 @@ The folders beside the project lie next to the checkout, on the same volume. Eac
 
 `<id>` is the section and its start date, for example `U4a-20270105`. It is unique and never reused.
 
-**Temporary** is only what can be produced again or has no further use. **Permanent** is everything unique or
-still needed: evidence, raw measurements, own check programs, release evidence, and apps or test programs that
-count as evidence or that other checks depend on. A rebuild does not give the same binary. When in doubt, an
-artifact is permanent.
+**Temporary** is what can be produced again or has no further use. **Permanent** is what is still needed:
+evidence, raw measurements, reports, own check programs, release evidence and check environments in use.
+
+Complete development app bundles and build folders are not kept permanently by default. Keeping one needs a reason
+in `BESTAND.md`, for example that another check or a permanent tool depends on it, or that a finding can only be
+shown with exactly this binary. That a rebuild does not give the same binary is no reason by itself; version,
+source state and checksum are usually enough as evidence. If it is unclear whether something is still needed, it
+stays until that is clarified.
+
+Test data, settings and caches outside the build folder are temporary too
+([rules](../CONTRIBUTING.md#personal-checks-identifiers-and-test-data)).
 
 Build products can be either:
 
@@ -66,8 +73,8 @@ recoverable if the GitHub repository is lost completely.
 - A source copy without Git cannot name its commit. Record it in `BESTAND.md`. Tools that read the Git state,
   such as `sync-vm.py`, `verify-release-vm.sh` and `benchmark-slime.py`, need a real checkout.
 - Use an isolated test home where it suits the purpose of the check. Do not use one if it would change the
-  macOS behavior under examination. Record the choice. Productive data stays protected either way
-  ([rules](../PROJECT.md#user-files-resources-and-safety)).
+  macOS behavior under examination. Record the choice. Real user data is used only under the
+  [rules for personal checks](../CONTRIBUTING.md#personal-checks-identifiers-and-test-data).
 
 ## BESTAND.md
 
@@ -82,6 +89,7 @@ Bauordner:          ../Wupsy-Bau/WUPSY-BAU-U4a-20270105
 Quellstand:         <Commit>, Änderungen: <Datei, SHA-256> oder keine
 Wiederherstellung:  nachgewiesen am <Datum>, Protokoll <Datei> | nicht nötig, weil …
 Test-Home:          isoliert | regulär, weil …
+Testdaten:          <Kennungen und Ablageorte außerhalb des Bauordners, Stand der Bereinigung> oder keine
 Benötigt:           <andere Abschnitte, Prüfumgebungen, Werkzeuge> oder nichts
 Benötigt von:       <andere Abschnitte, Prüfumgebungen, Werkzeuge> oder nichts
 Bauprodukte:        <dauerhaft benötigte Bauordner und Programme mit Nutzer> oder nur temporäre

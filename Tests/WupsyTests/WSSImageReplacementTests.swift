@@ -12,7 +12,7 @@ import XCTest
         helper = WSSDraftTests()
         try await helper.setUp()
         store = helper.store()
-        suite = "WSSImageReplacement-" + UUID().uuidString
+        suite = testDomain("WSSImageReplacement")
         defaults = UserDefaults(suiteName: suite)!
     }
     override func tearDown() async throws {

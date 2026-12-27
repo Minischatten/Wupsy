@@ -41,7 +41,7 @@ import XCTest
     }
 
     override func setUpWithError() throws {
-        suite = "WupsyMultiPlaylistTests-" + UUID().uuidString
+        suite = testDomain("WupsyMultiPlaylistTests")
         root = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
             .resolvingSymlinksInPath()
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

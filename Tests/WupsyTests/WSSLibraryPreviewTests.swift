@@ -35,7 +35,7 @@ import XCTest
     func library(_ items: [Wallpaper]) throws -> Library {
         let storage = helper.helper.root.appendingPathComponent("library.json")
         try JSONEncoder().encode(items).write(to: storage)
-        let suite = "WSSPreview-" + UUID().uuidString
+        let suite = testDomain("WSSPreview")
         suites.append(suite)
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         // This test never applies/starts desktop playback or writes preferences.

@@ -5,8 +5,8 @@
 For future changes, run the same development build on both supported test systems.
 Use synthetic media in a separate test macOS account, as described in
 [the restore acceptance contract](formats/RESTORE-TRANSACTION.md#safe-manual-acceptance).
-The app has no general isolated-root launch option. Do not use the production
-library or preferences.
+The app has no general isolated-root launch option. This checklist restores over a library and
+provokes write failures, so it does not use the production library or preferences.
 
 - Open an existing test library: its initial order matches the former Newest view;
   no sort picker remains. A valid saved selection survives. Missing/stale selection

@@ -33,7 +33,7 @@ import XCTest
         )
         let storage = helper.helper.root.appendingPathComponent("library.json")
         try JSONEncoder().encode([item, other]).write(to: storage)
-        let suite = "WSSGeneration-" + UUID().uuidString
+        let suite = testDomain("WSSGeneration")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set(false, forKey: "manuallyPaused")

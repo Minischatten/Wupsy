@@ -113,7 +113,7 @@ import XCTest
     func testLibraryResolvesManagedImageForEditorAndRejectsMissingIdentity() async throws {
         let store = store()
         let item = try await store.importWallpaper(image(), existing: [])
-        let suite = "ImageEditor-" + UUID().uuidString
+        let suite = testDomain("ImageEditor")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let library = Library(storage: store.storage, defaults: defaults, restoreOnLaunch: false)
@@ -971,7 +971,7 @@ extension WSSDraftTests {
         XCTAssertFalse(window.isDocumentEdited)
     }
     func testPublishingThroughLibraryPreservesSelectionAndPlaylist() async throws {
-        let suite = "WSSDraft-" + UUID().uuidString
+        let suite = testDomain("WSSDraft")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let storage = root.appendingPathComponent("library.json")
@@ -994,7 +994,7 @@ extension WSSDraftTests {
         XCTAssertEqual(try Data(contentsOf: playlistURL), before)
     }
     func testOverviewFirstPublicationFollowUpIsScopedAndOnceOnly() async throws {
-        let suite = "OverviewFirstSave-" + UUID().uuidString
+        let suite = testDomain("OverviewFirstSave")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let library = Library(

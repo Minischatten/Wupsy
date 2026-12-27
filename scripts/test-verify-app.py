@@ -123,6 +123,25 @@ class VerifyApp(unittest.TestCase):
                 self.rejected('Invalid update test', allow_test=True)
                 self.info[key] = original
 
+    def test_development_variant_only_with_its_option(self):
+        self.rejected('Unexpected CFBundleIdentifier', development=True)
+        key, feed = self.info.pop('SUPublicEDKey', None), self.info.pop('SUFeedURL', None)
+        self.info['CFBundleIdentifier'] = 'com.wirdschonsoftware.wupsydev'
+        self.info['CFBundleName'] = self.info['CFBundleDisplayName'] = 'Wupsy Dev'
+        self.verify(development=True)
+        for options in ({}, {'allow_test': True}):
+            with self.subTest(options):
+                self.rejected('Unexpected CFBundleIdentifier', **options)
+        for changed in ({'SUPublicEDKey': key or KEY, 'SUFeedURL': feed or FEED},
+                        {'SUPublicEDKey': KEY, 'SUFeedURL': FEED}):
+            with self.subTest(changed):
+                self.info.update(changed)
+                self.rejected('must not contain an update key', development=True, allow_test=True)
+        for name in changed:
+            del self.info[name]
+        self.info['CFBundleIdentifier'] = 'com.wirdschonsoftware.wupsydev2'
+        self.rejected('Unexpected CFBundleIdentifier', development=True)
+
     def test_only_the_production_key_and_feed(self):
         feed = 'https://github.com/Minischatten/Wupsy/releases/latest/download/appcast.xml'
         source = Path(self.folder.name) / 'settings.json'

@@ -25,9 +25,23 @@ import XCTest
         XCTAssertFalse(WupsySettings.loginEnabled(.notFound))
     }
 
+    func testDevelopmentBuildNeverChangesTheLoginItem() throws {
+        for (variant, expected) in [
+            (ProductVariant.regular, ["register", "unregister"]), (.development, []),
+        ] {
+            var calls: [String] = []
+            for enabled in [true, false] {
+                try WupsySettings.changeLoginItem(
+                    enabled, variant: variant, register: { calls.append("register") },
+                    unregister: { calls.append("unregister") })
+            }
+            XCTAssertEqual(calls, expected)
+        }
+    }
+
     func testSettingsWindowFitsAtAllInterfaceScales() throws {
         _ = NSApplication.shared
-        let suite = "WupsySettingsLayout." + UUID().uuidString
+        let suite = testDomain("WupsySettingsLayout")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let storage = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
@@ -54,29 +68,31 @@ import XCTest
         let updates = UpdateCheckCoordinator.live(defaults: defaults)
         defer { updates.shutdown() }
 
-        var sizes: [CGSize] = []
-        for scale in WupsyInterfaceScale.allCases {
-            appearance.scale = scale
-            let host = NSHostingController(
-                rootView: WupsyAppearanceScope(appearance) {
-                    WupsySettings(
-                        appearance: appearance, library: library, widgets: widgets,
-                        playlist: playlist, editors: editors, backup: backup, restore: restore,
-                        updates: updates, maintenance: maintenance)
-                })
-            let size = host.sizeThatFits(
-                in: CGSize(width: 440 * scale.factor, height: 240 * scale.factor))
-            XCTAssertGreaterThanOrEqual(size.width, 420 * scale.factor)
-            XCTAssertGreaterThanOrEqual(size.height, 220 * scale.factor)
-            XCTAssertLessThan(size.width, 750)
-            XCTAssertLessThan(size.height, 550)
-            sizes.append(size)
+        for variant in ProductVariant.allCases {
+            var sizes: [CGSize] = []
+            for scale in WupsyInterfaceScale.allCases {
+                appearance.scale = scale
+                let host = NSHostingController(
+                    rootView: WupsyAppearanceScope(appearance) {
+                        WupsySettings(
+                            appearance: appearance, library: library, widgets: widgets,
+                            playlist: playlist, editors: editors, backup: backup, restore: restore,
+                            updates: updates, maintenance: maintenance, variant: variant)
+                    })
+                let size = host.sizeThatFits(
+                    in: CGSize(width: 440 * scale.factor, height: 240 * scale.factor))
+                XCTAssertGreaterThanOrEqual(size.width, 420 * scale.factor)
+                XCTAssertGreaterThanOrEqual(size.height, 220 * scale.factor)
+                XCTAssertLessThan(size.width, 750)
+                XCTAssertLessThan(size.height, 550)
+                sizes.append(size)
+            }
+            XCTAssertGreaterThan(try XCTUnwrap(sizes.last).width, try XCTUnwrap(sizes.first).width)
         }
-        XCTAssertGreaterThan(try XCTUnwrap(sizes.last).width, try XCTUnwrap(sizes.first).width)
     }
 
     func testPlaybackSettingsLoadAndSaveExistingKeysAndRespectRestoreFreeze() throws {
-        let suite = "WupsySettingsTests." + UUID().uuidString
+        let suite = testDomain("WupsySettingsTests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let storage = FileManager.default.temporaryDirectory.appendingPathComponent(suite)

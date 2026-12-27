@@ -93,7 +93,7 @@ final class PlaybackQualityPresentationTests: XCTestCase {
     }
 
     @MainActor func testGlobalProfileKeepsRenderChoicesAndBackupKeys() throws {
-        let domain = "quality-polish.tests." + UUID().uuidString
+        let domain = testDomain("quality-polish.tests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
         defer { defaults.removePersistentDomain(forName: domain) }
         let storage = FileManager.default.temporaryDirectory.appendingPathComponent(

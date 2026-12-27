@@ -189,7 +189,7 @@ final class WidgetLocalizationTests: XCTestCase {
     @MainActor func testLocalizedWindowsKeepTechnicalIDsAndPositionKeys() throws {
         _ = NSApplication.shared
         guard !NSScreen.screens.isEmpty else { throw XCTSkip("Requires an active display session") }
-        let domain = "widget-localization.tests." + UUID().uuidString
+        let domain = testDomain("widget-localization.tests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
         defer { defaults.removePersistentDomain(forName: domain) }
         let widgets = DesktopWidgets(defaults: defaults)

@@ -16,7 +16,7 @@ import XCTest
         _ = NSApplication.shared
         fixture = WSSMaskManagementTests()
         try await fixture.setUp()
-        suite = "Wupsy-InputFocus-" + UUID().uuidString
+        suite = testDomain("Wupsy-InputFocus")
         defaults = UserDefaults(suiteName: suite)!
         controller = WSSEditorWindowController(
             document: doc, onClose: {},

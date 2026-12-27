@@ -73,7 +73,7 @@ import XCTest
         ]
         for variant in cases {
             let storage = helper.root.appendingPathComponent(variant.name + "/library.json")
-            let suite = "SlimeImportMatrix." + UUID().uuidString
+            let suite = testDomain("SlimeImportMatrix")
             let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
             defer { defaults.removePersistentDomain(forName: suite) }
             let library = Library(storage: storage, defaults: defaults, restoreOnLaunch: false)
@@ -169,7 +169,7 @@ import XCTest
         defer { try? helper.tearDownWithError() }
         let manifest = try helper.nativeSource()
         let asset = manifest.deletingLastPathComponent().appendingPathComponent("assets/base.png")
-        let suite = "SlimeImportDrop." + UUID().uuidString
+        let suite = testDomain("SlimeImportDrop")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let library = Library(

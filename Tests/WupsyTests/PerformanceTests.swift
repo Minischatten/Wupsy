@@ -21,7 +21,7 @@ final class PerformanceTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: cache.path))
     }
     @MainActor func testDefaultQualityPreservesOriginal() throws {
-        let suiteName = "WupsyTests." + UUID().uuidString
+        let suiteName = testDomain("WupsyTests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let library = Library(
@@ -45,7 +45,7 @@ final class PerformanceTests: XCTestCase {
         )
     }
     @MainActor func testFavoritesPersistAcrossLibraryInstances() throws {
-        let suiteName = "WupsyTests." + UUID().uuidString
+        let suiteName = testDomain("WupsyTests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let storage = FileManager.default.temporaryDirectory.appendingPathComponent(

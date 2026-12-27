@@ -7,7 +7,8 @@ enum ManualInlineText {
 
     struct Styled {
         var text: AttributedString
-        /// Link URLs handed to SwiftUI and what they stand for. Only navigable links appear.
+        /// Link URLs handed to SwiftUI and what they stand for. Only links that lead to a place
+        /// in the manual or open in the browser appear.
         var links: [URL: ManualLinkTarget]
     }
 
@@ -32,7 +33,7 @@ enum ManualInlineText {
             if span.italic { font = font.italic() }
             piece.font = font
             piece.foregroundColor = color
-            if let link = span.link, link.target.isNavigable,
+            if let link = span.link, link.target.isNavigable || link.target.browserURL != nil,
                 let url = URL(string: "\(linkScheme)://link/\(links.count)")
             {
                 links[url] = link.target

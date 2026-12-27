@@ -17,7 +17,7 @@ import XCTest
         let item = project.handle.wallpaper
         let storage = helper.root.appendingPathComponent("library.json")
         try JSONEncoder().encode([item]).write(to: storage)
-        let suite = "wallpaper-size.tests." + UUID().uuidString
+        let suite = testDomain("wallpaper-size.tests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let library = Library(storage: storage, defaults: defaults, restoreOnLaunch: false)
@@ -61,7 +61,7 @@ import XCTest
         try await helper.setUp()
         defer { try? helper.fixture.tearDownWithError() }
         let storage = helper.root.appendingPathComponent("Support/library.json")
-        let suite = "wallpaper-size.tests." + UUID().uuidString
+        let suite = testDomain("wallpaper-size.tests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let library = Library(storage: storage, defaults: defaults, restoreOnLaunch: false)

@@ -131,7 +131,7 @@ final class LibraryRestoreTests: XCTestCase {
         let prepared = try await prepare(backup())
         defer { try? prepared.discard() }
         try prepared.validate()
-        let domain = "a4a-restore." + UUID().uuidString
+        let domain = testDomain("a4a-restore")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
         defer { defaults.removePersistentDomain(forName: domain) }
         let receipt = try LibraryRestoreTransaction(root: target, preferenceDomain: domain)

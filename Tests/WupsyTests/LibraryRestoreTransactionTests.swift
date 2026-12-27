@@ -20,8 +20,8 @@ final class LibraryRestoreTransactionTests: XCTestCase {
         XCTAssertTrue(root.path.hasPrefix(temporary))
         XCTAssertFalse(root.path.contains("Library/Application Support"))
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        domain = "restore-transaction.tests." + UUID().uuidString
-        XCTAssertTrue(domain.hasPrefix("restore-transaction.tests."))
+        domain = testDomain("restore-transaction.tests")
+        XCTAssertTrue(domain.hasPrefix(temporary))
         preferences = try LibraryRestorePreferences(domain: domain)
     }
     override func tearDownWithError() throws {

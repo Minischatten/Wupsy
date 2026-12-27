@@ -111,7 +111,7 @@ final class RuntimeDiagnosticLocalizationTests: XCTestCase {
         let helper = ManagedLibraryTests()
         try helper.setUpWithError()
         defer { try? helper.tearDownWithError() }
-        let suite = "WupsyRuntimeDiagnostics-" + UUID().uuidString
+        let suite = testDomain("WupsyRuntimeDiagnostics")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let library = Library(storage: helper.store.storage, defaults: defaults)

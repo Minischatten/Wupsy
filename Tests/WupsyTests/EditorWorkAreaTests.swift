@@ -294,6 +294,33 @@ import XCTest
 
     // MARK: The tests themselves
 
+    func testSettingsOfTestsStayInTheirFolder() throws {
+        let domain = testDomain("Example")
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defaults.set(1, forKey: "value")
+        XCTAssertTrue(defaults.synchronize())
+        XCTAssertTrue(domain.hasPrefix(TestTemporaryFolder.url.path + "/Preferences/"))
+        XCTAssertTrue(files.fileExists(atPath: domain + ".plist"))
+
+        // A plain name would leave a file in the preferences folder of the user.
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        for file in try files.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+        where file.pathExtension == "swift" && file.path != #filePath {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            var names = Set(["preferenceDomain:"])
+            for match in text.matches(of: #/UserDefaults\(suiteName: ([A-Za-z]+)\)/#) {
+                names.insert(match.1 + " =")
+            }
+            for name in names {
+                for value in [" \"[^\"]", " UUID\\(\\)"] {
+                    XCTAssertNil(
+                        text.range(of: "\\b" + name + value, options: .regularExpression),
+                        "\(file.lastPathComponent): \(name) needs testDomain")
+                }
+            }
+            XCTAssertFalse(text.contains("UserDefaults(suiteName: \""), file.lastPathComponent)
+        }
+    }
     func testTestsStageInAFolderOfTheirOwn() throws {
         let folder = ProductPaths.current.temporaryRoot
         let user = URL(fileURLWithPath: NSTemporaryDirectory()).resolvingSymlinksInPath()

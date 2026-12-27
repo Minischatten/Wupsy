@@ -35,7 +35,7 @@ import XCTest
         let helper = ManagedLibraryTests()
         try helper.setUpWithError()
         defer { try? helper.tearDownWithError() }
-        let domain = "overview-tests." + UUID().uuidString
+        let domain = testDomain("overview-tests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
         defer { defaults.removePersistentDomain(forName: domain) }
         let library = Library(

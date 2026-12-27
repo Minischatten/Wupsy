@@ -52,7 +52,7 @@ final class UpdateReleaseNotesTests: XCTestCase {
 
 final class UpdateReminderTests: XCTestCase {
     func testDeclinedVersionReturnsAfterSevenDaysAndNewerOnesAtOnce() throws {
-        let name = "WupsyUpdateReminder-" + UUID().uuidString
+        let name = testDomain("WupsyUpdateReminder")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let start = Date(timeIntervalSince1970: 1_800_000_000)
@@ -77,7 +77,7 @@ final class UpdateReminderTests: XCTestCase {
         XCTAssertFalse(reminder.allowsAutomaticOffer(of: version))
     }
     func testBackwardsClockAndSkippedVersion() throws {
-        let name = "WupsyUpdateReminder-" + UUID().uuidString
+        let name = testDomain("WupsyUpdateReminder")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         var time = Date(timeIntervalSince1970: 1_800_000_000)
@@ -130,7 +130,7 @@ final class UpdateReminderTests: XCTestCase {
             "WupsyUpdateWindow-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         attempts = UpdateInstallAttemptStore(domain: folder.appendingPathComponent("a").path)
-        suite = "WupsyUpdateWindow-" + UUID().uuidString
+        suite = testDomain("WupsyUpdateWindow")
         defaults = UserDefaults(suiteName: suite)
         let installed = UpdateBuild(version: try ReleaseVersion("0.11.0"), build: 8)
         updates = UpdateInstallCoordinator(

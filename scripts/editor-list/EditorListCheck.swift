@@ -31,9 +31,9 @@ import AppKit
     private func exercise() async throws {
         let env = ProcessInfo.processInfo.environment
         guard let home = env["HOME"], env["CFFIXED_USER_HOME"] == home,
-            ProductPaths.current.supportRoot.path.hasPrefix(home + "/"),
-            Bundle.main.bundleIdentifier?.hasPrefix("com.wirdschonsoftware.wupsy.listtest.")
-                == true,
+            ProductPaths.current.supportRoot.resolvingSymlinksInPath().path.hasPrefix(
+                URL(fileURLWithPath: home).resolvingSymlinksInPath().path + "/"),
+            Bundle.main.bundleIdentifier == "com.wirdschonsoftware.wupsy.listtest",
             let scale = WupsyInterfaceScale(rawValue: Int(env["LIST_SCALE"] ?? "") ?? 0)
         else { throw Setup.isolation }
         guard WupsyAppearance.shared.scale == scale else { throw Setup.geometry }

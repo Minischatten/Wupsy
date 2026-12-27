@@ -6,7 +6,7 @@ import XCTest
 
 @MainActor final class PerformanceDiagnosisTests: XCTestCase {
     private func isolatedDefaults() throws -> UserDefaults {
-        let suite = "PerformanceDiagnosisTests." + UUID().uuidString
+        let suite = testDomain("PerformanceDiagnosisTests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         addTeardownBlock { defaults.removePersistentDomain(forName: suite) }
         return defaults

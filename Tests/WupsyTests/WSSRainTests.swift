@@ -284,7 +284,7 @@ final class WSSRainTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: root) }
         let source = root.appendingPathComponent("Source")
         try FileManager.default.copyItem(at: fixture, to: source)
-        let suite = "WSSRain-" + UUID().uuidString
+        let suite = testDomain("WSSRain")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         for key in ["conserve", "pauseOnBattery", "allDisplays"] {

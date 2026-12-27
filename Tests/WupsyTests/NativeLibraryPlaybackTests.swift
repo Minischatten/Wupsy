@@ -11,7 +11,7 @@ import XCTest
     override func setUpWithError() throws {
         helper = ManagedLibraryTests()
         try helper.setUpWithError()
-        suite = UUID().uuidString
+        suite = testDomain("NativeLibraryPlayback")
         defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         for key in ["conserve", "pauseOnBattery", "allDisplays"] {
             defaults.set(false, forKey: key)

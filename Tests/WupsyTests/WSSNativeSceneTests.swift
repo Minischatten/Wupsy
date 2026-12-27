@@ -235,7 +235,7 @@ final class WSSNativeSceneTests: XCTestCase {
         guard NSScreen.main != nil else { throw XCTSkip("Display required") }
         for (i, flags) in [(false, false), (true, false), (true, true)].enumerated() {
             let source = try fixture(document(clouds: flags.0, mask: flags.1), name: "Source\(i)")
-            let suite = "WSSNative-" + UUID().uuidString
+            let suite = testDomain("WSSNative")
             let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
             defer { defaults.removePersistentDomain(forName: suite) }
             defaults.set(false, forKey: "conserve")

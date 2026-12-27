@@ -4,47 +4,27 @@ Feature ideas and noted tasks that are not implemented. Except for the sections 
 is part of the current release scope: the ordered next work and the approval rules are in the
 [open work](../PROJECT.md#open-work). Deferred does not mean fixed, discarded or forgotten.
 
-## Separate task after 0.11.1
-
-### Leftover test preference files
-
-Recorded on 2026-12-25 during the local regression for 0.11.1. Test runs leave preference files of their own in the
-user's preferences folder; one full run added 735, and the folder already held more than 88,000 files before it.
-No effect on Wupsy itself is known. Needs its own order; deletion only after explicit approval.
-
-- Find out why the test preferences stay behind, and prevent new ones.
-- List the existing ones unambiguously and prepare a safe, controlled cleanup.
-- Protect productive Wupsy preferences and those of other apps
-  ([safety rules](../CONTRIBUTING.md#safety-rules-for-destructive-check-scripts)).
-
 ## First development section of 0.12.0
 
 ### External links and navigation in the manual
 
 Binding decision of 2026-12-25: this is the first development section of 0.12.0 and comes
-before the extension of the Music Notes surfaces. Version 0.11.1 keeps the current
-display of external links as plain text. The implementation needs its own order.
+before the extension of the Music Notes surfaces. Version 0.11.1 shows external links as
+plain text.
 
-- Show external HTTPS links in the manual as clickable links and open them in the
-  default browser.
-- They must work with mouse, keyboard and VoiceOver.
-- The existing internal navigation of the manual stays unchanged.
-- Examine the open navigation finding of the 0.11.1 manual check: after a chapter change
-  through the chapter list, the text sometimes did not start at the beginning of the
-  chapter (1 of 18 observed changes with real mouse clicks, several times under remote
-  control in the background). The personal check could not reproduce it. It stays open and
-  does not count as fixed. Unconfirmed assumption: `ManualDocumentView` repeats the scroll
-  request only for sections, not for the start of a chapter.
-- Practical acceptance case: the Sparkle link that both user guides already contain in
-  their acknowledgements.
+- Implemented and accepted on 2026-12-27: external HTTPS links open in the default browser, and a
+  chapter opened after a jump to a section starts at its beginning. The latter was the open navigation
+  finding of the 0.11.1 manual check.
+- Implemented and accepted on 2026-12-27: operating the reading area with the keyboard and VoiceOver
+  (see "Operating the reading area" in the manual documentation).
 
 The current contract is in the [manual documentation](MANUAL.md).
 
 ## Also noted for 0.12.0, without priority
 
 Recorded on 2026-12-25 after the VM checks for 0.11.1. They come after the manual improvements above and
-the extended Music Notes surfaces and need their own order. Both change tests only, for different reasons: the
-first is a timing problem on HFS+ and APFS, the second concerns volumes without clone support.
+the extended Music Notes surfaces and need their own order. The first two change tests only, for different reasons:
+one is a timing problem on HFS+ and APFS, the other concerns volumes without clone support.
 
 ### Interrupt a running copy without timing
 
@@ -65,6 +45,10 @@ HFS+, the [contract](WSS-RESOURCE-CLEANUP.md#securing-files-for-undo) keeps them
   independent of the product code.
 - With clones, all assertions stay as they are. Without them, exactly the expected files stay unchanged, and they
   are gone after the editor has closed, except files that are protected on purpose.
+
+### Number of wallpapers in the playlist overview
+
+Convenience idea of 2026-12-26, not decided: show the total number of wallpapers in the playlist overview.
 
 ## Later versions
 

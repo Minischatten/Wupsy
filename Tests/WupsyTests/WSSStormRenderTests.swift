@@ -230,7 +230,7 @@ final class WSSStormRenderTests: XCTestCase {
         try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
         try WSSStormTests().model().encoded().write(
             to: source.appendingPathComponent("scene.wss.json"))
-        let suite = "WSSStorm-" + UUID().uuidString
+        let suite = testDomain("WSSStorm")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         for key in ["conserve", "pauseOnBattery", "allDisplays"] {

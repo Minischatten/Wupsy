@@ -4,9 +4,19 @@
 # share it, so the tests see exactly the declarations of the packaged app.
 set -euo pipefail
 source "$(dirname "$0")/config.sh"
-if [ $# -ne 1 ] || [ -z "$1" ]; then
-    echo "Usage: $0 <path of Info.plist>" >&2
+if [ $# -lt 1 ] || [ $# -gt 2 ] || [ -z "$1" ] || { [ $# -eq 2 ] && [ "$2" != "--development" ]; }; then
+    echo "Usage: $0 <path of Info.plist> [--development]" >&2
     exit 2
+fi
+IDENTIFIER="com.wirdschonsoftware.wupsy"
+APP_NAME="Wupsy"
+if [ "${2:-}" = "--development" ]; then
+    if [ -n "${UPDATE_TEST_PUBLIC_KEY:-}${UPDATE_TEST_FEED_URL:-}" ]; then
+        echo "--development builds have no updates and take no update test configuration." >&2
+        exit 1
+    fi
+    IDENTIFIER="com.wirdschonsoftware.wupsydev"
+    APP_NAME="Wupsy Dev"
 fi
 # Sparkle's strict settings are always present. Without a key it refuses to start, so
 # a missing production configuration can never lead to unverified updates. The production
@@ -15,7 +25,8 @@ SETTINGS="$ROOT/scripts/update-settings.json"
 UPDATE_KEY="$(/usr/bin/plutil -extract publicKey raw -o - "$SETTINGS")"
 UPDATE_FEED="$(/usr/bin/plutil -extract feedURL raw -o - "$SETTINGS")"
 UPDATE_SOURCE=""
-if [ -n "$UPDATE_KEY" ]; then
+# A development build gets neither key nor feed.
+if [ -n "$UPDATE_KEY" ] && [ "${2:-}" != "--development" ]; then
     if [[ ! "$UPDATE_KEY" =~ ^[A-Za-z0-9+/]{43}=$ ]] || [[ ! "$UPDATE_FEED" =~ ^https://[A-Za-z0-9.:/_-]+$ ]]; then
         echo "Invalid update-settings.json." >&2
         exit 1
@@ -38,11 +49,11 @@ cat > "$1" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>Wupsy</string>
-<key>CFBundleIdentifier</key><string>com.wirdschonsoftware.wupsy</string>
-<key>CFBundleName</key><string>Wupsy</string>
+<key>CFBundleIdentifier</key><string>$IDENTIFIER</string>
+<key>CFBundleName</key><string>$APP_NAME</string>
 <key>CFBundleDevelopmentRegion</key><string>en</string>
 <key>CFBundleLocalizations</key><array><string>en</string><string>de</string></array>
-<key>CFBundleDisplayName</key><string>Wupsy</string>
+<key>CFBundleDisplayName</key><string>$APP_NAME</string>
 <key>CFBundleIconFile</key><string>Wupsy.icns</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$VERSION</string>

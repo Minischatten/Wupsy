@@ -47,7 +47,7 @@ import XCTest
         helper = WSSDraftTests()
         try await helper.setUp()
         store = helper.store()
-        suite = "ReplacementPlayback-" + UUID().uuidString
+        suite = testDomain("ReplacementPlayback")
         defaults = UserDefaults(suiteName: suite)!
         defaults.set(false, forKey: "conserve")
         defaults.set(false, forKey: "pauseOnBattery")

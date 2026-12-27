@@ -185,7 +185,7 @@ final class ImportFailurePresentationTests: XCTestCase {
         state.definitions = [PlaylistDefinition(name: "Preserve IDs", wallpaperIDs: [id])]
         try WallpaperPlaylistStore(url: playlistURL).save(state)
         let playlistBytes = try Data(contentsOf: playlistURL)
-        let suite = "UnreadableLibraryPreservation-" + UUID().uuidString
+        let suite = testDomain("UnreadableLibraryPreservation")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let library = Library(storage: libraryURL, defaults: defaults, restoreOnLaunch: false)

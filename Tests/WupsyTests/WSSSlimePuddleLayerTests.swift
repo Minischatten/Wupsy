@@ -561,7 +561,7 @@ import simd
         let source = helper.root.appendingPathComponent("Puddle")
         try FileManager.default.copyItem(at: Self.fixtureRoot, to: source)
         let storage = helper.root.appendingPathComponent("Imported/library.json")
-        let suite = "SlimePuddleImport." + UUID().uuidString
+        let suite = testDomain("SlimePuddleImport")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let library = Library(storage: storage, defaults: defaults, restoreOnLaunch: false)

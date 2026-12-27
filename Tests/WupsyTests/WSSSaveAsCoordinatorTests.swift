@@ -147,7 +147,7 @@ import XCTest
     func testSaveAsToolbarUsesExistingCommandAndEnablement() async throws {
         _ = NSApplication.shared
         let doc = try await open()
-        let suite = "save-as-toolbar." + UUID().uuidString
+        let suite = testDomain("save-as-toolbar")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let appearance = WupsyAppearance(defaults: defaults)

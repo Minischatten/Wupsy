@@ -6,6 +6,7 @@ final class IsolatedBenchmarkTests: XCTestCase {
     private let files = FileManager.default
     private let id = UUID().uuidString
     private var domain: String { ProductIdentity.bundleIdentifier + ".benchmark." + id }
+    private let settings = testDomain("isolated-benchmark")
     private var app: URL {
         files.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(id)
             .appendingPathComponent("Wupsy.app")
@@ -30,19 +31,19 @@ final class IsolatedBenchmarkTests: XCTestCase {
             to: root.appendingPathComponent("initial.json"))
     }
     override func tearDownWithError() throws {
-        UserDefaults(suiteName: domain)?.removePersistentDomain(forName: domain)
+        UserDefaults(suiteName: settings)?.removePersistentDomain(forName: settings)
         try files.removeItem(at: app.deletingLastPathComponent())
     }
     private func prepare() throws {
         try IsolatedBenchmark.prepare(
             arguments: arguments, app: app, paths: paths, host: domain + ".host", domain: domain,
-            expected: domain)
+            expected: domain, settingsDomain: settings)
     }
     func testFreshDomainAndOneUseOnly() throws {
         try prepare()
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: settings))
         XCTAssertTrue(defaults.bool(forKey: "manuallyPaused"))
-        defaults.removePersistentDomain(forName: domain)
+        defaults.removePersistentDomain(forName: settings)
         XCTAssertThrowsError(try prepare())
     }
     func testWrongArgumentsPathsAndPreferencesFailBeforeClaim() throws {
@@ -53,24 +54,25 @@ final class IsolatedBenchmarkTests: XCTestCase {
             XCTAssertThrowsError(
                 try IsolatedBenchmark.prepare(
                     arguments: args, app: app, paths: paths, host: domain + ".host", domain: domain,
-                    expected: domain))
+                    expected: domain, settingsDomain: settings))
         }
         XCTAssertThrowsError(
             try IsolatedBenchmark.prepare(
                 arguments: arguments, app: app, paths: paths,
-                host: ProductIdentity.bundleIdentifier, domain: domain, expected: domain))
+                host: ProductIdentity.bundleIdentifier, domain: domain, expected: domain,
+                settingsDomain: settings))
         for expected in [nil, ProductIdentity.bundleIdentifier, ProductIdentity.benchmarkDomain] {
             XCTAssertThrowsError(
                 try IsolatedBenchmark.prepare(
                     arguments: arguments, app: app, paths: paths, host: domain + ".host",
-                    domain: domain, expected: expected
+                    domain: domain, expected: expected, settingsDomain: settings
                 ))
         }
         XCTAssertThrowsError(
             try IsolatedBenchmark.prepare(
                 arguments: arguments, app: app, paths: .current, host: domain + ".host",
-                domain: domain, expected: domain))
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+                domain: domain, expected: domain, settingsDomain: settings))
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: settings))
         defaults.set(1, forKey: "previous")
         XCTAssertThrowsError(try prepare())
         XCTAssertFalse(files.fileExists(atPath: paths.benchmarkSupport.path))

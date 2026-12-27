@@ -270,7 +270,7 @@ import XCTest
         return (root, temporary)
     }
     private func domain() -> String {
-        let name = "cleanup-integration-tests." + UUID().uuidString
+        let name = testDomain("cleanup-integration-tests")
         domains.append(name)
         return name
     }

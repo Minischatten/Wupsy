@@ -351,7 +351,7 @@ actor EditorDraftRecovery {
         guard case .library(let id, _, _) = claim.manifest.info.base,
             EditorDraftBase.library(id, basis: basis) == claim.manifest.info.base
         else { return nil }
-        let temporary = ProductPaths.current.temporaryRoot
+        let temporary = ProductPaths.current.existingTemporaryRoot()
         let hooks = claim.folder.hooks
         func volume() throws -> EditorDraftVolume {
             try EditorDraftStore.volume(of: temporary, hooks: hooks)

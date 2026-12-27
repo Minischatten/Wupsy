@@ -369,7 +369,7 @@ final class WebProjectImportTests: XCTestCase {
         let small = try project("Small")
         try write("Broken/index.html")
         try write("Broken/a:b")
-        let suite = "WupsyWebBatch-" + UUID().uuidString
+        let suite = testDomain("WupsyWebBatch")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set(true, forKey: "manuallyPaused")

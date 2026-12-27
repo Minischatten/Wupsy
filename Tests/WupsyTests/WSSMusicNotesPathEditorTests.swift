@@ -316,7 +316,7 @@ import simd
             perspective.enabled = true
             $0.perspective = perspective
         }
-        let suite = "WupsyMusicNotesSizeTests." + UUID().uuidString
+        let suite = testDomain("WupsyMusicNotesSizeTests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let appearance = WupsyAppearance(defaults: defaults)
@@ -456,7 +456,7 @@ import simd
             symbol.rotationMode = .continuous
             $0.freeSymbol = symbol
         }
-        let suite = "WupsyMusicNotesSpinTests." + UUID().uuidString
+        let suite = testDomain("WupsyMusicNotesSpinTests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let appearance = WupsyAppearance(defaults: defaults)
@@ -652,7 +652,7 @@ import simd
         let id = doc.identity.layers[0].id
         try doc.changeMusicNotesStaff(id, name: "Staff") { $0.enabled = true }
         let value = try XCTUnwrap(doc.musicNotesLayer(id))
-        let suite = "WupsyStaffScaleTests." + UUID().uuidString
+        let suite = testDomain("WupsyStaffScaleTests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let appearance = WupsyAppearance(defaults: defaults)

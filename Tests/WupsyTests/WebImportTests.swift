@@ -230,7 +230,7 @@ final class WebImportTests: XCTestCase {
     }
 
     @MainActor func importThroughLibrary(_ urls: [URL]) async throws -> Library {
-        let suite = "WupsyWebImportTests-" + UUID().uuidString
+        let suite = testDomain("WupsyWebImportTests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         addTeardownBlock { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
         defaults.set(true, forKey: "manuallyPaused")

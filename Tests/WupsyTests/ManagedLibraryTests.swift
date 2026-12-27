@@ -295,7 +295,7 @@ final class ManagedLibraryTests: XCTestCase {
     }
     @MainActor func testLibraryUIImportRestartAndActiveRemoval() async throws {
         let source = try nativeSource()
-        let suite = "WupsyManagedTests-" + UUID().uuidString
+        let suite = testDomain("WupsyManagedTests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set(true, forKey: "manuallyPaused")
@@ -320,7 +320,7 @@ final class ManagedLibraryTests: XCTestCase {
     @MainActor func testUnreadableLibraryIsNotSilentlyOverwritten() async throws {
         _ = try write("Support/library.json", Data("not JSON".utf8))
         let source = try nativeSource()
-        let suite = "WupsyManagedTests-" + UUID().uuidString
+        let suite = testDomain("WupsyManagedTests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let library = Library(storage: store.storage, defaults: defaults)

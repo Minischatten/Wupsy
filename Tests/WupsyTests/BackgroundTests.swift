@@ -5,7 +5,7 @@ import XCTest
 
 final class BackgroundTests: XCTestCase {
     @MainActor func testQuitPreservesWallpaperWhileStopClearsIt() async throws {
-        let name = "WupsyBackgroundTest-" + UUID().uuidString
+        let name = testDomain("WupsyBackgroundTest")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         defaults.set(true, forKey: "manuallyPaused")

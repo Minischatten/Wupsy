@@ -375,7 +375,7 @@ final class WSSManifestSaveTests: XCTestCase {
     {
         let fixture = try ManifestFixture()
         defer { try? fixture.close() }
-        let suite = "WSSManifestIsolation-" + UUID().uuidString
+        let suite = testDomain("WSSManifestIsolation")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set(false, forKey: "conserve")

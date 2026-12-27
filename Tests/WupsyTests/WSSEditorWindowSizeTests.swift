@@ -10,7 +10,7 @@ import XCTest
     let large = NSRect(x: -2000, y: 40, width: 2000, height: 1400)
 
     override func setUpWithError() throws {
-        domain = "editor-window-size-tests." + UUID().uuidString
+        domain = testDomain("editor-window-size-tests")
         preferences = WSSEditorWindowSize(defaults: try XCTUnwrap(UserDefaults(suiteName: domain)))
     }
     override func tearDownWithError() throws {

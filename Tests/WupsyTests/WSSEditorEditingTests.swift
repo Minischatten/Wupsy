@@ -355,7 +355,7 @@ import XCTest
         defer { try? helper.tearDownWithError() }
         let storage = helper.root.appendingPathComponent("library.json")
         try JSONEncoder().encode([project.handle.wallpaper]).write(to: storage)
-        let suite = "WSSPhase3-" + UUID().uuidString
+        let suite = testDomain("WSSPhase3")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set(false, forKey: "conserve")

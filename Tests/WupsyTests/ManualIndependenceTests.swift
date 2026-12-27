@@ -51,7 +51,7 @@ import XCTest
         XCTAssertTrue(before.canUndo)
 
         _ = NSApplication.shared
-        let name = "manual-independence-" + UUID().uuidString
+        let name = testDomain("manual-independence")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
         let frame = "ManualIndependence" + UUID().uuidString
         addTeardownBlock {

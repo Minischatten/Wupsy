@@ -11,7 +11,7 @@ import XCTest
     private var item: Wallpaper!
 
     override func setUpWithError() throws {
-        suite = "LibraryRemoveCommandTests-" + UUID().uuidString
+        suite = testDomain("LibraryRemoveCommandTests")
         root = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

@@ -31,8 +31,13 @@ Codex does not load this guide automatically.
 
 - Import copies content into the managed library; external originals stay unchanged.
 - Editing uses independent immutable asset generations; do not overwrite originals.
-- Never use productive user libraries, preferences or personal wallpapers for checks. Use injected
-  roots/preferences and synthetic fixtures; preserve Undo-owned assets.
+- Automated tests use only injected roots/preferences and synthetic fixtures, never productive user libraries,
+  preferences or personal wallpapers. Preserve Undo-owned assets.
+- `build-app.sh` builds with the regular identifier. `--development` builds the separate `WupsyDev.app`, only when
+  explicitly needed.
+- Personal checks may use the regular app identifier and the real library after approval by the project
+  maintainer and with a current, verified library backup. Deliberate destructive fault checks stay in separate
+  environments ([rules](CONTRIBUTING.md#personal-checks-identifiers-and-test-data)).
 - Invalid or unsupported projects fail explicitly rather than being regenerated or converted.
 - Do not infer cleanup ownership from plausible names or paths.
 - Every new or changed check script that deletes anything, on the host or in a VM, follows the binding [safety
@@ -107,6 +112,16 @@ format](docs/formats/WSS-SCENE-FORMAT.md).
 - Save the complete test log of every VM test run locally (for example with `tee` into an ignored folder), so
   skipped and failed tests can be identified by name afterwards; a filtered summary is not enough.
 
+### Proportionality
+
+Checks, backups and documentation must be in proportion to the actual risk and size of the task. This does not
+waive binding checks or the safety rules for deletion.
+
+- Do not repeat a completed check without a concrete reason, such as a relevant change, a doubtful result or a
+  binding rule that requires a new run.
+- Reuse suitable existing backups and evidence, also where a rule requires them, as long as they still match the
+  state in question. Avoid unnecessary additional backups.
+
 ## User-facing text and localization
 
 Fully localize all user-facing changes in German and English with identical meaning, even for single-language requests.
@@ -140,7 +155,9 @@ retention and backup: [development artifacts](docs/DEVELOPMENT-ARTIFACTS.md).
   state and dependencies.
 - A build folder is dispensable only after acceptance, when nothing depends on it, the evidence is secured and
   source changes to be kept, including new files, are proven to be restorable. Deletion needs explicit approval.
-- Choose an isolated test home by the purpose of the check, not across the board.
+- Keeping complete development app bundles or build folders permanently needs a stated reason. Temporary test
+  data, settings and caches do not stay after a completed check
+  ([rules](CONTRIBUTING.md#personal-checks-identifiers-and-test-data)).
 
 ## Releases
 
@@ -263,8 +280,6 @@ Each item requires a separate order and explicit maintainer approval.
   widget timer and window observer frequency, automatic fullscreen pause and GIF decoding stage 2.
 - **Mandatory for the next release:** the first automatic update installation between two published versions, from
   an installed 0.11.1. It was not possible for 0.11.1, because 0.11.0 has no Sparkle (accepted exception).
-- Separate cleanup task after 0.11.1: [test preference files](docs/FUTURE-IDEAS.md#leftover-test-preference-files)
-  that test runs leave behind.
 - See [future ideas](docs/FUTURE-IDEAS.md). Developer ID and notarization require a business decision.
 
 ### Open observations

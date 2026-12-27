@@ -81,7 +81,7 @@ actor WSSDraftPreparation {
         restoring draft: EditorDraftFolder, _ manifest: EditorDraftManifest, id: UUID
     ) throws -> WSSLoadedEditorProject {
         let resources = manifest.info.resources
-        let temporary = ProductPaths.current.temporaryRoot
+        let temporary = ProductPaths.current.existingTemporaryRoot()
         func volume() throws -> EditorDraftVolume {
             try EditorDraftStore.volume(of: temporary, hooks: draft.hooks)
         }
