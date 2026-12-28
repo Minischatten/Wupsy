@@ -5,6 +5,40 @@ extension WSSMusicNotesSurface {
     static func text(_ key: String) -> String {
         WSSMusicNotesText.text("surface." + key)
     }
+
+    /// Numbers for the size and turn of the image. Defaults are not stored, so such scenes
+    /// stay readable for earlier versions.
+    enum Parameter: String, CaseIterable {
+        case scale, rotation
+
+        var unit: String { self == .scale ? "%" : "°" }
+        var standard: Double { self == .scale ? 100 : 0 }
+        var range: ClosedRange<Double> {
+            switch self {
+            case .scale: scaleRange.lowerBound * 100...scaleRange.upperBound * 100
+            case .rotation: rotationRange
+            }
+        }
+
+        func value(in surface: WSSMusicNotesSurface) -> Double {
+            switch self {
+            case .scale: ((surface.scale ?? 1) * 1e11).rounded() / 1e9
+            case .rotation: surface.rotation ?? 0
+            }
+        }
+
+        func set(_ shown: Double, in surface: inout WSSMusicNotesSurface) {
+            let value = shown == standard ? nil : shown
+            switch self {
+            case .scale: surface.scale = value.map { $0 / 100 }
+            case .rotation: surface.rotation = value
+            }
+        }
+
+        func rounded(_ shown: Double) -> Double {
+            min(max((shown * 10).rounded() / 10, range.lowerBound), range.upperBound)
+        }
+    }
 }
 
 struct WSSMusicNotesSurfaceControls: View {
@@ -12,12 +46,15 @@ struct WSSMusicNotesSurfaceControls: View {
     let document: WSSEditorDocument
     let layer: WSSLayerID
     let surface: WSSMusicNotesSurface?
-    @State private var choosing = false
+    var initiallyExpanded = false
     @State private var rejectsDrag = false
     @State private var error: String?
 
     var body: some View {
-        WSSInputDisclosureGroup(title: Surface.text("title"), fullWidthHeader: true) {
+        WSSInputDisclosureGroup(
+            title: Surface.text("title"), initiallyExpanded: initiallyExpanded,
+            fullWidthHeader: true
+        ) {
             VStack(alignment: .leading, spacing: 8) {
                 if let surface {
                     preview(surface)
@@ -34,6 +71,7 @@ struct WSSMusicNotesSurfaceControls: View {
                     picker(
                         "mapping", Surface.Mapping.allCases,
                         binding(surface, \.mapping, "changeMapping"))
+                    ForEach(Surface.Parameter.allCases, id: \.self) { number($0, surface) }
                 } else {
                     choose(WSSMusicNotesText.text("texture.choose"))
                 }
@@ -45,15 +83,8 @@ struct WSSMusicNotesSurfaceControls: View {
     }
 
     private func choose(_ title: String) -> some View {
-        Button(title) {
-            choosing = true
-        }
-        .popover(isPresented: $choosing) {
-            WSSNoteTexturePicker { texture in
-                choosing = false
-                Task { await document.chooseMusicNotesSurface(layer, texture: texture) }
-            }
-            .onExitCommand { choosing = false }
+        WSSNoteTextureButton(title: title) { texture in
+            Task { await document.chooseMusicNotesImage(.surface, layer, texture: texture) }
         }
     }
 
@@ -83,6 +114,24 @@ struct WSSMusicNotesSurfaceControls: View {
                 }
             }.labelsHidden().frame(maxWidth: .infinity)
         }
+    }
+
+    private func number(_ parameter: Surface.Parameter, _ surface: Surface) -> some View {
+        WSSResettableNumber(
+            title: Surface.text(parameter.rawValue),
+            help: Surface.text(parameter.rawValue + "Help"), unit: parameter.unit,
+            range: parameter.range, value: parameter.value(in: surface),
+            standard: parameter.standard,
+            identifier: ("wss.musicNotes.surface.", parameter.rawValue),
+            rounded: parameter.rounded,
+            set: { try document.setMusicNotesSurface(parameter, value: $0, layer: layer) },
+            begin: { document.beginMusicNotesSurface(parameter, layer: layer) },
+            end: {
+                if document.musicNotesSurfaceDrag?.parameter == parameter {
+                    document.endMusicNotesSurface()
+                }
+            },
+            finishEditing: document.finishEditing, perform: perform)
     }
 
     private func intensity(_ percent: Double) -> some View {
@@ -125,10 +174,55 @@ struct WSSMusicNotesSurfaceControls: View {
     }
 
     private func preview(_ surface: Surface) -> some View {
-        let image = surface.image
+        WSSNoteImagePreview(
+            document: document, image: surface.image, name: surface.textureTitle())
+    }
+
+    private func perform(_ action: () throws -> Void) {
+        do {
+            try action()
+            error = nil
+        } catch { self.error = EditorErrorPresentation.message(error) }
+    }
+}
+
+/// Opens the bundled textures and the file panel.
+struct WSSNoteTextureButton: View {
+    let title: String
+    var identifier = ""
+    let select: (WSSNoteTexture?) -> Void
+    @State private var choosing = false
+
+    var body: some View {
+        Button(title) { choosing = true }
+            .accessibilityIdentifier(identifier)
+            .noteTexturePicker(isPresented: $choosing, select: select)
+    }
+}
+
+extension View {
+    func noteTexturePicker(
+        isPresented: Binding<Bool>, select: @escaping (WSSNoteTexture?) -> Void
+    ) -> some View {
+        popover(isPresented: isPresented) {
+            WSSNoteTexturePicker { texture in
+                isPresented.wrappedValue = false
+                select(texture)
+            }
+            .onExitCommand { isPresented.wrappedValue = false }
+        }
+    }
+}
+
+/// Thumbnail, name and size of an image stored with a Music Notes layer.
+struct WSSNoteImagePreview: View {
+    let document: WSSEditorDocument
+    let image: WSSNativeImageDefinition
+    let name: String
+
+    var body: some View {
         let path = image.asset
-        let name = surface.textureTitle()
-        return HStack {
+        HStack {
             SurfaceThumbnail(
                 root: document.project.handle.root, path: path,
                 generation: document.state.sessionAssets[path],
@@ -140,13 +234,6 @@ struct WSSMusicNotesSurfaceControls: View {
                 Text(verbatim: "\(image.width) × \(image.height) px").foregroundStyle(.secondary)
             }.wupsyFont(.caption)
         }
-    }
-
-    private func perform(_ action: () throws -> Void) {
-        do {
-            try action()
-            error = nil
-        } catch { self.error = EditorErrorPresentation.message(error) }
     }
 }
 

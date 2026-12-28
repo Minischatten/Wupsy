@@ -104,6 +104,35 @@ final class WSSMusicNotesSurfaceRenderingTests: XCTestCase {
         }
     }
 
+    /// Colour modes only change the material of raised notes, mask modes only their coverage.
+    func testSixModesOnRaisedNotes() throws {
+        var l = note()
+        l.relief = .init()
+        l.surface?.intensity = 1
+        var plain = l
+        plain.surface = nil
+        let reference = try frame(resources([plain]))
+        let inside = pixels.filter { reference[$0 + 3] > 200 }
+        XCTAssertGreaterThan(inside.count, 100)
+        for mode in WSSMusicNotesSurface.Mode.allCases {
+            l.surface?.mode = mode
+            let data = try frame(resources([l], [64, 64, 64, 128]))
+            XCTAssertNotEqual(data, reference, mode.rawValue)
+            XCTAssertTrue(
+                pixels.allSatisfy { i in (0..<3).allSatisfy { data[i + $0] <= data[i + 3] } })
+            let coverage = pixels.allSatisfy { abs(Int(data[$0 + 3]) - Int(reference[$0 + 3])) < 2 }
+            XCTAssertEqual(coverage, ![.alphaMask, .luminanceMask].contains(mode), mode.rawValue)
+            if mode != .luminanceMask {
+                // The image does not hide the light.
+                XCTAssertGreaterThan(Set(inside.map { data[$0] }).count, 20, mode.rawValue)
+            }
+        }
+        // A fully transparent image leaves the material as it is.
+        l.surface?.mode = .imageColor
+        let clear = try frame(resources([l], [255, 0, 0, 0]))
+        XCTAssertTrue(zip(clear, reference).allSatisfy { abs(Int($0) - Int($1)) <= 1 })
+    }
+
     func testNeutralTransparentAndHighlight() throws {
         for red in [0, 1] {
             var l = note()

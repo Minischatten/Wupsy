@@ -53,6 +53,7 @@ extension WSSEditorDocument {
         layer.depth = nil
         layer.perspective = nil
         layer.surface = nil
+        layer.relief = nil
         layer.placement = nil
         layer.freeSymbol = nil
         layer.anchoredSymbol = nil
@@ -151,6 +152,8 @@ extension WSSEditorDocument {
 struct WSSMusicNotesParameterControls: View {
     @ObservedObject var document: WSSEditorDocument
     let layer: WSSLayerID
+    /// Opens the group for raised notes at the start; the inspector starts with it closed.
+    var expandsRelief = false
     @State private var error: String?
 
     var body: some View {
@@ -161,6 +164,10 @@ struct WSSMusicNotesParameterControls: View {
                 placementPicker(value)
                 WSSMusicNotesSurfaceControls(
                     document: document, layer: layer, surface: value.surface
+                )
+                .id(layer)
+                WSSMusicNotesReliefControls(
+                    document: document, layer: layer, initiallyExpanded: expandsRelief
                 )
                 .id(layer)
                 if value.placementMode == .animatedPath {

@@ -478,9 +478,9 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             if case .image(let image) = content { return image.transform }
             return nil
         }
-        var surfaceImage: WSSNativeImageDefinition? {
-            guard case .musicNotes(let layer) = content else { return nil }
-            return layer.surface?.image
+        var noteImages: [WSSNativeImageDefinition] {
+            guard case .musicNotes(let layer) = content else { return [] }
+            return layer.storedImages
         }
         var maskDefinitions: [WSSNativeImageDefinition] {
             if case .image(let image) = content {
@@ -500,7 +500,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 placement,
                 freeSymbol, anchoredSymbol, freePosition,
                 anchorPosition, alignToPath, depth, depthID, perspective, puddle, shape,
-                drainMask, drain, puddleID, animation, pathLink, surface
+                drainMask, drain, puddleID, animation, pathLink, surface, relief
             case source, distribution, count, seed, bandWidth, motion, appearance, lightBand
         }
         init(from decoder: Decoder) throws {
@@ -603,7 +603,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 try decoder.fields([
                     "type", "name", "visible", "region", "musicNotes", "path", "staff", "placement",
                     "freeSymbol", "anchoredSymbol", "freePosition", "anchorPosition", "alignToPath",
-                    "depth", "perspective", "pathLink", "surface",
+                    "depth", "perspective", "pathLink", "surface", "relief",
                 ])
                 let layer = WSSMusicNotesLayer(
                     visible: try c.decodeIfPresent(Bool.self, forKey: .visible) ?? true,
@@ -623,7 +623,8 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                     depth: try c.decodeIfPresent(WSSMusicNotesDepth.self, forKey: .depth),
                     perspective: try c.decodeIfPresent(
                         WSSMusicNotesPerspective.self, forKey: .perspective),
-                    surface: try c.decodeIfPresent(WSSMusicNotesSurface.self, forKey: .surface))
+                    surface: try c.decodeIfPresent(WSSMusicNotesSurface.self, forKey: .surface),
+                    relief: try c.decodeIfPresent(WSSMusicNotesRelief.self, forKey: .relief))
                 try WSSMusicNotesLayer.validateRegion(layer.region)
                 content = .musicNotes(layer)
             } else if type == "bubbles" {
@@ -807,27 +808,24 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 }
                 definitions[id] = definition
             }
-            let imageID: WSSAssetID
-            let definition: WSSNativeImageDefinition?
-            if let surface = layer.surfaceImage {
-                imageID = WSSAssetID(value: surface.asset)
-                definition = surface
-            } else if case .image(let image) = layer.content {
-                imageID = WSSAssetID(value: image.asset)
-                definition = image.definition
-            } else {
-                continue
+            var images: [(asset: String, definition: WSSNativeImageDefinition?)] =
+                layer.noteImages.map { ($0.asset, $0) }
+            if case .image(let image) = layer.content {
+                images.append((image.asset, image.definition))
             }
-            if let definition {
-                guard !implicit.contains(imageID),
-                    definitions[imageID].map({ $0 == definition }) ?? true
-                else { throw WSSDocumentError.invalid("conflicting native image contracts") }
-                definitions[imageID] = definition
-            } else {
-                guard definitions[imageID] == nil else {
-                    throw WSSDocumentError.invalid("conflicting native image contracts")
+            for (asset, definition) in images {
+                let imageID = WSSAssetID(value: asset)
+                if let definition {
+                    guard !implicit.contains(imageID),
+                        definitions[imageID].map({ $0 == definition }) ?? true
+                    else { throw WSSDocumentError.invalid("conflicting native image contracts") }
+                    definitions[imageID] = definition
+                } else {
+                    guard definitions[imageID] == nil else {
+                        throw WSSDocumentError.invalid("conflicting native image contracts")
+                    }
+                    implicit.insert(imageID)
                 }
-                implicit.insert(imageID)
             }
         }
         return WSSNativeAssets(root: root, imageDefinitions: definitions)

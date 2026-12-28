@@ -138,6 +138,20 @@ A possible optional design setting for each wallpaper.
 For all native effects with a numeric seed, designed uniformly, with manual entry
 retained.
 
+### Text and letter layers
+
+Development starts only with a separate order. The motif fields and surface patterns of the [raised Music
+Notes](effects/MUSIC-NOTES.md#motif-fields) work on any shape and are meant to be reused for letters.
+
+### Reset buttons for single settings in all effect inspectors
+
+Noted on 2026-12-27, to follow after the extension of the Music Notes, which was accepted on 2026-12-28. The
+raised effect of the Music Notes has a reset button beside every number that differs from its default. All
+suitable settings of all effect inspectors should get one in the same way (`WSSResettableNumber`).
+
+At the same time, check that the global "Reset to Defaults" covers every setting of each effect, including
+those added by later extensions. Single and global reset should share one definition of the defaults.
+
 ### Context help from the editor
 
 The built-in manual is finished ([manual contract](MANUAL.md)). Only context help

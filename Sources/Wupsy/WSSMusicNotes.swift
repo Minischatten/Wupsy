@@ -17,7 +17,9 @@ struct WSSMusicNotesLayer: Equatable {
     static let maximumCount = 128
     static let maximumLayers = 16
     static let maximumPerScene = 512
-    static let sizeRange: ClosedRange<Float> = 4...512
+    static let sizeRange: ClosedRange<Float> = 4...1024
+    /// Perspective enlarges a note up to this size, or up to its own size if that is larger.
+    static let perspectiveSizeLimit: Float = 512
     static let speedRange: ClosedRange<Float> = 0...256
 
     var visible = true
@@ -34,6 +36,7 @@ struct WSSMusicNotesLayer: Equatable {
     var depth: WSSMusicNotesDepth?
     var perspective: WSSMusicNotesPerspective?
     var surface: WSSMusicNotesSurface?
+    var relief: WSSMusicNotesRelief?
     private let staffPreparation = WSSMusicNotesStaff.Preparation()
 
     static func == (lhs: Self, rhs: Self) -> Bool {
@@ -43,7 +46,7 @@ struct WSSMusicNotesLayer: Equatable {
             && lhs.anchoredSymbol == rhs.anchoredSymbol && lhs.freePosition == rhs.freePosition
             && lhs.anchorPosition == rhs.anchorPosition && lhs.alignToPath == rhs.alignToPath
             && lhs.depth == rhs.depth && lhs.perspective == rhs.perspective
-            && lhs.surface == rhs.surface
+            && lhs.surface == rhs.surface && lhs.relief == rhs.relief
     }
 
     var isAnimated: Bool {
@@ -171,6 +174,7 @@ struct WSSMusicNotesLayer: Equatable {
     func validate() throws {
         try notes.validate()
         try surface?.validate()
+        try relief?.validate()
         try staff?.validate()
         try validatePlacement()
         try depth?.validate()

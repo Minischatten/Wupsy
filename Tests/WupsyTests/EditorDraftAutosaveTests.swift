@@ -249,6 +249,25 @@ import XCTest
         XCTAssertEqual(try ManagedLibraryTests().snapshot(doc.project.handle.root), original)
     }
 
+    func testDraftHoldsThePictureOfACustomPattern() async throws {
+        let (autosave, _) = autosave()
+        try doc.addMusicNotes()
+        let id = try XCTUnwrap(doc.selection?.layer)
+        try doc.setMusicNotesReliefEnabled(true, layer: id)
+        try doc.changeMusicNotesRelief(id, name: "Pattern") {
+            $0.pattern = .init(.custom)
+            $0.pattern?.enabled = true
+        }
+        try await doc.importMusicNotesImage(
+            WSSNoteTexture.grid.url(in: Localization.bundle), as: .pattern, layer: id)
+        await manual.advance(2, [autosave])
+        let draft = try await stored(autosave)
+        XCTAssertEqual(draft?.scene, doc.state.workingModel)
+        let path = try XCTUnwrap(doc.musicNotesLayer(id)?.relief?.pattern?.picture?.image.asset)
+        XCTAssertEqual(
+            draft?.info.resources.filter { $0.generation != nil }.map(\.path), [path])
+    }
+
     func testUndoAfterSavingFindsFilesOnlyTheProjectStillHas() async throws {
         let (autosave, log) = autosave()
         let removed = doc.state.workingModel.referencedPaths

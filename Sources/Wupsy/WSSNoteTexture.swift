@@ -45,16 +45,22 @@ enum WSSNoteTexture: String, CaseIterable {
     }()
 
     var preview: CGImage? { Self.previews[self] }
+
+    /// The shown name of a stored note image.
+    static func title(
+        id: String?, displayName: String?, asset: String, language: String? = nil
+    ) -> String {
+        if let id, let texture = Self(rawValue: id) { return texture.title(language: language) }
+        if let displayName { return displayName }
+        let file = (asset as NSString).lastPathComponent
+        return file.hasPrefix("editor-") ? WSSMusicNotesSurface.text("image") : file
+    }
 }
 
 extension WSSMusicNotesSurface {
     func textureTitle(language: String? = nil) -> String {
-        if let textureID, let texture = WSSNoteTexture(rawValue: textureID) {
-            return texture.title(language: language)
-        }
-        if let displayName { return displayName }
-        let file = (image.asset as NSString).lastPathComponent
-        return file.hasPrefix("editor-") ? Self.text("image") : file
+        WSSNoteTexture.title(
+            id: textureID, displayName: displayName, asset: image.asset, language: language)
     }
 }
 

@@ -188,8 +188,16 @@ extension WSSEditorDocument {
         } catch { throw WSSImageImportError.incompatible }
     }
 
-    func chooseMusicNotesSurface(
-        _ id: WSSLayerID, texture: WSSNoteTexture? = nil, bundle: Bundle = .module
+    /// Which image of a Music Notes layer an import replaces.
+    enum MusicNotesImage {
+        case surface
+        /// The picture of a custom relief pattern, which is chosen with it in one step.
+        case pattern
+    }
+
+    func chooseMusicNotesImage(
+        _ use: MusicNotesImage, _ id: WSSLayerID, texture: WSSNoteTexture? = nil,
+        bundle: Bundle = .module
     ) async {
         guard permitsStructureEditing, !saving, selection?.layer == id,
             musicNotesLayer(id) != nil, finishEditing()
@@ -208,7 +216,7 @@ extension WSSEditorDocument {
             guard !closed, !Task.isCancelled, selection?.layer == id,
                 revision == state.workingRevision
             else { return }
-            try await importMusicNotesSurface(url, layer: id, texture: texture)
+            try await importMusicNotesImage(url, as: use, layer: id, texture: texture)
         } catch is CancellationError {
             return
         } catch {
@@ -218,12 +226,12 @@ extension WSSEditorDocument {
         }
     }
 
-    func importMusicNotesSurface(_ url: URL, layer id: WSSLayerID, texture: WSSNoteTexture? = nil)
-        async throws
-    {
+    func importMusicNotesImage(
+        _ url: URL, as use: MusicNotesImage, layer id: WSSLayerID, texture: WSSNoteTexture? = nil
+    ) async throws {
         guard permitsStructureEditing, finishEditing(), permitsStructureEditing,
             let index = identity.layers.firstIndex(where: { $0.id == id }),
-            var layer = musicNotesLayer(id)
+            var layer = musicNotesLayer(id), use == .surface || layer.relief?.pattern != nil
         else { throw WSSImageImportError.stale }
         let targetSelection = selection
         let revision = state.workingRevision
@@ -243,14 +251,29 @@ extension WSSEditorDocument {
             }
             let original = state.workingModel
             var model = original
-            let replacing = layer.surface != nil
-            if replacing {
-                layer.surface?.image = generation.definition
-            } else {
-                layer.surface = WSSMusicNotesSurface(image: generation.definition)
+            let image = generation.definition
+            let displayName = texture?.title() ?? url.lastPathComponent
+            let name: String
+            switch use {
+            case .surface:
+                name = WSSMusicNotesSurface.text(layer.surface == nil ? "add" : "replace")
+                var surface = layer.surface ?? .init(image: image)
+                surface.image = image
+                surface.displayName = displayName
+                surface.textureID = texture?.rawValue
+                layer.surface = surface
+            case .pattern:
+                let old = layer.relief?.pattern?.picture
+                name = WSSMusicNotesRelief.text(old == nil ? "addPicture" : "replacePicture")
+                var picture = old ?? .init(image: image)
+                picture.image = image
+                picture.displayName = displayName
+                picture.textureID = texture?.rawValue
+                layer.relief?.pattern?.picture = picture
+                if layer.relief?.pattern?.kind != .custom {
+                    layer.relief?.pattern?.choose(.custom)
+                }
             }
-            layer.surface?.displayName = texture?.title() ?? url.lastPathComponent
-            layer.surface?.textureID = texture?.rawValue
             model.layers[index].content = .musicNotes(layer)
             try await prepareImageCandidate(model, generation: generation)
             try Task.checkCancellation()
@@ -261,8 +284,7 @@ extension WSSEditorDocument {
                 throw WSSImageImportError.stale
             }
             try retainImageGeneration(generation)
-            registerModelUndo(
-                original, name: WSSMusicNotesSurface.text(replacing ? "replace" : "add"))
+            registerModelUndo(original, name: name)
             installMutation(model, ids: nil, selected: nil)
         }
     }
@@ -319,6 +341,40 @@ extension WSSEditorDocument {
         var before = state.workingModel
         before.layers[index].content = .musicNotes(layer)
         registerModelUndo(before, name: WSSMusicNotesSurface.text("changeIntensity"))
+        objectWillChange.send()
+    }
+
+    func setMusicNotesSurface(
+        _ parameter: WSSMusicNotesSurface.Parameter, value: Double, layer id: WSSLayerID
+    ) throws {
+        guard parameter.range.contains(value) else {
+            throw WSSDocumentError.invalid("musicNotes.surface")
+        }
+        let drag = musicNotesSurfaceDrag.map { $0.layer == id && $0.parameter == parameter } == true
+        guard permitsStructureEditing, drag || finishParameterInteractions(),
+            var surface = musicNotesLayer(id)?.surface, parameter.value(in: surface) != value
+        else { return }
+        parameter.set(value, in: &surface)
+        try setMusicNotesSurface(
+            surface, layer: id, name: WSSMusicNotesSurface.text(parameter.rawValue), undo: !drag)
+    }
+
+    func beginMusicNotesSurface(
+        _ parameter: WSSMusicNotesSurface.Parameter, layer id: WSSLayerID
+    ) -> Bool {
+        guard permitsStructureEditing, finishEditing(), musicNotesLayer(id)?.surface != nil else {
+            return false
+        }
+        musicNotesSurfaceDrag = (id, parameter, state.workingModel)
+        return true
+    }
+
+    func endMusicNotesSurface() {
+        guard let drag = musicNotesSurfaceDrag else { return }
+        musicNotesSurfaceDrag = nil
+        guard drag.original != state.workingModel else { return }
+        registerModelUndo(
+            drag.original, name: WSSMusicNotesSurface.text(drag.parameter.rawValue))
         objectWillChange.send()
     }
 

@@ -60,6 +60,7 @@ Der Editor hat ein eigenes Fenster. Manche Kurzbefehle hängen davon ab, welcher
 | ⌘V | Fügt ein Bild als neue Ebene ein | Außerhalb von Text- und Zahlenfeldern |
 | ↵ / Esc | Schließt die Zeichnung ab oder verwirft sie | Bei aktivem Zeichenstift nimmt ⌫ oder ⌘Z den letzten Punkt zurück |
 | ⌘D | Dupliziert die gewählte Ebene | Nicht beim Tippen in einem Textfeld |
+| Tab / ⇧Tab | Geht zum nächsten oder vorigen Bedienelement: Ebenenliste, Augensymbol der gewählten Ebene, Tasten unter der Liste, Fläche mit ihren Werkzeugen, Inspektor, Vorschau | Ist die Tastaturnavigation in den macOS-Tastatureinstellungen ausgeschaltet, hält Tab nur in der Liste, der Fläche und den Zahlenfeldern |
 | ↵ | Benennt die gewählte Ebene um | Die Ebenenliste hat den Fokus; ↵ oder Verlassen des Felds übernimmt, Esc bricht ab |
 | ⌥↑ / ⌥↓ | Bewegt die gewählte Ebene nach vorn oder hinten | Die Ebenenliste hat den Fokus |
 | ⌫ oder ⌦ | Löscht die gewählte Ebene | Die Ebenenliste hat den Fokus |

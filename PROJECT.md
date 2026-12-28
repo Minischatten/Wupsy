@@ -266,12 +266,19 @@ drafts and update installation with Sparkle 2.11.0. Real update installations wi
 Older Swift builds are outside the [supported toolchain](CONTRIBUTING.md#development-and-checks).
 See also [accepted compiler warnings](CONTRIBUTING.md#compiler-warnings).
 
+Accepted for 0.12.0 and not yet released: [links and navigation in the manual](docs/MANUAL.md), [raised Music
+Notes](docs/effects/MUSIC-NOTES.md#raised-notes) with material, light, surface patterns and custom pattern images,
+[keyboard navigation of the editor](docs/ARCHITECTURE.md#editor-keyboard-navigation) and the focus in [number fields
+after Return](docs/ARCHITECTURE.md#numeric-editing). Wupsy 0.11.1 and earlier reject scenes with [raised
+notes](docs/formats/WSS-SCENE-FORMAT.md#music-notes-relief).
+
 ## Open work
 
 Each item requires a separate order and explicit maintainer approval.
 
-- First development section of 0.12.0, binding and before the extension of the Music Notes surfaces:
-  [external links and navigation in the manual](docs/FUTURE-IDEAS.md#external-links-and-navigation-in-the-manual).
+- Release preparation of 0.12.0: state the system requirements and hardware recommendations more precisely.
+- [Text and letter layers](docs/FUTURE-IDEAS.md#text-and-letter-layers) and [reset buttons for single
+  settings](docs/FUTURE-IDEAS.md#reset-buttons-for-single-settings-in-all-effect-inspectors) in all effect inspectors.
 - [Parametric spirals](docs/FUTURE-IDEAS.md#easier-bézier-path-editing), further path tools and
   [context help](docs/FUTURE-IDEAS.md#context-help-from-the-editor) await a decision.
 - Consider a specific restore message when the failure cause is certain. Keep the general fallback
@@ -292,6 +299,9 @@ Investigate only on recurrence or explicit request. Causes remain unconfirmed.
 - Isolated Starfield authoring failure and window minimization timeouts in large test runs.
 - Library window missing after wake or a return to the previous Space after **Open Editors**
   ([windows](docs/ARCHITECTURE.md#windows-and-activation)).
+- Four tests fail on macOS 15, also with 0.11.1: `testControlsWorkAfterTheDraftIsCorrected`,
+  `testPickersThatRemoveFieldsAreRefusedAndKeepShowingTheModel`, `testTheContextMenuLinksAndUnlinksTheClickedRow`
+  and `testCompletionIconIsCenteredWithoutMovingTextOrResizing`. Whether the app itself is affected is not examined.
 - GIF asynchronous apply validation and source reuse remain deferred ([limits](docs/GIF-PLAYBACK.md#verbleibende-einschränkungen)).
 
 ## Known limitations

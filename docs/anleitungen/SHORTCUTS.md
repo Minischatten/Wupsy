@@ -60,6 +60,7 @@ The editor has its own window. Some shortcuts depend on which part of it has foc
 | ⌘V | Pastes an image as a new layer | Outside text and number fields |
 | ↵ / Esc | Finishes or cancels drawing | With the pen active, ⌫ or ⌘Z removes the last point |
 | ⌘D | Duplicates the selected layer | Not while typing in a text field |
+| Tab / ⇧Tab | Moves to the next or previous control: layer list, eye symbol of the selected layer, buttons below the list, canvas and its tools, inspector, preview | With keyboard navigation turned off in the macOS keyboard settings, Tab stops only at the list, the canvas and the number fields |
 | ↵ | Renames the selected layer | The layer list has focus; ↵ or leaving the field accepts, Esc cancels |
 | ⌥↑ / ⌥↓ | Moves the selected layer forward or backward | The layer list has focus |
 | ⌫ or ⌦ | Deletes the selected layer | The layer list has focus |

@@ -357,7 +357,7 @@ final class WSSStaticResources: @unchecked Sendable {
             (vectorFields?.textureBytes ?? 0) + (flow?.regionTextureBytes ?? 0)
             + (rain?.textureBytes ?? 0) + (musicNotes?.textureBytes ?? 0)
             + Self.puddleBytes(slimePuddles)
-        let nonImageBytes = budget
+        var nonImageBytes = budget
         let uploadQueue = queue
         func prepareImage(_ asset: WSSImageAsset) throws -> Image {
             let texture = try Self.upload(asset, device: device, queue: uploadQueue)
@@ -375,8 +375,13 @@ final class WSSStaticResources: @unchecked Sendable {
         }
         // One immutable generation per ID in this snapshot. Native contract validation
         // rejects incompatible uses before this point. Never cache across projects.
-        try WSSMusicNotesSurface.validateAssets(in: scene, assets: assets, budget: &budget) {
+        let pictureIDs = musicNotes?.reliefDemand.pictures ?? []
+        var pictures: [WSSAssetID: WSSReliefTile] = [:]
+        try WSSNoteImage.validateAssets(in: scene, assets: assets, budget: &budget) {
             id, image in
+            if pictureIDs.contains(id), case .encoded(let bytes) = image.payload {
+                pictures[id] = try WSSReliefTile.picture(bytes, device: device)
+            }
             guard surfaceIDs.contains(id) else { return }
             guard image.mipmapped, image.filter == .linear, image.edge == .clamp,
                 image.uvScale == SIMD2<Float>(repeating: 1)
@@ -384,6 +389,11 @@ final class WSSStaticResources: @unchecked Sendable {
                 throw WSSDocumentError.invalidResource(id.value)
             }
             loaded[id] = try prepareImage(image)
+        }
+        if let bytes = musicNotes?.adopt(pictures), bytes > 0 {
+            budget += bytes
+            nonImageBytes += bytes
+            guard budget <= 128 * 1024 * 1024 else { throw WSSSceneError.decodedImageBudget }
         }
         var charged = Set<WSSAssetID>()
         for layer in scene.imageLayers where charged.insert(layer.asset).inserted {
@@ -657,7 +667,7 @@ final class WSSStaticResources: @unchecked Sendable {
             if case .musicNotes(let old) = previous.layers[index].content,
                 case .musicNotes(let new) = normalized.layers[index].content
             {
-                guard old.notes.seed == new.notes.seed, old.surface?.image == new.surface?.image
+                guard old.notes.seed == new.notes.seed, old.storedImages == new.storedImages
                 else { return nil }
                 updated.layers[index] = .musicNotes(new)
                 normalized.layers[index].content = previous.layers[index].content
@@ -725,6 +735,11 @@ final class WSSStaticResources: @unchecked Sendable {
             }
         }
         guard normalized == previous, updated.activeNoteImages == scene.activeNoteImages else {
+            return nil
+        }
+        // Raised notes need their motifs first, computed away from the main thread.
+        let relief = WSSMusicNotesReliefDemand(scene: updated)
+        guard relief == .init() || musicNotes?.reliefDemand.covers(relief) == true else {
             return nil
         }
         try updated.validate(allowEmpty: staticCanvas)

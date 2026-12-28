@@ -1,0 +1,714 @@
+import AppKit
+import SwiftUI
+import XCTest
+
+@testable import Wupsy
+
+/// Real Tab events in the real editor window: which control has the focus after each key,
+/// not only which controls exist.
+@MainActor final class WSSEditorKeyboardNavigationTests: XCTestCase {
+    private typealias Relief = WSSMusicNotesRelief
+    private struct Stop: Equatable {
+        let view: ObjectIdentifier
+        let area: Int
+        let description: String
+        static func == (lhs: Self, rhs: Self) -> Bool { lhs.view == rhs.view }
+    }
+
+    private var fixtures: WSSEditorLivePreviewTests!
+    private var doc: WSSEditorDocument!
+    private var id: WSSLayerID!
+    private var controller: WSSEditorWindowController!
+    private var suite: String!
+    private var defaults: UserDefaults!
+    private var restore: [() -> Void] = []
+    private var window: NSWindow { controller.window! }
+
+    /// The test process is never the active app, and the system setting must not decide
+    /// about the result.
+    private func answer(_ type: AnyClass, _ name: String, _ value: @escaping () -> Bool) throws {
+        let selector = NSSelectorFromString(name)
+        guard let method = class_getInstanceMethod(type, selector) else {
+            throw XCTSkip("\(name) is missing")
+        }
+        let old = method_getImplementation(method)
+        let block: @convention(block) (AnyObject) -> Bool = { _ in value() }
+        method_setImplementation(method, imp_implementationWithBlock(block))
+        restore.append { method_setImplementation(method, old) }
+    }
+
+    override func setUp() async throws {
+        _ = NSApplication.shared
+        enableEnhancedUserInterface()
+        fixtures = WSSEditorLivePreviewTests()
+        try await fixtures.setUp()
+        doc = WSSEditorDocument(project: try await fixtures.project("WSS-Music-Notes-Paths"))
+        id = doc.identity.layers[0].id
+        doc.select(.layer(id))
+        try doc.setMusicNotesReliefEnabled(true, layer: id)
+        try doc.setMusicNotesRelief(.gloss, value: 12, layer: id)
+        suite = testDomain("Wupsy-KeyboardNavigation")
+        defaults = UserDefaults(suiteName: suite)!
+    }
+
+    override func tearDown() async throws {
+        WSSResettableNumber.voiceOverRuns = { NSWorkspace.shared.isVoiceOverEnabled }
+        doc?.close()
+        controller?.close()
+        for undo in restore.reversed() { undo() }
+        restore = []
+        await doc?.waitForDraftCleanup()
+        try await fixtures?.tearDown()
+        defaults.removePersistentDomain(forName: suite)
+        controller = nil
+    }
+
+    /// SwiftUI and AppKit only complete Tab and Space inside the event loop of the app.
+    private func run(_ body: @escaping @MainActor () async throws -> Void) throws {
+        var result: Result<Void, Error> = .success(())
+        Task { @MainActor in
+            do { try await body() } catch { result = .failure(error) }
+            NSApp.stop(nil)
+            // `stop` takes effect after the next event.
+            if let event = NSEvent.otherEvent(
+                with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: 0,
+                windowNumber: 0, context: nil, subtype: 0, data1: 0, data2: 0)
+            {
+                NSApp.postEvent(event, atStart: false)
+            }
+        }
+        NSApp.run()
+        try result.get()
+    }
+
+    private func open(keyboardNavigation: Bool = true) async throws {
+        try answer(NSApplication.self, "isActive") { true }
+        try answer(NSWindow.self, "isKeyWindow") { true }
+        try answer(NSApplication.self, "isFullKeyboardAccessEnabled") { keyboardNavigation }
+        try answer(NSWindow.self, "_allowsAnyValidResponder") { keyboardNavigation }
+        controller = WSSEditorWindowController(
+            document: doc, onClose: {}, sizePreferences: .init(defaults: defaults),
+            appearance: .init(defaults: defaults))
+        let window = controller.window
+        let method = try XCTUnwrap(
+            class_getInstanceMethod(
+                NSApplication.self, #selector(getter: NSApplication.keyWindow)))
+        let old = method_getImplementation(method)
+        let block: @convention(block) (AnyObject) -> NSWindow? = { _ in window }
+        method_setImplementation(method, imp_implementationWithBlock(block))
+        restore.append { method_setImplementation(method, old) }
+        controller.showWindow(nil)
+        self.window.setContentSize(NSSize(width: 1400, height: 820))
+        self.window.makeKeyAndOrderFront(nil)
+        await doc.waitForPreview()
+        try await settle(12)
+        if element("wss.musicNotes.relief.slider.gloss") == nil {
+            for group in try XCTUnwrap(disclosures()) { press(group) }
+            try await settle(8)
+        }
+    }
+
+    private func settle(_ turns: Int = 2) async throws {
+        for _ in 0..<turns {
+            window.contentView?.layoutSubtreeIfNeeded()
+            try await Task.sleep(for: .milliseconds(15))
+        }
+    }
+
+    // MARK: Elements
+
+    private func nodes(_ any: Any, _ depth: Int = 0) -> [NSObject] {
+        guard depth < 60, let object = any as? NSObject else { return [] }
+        let selector = #selector(NSAccessibilityProtocol.accessibilityChildren)
+        let children =
+            object.responds(to: selector)
+            ? object.value(forKey: "accessibilityChildren") as? [Any] ?? [] : []
+        return [object] + children.flatMap { nodes($0, depth + 1) }
+    }
+    private func text(_ object: NSObject, _ key: String) -> String {
+        guard object.responds(to: NSSelectorFromString(key)), let value = object.value(forKey: key)
+        else { return "" }
+        return "\(value)"
+    }
+    private func element(_ identifier: String) -> NSObject? {
+        nodes(window.contentView!).first { text($0, "accessibilityIdentifier") == identifier }
+    }
+    private func disclosures() -> [NSObject]? {
+        nodes(window.contentView!).filter {
+            text($0, "accessibilityRole") == "AXDisclosureTriangle"
+        }
+    }
+    private func press(_ element: NSObject) {
+        _ = element.perform(#selector(NSAccessibilityProtocol.accessibilityPerformPress))
+    }
+    private func frame(_ element: NSObject) -> NSRect {
+        (element.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue ?? .zero
+    }
+    private func views<T: NSView>(_ type: T.Type) -> [T] {
+        func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+        return all(window.contentView!).compactMap { $0 as? T }
+    }
+    private var focused: NSView? {
+        if let text = window.firstResponder as? NSTextView, text.isFieldEditor {
+            return text.delegate as? NSView
+        }
+        return window.firstResponder as? NSView
+    }
+    private func screenFrame(_ view: NSView) -> NSRect {
+        window.convertToScreen(view.convert(view.bounds, to: nil))
+    }
+    private func isFocused(_ element: NSObject) -> Bool {
+        guard let focused else { return false }
+        let a = screenFrame(focused)
+        let b = frame(element)
+        return a.insetBy(dx: -3, dy: -3).contains(NSPoint(x: b.midX, y: b.midY))
+            && a.width < b.width + 30 && a.height < b.height + 30
+    }
+    private func field(_ parameter: Relief.Parameter) throws -> NSTextField {
+        try XCTUnwrap(
+            views(NSTextField.self).first {
+                $0.isEditable && ($0.accessibilityLabel() ?? "").hasPrefix(parameter.title + " (")
+            })
+    }
+
+    // MARK: Keys
+
+    private func key(_ code: UInt16, _ characters: String, shift: Bool = false) async throws {
+        for type in [NSEvent.EventType.keyDown, .keyUp] {
+            window.sendEvent(
+                try XCTUnwrap(
+                    NSEvent.keyEvent(
+                        with: type, location: .zero, modifierFlags: shift ? .shift : [],
+                        timestamp: ProcessInfo.processInfo.systemUptime,
+                        windowNumber: window.windowNumber, context: nil, characters: characters,
+                        charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code)))
+        }
+        try await settle()
+    }
+    private func tab(back: Bool = false) async throws {
+        try await key(48, back ? "\u{19}" : "\t", shift: back)
+    }
+    /// 0 toolbar and window, 1 layer list, 2 canvas, 3 inspector and preview.
+    private func stop() throws -> Stop {
+        let view = try XCTUnwrap(focused, "Nothing has the focus")
+        let split = try XCTUnwrap(
+            views(NSSplitView.self).first { $0.isVertical && $0.arrangedSubviews.count == 3 })
+        let area = split.arrangedSubviews.firstIndex { view.isDescendant(of: $0) }.map { $0 + 1 }
+        let place = screenFrame(view)
+        return Stop(
+            view: ObjectIdentifier(view), area: area ?? 0,
+            description: "\(type(of: view)) \(Int(place.minX)),\(Int(place.maxY))")
+    }
+    private func isVisible(_ view: NSView) -> Bool {
+        guard let scroll = view.enclosingScrollView else { return true }
+        return scroll.convert(scroll.bounds, to: nil).insetBy(dx: -1, dy: -1)
+            .contains(view.convert(view.bounds, to: nil))
+    }
+    /// Starts at the layer list and ends before it is reached again.
+    private func circle(back: Bool = false, line: UInt = #line) async throws -> [Stop] {
+        let list = try XCTUnwrap(views(NSOutlineView.self).first)
+        XCTAssertTrue(window.makeFirstResponder(list), line: line)
+        try await settle()
+        var stops = [try stop()]
+        for _ in 0..<150 {
+            try await tab(back: back)
+            let next = try stop()
+            if next == stops[0] { return stops }
+            XCTAssertFalse(stops.contains(next), "Twice: \(next.description)", line: line)
+            if let focused { XCTAssertTrue(isVisible(focused), next.description, line: line) }
+            stops.append(next)
+        }
+        XCTFail("The circle never closed", line: line)
+        return stops
+    }
+    /// Consecutive stops of one area count once.
+    private func areas(_ stops: [Stop]) -> [Int] {
+        stops.map(\.area).reduce(into: []) { if $0.last != $1 { $0.append($1) } }
+    }
+    private func inspectorScroll() throws -> NSScrollView {
+        let field = try field(.gloss)
+        return try XCTUnwrap(field.enclosingScrollView)
+    }
+    private func tab(to element: @autoclosure () -> NSObject?, line: UInt = #line) async throws {
+        for _ in 0..<150 {
+            if let element = element(), isFocused(element) { return }
+            try await tab()
+        }
+        XCTFail("Tab never reached the control", line: line)
+    }
+
+    // MARK: Order
+
+    func testTabPassesAllAreasInBothDirections() throws {
+        try run(tabPassesAllAreasInBothDirections)
+    }
+    private func tabPassesAllAreasInBothDirections() async throws {
+        try await open()
+        let forward = try await circle()
+        XCTAssertEqual(areas(forward), [1, 2, 3, 0, 1], "\(forward.map(\.description))")
+        // The list, then the eye of the selected row, then the buttons below the list.
+        XCTAssertTrue(
+            views(WSSLayerVisibilityControl.self).contains {
+                ObjectIdentifier($0) == forward[1].view
+            })
+        XCTAssertTrue(
+            forward.contains {
+                $0.view == ObjectIdentifier(views(WSSCanvasScrollView.self)[0])
+            })
+        // Every number field of the inspector, from top to bottom.
+        let content = try XCTUnwrap(inspectorScroll().documentView)
+        let fields = views(NSTextField.self).filter {
+            $0.isEditable && $0.isDescendant(of: content)
+        }
+        XCTAssertGreaterThan(fields.count, 12)
+        let expected =
+            fields
+            .map { (ObjectIdentifier($0), $0.convert($0.bounds, to: content)) }
+            .sorted { content.isFlipped ? $0.1.minY < $1.1.minY : $0.1.maxY > $1.1.maxY }
+            .map(\.0)
+        XCTAssertEqual(forward.map(\.view).filter(expected.contains), expected)
+
+        let backward = try await circle(back: true)
+        XCTAssertEqual([backward[0]] + backward.dropFirst().reversed(), forward)
+    }
+
+    func testTheDeleteButtonIsReachedAndWorks() throws { try run(theDeleteButtonIsReachedAndWorks) }
+    private func theDeleteButtonIsReachedAndWorks() async throws {
+        try await doc.duplicateLayer(id)
+        doc.select(.layer(id))
+        try await open()
+        let count = doc.identity.layers.count
+        let title = doc.deleteSelectionTitle
+        let button = nodes(window.contentView!).first {
+            text($0, "accessibilityRole") == "AXButton"
+                && [text($0, "accessibilityLabel"), text($0, "accessibilityTitle")].contains(title)
+        }
+        let list = try XCTUnwrap(views(NSOutlineView.self).first)
+        XCTAssertTrue(window.makeFirstResponder(list))
+        try await tab(to: button)
+        try await key(49, " ")
+        XCTAssertEqual(doc.identity.layers.count, count - 1)
+    }
+
+    /// The order must not depend on how far the inspector is scrolled.
+    func testAScrolledInspectorKeepsTheOrder() throws { try run(aScrolledInspectorKeepsTheOrder) }
+    private func aScrolledInspectorKeepsTheOrder() async throws {
+        try await open()
+        let expected = try await circle()
+        let scroll = try inspectorScroll()
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: 700))
+        scroll.reflectScrolledClipView(scroll.contentView)
+        try await settle(4)
+        let stops = try await circle()
+        XCTAssertEqual(stops, expected)
+    }
+
+    func testTheEyeOfTheSelectedRowBelongsToTheOrder() throws {
+        try run(theEyeOfTheSelectedRowBelongsToTheOrder)
+    }
+    private func theEyeOfTheSelectedRowBelongsToTheOrder() async throws {
+        for _ in 0..<2 { try await doc.duplicateLayer(id) }
+        try await open()
+        for layer in doc.identity.layers.map(\.id) {
+            doc.select(.layer(layer))
+            try await settle(3)
+            let list = try XCTUnwrap(views(NSOutlineView.self).first)
+            XCTAssertTrue(window.makeFirstResponder(list))
+            try await tab()
+            let eye = try XCTUnwrap(focused as? WSSLayerVisibilityControl)
+            XCTAssertEqual(list.row(for: eye), list.selectedRow)
+            try await tab()
+            XCTAssertEqual(try stop().area, 1)
+            XCTAssertFalse(try XCTUnwrap(focused).isDescendant(of: list))
+            try await tab(back: true)
+            XCTAssertTrue(focused === eye)
+            try await tab(back: true)
+            XCTAssertTrue(focused === list)
+        }
+        // Space hides the layer and keeps the focus.
+        try await tab()
+        let layer = try XCTUnwrap(doc.identity.layers.last?.id)
+        let visible = doc.structureRows.first { $0.id == .layer(layer) }?.visible
+        try await key(49, " ")
+        XCTAssertNotNil(visible)
+        XCTAssertNotEqual(doc.structureRows.first { $0.id == .layer(layer) }?.visible, visible)
+        XCTAssertTrue(focused is WSSLayerVisibilityControl)
+    }
+
+    /// Without keyboard navigation macOS stops at lists, the canvas and text fields only.
+    func testWithoutKeyboardNavigationOnlyTextAndListsAreStops() throws {
+        try run(withoutKeyboardNavigationOnlyTextAndListsAreStops)
+    }
+    private func withoutKeyboardNavigationOnlyTextAndListsAreStops() async throws {
+        try await open(keyboardNavigation: false)
+        let forward = try await circle()
+        XCTAssertEqual(areas(forward), [1, 2, 3])
+        XCTAssertEqual(forward.filter { $0.area == 1 }.count, 1)
+        XCTAssertEqual(forward.filter { $0.area == 2 }.count, 1)
+        let fields = Set(views(NSTextField.self).filter(\.isEditable).map(ObjectIdentifier.init))
+        let inspector = forward.filter { $0.area == 3 }.map(\.view)
+        XCTAssertEqual(Set(inspector), fields)
+        let backward = try await circle(back: true)
+        XCTAssertEqual([backward[0]] + backward.dropFirst().reversed(), forward)
+    }
+
+    // MARK: Focus after a change
+
+    func testTheKeyboardResetMovesTheFocusToTheNumber() throws {
+        try run(theKeyboardResetMovesTheFocusToTheNumber)
+    }
+    private func theKeyboardResetMovesTheFocusToTheNumber() async throws {
+        try await open()
+        let list = try XCTUnwrap(views(NSOutlineView.self).first)
+        XCTAssertTrue(window.makeFirstResponder(list))
+        let name = "wss.musicNotes.relief.reset.gloss"
+        try await tab(to: element(name))
+        try await key(49, " ")
+        try await settle(4)
+        XCTAssertEqual(
+            doc.musicNotesLayer(id)?.relief?.gloss, Relief().gloss)
+        XCTAssertTrue(focused === (try field(.gloss)))
+        XCTAssertNil(element(name))
+        // The button is gone from the order, the slider follows, and the way back works.
+        try await tab()
+        let slider = try XCTUnwrap(element("wss.musicNotes.relief.slider.gloss"))
+        XCTAssertTrue(isFocused(slider))
+        try await tab(back: true)
+        XCTAssertTrue(focused === (try field(.gloss)))
+        // Nothing was typed: leaving the field changes nothing.
+        XCTAssertEqual(doc.musicNotesLayer(id)?.relief?.gloss, Relief().gloss)
+        doc.undoManager.undo()
+        XCTAssertEqual(try XCTUnwrap(doc.musicNotesLayer(id)?.relief?.gloss), 0.12, accuracy: 1e-9)
+    }
+
+    func testVoiceOverResetMovesTheFocusAndAClickDoesNot() throws {
+        try run(voiceOverResetMovesTheFocusAndAClickDoesNot)
+    }
+    private func voiceOverResetMovesTheFocusAndAClickDoesNot() async throws {
+        try await open()
+        let canvas = try XCTUnwrap(views(WSSCanvasScrollView.self).first)
+        for voiceOver in [false, true] {
+            WSSResettableNumber.voiceOverRuns = { voiceOver }
+            try doc.setMusicNotesRelief(.gloss, value: 12, layer: id)
+            try await settle(4)
+            XCTAssertTrue(window.makeFirstResponder(canvas))
+            let button = try XCTUnwrap(element("wss.musicNotes.relief.reset.gloss"))
+            press(button)
+            try await settle(4)
+            XCTAssertEqual(doc.musicNotesLayer(id)?.relief?.gloss, Relief().gloss)
+            XCTAssertTrue(focused === (voiceOver ? try field(.gloss) : canvas))
+        }
+    }
+
+    func testSettingsThatAppearAndDisappearKeepTheFocusAndTheOrder() throws {
+        try run(settingsThatAppearAndDisappearKeepTheFocusAndTheOrder)
+    }
+    private func settingsThatAppearAndDisappearKeepTheFocusAndTheOrder() async throws {
+        try await open()
+        let name = "wss.musicNotes.relief.outline"
+        XCTAssertTrue(window.makeFirstResponder(try field(.gloss)))
+        try await tab(to: element(name))
+        let short = try await count(from: name)
+        try await key(49, " ")
+        try await settle(4)
+        XCTAssertEqual(doc.musicNotesLayer(id)?.relief?.outline?.enabled, true)
+        XCTAssertTrue(isFocused(try XCTUnwrap(element(name))))
+        let full = try await count(from: name)
+        XCTAssertGreaterThan(full, short)
+        try await key(49, " ")
+        try await settle(4)
+        XCTAssertTrue(isFocused(try XCTUnwrap(element(name))))
+        let again = try await count(from: name)
+        XCTAssertEqual(again, short)
+    }
+    /// Stops after the control until the inspector ends, then back to the control.
+    private func count(from name: String) async throws -> Int {
+        var count = 0
+        while try stop().area == 3, count < 100 {
+            try await tab()
+            count += 1
+        }
+        for _ in 0..<count { try await tab(back: true) }
+        XCTAssertTrue(isFocused(try XCTUnwrap(element(name))))
+        return count
+    }
+
+    // MARK: Return in a number field
+
+    private func enter(_ text: String) async throws {
+        for character in text { try await key(0, String(character)) }
+    }
+    private func pressReturn() async throws { try await key(36, "\r") }
+    /// The caret or selection is in this field, and accessibility names it as well.
+    private func assertEditing(_ field: NSTextField, line: UInt = #line) {
+        XCTAssertTrue(focused === field, "\(String(describing: focused))", line: line)
+        let editor = window.firstResponder as? NSTextView
+        // Everything is selected: the next digit replaces the value.
+        XCTAssertEqual(
+            editor?.selectedRange(), NSRange(location: 0, length: field.stringValue.utf16.count),
+            line: line)
+        let element = window.value(forKey: "accessibilityFocusedUIElement") as? NSObject
+        XCTAssertTrue(
+            element === editor || element === field || element === field.cell,
+            "\(String(describing: element))", line: line)
+    }
+    private var gloss: Double? { doc.musicNotesLayer(id)?.relief?.gloss }
+
+    func testReturnKeepsTheFocusForRepeatedEntries() throws {
+        try run(returnKeepsTheFocusForRepeatedEntries)
+    }
+    private func returnKeepsTheFocusForRepeatedEntries() async throws {
+        try await open()
+        let field = try field(.gloss)
+        let list = try XCTUnwrap(views(NSOutlineView.self).first)
+        XCTAssertTrue(window.makeFirstResponder(list))
+        while focused !== field { try await tab() }
+        for value in [40, 55, 70] {
+            try await enter("\(value)")
+            XCTAssertNotEqual(gloss, Double(value) / 100, "Only Return confirms")
+            XCTAssertEqual(doc.hasInputDraft?(), true)
+            try await pressReturn()
+            XCTAssertEqual(try XCTUnwrap(gloss), Double(value) / 100, accuracy: 1e-9)
+            XCTAssertEqual(doc.hasInputDraft?(), false)
+            assertEditing(field)
+        }
+        // Return without a new entry changes nothing.
+        let revision = doc.state.workingRevision
+        try await pressReturn()
+        assertEditing(field)
+        XCTAssertEqual(doc.state.workingRevision, revision)
+        // One Undo step for each entry, also while the field has the focus.
+        for value in [0.55, 0.4, 0.12] {
+            window.firstResponder?.tryToPerform(NSSelectorFromString("undo:"), with: nil)
+            try await settle(3)
+            XCTAssertEqual(try XCTUnwrap(gloss), value, accuracy: 1e-9)
+            XCTAssertEqual(field.stringValue, "\(Int((value * 100).rounded()))")
+        }
+        for value in [0.4, 0.55, 0.7] {
+            window.firstResponder?.tryToPerform(NSSelectorFromString("redo:"), with: nil)
+            try await settle(3)
+            XCTAssertEqual(try XCTUnwrap(gloss), value, accuracy: 1e-9)
+        }
+        XCTAssertTrue(window.makeFirstResponder(field))
+        try await enter("33")
+        try await pressReturn()
+        XCTAssertEqual(try XCTUnwrap(gloss), 0.33, accuracy: 1e-9)
+    }
+
+    func testTabContinuesAtTheNumberAfterReturn() throws {
+        try run(tabContinuesAtTheNumberAfterReturn)
+    }
+    private func tabContinuesAtTheNumberAfterReturn() async throws {
+        try await open()
+        let field = try field(.gloss)
+        let scroll = try inspectorScroll()
+        // Without an entry, as the reference.
+        XCTAssertTrue(window.makeFirstResponder(field))
+        try await tab()
+        let next = try stop()
+        try await tab(back: true)
+        try await tab(back: true)
+        let previous = try stop()
+        for (back, expected) in [(false, next), (true, previous)] {
+            XCTAssertTrue(window.makeFirstResponder(field))
+            try await enter(back ? "44" : "45")
+            let offset = scroll.contentView.bounds.origin
+            try await pressReturn()
+            // Confirming does not move the inspector.
+            XCTAssertEqual(scroll.contentView.bounds.origin, offset)
+            XCTAssertTrue(isVisible(field))
+            let revision = doc.state.workingRevision
+            try await tab(back: back)
+            // The reset button appears with the first differing value, before the field.
+            XCTAssertEqual(try stop(), expected)
+            XCTAssertEqual(doc.state.workingRevision, revision, "Leaving commits nothing again")
+        }
+    }
+
+    func testReturnAndResetAlternate() throws { try run(returnAndResetAlternate) }
+    private func returnAndResetAlternate() async throws {
+        try await open()
+        let name = "wss.musicNotes.relief.reset.gloss"
+        for voiceOver in [false, true] {
+            WSSResettableNumber.voiceOverRuns = { voiceOver }
+            let field = try field(.gloss)
+            XCTAssertTrue(window.makeFirstResponder(field))
+            for value in [21, 34, 48] {
+                try await enter("\(value)")
+                try await pressReturn()
+                try await settle(2)
+                XCTAssertEqual(try XCTUnwrap(gloss), Double(value) / 100, accuracy: 1e-9)
+                assertEditing(field)
+                let button = try XCTUnwrap(element(name))
+                if voiceOver {
+                    press(button)
+                } else {
+                    // The button precedes its field.
+                    try await tab(back: true)
+                    XCTAssertTrue(isFocused(button))
+                    try await key(49, " ")
+                }
+                try await settle(4)
+                XCTAssertEqual(gloss, Relief().gloss)
+                XCTAssertNil(element(name))
+                assertEditing(field)
+            }
+        }
+    }
+
+    func testARejectedEntryStaysUntilItIsCorrected() throws {
+        try run(aRejectedEntryStaysUntilItIsCorrected)
+    }
+    private func aRejectedEntryStaysUntilItIsCorrected() async throws {
+        try await open()
+        let field = try field(.gloss)
+        XCTAssertTrue(window.makeFirstResponder(field))
+        for entry in ["900", "x"] {
+            try await enter(entry)
+            for _ in 0..<2 {
+                try await pressReturn()
+                XCTAssertTrue(focused === field)
+                XCTAssertEqual(field.stringValue, entry)
+                XCTAssertEqual(try XCTUnwrap(gloss), 0.12, accuracy: 1e-9)
+                XCTAssertEqual(doc.hasRejectedDraft?(), true)
+            }
+            // Tab cannot leave a rejected entry either.
+            try await tab()
+            XCTAssertTrue(focused === field)
+            field.currentEditor()?.selectAll(nil)
+        }
+        try await enter("62")
+        try await pressReturn()
+        XCTAssertEqual(try XCTUnwrap(gloss), 0.62, accuracy: 1e-9)
+        XCTAssertEqual(doc.hasRejectedDraft?(), false)
+        assertEditing(field)
+    }
+
+    private func click(_ view: NSView) async throws {
+        if view.enclosingScrollView != nil {
+            view.scrollToVisible(view.bounds.insetBy(dx: 0, dy: -60))
+            try await settle(4)
+        }
+        let point = view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
+        func event(_ type: NSEvent.EventType) throws -> NSEvent {
+            try XCTUnwrap(
+                NSEvent.mouseEvent(
+                    with: type, location: point, modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                    clickCount: 1, pressure: 1))
+        }
+        // Text fields wait for the release in their own loop.
+        NSApp.postEvent(try event(.leftMouseUp), atStart: false)
+        window.sendEvent(try event(.leftMouseDown))
+        try await settle(4)
+    }
+
+    func testTheMouseWorksAsBeforeAfterReturn() throws { try run(theMouseWorksAsBeforeAfterReturn) }
+    private func theMouseWorksAsBeforeAfterReturn() async throws {
+        try await open()
+        let gloss = try field(.gloss)
+        let metallic = try field(.metallic)
+        try await click(gloss)
+        XCTAssertTrue(focused === gloss)
+        gloss.currentEditor()?.selectAll(nil)
+        try await enter("26")
+        try await pressReturn()
+        assertEditing(gloss)
+        // A click into another field moves the focus and commits nothing again.
+        let revision = doc.state.workingRevision
+        try await click(metallic)
+        XCTAssertTrue(focused === metallic)
+        XCTAssertEqual(doc.state.workingRevision, revision)
+        // Leaving a changed field with a click still confirms it.
+        metallic.currentEditor()?.selectAll(nil)
+        try await enter("31")
+        try await click(gloss)
+        XCTAssertTrue(focused === gloss)
+        XCTAssertEqual(
+            try XCTUnwrap(doc.musicNotesLayer(id)?.relief?.metallic), 0.31, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(self.gloss), 0.26, accuracy: 1e-9)
+        let canvas = try XCTUnwrap(views(WSSCanvasScrollView.self).first)
+        // The test window does not pass synthetic clicks on to the canvas surface.
+        let center = canvas.convert(
+            NSPoint(x: canvas.bounds.midX, y: canvas.bounds.midY), to: nil)
+        canvas.surface.mouseDown(
+            with: try XCTUnwrap(
+                NSEvent.mouseEvent(
+                    with: .leftMouseDown, location: center, modifierFlags: [], timestamp: 0,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                    clickCount: 1, pressure: 1)))
+        XCTAssertTrue(window.firstResponder === canvas)
+    }
+
+    func testReturnKeepsTheFocusWithoutKeyboardNavigation() throws {
+        try run(returnKeepsTheFocusWithoutKeyboardNavigation)
+    }
+    private func returnKeepsTheFocusWithoutKeyboardNavigation() async throws {
+        try await open(keyboardNavigation: false)
+        let field = try field(.gloss)
+        XCTAssertTrue(window.makeFirstResponder(field))
+        try await tab()
+        let next = try stop()
+        XCTAssertTrue(window.makeFirstResponder(field))
+        try await enter("37")
+        try await pressReturn()
+        XCTAssertEqual(try XCTUnwrap(gloss), 0.37, accuracy: 1e-9)
+        assertEditing(field)
+        try await tab()
+        XCTAssertEqual(try stop(), next)
+    }
+
+    /// The number field is shared. Every enabled one of every layer kind keeps the focus.
+    func testReturnKeepsTheFocusInTheNumbersOfAllLayers() throws {
+        try run(returnKeepsTheFocusInTheNumbersOfAllLayers)
+    }
+    private func returnKeepsTheFocusInTheNumbersOfAllLayers() async throws {
+        try await open()
+        for kind in WSSAddMenuLayer.allCases {
+            if let addition = kind.addition {
+                try doc.addLayerFromMenu(addition)
+            } else {
+                try doc.addFog()
+            }
+            try await settle(6)
+            for group in disclosures() ?? [] where text(group, "accessibilityValue") == "0" {
+                press(group)
+            }
+            try await settle(4)
+            let content = try XCTUnwrap(
+                views(NSScrollView.self).first {
+                    $0.documentView.map { document in
+                        views(NSTextField.self).contains {
+                            $0.isEditable && $0.delegate is WSSParameterTextField.Coordinator
+                                && $0.isDescendant(of: document)
+                        }
+                    } == true
+                }, "\(kind)")
+            let fields = views(NSTextField.self).filter {
+                $0.isEditable && $0.isEnabled && $0.isDescendant(of: content)
+                    && $0.delegate is WSSParameterTextField.Coordinator
+            }
+            XCTAssertGreaterThan(fields.count, 1, "\(kind)")
+            var changed = 0
+            for field in fields where field.window != nil && field.isEnabled {
+                let coordinator = try XCTUnwrap(
+                    field.delegate as? WSSParameterTextField.Coordinator)
+                let range = coordinator.parent.range
+                let value = coordinator.parent.value
+                // A small valid step; whole numbers stay whole.
+                let step: Float = value + 1 <= range.upperBound ? 1 : -1
+                let entry = step + value >= range.lowerBound ? value + step : range.lowerBound
+                let before = doc.state.workingRevision
+                XCTAssertTrue(window.makeFirstResponder(field), field.accessibilityLabel() ?? "")
+                field.currentEditor()?.insertText("\(entry)")
+                try await pressReturn()
+                let name = "\(kind): \(field.accessibilityLabel() ?? "")"
+                XCTAssertTrue(focused === field, name)
+                if doc.state.workingRevision != before { changed += 1 }
+                if coordinator.hasDraft(in: field) { coordinator.discardDraft(in: field) }
+            }
+            XCTAssertGreaterThan(changed, 0, "\(kind)")
+        }
+    }
+}

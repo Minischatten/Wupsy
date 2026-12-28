@@ -348,7 +348,7 @@ import simd
             field(in: host, matching: WSSMusicNotesText.text("perspectiveEnd")))
         let field = try XCTUnwrap(field(in: host, matching: WSSMusicNotesText.text("size")))
         let coordinator = try XCTUnwrap(field.delegate as? WSSParameterTextField.Coordinator)
-        for (scale, size) in zip(WupsyInterfaceScale.allCases, [256, 384, 512]) {
+        for (scale, size) in zip(WupsyInterfaceScale.allCases, [256, 384, 1024]) {
             appearance.scale = scale
             let expected = NSFont.systemFontSize * scale.factor
             for _ in 0..<50 where field.font?.pointSize != expected {
@@ -361,13 +361,13 @@ import simd
             XCTAssertTrue(coordinator.accept(field))
             XCTAssertEqual(doc.musicNotesLayer(id)?.notes.size, Float(size))
         }
-        field.stringValue = "513"
+        field.stringValue = "1025"
         XCTAssertFalse(coordinator.accept(field))
-        XCTAssertEqual(doc.musicNotesLayer(id)?.notes.size, 512)
+        XCTAssertEqual(doc.musicNotesLayer(id)?.notes.size, 1024)
         doc.undoManager.undo()
         XCTAssertEqual(doc.musicNotesLayer(id)?.notes.size, 384)
         doc.undoManager.redo()
-        XCTAssertEqual(doc.musicNotesLayer(id)?.notes.size, 512)
+        XCTAssertEqual(doc.musicNotesLayer(id)?.notes.size, 1024)
         let motionCoordinator = try XCTUnwrap(motion.delegate as? WSSParameterTextField.Coordinator)
         motion.stringValue = "0,375"
         XCTAssertTrue(motionCoordinator.accept(motion))

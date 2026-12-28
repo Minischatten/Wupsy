@@ -120,6 +120,25 @@ struct WSSStructureRowContent: View, Equatable {
     }
 }
 
+/// Tab in a list enters the controls of the selected row. SwiftUI does not connect that row
+/// with the rest of the window: without a successor Tab started again at the top of the
+/// window, and nothing below the list could be reached.
+final class WSSLayerVisibilityControl: NSButton {
+    private var list: NSTableView? {
+        var view = superview
+        while let current = view {
+            if let list = current as? NSTableView { return list }
+            view = current.superview
+        }
+        return nil
+    }
+    override var nextValidKeyView: NSView? {
+        guard let list else { return super.nextValidKeyView }
+        return list.nextValidKeyView
+    }
+    override var previousValidKeyView: NSView? { list ?? super.previousValidKeyView }
+}
+
 struct WSSLayerVisibilityButton: NSViewRepresentable {
     @Environment(\.wupsyMetrics) private var metrics
     let symbol: String
@@ -128,7 +147,7 @@ struct WSSLayerVisibilityButton: NSViewRepresentable {
     let action: () -> Void
     func makeCoordinator() -> Coordinator { Coordinator() }
     func makeNSView(context: Context) -> NSButton {
-        let button = NSButton(
+        let button = WSSLayerVisibilityControl(
             image: NSImage(), target: context.coordinator, action: #selector(Coordinator.click))
         button.isBordered = false
         button.imagePosition = .imageOnly

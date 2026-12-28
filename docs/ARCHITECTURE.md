@@ -1244,7 +1244,7 @@ change it without a new decision.
 
 ## Numeric editing
 
-Shared numeric controls keep a text draft separate from Float/Double bindings. Begin-edit must never overwrite the first deletion or expose a new unrounded spelling. Commit parses valid finite in-range data at Return/focus loss; unchanged text preserves original bits. Slider/Undo updates preserve modified drafts while advancing the restoration baseline. Escape restores the latest model; invalid drafts show an error without a model mutation. Only actual accepted changes register Undo. Locale formatting is presentation, not a storage conversion.
+Shared numeric controls keep a text draft separate from Float/Double bindings. Begin-edit must never overwrite the first deletion or expose a new unrounded spelling. Commit parses valid finite in-range data at Return/focus loss. Return keeps the field focused and selects its text; Escape gives the focus to the window. Updates with the same text leave the selection alone, otherwise the next entry would be appended to the number. Editing does not end at Return, so the field posts `didConfirm` for the draft state of the window. Unchanged text preserves original bits. Slider/Undo updates preserve modified drafts while advancing the restoration baseline. Escape restores the latest model; invalid drafts show an error without a model mutation. Only actual accepted changes register Undo. Locale formatting is presentation, not a storage conversion.
 
 Binding rule: while the editor holds at least one invalid input, the document
 does not change. The only exceptions are correcting that input, ordinary text
@@ -1292,6 +1292,27 @@ Implementation requirements for editor changes:
 inspector control that checks after each single action. Audible alerts, mouse
 slider dragging, disclosure triangle clicks and the native color panel are
 manual checks.
+
+## Editor keyboard navigation
+
+Tab follows the key view loop of AppKit through the layer list, the canvas with its tools, the inspector and
+the preview. Three gaps are closed in `WSSEditorNativeWindow` and `WSSLayerVisibilityControl`:
+
+- From a list, Tab enters the controls of the selected row. SwiftUI does not link that row with the window, so
+  the eye symbol had no successor and Tab started again at the top. The control now names the list as its
+  predecessor and the successor of the list as its own.
+- In a scrolled inspector SwiftUI picks the next control at outdated positions. Tab from a SwiftUI control
+  therefore uses `selectNextKeyView` and `selectPreviousKeyView`. Lists and text input keep their own handling.
+- Nothing scrolls to the control that Tab reaches. The window does it after the focus change; scrolling during
+  the change mixes up the order. Clicks and programmatic focus changes do not scroll.
+
+With macOS keyboard navigation off, the stops stay the list, the canvas and the text fields. With it on, the
+canvas has two stops: the SwiftUI wrapper and the native view.
+
+`WSSResettableNumber` moves the keyboard focus to its number field after a reset, because the button disappears.
+This happens when the button had the keyboard focus or VoiceOver runs, not after an ordinary mouse click.
+`WSSEditorKeyboardNavigationTests` send real Tab events. They run inside `NSApp.run` and replace the answers
+about the active app, the key window and the keyboard navigation setting.
 
 ## Editor sliders
 

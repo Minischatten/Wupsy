@@ -93,7 +93,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
         }
         for (key, bad) in [
             ("mode", "other" as Any), ("mapping", "repeat"), ("intensity", -0.1),
-            ("intensity", 1.01), ("enabled", 1), ("rotation", 0),
+            ("intensity", 1.01), ("enabled", 1), ("unknown", 0),
         ] {
             var value = object
             value[key] = bad
@@ -136,7 +136,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
         var assets = try model.assetSource(root: FileManager.default.temporaryDirectory)
         assets.fileBytes = [definition.asset: try WSSNativeSceneTests().png()]
         var budget = 8
-        try Surface.validateAssets(in: model.scene(), assets: assets, budget: &budget)
+        try WSSNoteImage.validateAssets(in: model.scene(), assets: assets, budget: &budget)
         XCTAssertEqual(budget, 12)
         guard case .image(var masked) = base.layers[0].content else { return XCTFail() }
         layer.surface = Surface(image: surfaceImage("assets/mask.png", width: 2, height: 1))
@@ -162,7 +162,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
         assets.didRead = { _, _ in reads += 1 }
         func validate(_ initial: Int = 0) throws -> Int {
             var total = initial
-            try Surface.validateAssets(in: scene, assets: assets, budget: &total)
+            try WSSNoteImage.validateAssets(in: scene, assets: assets, budget: &total)
             return total
         }
         assets.fileBytes = [surface.image.asset: bytes]
@@ -303,7 +303,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
         }
         var errors = 0
         doc.presentMessage = { _, _ in errors += 1 }
-        await doc.chooseMusicNotesSurface(id, texture: .marble)
+        await doc.chooseMusicNotesImage(.surface, id, texture: .marble)
         let first = try surface(id)
         XCTAssertEqual(first.textureID, "marble")
         XCTAssertEqual(first.displayName, WSSNoteTexture.marble.title())
@@ -320,7 +320,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
             $0.mode = .imageColor
         }
         let disabled = try surface(id)
-        await doc.chooseMusicNotesSurface(id, texture: .waves)
+        await doc.chooseMusicNotesImage(.surface, id, texture: .waves)
         let second = try surface(id)
         XCTAssertEqual(second.textureID, "waves")
         XCTAssertFalse(second.enabled)
@@ -335,7 +335,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
         let folder = fixture.root.appendingPathComponent("Empty.bundle")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let empty = try XCTUnwrap(Bundle(url: folder))
-        await doc.chooseMusicNotesSurface(id, texture: .grid, bundle: empty)
+        await doc.chooseMusicNotesImage(.surface, id, texture: .grid, bundle: empty)
         XCTAssertEqual(errors, 1)
         XCTAssertEqual(doc.state.workingRevision, revision)
         XCTAssertEqual(try surface(id), second)
@@ -344,7 +344,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
         try Data("broken".utf8).write(to: corrupt.appendingPathComponent("NoteTexture-grid.png"))
         let invalid = try XCTUnwrap(Bundle(url: corrupt))
         XCTAssertNoThrow(try WSSNoteTexture.grid.url(in: invalid))
-        await doc.chooseMusicNotesSurface(id, texture: .grid, bundle: invalid)
+        await doc.chooseMusicNotesImage(.surface, id, texture: .grid, bundle: invalid)
         XCTAssertEqual(errors, 2)
         XCTAssertEqual(doc.state.workingRevision, revision)
         XCTAssertEqual(try surface(id), second)
@@ -356,13 +356,13 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
             FileManager.default.fileExists(
                 atPath: reopened.handle.root.appendingPathComponent(second.image.asset).path))
         doc.chooseImageFile = { [png] in png }
-        await doc.chooseMusicNotesSurface(id)
+        await doc.chooseMusicNotesImage(.surface, id)
         XCTAssertNil(try surface(id).textureID)
         XCTAssertEqual(try surface(id).displayName, "source.png")
     }
 
     func testRetiredTextureReopensWithCopiedImageAndFallback() async throws {
-        await doc.chooseMusicNotesSurface(id, texture: .metal)
+        await doc.chooseMusicNotesImage(.surface, id, texture: .metal)
         let stored = try surface(id)
         let saved = await doc.save()
         XCTAssertTrue(saved)
@@ -389,7 +389,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             let url = dir.appendingPathComponent(name)
             try WSSImageImportTests().image(.tiff, width: width).write(to: url)
-            try await doc.importMusicNotesSurface(url, layer: id)
+            try await doc.importMusicNotesImage(url, as: .surface, layer: id)
             let s = try surface(id)
             XCTAssertEqual(s.textureTitle(), name)
             XCTAssertNil(s.textureID)
@@ -425,7 +425,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
         }
         let source = try XCTUnwrap(png)
         doc.chooseImageFile = { source }
-        await doc.chooseMusicNotesSurface(id)
+        await doc.chooseMusicNotesImage(.surface, id)
         let added = try surface(id)
         XCTAssertEqual(added, Surface(image: added.image, displayName: "source.png"))
         XCTAssertEqual(doc.undoManager.undoActionName, Surface.text("add"))
@@ -433,11 +433,11 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
         let disabled = try surface(id)
         let revision = doc.state.workingRevision
         doc.chooseImageFile = { nil }
-        await doc.chooseMusicNotesSurface(id)
+        await doc.chooseMusicNotesImage(.surface, id)
         XCTAssertTrue(messages.isEmpty)
         try Data("broken".utf8).write(to: source)
         doc.chooseImageFile = { source }
-        await doc.chooseMusicNotesSurface(id)
+        await doc.chooseMusicNotesImage(.surface, id)
         XCTAssertEqual(messages.count, 1)
         XCTAssertFalse(messages.first?.isEmpty ?? true)
         XCTAssertEqual(doc.state.workingRevision, revision)
@@ -445,7 +445,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
         XCTAssertFalse(doc.importingImage)
         let replacement = try XCTUnwrap(jpeg)
         doc.chooseImageFile = { replacement }
-        await doc.chooseMusicNotesSurface(id)
+        await doc.chooseMusicNotesImage(.surface, id)
         let replaced = try surface(id)
         XCTAssertFalse(replaced.enabled)
         XCTAssertNotEqual(replaced.image, added.image)
@@ -457,9 +457,9 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
             opened = true
             return replacement
         }
-        await doc.chooseMusicNotesSurface(id)
+        await doc.chooseMusicNotesImage(.surface, id)
         XCTAssertFalse(opened)
-        await doc.chooseMusicNotesSurface(other)
+        await doc.chooseMusicNotesImage(.surface, other)
         XCTAssertTrue(opened)
         XCTAssertNotEqual(try surface(other).image, replaced.image)
         XCTAssertEqual(try surface(id), replaced)
@@ -470,7 +470,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
     }
 
     func testIntensityDragAndInputLock() async throws {
-        try await doc.importMusicNotesSurface(png, layer: id)
+        try await doc.importMusicNotesImage(png, as: .surface, layer: id)
         let revision = doc.state.workingRevision
         try doc.setMusicNotesIntensity(id, percent: 100)
         XCTAssertThrowsError(try doc.setMusicNotesIntensity(id, percent: 101))
@@ -503,13 +503,61 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
             XCTFail("Panel opened for rejected input")
             return nil
         }
-        await doc.chooseMusicNotesSurface(id)
+        await doc.chooseMusicNotesImage(.surface, id)
         doc.acceptInput = nil
         doc.hasRejectedDraft = nil
     }
 
+    func testImageScaleAndRotation() async throws {
+        try await doc.importMusicNotesImage(png, as: .surface, layer: id)
+        let original = try surface(id)
+        XCTAssertNil(original.scale)
+        XCTAssertNil(original.rotation)
+        for (parameter, values, bad) in [
+            (Surface.Parameter.scale, [25.0, 33.3, 400], [24.9, 400.1, .nan]),
+            (.rotation, [-180, 12.5, 180], [-180.1, 180.1, .infinity]),
+        ] {
+            for value in bad {
+                XCTAssertThrowsError(
+                    try doc.setMusicNotesSurface(parameter, value: value, layer: id))
+            }
+            XCTAssertEqual(try surface(id), original)
+            XCTAssertTrue(doc.beginMusicNotesSurface(parameter, layer: id))
+            for value in values {
+                try doc.setMusicNotesSurface(parameter, value: value, layer: id)
+                XCTAssertEqual(parameter.value(in: try surface(id)), value)
+            }
+            doc.endMusicNotesSurface()
+            XCTAssertEqual(doc.undoManager.undoActionName, Surface.text(parameter.rawValue))
+            doc.undoManager.undo()
+            XCTAssertEqual(try surface(id), original)
+            doc.undoManager.redo()
+            XCTAssertEqual(parameter.value(in: try surface(id)), values.last)
+            // The default is not stored, so the scene is as before.
+            try doc.setMusicNotesSurface(parameter, value: parameter.standard, layer: id)
+            XCTAssertEqual(try surface(id), original)
+        }
+        XCTAssertTrue(doc.beginMusicNotesSurface(.scale, layer: id))
+        try doc.setMusicNotesSurface(.scale, value: 50, layer: id)
+        doc.undoManager.undo()
+        XCTAssertNil(doc.musicNotesSurfaceDrag)
+        XCTAssertEqual(try surface(id), original)
+        try doc.setMusicNotesSurface(.scale, value: 50, layer: id)
+        try doc.setMusicNotesSurface(.rotation, value: -30, layer: id)
+        // Another image keeps the settings.
+        try await doc.importMusicNotesImage(jpeg, as: .surface, layer: id)
+        XCTAssertEqual(try surface(id).scale, 0.5)
+        XCTAssertEqual(try surface(id).rotation, -30)
+        let saved = await doc.save()
+        XCTAssertTrue(saved)
+        let reopened = try await WSSEditorProjectLoader().load(doc.project.handle.wallpaper)
+        XCTAssertEqual(reopened.document, doc.state.workingModel)
+        try doc.resetMusicNotes(id)
+        XCTAssertNil(doc.musicNotesLayer(id)?.surface)
+    }
+
     func testSurfaceChoicesAndLocalizedActions() async throws {
-        try await doc.importMusicNotesSurface(png, layer: id)
+        try await doc.importMusicNotesImage(png, as: .surface, layer: id)
         for mode in Surface.Mode.allCases {
             try doc.changeMusicNotesSurface(id, name: Surface.text("changeMode")) { $0.mode = mode }
             XCTAssertEqual(try surface(id).mode, mode)
@@ -551,7 +599,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
         // The fixture's base image has moving clouds, omitted from the static canvas.
         try doc.setVisibility(false, layer: XCTUnwrap(doc.identity.layers.first).id)
         let base = await current().images.count
-        try await doc.importMusicNotesSurface(png, layer: id)
+        try await doc.importMusicNotesImage(png, as: .surface, layer: id)
         let first = WSSAssetID(value: try surface(id).image.asset)
         let initial = await current()
         let texture = try XCTUnwrap(initial.images[first]?.texture)
@@ -621,7 +669,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
         host.update(doc)
         XCTAssertEqual(host.surface.player?.elapsed, time)
         let seed = doc.musicNotesLayer(id)?.notes.seed
-        try await doc.importMusicNotesSurface(jpeg, layer: id)
+        try await doc.importMusicNotesImage(jpeg, as: .surface, layer: id)
         let second = WSSAssetID(value: try surface(id).image.asset)
         XCTAssertEqual(seed, doc.musicNotesLayer(id)?.notes.seed)
         let replaced = await current()
@@ -643,7 +691,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
         XCTAssertEqual(duplicate.images.count, base + 1)
         try doc.deleteLayer(other)
         try WSSImageImportTests().image(.jpeg, orientation: 6).write(to: jpeg)
-        try await doc.importMusicNotesSurface(jpeg, layer: id)
+        try await doc.importMusicNotesImage(jpeg, as: .surface, layer: id)
         let normalized = WSSAssetID(value: try surface(id).image.asset)
         let rotated = await current()
         XCTAssertEqual(rotated.images[normalized]?.texture.width, 8)
@@ -660,7 +708,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
 
     func testImportFailureCancellationParametersAndResetAreAtomic() async throws {
         let before = doc.state.workingModel
-        try await doc.importMusicNotesSurface(png, layer: id)
+        try await doc.importMusicNotesImage(png, as: .surface, layer: id)
         let value = try surface(id)
         XCTAssertTrue(value.enabled)
         XCTAssertEqual(value.mode, .modulate)
@@ -682,10 +730,12 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
         let catalog = doc.state.resourceCatalog
         try Data("broken".utf8).write(to: png)
         do {
-            try await doc.importMusicNotesSurface(png, layer: id)
+            try await doc.importMusicNotesImage(png, as: .surface, layer: id)
             XCTFail("Accepted invalid image")
         } catch {}
-        let task = Task { try await self.doc.importMusicNotesSurface(self.jpeg, layer: self.id) }
+        let task = Task {
+            try await self.doc.importMusicNotesImage(self.jpeg, as: .surface, layer: self.id)
+        }
         task.cancel()
         do {
             try await task.value
@@ -712,7 +762,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
     }
 
     func testDuplicateReplaceSaveUndoSaveAsRevertAndDelete() async throws {
-        try await doc.importMusicNotesSurface(png, layer: id)
+        try await doc.importMusicNotesImage(png, as: .surface, layer: id)
         let original = try surface(id)
         try await doc.duplicateLayer(id)
         let other = try XCTUnwrap(doc.selection?.layer)
@@ -720,7 +770,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
         XCTAssertEqual(try surface(other), original)
         XCTAssertEqual(doc.state.sessionAssets.count, 1)
         try doc.changeMusicNotesSurface(other, name: "Disable") { $0.enabled = false }
-        try await doc.importMusicNotesSurface(jpeg, layer: other)
+        try await doc.importMusicNotesImage(jpeg, as: .surface, layer: other)
         let replacement = try surface(other)
         XCTAssertFalse(replacement.enabled)
         XCTAssertTrue(replacement.image.asset.hasSuffix(".jpg"))
@@ -739,7 +789,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
         XCTAssertTrue(doc.state.workingModel.referencedPaths.contains(original.image.asset))
         doc.undoManager.undo()
         XCTAssertEqual(try surface(other), replacement)
-        try await doc.importMusicNotesSurface(png, layer: other)
+        try await doc.importMusicNotesImage(png, as: .surface, layer: other)
         let unsaved = try surface(other)
         let snapshot = try WSSSaveAsSnapshot(
             document: doc.state.workingModel, state: doc.state, source: doc.project.handle,
@@ -754,11 +804,11 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
     }
 
     func testUndoAfterReplacingLastReferenceAndSaving() async throws {
-        try await doc.importMusicNotesSurface(png, layer: id)
+        try await doc.importMusicNotesImage(png, as: .surface, layer: id)
         try doc.changeMusicNotesSurface(id, name: "Off") { $0.enabled = false }
         let first = try surface(id)
         let bytes = try XCTUnwrap(doc.state.sessionAssets[first.image.asset]).read()
-        try await doc.importMusicNotesSurface(jpeg, layer: id)
+        try await doc.importMusicNotesImage(jpeg, as: .surface, layer: id)
         let second = try surface(id)
         let saved = await doc.save()
         XCTAssertTrue(saved)
@@ -783,7 +833,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
     }
 
     func testBackupRestoreSharedDisabledZeroAndUnicodeAfterReplacement() async throws {
-        await doc.chooseMusicNotesSurface(id, texture: .marble)
+        await doc.chooseMusicNotesImage(.surface, id, texture: .marble)
         let a = try surface(id).image.asset
         try await doc.duplicateLayer(id)
         let disabled = try XCTUnwrap(doc.selection?.layer)
@@ -793,7 +843,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
         let zero = try XCTUnwrap(doc.selection?.layer)
         let custom = fixture.root.appendingPathComponent("März 音.jpg")
         try FileManager.default.copyItem(at: jpeg, to: custom)
-        try await doc.importMusicNotesSurface(custom, layer: zero)
+        try await doc.importMusicNotesImage(custom, as: .surface, layer: zero)
         try doc.changeMusicNotesSurface(zero, name: "Zero") { $0.intensity = 0 }
         let b = try surface(zero).image.asset
         let saved = await doc.save()
@@ -829,7 +879,7 @@ final class WSSMusicNotesSurfaceTests: XCTestCase {
         XCTAssertTrue(textures.contains { $0.displayName == "März 音.jpg" })
         XCTAssertEqual(project.document, try WSSSceneDocumentV1.decode(data: Data(manifest.utf8)))
         XCTAssertEqual(
-            project.document.layers.compactMap(\.surfaceImage).map(\.asset).filter { $0 == path }
+            project.document.layers.flatMap(\.noteImages).map(\.asset).filter { $0 == path }
                 .count, 2)
         for name in [path, b] {
             XCTAssertEqual(

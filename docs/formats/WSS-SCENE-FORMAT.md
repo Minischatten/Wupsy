@@ -319,8 +319,9 @@ is also defined in the Starfield contract.
 
 The sortable `musicNotes` layer uses built-in symbol artwork and can optionally reference a surface image. A scene accepts up to sixteen Music Notes layers with 512
 notes together (up to Wupsy 0.9.1: eight layers; earlier readers reject more,
-the format version stays 1). Its `musicNotes.size` accepts 4…512 logical canvas units
-(default 48). The renderer caps the drawn size at 48% of the smaller region
+the format version stays 1). Its `musicNotes.size` accepts 4…1024 logical canvas units
+(default 48, up to Wupsy 0.11.1 at most 512; earlier readers reject larger values). The same range
+applies to the size of single symbols. The renderer caps the drawn size at 48% of the smaller region
 side without changing the saved value. Stage 2.1 adds an optional layer-level
 `path` field. Omission preserves the original WSS-v1 spelling, and explicit null
 is invalid. Stage 3.1
@@ -393,6 +394,10 @@ and unknown enum cases are rejected.
 }
 ```
 
+Two optional numbers place the image on the symbol: `scale` (0.25…4, default 1) and `rotation`
+(−180…180°, counterclockwise, default 0). The editor writes them only when they differ from the default.
+Wupsy 0.11.1 and earlier reject a surface that contains either.
+
 The example shows the initial settings. `intensity` is finite in 0…1. Mapping is `fill` or `stretch`.
 See [surface rendering](../effects/MUSIC-NOTES.md#surface-rendering) for the six mode values.
 The image uses the fixed sampling and encoding fields shown above. A safe project path must resolve to
@@ -415,6 +420,80 @@ and undo history intact. Save, Save As and backup include even disabled referenc
 WSS stays at version 1. The previous strict layer allowlist rejects any `surface`, including disabled or
 zero-intensity configurations. Readers that only know the original five fields may reject the optional
 labels. Removing all surfaces removes this particular compatibility barrier.
+
+### Music Notes relief
+
+The optional layer key `relief` [raises the edges](../effects/MUSIC-NOTES.md#raised-notes) of all symbols
+in every placement. Without it notes are flat and the scene keeps its bytes. All fields except `shadow`,
+`outline` and `pattern` are required, and every field of a present object is. Unknown keys, nulls, invalid types and
+values outside the bounds are rejected, also when disabled or hidden.
+
+```json
+{
+  "relief": {
+    "enabled": true, "profile": "round", "width": 0.11, "height": 0.9, "clef": "separated",
+    "metallic": 1, "gloss": 0.82,
+    "light": { "direction": 125, "intensity": 1, "reflection": 1 },
+    "shadow": { "enabled": true, "distance": 0.03, "softness": 0.03, "opacity": 0.55 },
+    "outline": { "enabled": true, "width": 0.01 },
+    "pattern": {
+      "enabled": true, "kind": "hammered", "form": "engraved",
+      "strength": 0.7, "size": 0.05, "direction": 0
+    }
+  }
+}
+```
+
+| Field | Bounds |
+|---|---|
+| `profile` | `round`, `bevel`, `rim` |
+| `width` | 0.005…0.15 of the note height |
+| `height` | 0…2, 1 is a half-round edge |
+| `clef` | `separated`, `joined` |
+| `metallic`, `gloss` | 0…1 |
+| `light.direction` | 0…360°, counterclockwise from right |
+| `light.intensity`, `light.reflection` | 0…2 |
+| `shadow.distance` | 0…0.08 of the note height, away from the light |
+| `shadow.softness` | 0.002…0.05 of the note height |
+| `shadow.opacity` | 0…1 |
+| `outline.width` | 0…0.03 of the note height, added on every side |
+| `pattern.kind` | `grooves`, `weave`, `hammered`, `diamonds`, `image`, `custom` |
+| `pattern.form` | `raised`, `engraved` |
+| `pattern.strength` | 0…1.5 |
+| `pattern.size` | 0.015…0.15 of the note height, one repetition |
+| `pattern.direction` | −90…90°, counterclockwise, 0 is horizontal for grooves |
+
+The kind `image` uses the brightness of the layer's [surface](#music-notes-surface) image. Without an
+enabled surface the face stays smooth. The kind ignores `size` and `direction`, which are kept.
+
+The kind `custom` uses the optional object `pattern.picture`, whose own values replace `form`, `strength`,
+`size` and `direction` of the pattern. Without it the face stays smooth. It is kept and validated for
+every kind.
+
+```json
+{
+  "picture": {
+    "image": {
+      "asset": "assets/pattern.png", "encoding": "image", "width": 1024, "height": 1024,
+      "uvScale": [1, 1], "filter": "linear", "edge": "clamp", "mipmapped": true
+    },
+    "displayName": "Pattern.png",
+    "form": "raised", "strength": 0.7, "size": 0.4, "direction": 0
+  }
+}
+```
+
+| Field | Bounds |
+|---|---|
+| `image`, `displayName`, `textureID` | as for the [surface](#music-notes-surface); both labels are optional |
+| `form`, `strength` | as for the pattern |
+| `size` | 0.1…2, height of the upright image as a share of the note height |
+| `direction` | −180…180°, counterclockwise |
+
+The picture is the only asset of `relief` and belongs to the scene resources and the shared image budget
+like a surface image. WSS stays at version 1. Wupsy 0.11.1 and earlier reject any scene with
+`relief`, even a disabled one, and any note size above 512. Removing the key and keeping sizes up to 512
+removes this barrier.
 
 ## Path groups
 

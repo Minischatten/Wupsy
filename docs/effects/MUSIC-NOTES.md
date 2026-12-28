@@ -24,7 +24,7 @@ geometry in logical canvas coordinates, and preserves the staff spacing.
 | Field | Default | Bounds |
 |---|---|---|
 | `count` | 12 | Integer 0…128 |
-| `size` | 48 | 4…512 logical units, further capped at 48% of the smaller region side at draw time |
+| `size` | 48 | 4…1024 logical units (up to Wupsy 0.11.1: 512), further capped at 48% of the smaller region side at draw time |
 | `color` | white | SDR sRGB `red`, `green`, `blue` components in 0…1 |
 | `opacity` | 0.85 | 0…1 |
 | `direction` | 90 | 0…360°, counterclockwise from right |
@@ -38,9 +38,10 @@ geometry in logical canvas coordinates, and preserves the staff spacing.
 | `symbols` | quarter, eighth, double | Nonempty ordered array of unique IDs from `quarter`, `eighth`, `double`, `trebleClef` |
 
 A 512-unit draw in a region-capped mode requires both region sides to be at least roughly 1067
-logical units. The requested size remains in the manifest even when the
+logical units, a 1024-unit draw roughly 2134. The requested size remains in the manifest even when the
 region limits the drawn size. The same 64-pixel atlas tiles are filtered
-when enlarged, so very large silhouettes can look softer.
+when enlarged, so very large flat silhouettes can look softer. [Raised notes](#raised-notes)
+use finer contours of their own.
 
 All configuration fields except the four motion overrides are required.
 Omitted overrides use the original values above. Unknown fields, nulls and invalid
@@ -111,6 +112,10 @@ offset from the center by (min(1,r), min(1,1/r)), where r is symbol aspect (clef
 by image aspect. Rotation, perspective and signed spin width transform the quad with its texture.
 Both depth sides use the note layer's image. Staff lines and the depth target are independent.
 
+Optional image size (25–400%) and rotation (−180…180°, counterclockwise) apply around the note center before
+the mapping. Outside of its bounds the image then repeats mirrored. At the defaults of 100% and 0° nothing is stored
+and sampling is unchanged. All six modes and the texture brightness pattern use the same transform.
+
 Let b be note RGB, h the existing atlas coverage times fade and opacity, s the intensity and (p,a)
 the filtered premultiplied RGBA sample. Use the existing color space without extra linearization.
 For brightness y use the dot product of clamped unpremultiplied RGB (guard zero alpha) with
@@ -132,7 +137,8 @@ Count the base only once if shared with a compatible image layer. Admission incl
 and does not reserve Metal storage. Preparation with active surfaces also checks actual image allocations
 including mips against the budget alongside existing resources.
 
-Only visible, enabled surfaces with positive intensity and drawable symbols require the textured
+Only visible, enabled surfaces with drawable symbols and either positive intensity or an active
+[texture brightness pattern](#surface-patterns) require the textured
 pipeline pair and image binding. Check single-symbol opacity or positive count and note opacity.
 Transient fades and edge-on frames do not change demand. Compatible immutable images share an entry
 within the prepared resource set. Filter premultiplied pixels linearly across texels and mip levels
@@ -163,6 +169,147 @@ and fixed constants. No input artwork, random state, downloads or additional pac
 Compare generated files with the checked-in resources before considering any update. AppKit PNG
 encoding may vary across system versions. Builds use the checked-in files directly. The picker caches
 small ImageIO thumbnails on the CPU. The catalog ID only controls labeling after import.
+
+## Raised notes
+
+The optional layer object [`relief`](../formats/WSS-SCENE-FORMAT.md#music-notes-relief) gives all symbols
+of a layer raised edges and a lit material (German interface name: Plastische Wirkung). It is off without
+the key. Flat notes keep the atlas, their shaders and their exact
+pixels, also beside raised layers.
+
+Binding design decisions for 0.12.0:
+
+- Two treble clefs. The one whose lines pass over and under each other (`separated`) is the default,
+  the connected one (`joined`) stays available.
+- Three edge profiles: round, bevelled and raised rim.
+- An artificial environment reflection. The Slime light is not offered for notes, Slime is unchanged.
+- Shadow and thicker outline are independent options, both off by default.
+- Color, metallic effect and gloss are independent. Light is set per layer. All six image modes combine
+  with the relief. Small notes become calmer automatically.
+- Five material presets: gold, silver, copper, lacquer and matte.
+- Five surface patterns and one from an own image, raised or engraved. The face is smooth by default.
+
+### Inspector
+
+The collapsible group **Raised Effect** (**Plastische Wirkung**) follows the surface group in every
+placement. Only its switch shows while the relief is off. The first activation creates the default
+settings and applies gold. Turning it off sets `enabled` to false and keeps everything else, so the next
+activation returns the same look. The clef choice shows only while a treble clef is selected, shadow and
+outline settings only while the option is on. The same applies to the surface pattern, whose size and
+direction show only for patterns that have them.
+
+Shares appear in percent of the stored value. Every number has a field, a reset button while it differs
+from its default, and a slider except for the light direction, which has the direction grid.
+
+| Setting | Range | Default |
+|---|---|---|
+| Metallic effect, gloss | 0–100% | 100%, 82% |
+| Edge width | 0.5–15% of the note height | round 11%, bevelled 3%, raised rim 4.5% |
+| Edge height | 0–200% | 90% |
+| Light direction | 0–360° | 125° |
+| Light intensity, reflection | 0–200% | 100% |
+| Shadow opacity, distance, softness | 0–100%, 0–8%, 0.2–5% | 55%, 3%, 3% |
+| Added outline thickness | 0–3% | 1% |
+| Pattern strength | 0–150% | 70%, texture brightness 100% |
+| Pattern size | 1.5–15% of the note height | 5% |
+| Pattern direction | −90…90° | grooves and weave 45°, hammered and diamonds 0° |
+| Custom image: strength, size, direction | 0–150%, 10–200% of the note height, −180…180° | 70%, 40%, 0° |
+
+Choosing a profile changes an edge width that still has the default of the previous profile. An own
+width stays. Choosing a pattern does the same with its strength, size, direction and appearance. Grooves
+and hammered start engraved, the others raised.
+
+**Custom Image** (**Eigenes Bild**) shows a preview, Choose or Replace, Remove, and values of its own. The
+choice offers the six [bundled textures](#bundled-texture-sources) and own files, like the surface. Image
+and values stay while another pattern is chosen and are independent of the surface image.
+
+Choosing the entry without a stored image opens the choice at once. Pattern and image change together in one
+Undo step after a successful import. Until then, and after Cancel or a rejected file, the previous pattern
+stays. After Remove the notes are smooth, a hint says so, and the button offers a new choice.
+
+Presets are starting values and are not stored. The menu shows the preset whose values the layer has
+now, otherwise **Individual**.
+
+| Preset | Color (RGB) | Metallic | Gloss |
+|---|---|---|---|
+| Gold | 0.89, 0.66, 0.26 | 100% | 82% |
+| Silver | 0.86, 0.87, 0.89 | 100% | 85% |
+| Copper | 0.86, 0.50, 0.35 | 100% | 80% |
+| Lacquer | unchanged | 0% | 95% |
+| Matte | unchanged | 0% | 10% |
+
+A preset sets the existing note color of the current placement. Linear and path notes, the free symbol
+and the attached symbol each keep a color of their own, as before. The relief itself applies to all.
+
+**Reset Raised Effect** restores the defaults above and keeps it on, without touching the color or any
+other note setting. **Reset to Defaults** of the whole layer removes the relief. A slider drag is one Undo step.
+Changes to these settings reuse prepared motifs.
+
+### Motif fields
+
+`MusicNotesContours.json` holds the contours: ellipses, polygons and strokes, and for the separated clef
+a center line with width and level. `WSSReliefField` turns any coverage mask into a field and knows
+nothing about notes, so other shapes such as letters can use it. Each texel holds the signed distance
+to the contour, a bulge and its slope. Only the separated clef has a height rule of its own and a second
+texture with the distance to the whole shape, the shading at crossings and the distance to the upper line.
+
+A motif is 512 texels high plus a margin of 10%, in a tile fitted to its bounds, with a full mip chain in
+`rgba16Snorm`. Fields of 1024 texels showed no convincing gain for notes of 2048 drawn pixels but need
+four times the memory. All four motifs with the separated clef take about 11.8 MiB together. Scenes prepare only the
+motifs they draw, off the main thread, and share them process-wide while any scene uses them. The scene
+texture budget counts them. Settings changes reuse prepared motifs. A new motif, or the first combination
+with an image, triggers the usual preparation.
+
+### Surface patterns
+
+`WSSReliefPattern` holds grooves, weave, hammered, diamonds, texture brightness and custom images. It works on places in
+shape units and knows nothing about notes, like the fields, so other shapes such as letters can use it.
+
+A pattern adds its slope to that of the edge before the light, so highlights, reflections, material and
+color react to it. It starts within the edge, which keeps its shape, and only inside a raised rim. Engraved
+patterns use the negative slope. Hollows get a little darker. Lines narrower than one repetition stay
+smooth. The pattern turns with the note while the light stays.
+
+Below 7 pixels per repetition a pattern fades out evenly and is gone at 3. The pixel size comes from the
+drawn note, so perspective, turns and the resolution are included. Slopes are also averaged over about a
+pixel.
+
+Grooves, weave and diamonds are computed in the shader. Hammered reads a repeating tile of 16 × 16
+irregular dents with 32 texels each (`rgba16Snorm` with mips, about 2.7 MiB). It is computed once, shared
+process-wide while any scene draws the pattern, and counted in the texture budget. Direct computation
+looked the same but added about 0.85 ms instead of 0.06 ms GPU time per frame (96 notes, 1440p, M4 Max).
+
+Texture brightness takes the height from the surface image, including its size and rotation. It needs an
+enabled image and works at an image intensity of 0, where only the structure shows. Images have 8 bits per
+channel, so soft gradients can show fine steps when enlarged.
+
+A custom image is drawn like hammered, from a tile (`WSSReliefTile`). `WSSPictureTile` converts it once
+during preparation, off the main thread: brightness becomes height, transparent places are low, the longer
+side has 512 texels. Contrast is evened out between the 1st and 99th percentile, and slopes are scaled so that
+the steepest places with structure match those of hammered. Even ground does not count, and noise of a nearly even
+image stays low. Tiles take at most 2.7 MiB, are shared by content and counted in the texture budget. The
+stored image is charged like a surface image. Only the tile is on the GPU.
+
+The image stands upright around the middle of the note's bounds and repeats mirrored, which avoids breaks
+at its borders. Lettering is therefore reversed in every other repetition, and an image with an overall
+gradient shows a crease where it turns. Narrow strokes show the image as well. For the fade-out one
+repetition counts as eight, a typical size of details.
+
+Patterns have their own shader variants, custom images another one, prepared only where a scene uses them.
+Changing pattern values reuses everything. The first pattern of a scene, another image and the change
+to or from a custom image trigger the usual preparation without new motif fields.
+
+### Shading
+
+The edge profile follows from distance and stroke radius. Where a stroke is too thin for the profile, it
+changes smoothly to a round one, so narrow parts do not flicker. The normal turns with the note, the
+light and the reflected surroundings stay fixed on screen. Gloss is reduced where the normal varies
+within a pixel. Color modes of the image change the material color, mask modes also shape the shadow.
+
+Shadow and thicker outline enlarge the drawn quad and take part in the fade at the region edge and along
+a path. All draws stay instanced, without additional passes.
+
+A note has no real thickness. Turned to the side it becomes a line, as the flat note does.
 
 ## Static Canvas display
 
@@ -676,7 +823,7 @@ single mode. Their defaults are quarter note, 48 logical units, white and
   defaults to the center of the movement region. The Canvas draws the neutral
   symbol and supports picking and dragging it, with one Undo step per drag.
   The Inspector also accepts X/Y coordinates. Moving the symbol leaves the
-  movement region and stored path unchanged. The full 4…512 size range applies
+  movement region and stored path unchanged. The full 4…1024 size range applies
   without the region cap.
 - **Attached.** The optional `anchorPosition` is a finite percent in 0…100,
   default 50. It follows the authored order, independent of travel direction.
@@ -870,8 +1017,8 @@ them. Omitted, disabled and enabled 100%/100% settings use the original geometry
 and renderer behavior. Older strict readers reject this optional field.
 
 The Metal path shader multiplies the usual drawn symbol size by the local
-factor and still caps the result at 512 units and 48% of the smaller region
-side. Hover amplitude uses the resulting symbol size. The path position,
+factor and still caps the result at 48% of the smaller region side and at 512
+units, or at the configured size where that is larger. Hover amplitude uses the resulting symbol size. The path position,
 travel speed and rocking angles are unchanged. The shader receives a
 16-byte uniform vector; no new textures, pipelines, instance data or draw
 calls are required.

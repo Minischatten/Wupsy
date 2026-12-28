@@ -6,7 +6,9 @@ extension WSSMusicNotesLayer {
     }
 
     var activeSurface: WSSMusicNotesSurface? {
-        guard let surface, surface.enabled, surface.intensity > 0, drawsSymbols else { return nil }
+        guard let surface, surface.enabled, drawsSymbols,
+            surface.intensity > 0 || activePattern?.kind == .image
+        else { return nil }
         return surface
     }
 }
@@ -33,9 +35,31 @@ final class WSSMusicNotesRenderer {
     }
     private let plain: Pipelines
     private let textured: Pipelines?
+    private let raised: [WSSMusicNotesReliefDemand.Variant: Pipelines]
+    let hammered: WSSReliefTile?
+    /// Set once while the resources of a scene are prepared.
+    private(set) var pictures: [WSSAssetID: WSSReliefTile] = [:]
+    let motifs: [WSSMusicNotesMotif: WSSMusicNotesPreparedMotif]
+    let reliefDemand: WSSMusicNotesReliefDemand
     private let instances: [UInt32: MTLBuffer]
 
-    var textureBytes: Int { atlas.allocatedSize }
+    var textureBytes: Int {
+        motifs.values.reduce(
+            atlas.allocatedSize + (hammered?.texture.allocatedSize ?? 0) + pictureBytes
+        ) { $0 + $1.textureBytes }
+    }
+    private var pictureBytes: Int {
+        // Files with the same content share a tile.
+        Dictionary(pictures.values.map { (ObjectIdentifier($0), $0.texture.allocatedSize) }) {
+            first, _ in first
+        }.values.reduce(0, +)
+    }
+
+    /// Takes the tiles of all pictures drawn as patterns and returns their bytes.
+    func adopt(_ pictures: [WSSAssetID: WSSReliefTile]) -> Int {
+        self.pictures = pictures
+        return pictureBytes
+    }
     var bufferBytes: Int { instances.values.reduce(0) { $0 + $1.length } }
 
     struct PreparedPath {
@@ -105,8 +129,14 @@ final class WSSMusicNotesRenderer {
         }
         self.atlas = atlas
 
-        func pipelines(surface: Bool) throws -> Pipelines {
-            let source = surface ? "#define NOTE_SURFACE 1\n" + Self.shader : Self.shader
+        func pipelines(
+            surface: Bool, relief: Bool = false, pattern: Bool = false, picture: Bool = false
+        ) throws -> Pipelines {
+            let source =
+                (surface ? "#define NOTE_SURFACE 1\n" : "")
+                + (relief ? "#define NOTE_RELIEF 1\n" : "")
+                + (pattern ? "#define NOTE_PATTERN 1\n" : "")
+                + (picture ? "#define NOTE_PICTURE 1\n" : "") + Self.shader
             let library = try device.makeLibrary(source: source, options: nil)
             let render = MTLRenderPipelineDescriptor()
             render.vertexFunction = library.makeFunction(name: "musicNoteQuad")
@@ -126,6 +156,19 @@ final class WSSMusicNotesRenderer {
         }
         plain = try pipelines(surface: false)
         textured = needsSurfaces ? try pipelines(surface: true) : nil
+        let demand = WSSMusicNotesReliefDemand(scene: scene)
+        reliefDemand = demand
+        raised = try Dictionary(
+            uniqueKeysWithValues: demand.variants.map {
+                (
+                    $0,
+                    try pipelines(
+                        surface: $0.textured, relief: true, pattern: $0.patterned,
+                        picture: $0.pictured)
+                )
+            })
+        hammered = demand.hammered ? try WSSReliefTile.hammered(device: device) : nil
+        motifs = try WSSMusicNotesPreparedMotif.prepare(demand.motifs, device: device)
 
         var buffers: [UInt32: MTLBuffer] = [:]
         for case .musicNotes(let layer) in scene.layers where buffers[layer.notes.seed] == nil {
@@ -137,6 +180,13 @@ final class WSSMusicNotesRenderer {
             buffers[layer.notes.seed] = buffer
         }
         instances = buffers
+    }
+
+    private struct SurfaceUniforms {
+        /// Mode, intensity, image aspect, fill.
+        var values: SIMD4<Float>
+        /// Inverse turn and scale of the image, and whether there is any.
+        var turn: SIMD4<Float>
     }
 
     private struct Uniforms {
@@ -156,19 +206,34 @@ final class WSSMusicNotesRenderer {
         let single = layer.singleSymbol
         guard let buffer = instances[notes.seed], layer.drawsSymbols else { return }
         let pipelines: Pipelines
+        let relief = layer.activeRelief
         if let surface = layer.activeSurface {
-            guard let textured, let image = images[WSSAssetID(value: surface.image.asset)] else {
+            guard let textured = relief == nil ? textured : raised[layer.reliefVariant],
+                let image = images[WSSAssetID(value: surface.image.asset)]
+            else {
                 assertionFailure("Missing prepared note surface")
                 return
             }
             pipelines = textured
-            var settings = SIMD4<Float>(
-                surface.mode.shaderIndex, Float(surface.intensity),
-                Float(surface.image.width) / Float(surface.image.height),
-                surface.mapping == .fill ? 1 : 0)
-            encoder.setFragmentBytes(&settings, length: MemoryLayout<SIMD4<Float>>.stride, index: 1)
+            let turn = Float(surface.rotation ?? 0) * .pi / 180
+            let scale = Float(surface.scale ?? 1)
+            var settings = SurfaceUniforms(
+                values: SIMD4(
+                    surface.mode.shaderIndex, Float(surface.intensity),
+                    Float(surface.image.width) / Float(surface.image.height),
+                    surface.mapping == .fill ? 1 : 0),
+                turn: SIMD4(
+                    cos(turn) / scale, sin(turn) / scale, 0, turn != 0 || scale != 1 ? 1 : 0))
+            encoder.setFragmentBytes(
+                &settings, length: MemoryLayout<SurfaceUniforms>.stride, index: 1)
             encoder.setFragmentTexture(image.texture, index: 1)
             encoder.setFragmentSamplerState(image.sampler, index: 0)
+        } else if relief != nil {
+            guard let raised = raised[layer.reliefVariant] else {
+                assertionFailure("Missing prepared note relief")
+                return
+            }
+            pipelines = raised
         } else {
             pipelines = plain
         }
@@ -228,8 +293,8 @@ final class WSSMusicNotesRenderer {
             if let perspective = layer.activePerspective {
                 let factors = perspective.factors
                 let limit = min(
-                    WSSMusicNotesLayer.sizeRange.upperBound, min(region.width, region.height) * 0.48
-                )
+                    max(notes.size, WSSMusicNotesLayer.perspectiveSizeLimit),
+                    min(region.width, region.height) * 0.48)
                 uniforms.perspective = .init(factors.x, factors.y, limit, 1)
             }
             let timing = PreparedPath.timing(
@@ -259,6 +324,7 @@ final class WSSMusicNotesRenderer {
         encoder.setVertexBuffer(buffer, offset: 0, index: 1)
         encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 0)
         encoder.setFragmentTexture(atlas, index: 0)
+        if let relief { bind(relief, pattern: layer.activePattern, encoder: encoder) }
         encoder.drawPrimitives(
             type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: instanceCount)
     }
@@ -268,6 +334,10 @@ final class WSSMusicNotesRenderer {
     private static let shader = """
         #include <metal_stdlib>
         using namespace metal;
+
+        #ifdef NOTE_RELIEF
+        \(reliefShader)
+        #endif
 
         struct NotesUniforms {
             float4 projection, region, phase, color, shape;
@@ -297,16 +367,36 @@ final class WSSMusicNotesRenderer {
             return float3(corner.x, 1.0 - corner.y, symbol == 3 ? 0.5 : 1.0);
         }
 
-        float4 shadeNote(float3 base, float alpha, float3 coordinates, float4 settings,
-                         texture2d<float> image, sampler filtering) {
+        struct SurfaceSettings { float4 values, turn; };
+
+        float2 noteImagePlace(float3 coordinates, SurfaceSettings settings) {
             float2 uv = coordinates.xy;
-            if (settings.w > 0) {
-                float ratio = coordinates.z / settings.z;
+            if (settings.turn.w > 0) {
+                float2 aspect = float2(coordinates.z, 1);
+                float2 p = (uv - 0.5) * aspect, t = settings.turn.xy;
+                uv = 0.5 + float2(t.x * p.x - t.y * p.y, t.y * p.x + t.x * p.y) / aspect;
+            }
+            if (settings.values.w > 0) {
+                float ratio = coordinates.z / settings.values.z;
                 uv = 0.5 + (uv - 0.5) * min(float2(1), float2(ratio, 1.0 / ratio));
             }
-            float4 p = image.sample(filtering, uv);
-            int mode = int(settings.x);
-            float strength = settings.y;
+            return uv;
+        }
+
+        // Every other repetition is mirrored, so any image continues without a seam.
+        float2 mirroredPlace(float2 uv) { return 1 - abs(1 - (uv - 2 * floor(uv * 0.5))); }
+
+        float4 shadeNote(float3 base, float alpha, float3 coordinates, SurfaceSettings settings,
+                         texture2d<float> image, sampler filtering) {
+            float2 uv = noteImagePlace(coordinates, settings);
+            float4 p;
+            if (settings.turn.w > 0) {
+                p = image.sample(filtering, mirroredPlace(uv), gradient2d(dfdx(uv), dfdy(uv)));
+            } else {
+                p = image.sample(filtering, uv);
+            }
+            int mode = int(settings.values.x);
+            float strength = settings.values.y;
             // Both the mip chain and interpolation operate on premultiplied samples.
             constexpr float3 weights = float3(0.2126, 0.7152, 0.0722);
             if (mode >= 5) {
@@ -329,11 +419,18 @@ final class WSSMusicNotesRenderer {
         }
         #endif
 
+        #ifdef NOTE_RELIEF
+        \(reliefLight)
+        #endif
+
         struct NoteVertex {
             float4 position [[position]];
             float2 uv, local;
         #ifdef NOTE_SURFACE
             float3 coordinates;
+        #endif
+        #ifdef NOTE_RELIEF
+            ReliefVertex relief;
         #endif
         };
 
@@ -341,6 +438,9 @@ final class WSSMusicNotesRenderer {
             uint vertexID [[vertex_id]], uint instanceID [[instance_id]],
             constant NotesUniforms &u [[buffer(0)]],
             device const float4 *instances [[buffer(1)]]
+        #ifdef NOTE_RELIEF
+            , constant ReliefUniforms &relief [[buffer(5)]]
+        #endif
         ) {
             constexpr float turn = 6.28318530718;
             float4 note = instances[instanceID / 4];
@@ -353,38 +453,65 @@ final class WSSMusicNotesRenderer {
             float2 center = fract(position) * span;
             float2 alternate = select(span, -span, center >= span * 0.5);
             center += alternate * float2(tile & 1, tile >> 1);
+        #ifdef NOTE_RELIEF
+            float extent = size * relief.material.w;
+        #else
             float extent = size * 0.708;
+        #endif
             if (any(center + extent <= 0.0) || any(center - extent >= span)) {
-                return {float4(2, 2, 0, 1), float2(0), float2(0)};
+                NoteVertex none = {};
+                none.position = float4(2, 2, 0, 1);
+                return none;
             }
 
             float2 corner = float2(vertexID & 1, vertexID >> 1);
             uint symbol = musicSymbol(note.z, u);
+            float angle = u.shape.z * 0.32 * sin(turn * (note.w + u.phase.w));
+        #ifdef NOTE_RELIEF
+            ReliefVertex raised = reliefVertex(symbol, corner, angle, float2(1, 0), size, relief);
+        #endif
             float2 offset = (corner - 0.5) * size;
             if (symbol == 3) offset.x *= 0.5;
-            float angle = u.shape.z * 0.32 * sin(turn * (note.w + u.phase.w));
             float c = cos(angle), s = sin(angle);
             float2 local = center + float2(c * offset.x - s * offset.y, s * offset.x + c * offset.y);
             float2 clip = ((local + u.region.xy) / u.projection.xy * 2.0 - 1.0) / u.projection.zw;
             float2 uv = musicSymbolUV(symbol, corner);
+            NoteVertex out;
+            out.position = float4(clip, 0, 1);
+            out.uv = uv;
+            out.local = local;
         #ifdef NOTE_SURFACE
-            return {float4(clip, 0, 1), uv, local, noteCoordinates(symbol, corner)};
-        #else
-            return {float4(clip, 0, 1), uv, local};
+            out.coordinates = noteCoordinates(symbol, corner);
         #endif
+        #ifdef NOTE_RELIEF
+            out.relief = raised;
+        #endif
+            return out;
         }
 
         fragment float4 musicNoteColor(
             NoteVertex in [[stage_in]], constant NotesUniforms &u [[buffer(0)]],
         #ifdef NOTE_SURFACE
-            constant float4 &settings [[buffer(1)]], texture2d<float> image [[texture(1)]],
+            constant SurfaceSettings &settings [[buffer(1)]], texture2d<float> image [[texture(1)]],
             sampler filtering [[sampler(0)]],
+        #endif
+        #ifdef NOTE_RELIEF
+            constant ReliefUniforms &relief [[buffer(5)]],
+            ReliefTextures fields,
         #endif
             texture2d<float> atlas [[texture(0)]]
         ) {
             constexpr sampler sampleAtlas(coord::normalized, address::clamp_to_edge, filter::linear);
             float2 edge = min(in.local, u.region.zw - in.local);
             float fade = smoothstep(0.0, u.shape.x * 0.14, min(edge.x, edge.y));
+        #ifdef NOTE_RELIEF
+        #ifdef NOTE_SURFACE
+            return shadeRelief(in.relief, u.color.rgb, fade * u.color.a, relief, fields,
+                               in.coordinates, settings, image, filtering);
+        #else
+            return shadeRelief(in.relief, u.color.rgb, fade * u.color.a, relief, fields);
+        #endif
+        #endif
             float alpha = atlas.sample(sampleAtlas, in.uv).r * fade * u.color.a;
         #ifdef NOTE_SURFACE
             return shadeNote(u.color.rgb, alpha, in.coordinates, settings, image, filtering);
@@ -400,6 +527,9 @@ final class WSSMusicNotesRenderer {
         #ifdef NOTE_SURFACE
             float3 coordinates;
         #endif
+        #ifdef NOTE_RELIEF
+            ReliefVertex relief;
+        #endif
         };
 
         struct NoteDepth {
@@ -414,6 +544,9 @@ final class WSSMusicNotesRenderer {
             device const float4 *samples [[buffer(2)]],
             constant uint2 &counts [[buffer(3)]],
             constant NoteDepth &depth [[buffer(4)]]
+        #ifdef NOTE_RELIEF
+            , constant ReliefUniforms &relief [[buffer(5)]]
+        #endif
         ) {
             constexpr float turn = 6.28318530718;
             float4 note = instances[instanceID];
@@ -435,7 +568,9 @@ final class WSSMusicNotesRenderer {
                     }
                     uint side = 1 + ((depth.section.y >> section) & 1);
                     if (side != depth.section.z) {
-                        return {float4(2, 2, 0, 1), float2(0), 0.0};
+                        PathVertex none = {};
+                        none.position = float4(2, 2, 0, 1);
+                        return none;
                     }
                 }
                 if (u.perspective.w > 0) {
@@ -465,16 +600,15 @@ final class WSSMusicNotesRenderer {
 
             float2 corner = float2(vertexID & 1, vertexID >> 1);
             uint symbol = musicSymbol(note.z, u);
-            float2 offset = (corner - 0.5) * size;
-            if (symbol == 3) offset.x *= 0.5;
             float angle = u.shape.z * 0.32 * sin(turn * (note.w + u.phase.w));
+            float2 turned = float2(1, 0);
             if (fixedPosition && u.shape.y != 0.0) {
                 float spin = turn * u.shape.y;
                 if (u.shape.w > 0) {
                     // A signed width projects both faces with unchanged UVs.
                     // The composition encoder disables back-face culling.
                     float phase = abs(u.shape.y);
-                    offset.x *= phase == 0.25 || phase == 0.75 ? 0.0 : cos(spin);
+                    turned = float2(phase == 0.25 || phase == 0.75 ? 0.0 : cos(spin), sin(spin));
                 } else {
                     angle += spin;
                 }
@@ -482,28 +616,52 @@ final class WSSMusicNotesRenderer {
             if (fixedPosition && u.motion.w > 0 && counts.y > 0) {
                 angle += atan2(tangent.y, tangent.x);
             }
+        #ifdef NOTE_RELIEF
+            ReliefVertex raised = reliefVertex(symbol, corner, angle, turned, size, relief);
+        #endif
+            float2 offset = (corner - 0.5) * size;
+            if (symbol == 3) offset.x *= 0.5;
+            offset.x *= turned.x;
             float c = cos(angle), s = sin(angle);
             float2 local = center + float2(c * offset.x - s * offset.y, s * offset.x + c * offset.y);
             float2 clip = ((local + u.region.zw + u.region.xy) / u.projection.xy * 2.0 - 1.0)
                 / u.projection.zw;
             float2 uv = musicSymbolUV(symbol, corner);
             float fade = u.phase.y > 0 ? smoothstep(0.0, max(u.phase.y, 1e-7), min(travel, 1.0 - travel)) : 1.0;
+            PathVertex out;
+            out.position = float4(clip, 0, 1);
+            out.uv = uv;
+            out.fade = fade;
         #ifdef NOTE_SURFACE
-            return {float4(clip, 0, 1), uv, fade, noteCoordinates(symbol, corner)};
-        #else
-            return {float4(clip, 0, 1), uv, fade};
+            out.coordinates = noteCoordinates(symbol, corner);
         #endif
+        #ifdef NOTE_RELIEF
+            out.relief = raised;
+        #endif
+            return out;
         }
 
         fragment float4 musicNotePathColor(
             PathVertex in [[stage_in]], constant NotesUniforms &u [[buffer(0)]],
         #ifdef NOTE_SURFACE
-            constant float4 &settings [[buffer(1)]], texture2d<float> image [[texture(1)]],
+            constant SurfaceSettings &settings [[buffer(1)]], texture2d<float> image [[texture(1)]],
             sampler filtering [[sampler(0)]],
+        #endif
+        #ifdef NOTE_RELIEF
+            constant ReliefUniforms &relief [[buffer(5)]],
+            ReliefTextures fields,
         #endif
             texture2d<float> atlas [[texture(0)]]
         ) {
             constexpr sampler sampleAtlas(coord::normalized, address::clamp_to_edge, filter::linear);
+        #ifdef NOTE_RELIEF
+        #ifdef NOTE_SURFACE
+            return shadeRelief(in.relief, u.color.rgb, in.fade * u.color.a, relief, fields,
+                               in.coordinates, settings, image, filtering);
+        #else
+            return shadeRelief(in.relief, u.color.rgb, in.fade * u.color.a, relief, fields);
+        #endif
+        #endif
             float alpha = atlas.sample(sampleAtlas, in.uv).r * in.fade * u.color.a;
         #ifdef NOTE_SURFACE
             return shadeNote(u.color.rgb, alpha, in.coordinates, settings, image, filtering);

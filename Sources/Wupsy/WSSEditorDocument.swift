@@ -234,7 +234,19 @@ import SwiftUI
             layer: WSSLayerID, parameter: WSSMusicNotesLayer.MotionParameter, original: Double?
         )?
     var musicNotesIntensityDrag: (layer: WSSLayerID, original: Double)?
+    /// An open slider drag of the surface image: the model before it, for one Undo step.
+    var musicNotesSurfaceDrag:
+        (
+            layer: WSSLayerID, parameter: WSSMusicNotesSurface.Parameter,
+            original: WSSSceneDocumentV1
+        )?
     var musicNotesStaffOpacityDrag: (layer: WSSLayerID, opacity: Float)?
+    /// An open slider drag of the raised notes: the model before it, for one Undo step.
+    var musicNotesReliefDrag:
+        (
+            layer: WSSLayerID, parameter: WSSMusicNotesRelief.Parameter,
+            original: WSSSceneDocumentV1
+        )?
     var finishCanvasInteraction: (() -> Void)?
     private var previewModel: WSSSceneDocumentV1
     private let permitsResourceReuse: Bool
@@ -445,6 +457,12 @@ import SwiftUI
             {
                 return true
             }
+            if let drag = self.musicNotesReliefDrag, drag.original != self.state.workingModel {
+                return true
+            }
+            if let drag = self.musicNotesSurfaceDrag, drag.original != self.state.workingModel {
+                return true
+            }
             return self.canvasTransform.map { $0.model != self.state.workingModel } ?? false
         }
         undoManager.finishInteraction = { [weak self] in
@@ -462,6 +480,8 @@ import SwiftUI
             self?.endMusicNotesStaffOpacity()
             self?.endMusicNotesMotion()
             self?.endMusicNotesIntensity()
+            self?.endMusicNotesRelief()
+            self?.endMusicNotesSurface()
         }
         undoManager.interceptUndo = { [weak self] in
             guard let self, pathDrawing != nil else { return false }
@@ -730,6 +750,8 @@ import SwiftUI
         endMusicNotesStaffOpacity()
         endMusicNotesMotion()
         endMusicNotesIntensity()
+        endMusicNotesRelief()
+        endMusicNotesSurface()
         return true
     }
     func setParameter(
@@ -1222,7 +1244,7 @@ import SwiftUI
             }
             if image.effects.isEmpty { section(.effects, "Effects", [.init(.count, "0")]) }
         case .musicNotes:
-            if let image = dto.surfaceImage {
+            for image in dto.noteImages {
                 section(.imageAsset, "Image asset", Self.assetRows(image.asset, image))
             }
         case .starfield, .fog, .particles, .bubbles, .slime, .slimePuddle: break
@@ -1268,7 +1290,9 @@ import SwiftUI
             for path in paths {
                 let owners = state.workingModel.layers.enumerated().compactMap {
                     l, node -> String? in
-                    if node.surfaceImage?.asset == path { return layerNames[l] }
+                    if node.noteImages.contains(where: { $0.asset == path }) {
+                        return layerNames[l]
+                    }
                     guard case .image(let image) = node.content else { return nil }
                     if image.asset == path
                         || image.effects.contains(where: {

@@ -107,9 +107,11 @@ import XCTest
         _ input: NSTextField, _ editor: NSTextView, shown: String, line: UInt = #line
     ) {
         XCTAssertEqual(input.stringValue, shown, line: line)
-        XCTAssertFalse(window.firstResponder === editor, "The field can be left", line: line)
         XCTAssertNotEqual(doc.hasRejectedDraft?(), true, line: line)
         XCTAssertNotEqual(doc.hasInputDraft?(), true, line: line)
+        // Return keeps the focus in the field.
+        XCTAssertTrue(window.makeFirstResponder(nil), "The field can be left", line: line)
+        XCTAssertFalse(window.firstResponder === editor, line: line)
     }
 
     // MARK: Confirmation, undo and redo
@@ -126,7 +128,7 @@ import XCTest
         XCTAssertEqual(configuration.speed, 0.5)
         XCTAssertEqual(configuration.dropInterval, 9.441, accuracy: 0.0005)
         XCTAssertEqual(input.stringValue, WSSEditorDocument.adjustmentNumber(0.5))
-        XCTAssertFalse(window.firstResponder === editor)
+        XCTAssertTrue(window.firstResponder === editor, "Return keeps the focus")
         XCTAssertTrue(window.makeFirstResponder(try field("dropInterval")))
         XCTAssertEqual(
             try field("dropInterval").stringValue, WSSEditorDocument.adjustmentNumber(9.441))

@@ -202,7 +202,7 @@ import XCTest
         XCTAssertNil(input(window.contentView!))
         let source = lab.root.appendingPathComponent("texture.png")
         try WSSNativeSceneTests().png().write(to: source)
-        try await doc.importMusicNotesSurface(source, layer: id)
+        try await doc.importMusicNotesImage(source, as: .surface, layer: id)
         try await settle()
         XCTAssertTrue(hasLabel(WSSMusicNotesText.text("texture.replace")))
         XCTAssertTrue(hasLabel(WSSMusicNotesSurface.text("remove")))

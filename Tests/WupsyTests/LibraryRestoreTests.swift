@@ -1,3 +1,4 @@
+import AppKit
 import CArchive
 import Darwin
 import XCTest
@@ -675,6 +676,52 @@ final class LibraryRestoreTests: XCTestCase {
         let decoded = try WSSSceneDocumentV1.decode(data: Data(contentsOf: copy))
         XCTAssertEqual(
             decoded.layers.map(\.pathLink), [first, second, first, second, first, nil, nil])
+    }
+
+    func testRaisedMusicNotesSurviveBackupAndRestoreByteForByte() async throws {
+        let item = try fixture.native("Wallpapers/WSS/Raised")
+        var layer = WSSMusicNotesLayer(region: .init(x: 0, y: 0, width: 64, height: 64))
+        layer.notes.size = 1024
+        layer.relief = .init()
+        layer.relief?.profile = .rim
+        layer.relief?.shadow = .init()
+        layer.relief?.outline = .init()
+        layer.relief?.pattern = .init(.hammered)
+        layer.relief?.pattern?.size = 0.08
+        // The picture of a custom pattern is stored although another one is chosen.
+        let pictureBytes = try await WSSImageImportTests().image(alpha: 1)
+        let picture = item.url.deletingLastPathComponent()
+            .appendingPathComponent("assets/pattern.png")
+        try FileManager.default.createDirectory(
+            at: picture.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try pictureBytes.write(to: picture)
+        let source = try XCTUnwrap(NSBitmapImageRep(data: pictureBytes))
+        layer.relief?.pattern?.picture = .init(
+            image: .init(
+                asset: "assets/pattern.png", encoding: "image", width: source.pixelsWide,
+                height: source.pixelsHigh, uvScale: [1, 1], filter: "linear", edge: "clamp",
+                mipmapped: true))
+        var document = try WSSPathLinkFormatTests.unlinkedScene()
+        document.layers = [.init(content: .musicNotes(layer))]
+        let bytes = try document.encoded()
+        try bytes.write(to: item.url)
+        try fixture.save([item])
+        let prepared = try await prepare(backup())
+        defer { try? prepared.discard() }
+        try prepared.validate()
+        XCTAssertEqual(prepared.plan.manifest.backupFormatVersion, 1)
+        XCTAssertEqual(prepared.plan.manifest.wssSceneSchemaVersion, 1)
+        let restored = try ManagedWallpaperStore(
+            storage: prepared.newRoot.appendingPathComponent("library.json")
+        ).load()
+        let copy = URL(fileURLWithPath: try XCTUnwrap(restored.first).root)
+            .appendingPathComponent("scene.wss.json")
+        XCTAssertEqual(try Data(contentsOf: copy), bytes)
+        XCTAssertEqual(try WSSSceneDocumentV1.decode(data: Data(contentsOf: copy)), document)
+        XCTAssertEqual(
+            try Data(
+                contentsOf: copy.deletingLastPathComponent()
+                    .appendingPathComponent("assets/pattern.png")), pictureBytes)
     }
 
     /// A broken path group fails the backup of the project and, when changed inside an

@@ -46,7 +46,7 @@ extension WSSSceneDocumentV1 {
     var referencedPaths: Set<String> {
         var paths = Set<String>()
         for layer in layers {
-            if let image = layer.surfaceImage { paths.insert(image.asset) }
+            for image in layer.noteImages { paths.insert(image.asset) }
             for mask in layer.maskDefinitions { paths.insert(mask.asset) }
             guard case .image(let image) = layer.content else { continue }
             paths.insert(image.asset)
@@ -215,6 +215,7 @@ extension WSSSceneDocumentV1.Layer {
             try c.encode(layer.region, forKey: .region)
             try c.encode(layer.notes, forKey: .musicNotes)
             try c.encodeIfPresent(layer.surface, forKey: .surface)
+            try c.encodeIfPresent(layer.relief, forKey: .relief)
             try c.encodeIfPresent(layer.path, forKey: .path)
             try c.encodeIfPresent(layer.staff, forKey: .staff)
             try c.encodeIfPresent(layer.placement, forKey: .placement)

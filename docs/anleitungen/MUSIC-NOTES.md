@@ -9,7 +9,7 @@ A Music Notes layer lets you float notes across your wallpaper, send them along 
 1. Open your wallpaper in the Wupsy editor. If you’re starting with an image from the library, choose **Edit Wallpaper…**.
 2. Click **+** next to **Layers / Effects** and choose **Music Notes**. Select the new layer in the list to see its settings in the inspector.
 3. Under **Placement**, choose **Animate along route**. Turn on the symbols you want to use. The choices are **Quarter note**, **Eighth note**, **Double eighth note**, and **Treble clef**. At least one symbol stays selected. The treble clef starts out unchecked on a new layer.
-4. Set **Note count**, **Size**, **Color**, and **Opacity**. An opacity of `1` is fully visible, and `0` is fully transparent. Set the note count to `0` to show the staff lines on their own.
+4. Set **Note count**, **Size**, **Color**, and **Opacity**. An opacity of `1` is fully visible, and `0` is fully transparent. Set the note count to `0` to show the staff lines on their own. The size ranges from `4` to `1024`.
 
 A wallpaper can hold up to 16 Music Notes layers with 512 notes together; hidden layers count. Wupsy 0.9.1 and earlier open at most 8 and reject a wallpaper with more.
 
@@ -36,9 +36,81 @@ Choose how the image affects the notes under **Mode**.
 
 Adjust **Intensity (%)** from 0 to 100%. Under **Mapping**, **Center Fill** preserves proportions and crops the edges as needed. **Stretch** fits the entire image to the symbol rectangle and can distort it.
 
+**Image Size** (25 to 400%) and **Image Rotation** (−180 to 180°) change only the image on the note, not the note itself. Below 100% the image repeats mirrored.
+
 Turn **Use Surface** off and on to compare. **Replace Texture …** keeps the enabled state, mode, intensity, and mapping. Duplicating the layer copies all settings. You can then replace each texture independently. **Remove Surface** clears the texture. **Reset to Defaults** also clears it and resets the note settings.
 
 The wallpaper stores its own image copy. Custom images keep their original filename on display. Large images can exceed the scene memory limit. Older versions without surface support reject these scenes even when the surface is turned off. Keep a copy without surfaces if needed.
+
+## Raised notes with light and material
+
+**Raised Effect** gives the notes raised edges, light, and a material. Everything applies to the whole layer, so several Music Notes layers can look different, even with light from different directions.
+
+1. Select the Music Notes layer, open **Raised Effect** in the inspector, and turn on **Use Raised Effect**. The first time, the notes turn gold.
+2. Choose a **Material Preset**: **Gold**, **Silver**, **Copper**, **Lacquer**, or **Matte**.
+3. Adjust the material, edge, and light. You can see the result on the Edit Canvas and in **Live Preview**.
+
+Your settings are kept while the effect is off.
+
+### Material and color
+
+A preset is only a starting point. It sets **Metallic Effect** and **Gloss**; gold, silver, and copper also set the note color. You can then change everything freely, and the menu shows **Individual**. The **Color** is still set further down with the notes.
+
+- **Metallic Effect:** At 0% the notes look like plastic or lacquer, at 100% like metal.
+- **Gloss:** Low values give soft, broad highlights, high values sharp ones.
+
+### Edge, light, shadow, and outline
+
+| Edge Profile | Look |
+| --- | --- |
+| **Round** | Softly curved notes |
+| **Bevelled** | A flat face with a sloped edge |
+| **Raised Rim** | A flat face with a raised border |
+
+- **Edge Width** and **Edge Height** set how wide the edge is and how strongly it rises. Where a line is too thin, the edge becomes round.
+- **Treble Clef Lines** appears when a treble clef is selected. With **Separated**, the lines pass visibly over and under each other. With **Merged**, they form one body.
+- **Light Direction** sets where the light comes from: `0°` from the right, `90°` from above. The light stays in place when notes turn. **Light Intensity** and **Reflection** control the brightness and the mirrored surroundings.
+- **Shadow** shows a soft shadow that falls away from the light.
+- **Thicker Outline** makes all lines thicker. This helps small notes most.
+
+### Surface patterns: relief and engraving
+
+Turn on **Use Surface Pattern** and choose a **Pattern**: **Grooves**, **Weave**, **Hammered**, **Diamonds**, **Texture Brightness**, or **Custom Image**. Under **Appearance**, choose whether the pattern lies on the note (**Raised (Relief)**) or is cut into it (**Engraved**).
+
+**Pattern Strength** controls the height or depth. **Pattern Size** and **Pattern Direction** are available for all patterns except **Texture Brightness**.
+
+Very small notes become smooth by themselves so nothing flickers. With the built-in patterns, lines narrower than one repetition stay smooth too. If you can hardly see a pattern, enlarge the notes or the pattern.
+
+**Texture Brightness** uses the image under **Surface**. That image must be chosen and turned on. You set its size and rotation there. At an **Intensity** of 0%, only the structure stays visible, without the colors of the image.
+
+### Use your own image as a pattern
+
+1. Under **Pattern**, choose **Custom Image**. If no pattern image is stored yet, the image choice opens right away.
+2. Choose one of the six included textures, or use **Choose Custom Image / Texture …** to open a PNG, JPEG, HEIC, or TIFF file. If you cancel, the previous pattern stays.
+3. Adjust **Appearance**, **Pattern Strength**, **Pattern Size**, and **Pattern Direction**.
+
+The brightness of the image sets the height: bright areas are high, dark and transparent ones low. Colors don’t matter.
+
+- **Good choices** are grayscale height maps and images with clear shapes and strong differences in brightness, such as ornaments, lettering, or fabric structures. With photos, only the brightness counts, not the actual depth.
+- **Less suitable** are very soft or nearly even images. Wupsy doesn’t interpret normal maps, the usually bluish images from 3D programs, as such.
+- **Repetition:** A small image repeats mirrored, so no hard breaks appear at its borders. Lettering is therefore reversed in every other repetition. If an image runs from bright to dark across its whole width, you can see a crease in the light where it turns.
+- **Single motif:** From a **Pattern Size** of about 100%, the image shows only once. Its center lies on the center of the whole note. On quarter and eighth notes there is nothing there beside the stem, so only part of the motif is visible.
+
+The pattern image and the image under **Surface** are independent. You can use one image for the color and another for the structure, each with its own size and rotation. If you switch to another pattern and back, the pattern image and its values are still there. **Replace Pattern Image …** keeps the values, **Remove Pattern Image** deletes the image.
+
+Both images count toward the scene memory limit. If an image is too large, Wupsy tells you and changes nothing. In that case, make the image smaller before importing it.
+
+### Reset values
+
+- **One value:** A small button appears next to every number that differs from its default. It resets only that value. With the keyboard or VoiceOver, the focus then moves to the number field of that value.
+- **Reset Raised Effect** restores all values of this section and removes the pattern and its image. Color, surface, and motion stay.
+- **Reset to Defaults** resets the whole Music Notes layer and removes the surface and the raised effect.
+
+You can undo every reset with **⌘Z**.
+
+### Older Wupsy versions
+
+Wupsy 0.11.1 and earlier can’t open a wallpaper if a Music Notes layer contains the raised effect, a changed **Image Size** or **Image Rotation**, or a **Size** above `512`. This applies even if the raised effect is off or the layer is hidden. Backups with such wallpapers can’t be restored there either. Keep a copy beforehand if needed. Your existing wallpapers look the same as before.
 
 ## Move in a straight direction, along a line, or around a loop
 
@@ -268,6 +340,7 @@ The start and end refer to the curve as drawn. In **Reverse**, the notes travel 
 - **Large notes barely get any bigger.** A small movement frame limits the visible size of moving notes and symbols attached to the path. Make the frame larger or try a smaller base size to make the perspective change easier to see.
 - **The restart at the end of the path looks abrupt.** On a short path at high speed, the fade can be hard to see. Reduce **Speed** or lengthen the path. **Closed** paths have no end fade. Different depths at the start and end can still cause a visible change at the join.
 - **The depth-change target is missing.** Choose an eligible, visible image layer. If the selected target is hidden or missing, the usual layer order applies. Single symbols have no **Depth changes** or **Perspective** controls.
+- **A note briefly disappears while turning.** With **Vertical Axis (2.5D)**, even a raised note has no real thickness. Seen from the side, it becomes a line.
 - **I want to start over.** **Reset to Defaults** restores the default settings and switches to **Linear**. It keeps the curve you drew and the movement frame. Use **Save** to keep your finished scene.
 
 [Back to the English editor guide](EDITOR.md) · [Technical documentation for Music Notes](../effects/MUSIC-NOTES.md)

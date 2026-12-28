@@ -8127,6 +8127,1502 @@
         }
       }
     },
+    "editor.musicNotes.surface.scale": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image Size"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildgröße"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.surface.scaleHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size of the image on the note. Below 100% it repeats mirrored."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größe des Bilds auf der Note. Unter 100 % wiederholt es sich gespiegelt."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.surface.rotation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image Rotation"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilddrehung"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.surface.rotationHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turns the image on the note, positive values counterclockwise. The note itself does not turn."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dreht das Bild auf der Note, positive Werte gegen den Uhrzeigersinn. Die Note selbst dreht sich nicht."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raised Effect"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plastische Wirkung"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.enabled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Raised Effect"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plastische Wirkung verwenden"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.enabledHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gives the notes raised edges, light and a material. Your settings are kept while the effect is off."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gibt den Noten erhabene Kanten, Licht und ein Material. Beim Ausschalten bleiben deine Einstellungen erhalten."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.materialSection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Material"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Material"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.material": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Material Preset"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Materialvorlage"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.materialHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A preset sets metallic effect and gloss; gold, silver and copper also set the note color. You can change all three freely afterwards. The color is set further down with the notes."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Vorlage setzt metallische Wirkung und Glanz, Gold, Silber und Kupfer auch die Notenfarbe. Danach kannst du alle drei frei ändern. Die Farbe stellst du weiter unten bei den Noten ein."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.material.individual": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Individual"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Individuell"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.material.gold": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gold"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gold"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.material.silver": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silver"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silber"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.material.copper": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copper"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kupfer"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.material.lacquer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lacquer"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lack"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.material.matte": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matte"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matt"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.metallic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metallic Effect"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metallische Wirkung"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.metallicHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At 0% the notes look like plastic or lacquer, at 100% like metal that mirrors its surroundings in the note color."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei 0 % wirken die Noten wie Kunststoff oder Lack, bei 100 % wie Metall, das seine Umgebung in der Notenfarbe spiegelt."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.gloss": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gloss"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glanz"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.glossHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low values give soft, broad highlights, high values sharp ones."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niedrige Werte ergeben weiche, breite Lichter, hohe Werte scharfe."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.edge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kante"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge Profile"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kantenprofil"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.profile.round": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Round"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rund"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.profile.bevel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bevelled"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgeschrägt"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.profile.rim": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raised Rim"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Randleiste"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.width": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge Width"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kantenbreite"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.widthHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share of the note height. Where a line is too thin for it, the edge becomes round."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anteil an der Notenhöhe. Wo eine Linie dafür zu schmal ist, wird die Kante rund."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.height": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge Height"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kantenhöhe"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.heightHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How strongly the edge rises. At 0% the notes are flat, at 100% a round edge is a half circle."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie stark sich die Kante erhebt. Bei 0 % sind die Noten flach, bei 100 % bildet eine runde Kante einen Halbkreis."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.clef": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Treble Clef Lines"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linien des Violinschlüssels"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.clef.separated": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separated"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getrennt"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.clef.joined": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merged"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verschmolzen"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.clefHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separated lines pass visibly over and under each other. Merged lines form one body."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getrennte Linien laufen sichtbar über- und untereinander hinweg. Verschmolzene Linien bilden einen Körper."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.patternSection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surface Pattern"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oberflächenmuster"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.pattern": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Surface Pattern"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oberflächenmuster verwenden"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.patternHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gives the notes a structure that reacts to the light. Very small notes become smooth by themselves, so nothing flickers. Your settings are kept while the pattern is off."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gibt den Noten eine Struktur, auf die das Licht reagiert. Sehr kleine Noten werden von selbst glatt, damit nichts flimmert. Beim Ausschalten bleiben deine Einstellungen erhalten."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.patternKind": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pattern"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muster"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.pattern.grooves": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grooves"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rillen"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.pattern.weave": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weave"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewebe"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.pattern.hammered": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hammered"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hammerschlag"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.pattern.diamonds": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diamonds"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rauten"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.pattern.image": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texture Brightness"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texturhelligkeit"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.patternImageHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The brightness of your surface image sets the height. Set its size and rotation above under “Surface”. With an intensity of 0% only the structure stays visible."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Helligkeit deines Oberflächenbilds bestimmt die Höhe. Größe und Drehung stellst du oben unter „Oberfläche“ ein. Mit einer Intensität von 0 % bleibt nur die Struktur sichtbar."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.patternImageMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First choose an image above under “Surface” and turn it on. Until then the notes stay smooth."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle oben unter „Oberfläche“ zuerst ein Bild und schalte es ein. Bis dahin bleiben die Noten glatt."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.patternForm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Darstellung"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.patternForm.raised": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raised (Relief)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erhaben (Relief)"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.patternForm.engraved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engraved"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertieft (Gravur)"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.patternFormHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raised patterns lie on the note, engraved ones are cut into it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erhabene Muster liegen auf der Note, vertiefte sind in sie eingraviert."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.patternStrength": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pattern Strength"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musterstärke"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.patternStrengthHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Height of a raised or depth of an engraved pattern. At 0% the note is smooth."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höhe eines erhabenen oder Tiefe eines vertieften Musters. Bei 0 % ist die Note glatt."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.patternSize": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pattern Size"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mustergröße"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.patternSizeHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size of one repetition as a share of the note height. Narrower lines stay smooth."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größe einer Wiederholung als Anteil an der Notenhöhe. Linien, die schmaler sind, bleiben glatt."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.patternDirection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pattern Direction"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musterausrichtung"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.patternDirectionHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turns the pattern on the note, positive values counterclockwise. At 0° grooves are horizontal."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dreht das Muster auf der Note, positive Werte gegen den Uhrzeigersinn. Bei 0° verlaufen Rillen waagerecht."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.pattern.custom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom Image"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenes Bild"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.addPicture": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Pattern Image"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musterbild hinzufügen"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.replacePicture": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace Pattern Image"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musterbild ersetzen"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.removePicture": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Pattern Image"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musterbild entfernen"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.choosePicture": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Pattern Image …"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musterbild auswählen …"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.exchangePicture": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace Pattern Image …"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Musterbild ersetzen …"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.pictureHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The brightness of the image sets the height: bright areas are high, dark and transparent ones low. The image is independent of “Surface” and repeats mirrored."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Helligkeit des Bilds bestimmt die Höhe: Helles liegt hoch, Dunkles und Durchsichtiges tief. Das Bild ist unabhängig von „Oberfläche“ und wiederholt sich gespiegelt."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.pictureMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an image as the pattern. Until then the notes stay smooth."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle ein Bild als Muster. Bis dahin bleiben die Noten glatt."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.pictureStrengthHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Height of a raised or depth of an engraved pattern. At 0% the note is smooth."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höhe eines erhabenen oder Tiefe eines vertieften Musters. Bei 0 % ist die Note glatt."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.pictureSizeHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Height of the image as a share of the note height. From about 100% the image shows only once."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höhe des Bilds als Anteil an der Notenhöhe. Ab etwa 100 % ist das Bild nur einmal zu sehen."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.pictureDirectionHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turns the image on the note, positive values counterclockwise. At 0° it is upright."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dreht das Bild auf der Note, positive Werte gegen den Uhrzeigersinn. Bei 0° steht es aufrecht."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.light": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licht"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.lightDirection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light Direction"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lichtrichtung"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.lightDirectionHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where the light comes from: 0° from the right, 90° from above. It applies to the whole layer and stays in place when notes turn."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Woher das Licht kommt: 0° von rechts, 90° von oben. Es gilt für die ganze Ebene und bleibt stehen, wenn sich Noten drehen."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.lightIntensity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light Intensity"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lichtstärke"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.lightIntensityHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brightness of the light and its highlights."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helligkeit des Lichts und seiner Glanzlichter."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.lightReflection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reflection"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiegelung"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.lightReflectionHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How strongly the notes mirror their artificial surroundings."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie stark die Noten ihre künstliche Umgebung spiegeln."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.extras": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shadow and Outline"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schatten und Umriss"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.shadow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shadow"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schatten"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.shadowHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows a soft shadow that falls away from the light."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt einen weichen Schatten, der vom Licht weg fällt."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.shadowOpacity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shadow Opacity"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deckkraft des Schattens"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.shadowOpacityHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At 0% the shadow is invisible."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei 0 % ist der Schatten unsichtbar."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.shadowDistance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shadow Distance"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abstand des Schattens"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.shadowDistanceHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share of the note height by which the shadow is moved."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anteil an der Notenhöhe, um den der Schatten versetzt ist."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.shadowSoftness": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shadow Softness"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weichheit des Schattens"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.shadowSoftnessHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Width of the soft shadow edge as a share of the note height."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breite des weichen Schattenrands als Anteil an der Notenhöhe."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.outline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thicker Outline"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dickerer Umriss"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.outlineHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Makes all lines of the notes thicker, for example for small notes."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Macht alle Linien der Noten dicker, zum Beispiel für kleine Noten."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.outlineWidth": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added Thickness"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusätzliche Dicke"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.outlineWidthHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added on every side, as a share of the note height."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird auf jeder Seite ergänzt, als Anteil an der Notenhöhe."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.reset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset Raised Effect"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plastische Wirkung zurücksetzen"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.resetHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sets all settings of this section to their defaults. Color, image, form and motion of the notes stay as they are."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setzt alle Einstellungen dieses Bereichs auf ihre Standardwerte. Farbe, Bild, Form und Bewegung der Noten bleiben unverändert."
+          }
+        }
+      }
+    },
+    "editor.musicNotes.relief.resetValue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset “%@”"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ zurücksetzen"
+          }
+        }
+      }
+    },
     "editor.musicNotes.closed": {
       "extractionState": "manual",
       "localizations": {

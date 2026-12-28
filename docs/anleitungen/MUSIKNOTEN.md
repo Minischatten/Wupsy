@@ -9,7 +9,7 @@ Mit einer Musiknotenebene kannst du Noten über dein Hintergrundbild schweben la
 1. Öffne dein Hintergrundbild im Wupsy-Editor. Wenn du mit einem Bild aus der Mediathek beginnst, wähle **Hintergrundbild bearbeiten …**.
 2. Klicke neben **Ebenen / Effekte** auf **+** und wähle **Musiknoten**. Wähle die neue Musiknotenebene in der Liste aus, um ihre Einstellungen im Inspektor zu sehen.
 3. Wähle unter **Platzierung** den Modus **Entlang der Strecke bewegen**. Aktiviere die Symbole, die vorkommen sollen. Zur Auswahl stehen **Viertelnote**, **Achtelnote**, **Doppelnote** und **Violinschlüssel**. Mindestens eines bleibt ausgewählt. Der Violinschlüssel ist bei einer neuen Ebene zunächst ausgeschaltet.
-4. Stelle **Anzahl der Noten**, **Größe**, **Farbe** und **Deckkraft** ein. Bei der Deckkraft steht `1` für volle Sichtbarkeit und `0` für vollständig durchsichtig. Mit einer Anzahl von `0` kannst du die Notenlinien allein zeigen.
+4. Stelle **Anzahl der Noten**, **Größe**, **Farbe** und **Deckkraft** ein. Bei der Deckkraft steht `1` für volle Sichtbarkeit und `0` für vollständig durchsichtig. Mit einer Anzahl von `0` kannst du die Notenlinien allein zeigen. Die Größe reicht von `4` bis `1024`.
 
 Ein Wallpaper kann bis zu 16 Musiknotenebenen mit zusammen 512 Noten enthalten; ausgeblendete Ebenen zählen mit. Wupsy 0.9.1 und älter öffnet höchstens 8 und lehnt ein Wallpaper mit mehr Ebenen ab.
 
@@ -36,9 +36,81 @@ Unter **Modus** legst du fest, wie das Bild wirkt.
 
 Mit **Intensität (%)** regelst du die Wirkung von 0 bis 100 %. Unter **Abbildung** behält **Zentriert füllen** die Proportionen bei und schneidet bei Bedarf die Ränder ab. **Strecken** passt das ganze Bild an das Symbolrechteck an und kann es verzerren.
 
+**Bildgröße** (25 bis 400 %) und **Bilddrehung** (−180 bis 180°) verändern nur das Bild auf der Note, nicht die Note selbst. Unter 100 % wiederholt sich das Bild gespiegelt.
+
 Schalte **Oberfläche verwenden** zum Vergleichen aus und wieder ein. **Textur ersetzen …** behält den Schaltzustand, Modus, Intensität und Abbildung bei. Beim Duplizieren übernimmt die Kopie alle Einstellungen. Danach kannst du die Texturen getrennt ersetzen. **Oberfläche entfernen** löscht die Zuordnung. **Auf Standardwerte zurücksetzen** entfernt sie ebenfalls und setzt die Noteneinstellungen zurück.
 
 Das Wallpaper speichert eine eigene Bildkopie. Der ursprüngliche Dateiname bleibt bei eigenen Bildern sichtbar. Große Bilder können das Speicherlimit der Szene überschreiten. Ältere Versionen ohne Oberflächenunterstützung lehnen solche Szenen auch bei ausgeschalteter Oberfläche ab. Bewahre bei Bedarf eine Kopie ohne Oberflächen auf.
+
+## Plastische Noten mit Licht und Material
+
+Mit **Plastische Wirkung** bekommen die Noten erhabene Kanten, Licht und ein Material. Alles gilt für die ganze Ebene. Mehrere Musiknotenebenen können also verschieden aussehen, auch mit Licht aus verschiedenen Richtungen.
+
+1. Wähle die Musiknotenebene, öffne im Inspektor **Plastische Wirkung** und schalte **Plastische Wirkung verwenden** ein. Beim ersten Mal werden die Noten golden.
+2. Wähle eine **Materialvorlage**: **Gold**, **Silber**, **Kupfer**, **Lack** oder **Matt**.
+3. Passe Material, Kante und Licht an. Die Wirkung siehst du auf der Arbeitsfläche und in der **Live-Vorschau**.
+
+Beim Ausschalten bleiben deine Einstellungen erhalten.
+
+### Material und Farbe
+
+Eine Vorlage ist nur ein Ausgangspunkt. Sie setzt **Metallische Wirkung** und **Glanz**; Gold, Silber und Kupfer setzen auch die Notenfarbe. Danach änderst du alles frei, und das Menü zeigt **Individuell**. Die **Farbe** stellst du wie bisher weiter unten bei den Noten ein.
+
+- **Metallische Wirkung:** Bei 0 % wirken die Noten wie Kunststoff oder Lack, bei 100 % wie Metall.
+- **Glanz:** Niedrige Werte ergeben weiche, breite Lichter, hohe Werte scharfe.
+
+### Kante, Licht, Schatten und Umriss
+
+| Kantenprofil | Aussehen |
+| --- | --- |
+| **Rund** | Weich gewölbte Noten |
+| **Abgeschrägt** | Ebene Fläche mit schräger Kante |
+| **Randleiste** | Ebene Fläche mit einem erhöhten Rand |
+
+- **Kantenbreite** und **Kantenhöhe** bestimmen, wie breit und wie stark sich die Kante erhebt. Wo eine Linie zu schmal ist, wird die Kante rund.
+- **Linien des Violinschlüssels** erscheint, wenn ein Violinschlüssel ausgewählt ist. Bei **Getrennt** laufen die Linien sichtbar über- und untereinander hinweg. Bei **Verschmolzen** bilden sie einen Körper.
+- **Lichtrichtung** legt fest, woher das Licht kommt: `0°` von rechts, `90°` von oben. Das Licht bleibt stehen, wenn sich die Noten drehen. **Lichtstärke** und **Spiegelung** regeln die Helligkeit und die gespiegelte Umgebung.
+- **Schatten** zeigt einen weichen Schatten, der vom Licht weg fällt.
+- **Dickerer Umriss** macht alle Linien dicker. Das hilft vor allem bei kleinen Noten.
+
+### Oberflächenmuster: Relief und Gravur
+
+Schalte **Oberflächenmuster verwenden** ein und wähle ein **Muster**: **Rillen**, **Gewebe**, **Hammerschlag**, **Rauten**, **Texturhelligkeit** oder **Eigenes Bild**. Unter **Darstellung** legst du fest, ob das Muster auf der Note liegt (**Erhaben (Relief)**) oder in sie eingraviert ist (**Vertieft (Gravur)**).
+
+**Musterstärke** regelt Höhe oder Tiefe. **Mustergröße** und **Musterausrichtung** gibt es bei allen Mustern außer **Texturhelligkeit**.
+
+Sehr kleine Noten werden von selbst glatt, damit nichts flimmert. Auch Linien, die schmaler als eine Wiederholung sind, bleiben bei den festen Mustern glatt. Ist ein Muster kaum zu sehen, vergrößere die Noten oder das Muster.
+
+**Texturhelligkeit** nutzt das Bild unter **Oberfläche**. Dieses Bild muss ausgewählt und eingeschaltet sein. Seine Größe und Drehung stellst du dort ein. Mit einer **Intensität** von 0 % bleibt nur die Struktur sichtbar, ohne die Farben des Bilds.
+
+### Ein eigenes Bild als Muster
+
+1. Wähle bei **Muster** den Eintrag **Eigenes Bild**. Ist noch kein Musterbild gespeichert, öffnet sich gleich die Bildauswahl.
+2. Wähle eine der sechs mitgelieferten Texturen oder über **Eigenes Bild / eigene Textur …** eine PNG-, JPEG-, HEIC- oder TIFF-Datei. Brichst du ab, bleibt das bisherige Muster.
+3. Passe **Darstellung**, **Musterstärke**, **Mustergröße** und **Musterausrichtung** an.
+
+Die Helligkeit des Bilds bestimmt die Höhe: Helles liegt hoch, Dunkles und Durchsichtiges tief. Die Farben spielen keine Rolle.
+
+- **Gut geeignet** sind Höhenkarten in Graustufen und Bilder mit klaren Formen und deutlichen Helligkeitsunterschieden, etwa Ornamente, Schrift oder Stoffstrukturen. Bei Fotos zählt nur die Helligkeit, nicht die tatsächliche Tiefe.
+- **Weniger geeignet** sind sehr weiche oder fast gleichmäßige Bilder. Normal-Maps, also die meist bläulichen Bilder aus 3D-Programmen, wertet Wupsy nicht als solche aus.
+- **Wiederholung:** Ein kleines Bild wiederholt sich gespiegelt, damit an den Rändern keine Kanten entstehen. Schrift steht deshalb in jeder zweiten Wiederholung spiegelverkehrt. Verläuft ein Bild von einer Seite zur anderen von hell nach dunkel, ist an der Spiegelstelle ein Knick im Licht zu sehen.
+- **Einzelnes Motiv:** Ab einer **Mustergröße** von etwa 100 % ist das Bild nur einmal zu sehen. Seine Mitte liegt auf der Mitte der ganzen Note. Bei Viertel- und Achtelnoten ist dort neben dem Hals nichts, das Motiv ist also nur zum Teil zu sehen.
+
+Musterbild und Bild unter **Oberfläche** sind unabhängig. Du kannst also ein Bild für die Farbe und ein anderes für die Struktur verwenden, jeweils mit eigener Größe und Drehung. Wechselst du zu einem anderen Muster und zurück, sind das Musterbild und seine Werte noch da. **Musterbild ersetzen …** behält die Werte, **Musterbild entfernen** löscht das Bild.
+
+Beide Bilder zählen zum Speicherlimit der Szene. Ist ein Bild zu groß, meldet Wupsy das und ändert nichts. Verkleinere das Bild dann vor dem Import.
+
+### Werte zurücksetzen
+
+- **Ein Wert:** Neben jeder Zahl, die vom Standard abweicht, erscheint ein kleiner Knopf, der nur diesen Wert zurücksetzt. Mit der Tastatur oder VoiceOver geht der Fokus danach in das Zahlenfeld dieses Werts.
+- **Plastische Wirkung zurücksetzen** stellt alle Werte dieses Bereichs wieder her und entfernt Muster und Musterbild. Farbe, Oberfläche und Bewegung bleiben.
+- **Auf Standardwerte zurücksetzen** setzt die ganze Musiknotenebene zurück und entfernt dabei Oberfläche und plastische Wirkung.
+
+Jedes Zurücksetzen lässt sich mit **Widerrufen** (⌘Z) zurücknehmen.
+
+### Ältere Wupsy-Versionen
+
+Wupsy 0.11.1 und älter öffnet ein Wallpaper nicht, wenn eine Musiknotenebene plastische Wirkung, eine veränderte **Bildgröße** oder **Bilddrehung** oder eine **Größe** über `512` enthält. Das gilt auch, wenn die plastische Wirkung ausgeschaltet oder die Ebene ausgeblendet ist. Backups mit solchen Wallpapern lassen sich dort ebenfalls nicht wiederherstellen. Bewahre bei Bedarf vorher eine Kopie auf. Deine bisherigen Wallpaper sehen unverändert aus.
 
 ## Geradeaus, auf einer Linie oder im Kreis
 
@@ -270,6 +342,7 @@ Anfang und Ende beziehen sich auf die gezeichnete Kurve. Bei **Rückwärts** dur
 - **Große Noten wachsen kaum weiter.** Bei bewegten und am Pfad befestigten Symbolen begrenzt ein kleiner Bewegungsrahmen die sichtbare Größe. Vergrößere den Rahmen oder probiere eine kleinere Grundgröße für einen deutlicheren Perspektivverlauf.
 - **Der Neustart am Pfadende wirkt abrupt.** Bei einer kurzen Strecke und hohem Tempo kann die Blende kaum zu sehen sein. Senke die **Geschwindigkeit** oder verlängere den Pfad. Bei **Geschlossen** gibt es keine Endblende. Unterschiedliche Tiefen am Anfang und Ende können an der Verbindungsstelle trotzdem einen sichtbaren Wechsel erzeugen.
 - **Das Ziel für den Tiefenwechsel fehlt.** Wähle eine geeignete sichtbare Bildebene. Ist das gewählte Ziel ausgeblendet oder fehlt es, gilt wieder die normale Ebenenreihenfolge. **Tiefenwechsel** und **Perspektive** stehen für einzelne Symbole nicht zur Verfügung.
+- **Eine Note verschwindet beim Drehen kurz.** Bei **Vertikale Achse (2,5D)** ist auch eine plastische Note ohne echte Dicke. Von der Seite gesehen wird sie zu einer Linie.
 - **Du möchtest neu anfangen.** **Auf Standardwerte zurücksetzen** stellt die Vorgaben wieder her und wechselt zu **Linear**. Die gezeichnete Kurve und der Bewegungsrahmen bleiben erhalten. Mit **Sichern** speicherst du deine fertige Szene.
 
 [Zur deutschen Editor-Anleitung](EDITOR.de.md) · [Technische Dokumentation zum Musiknoten-Effekt](../effects/MUSIC-NOTES.md)

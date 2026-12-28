@@ -124,7 +124,7 @@ final class WSSMusicNotesTests: XCTestCase {
         let layers = try XCTUnwrap(obj["layers"] as? [[String: Any]])
         let config = try XCTUnwrap(layers[0]["musicNotes"] as? [String: Any])
         for (key, value): (String, Any) in [
-            ("count", -1), ("count", 129), ("count", 1.5), ("size", 3), ("size", 513),
+            ("count", -1), ("count", 129), ("count", 1.5), ("size", 3), ("size", 1025),
             ("opacity", 1.01), ("direction", 361), ("speed", -1), ("speed", 257),
             ("seed", -1), ("hover", NSNull()), ("future", 0), ("symbols", [] as [String]),
             ("symbols", ["quarter", "quarter"]), ("symbols", ["unknown"]),

@@ -310,6 +310,8 @@ struct WSSParameterTextField: NSViewRepresentable {
     /// then returns to the model value and may be left. Without it, or with false, the
     /// rejected draft stays. Other validation failures never reach it.
     var onRefusal: ((Error, String, Double) -> Bool)? = nil
+    /// Every new number moves the keyboard focus into the field.
+    var focusRequest = 0
     let commit: (Float) throws -> Void
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     func makeNSView(context: Context) -> NSStackView {
@@ -352,8 +354,11 @@ struct WSSParameterTextField: NSViewRepresentable {
             field.font = .systemFont(ofSize: metrics.points(NSFont.systemFontSize))
         }
         context.coordinator.hint?.font = .systemFont(ofSize: metrics.points(10))
+        context.coordinator.follow(focusRequest)
     }
     final class Coordinator: NSObject, NSTextFieldDelegate {
+        /// Return accepted the entry. Editing goes on, so AppKit reports no end.
+        static let didConfirm = Notification.Name("WSSParameterTextFieldDidConfirm")
         var parent: WSSParameterTextField
         weak var field: NSTextField?
         weak var hint: NSTextField?
@@ -379,6 +384,17 @@ struct WSSParameterTextField: NSViewRepresentable {
         }
         /// Set by typing only. Focusing and confirming does not set it.
         private var userEdited = false
+        private lazy var followedRequest = parent.focusRequest
+        func follow(_ request: Int) {
+            guard request != followedRequest else { return }
+            followedRequest = request
+            // After the update that removes the control which had the focus. VoiceOver
+            // follows the keyboard focus.
+            DispatchQueue.main.async { [weak self] in
+                guard let field = self?.field, field.isEnabled else { return }
+                field.window?.makeFirstResponder(field)
+            }
+        }
         func hasDraft(in field: NSTextField) -> Bool {
             let text = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
             if text != unchangedText?.trimmingCharacters(in: .whitespacesAndNewlines) {
@@ -420,11 +436,21 @@ struct WSSParameterTextField: NSViewRepresentable {
             restore(in: field)
             hideHint()
         }
+        /// An update with the same text must not touch the selection of a focused field:
+        /// the next entry would be added to the number instead of replacing it.
+        private func write(_ text: String, in field: NSTextField) {
+            let editor = field.currentEditor()
+            guard field.stringValue != text || editor.map({ $0.string != text }) == true else {
+                return
+            }
+            field.stringValue = text
+            editor?.string = text
+            editor?.selectAll(nil)
+        }
         func showExact(_ value: Double, in field: NSTextField) {
             let text = parent.exactText(value)
             userEdited = false
-            field.stringValue = text
-            field.currentEditor()?.string = text
+            write(text, in: field)
             unchangedText = text
             unchangedExact = value
         }
@@ -435,8 +461,7 @@ struct WSSParameterTextField: NSViewRepresentable {
             }
             let text = parent.presentation.display(value)
             userEdited = false
-            field.stringValue = text
-            field.currentEditor()?.string = text
+            write(text, in: field)
             unchangedText = text
             unchangedValue = value
             unchangedExact = nil
@@ -568,7 +593,12 @@ struct WSSParameterTextField: NSViewRepresentable {
                 return true
             }
             if commandSelector == #selector(NSResponder.insertNewline(_:)) {
-                if accept(field) { field.window?.makeFirstResponder(nil) }
+                // The focus stays, so that Tab continues here. Without a focused field the
+                // window had it, and VoiceOver left the inspector.
+                if accept(field) {
+                    field.currentEditor()?.selectAll(nil)
+                    NotificationCenter.default.post(name: Self.didConfirm, object: field)
+                }
                 return true
             }
             return false

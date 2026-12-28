@@ -1086,7 +1086,10 @@ final class WSSEditorWindowController: NSWindowController, NSWindowDelegate, WSS
         NotificationCenter.default.addObserver(
             self, selector: #selector(screenParametersChanged(_:)),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
-        for name in [NSControl.textDidChangeNotification, NSControl.textDidEndEditingNotification] {
+        for name in [
+            NSControl.textDidChangeNotification, NSControl.textDidEndEditingNotification,
+            WSSParameterTextField.Coordinator.didConfirm,
+        ] {
             NotificationCenter.default.addObserver(
                 self, selector: #selector(inputDraftChanged(_:)), name: name, object: nil)
         }
@@ -1146,6 +1149,12 @@ final class WSSEditorWindowController: NSWindowController, NSWindowDelegate, WSS
             sizePreferences.recordUserSize(newFrame.size)
         }
         return true
+    }
+    /// Controls are off while a sheet is open. What was drawn meanwhile has to be drawn again,
+    /// also when the sheet itself changed nothing in the document.
+    func windowDidEndSheet(_ notification: Notification) {
+        guard !editorDocument.closed else { return }
+        editorDocument.objectWillChange.send()
     }
     func windowWillEnterFullScreen(_ notification: Notification) { fullScreenTransition = true }
     func windowDidEnterFullScreen(_ notification: Notification) { fullScreenTransition = false }
@@ -1608,6 +1617,30 @@ final class WSSEditorNativeWindow: NSWindow {
         }
         return super.performKeyEquivalent(with: event)
     }
+    /// In a scrolled inspector SwiftUI looks for the next control at outdated positions: it
+    /// skipped number fields and went back to earlier ones. The key view loop of AppKit
+    /// stays correct. Text input and the layer list keep their own handling of Tab.
+    private func moveFocus(byTab event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        guard modifiers.isEmpty || modifiers == .shift, let view = firstResponder as? NSView,
+            !(view is NSText), !(view is NSTableView)
+        else { return false }
+        if modifiers == .shift { selectPreviousKeyView(nil) } else { selectNextKeyView(nil) }
+        return firstResponder !== view
+    }
+    /// Neither AppKit nor SwiftUI scrolls to the control that Tab reaches. Clicks and
+    /// programmatic focus changes scroll nothing.
+    private func revealFocusedControl() {
+        var focused = firstResponder as? NSView
+        if let text = focused as? NSTextView, text.isFieldEditor {
+            focused = text.delegate as? NSView
+        }
+        guard let focused, let content = focused.enclosingScrollView?.documentView,
+            content !== focused
+        else { return }
+        // Two lines of text keep the label above a control in view.
+        focused.scrollToVisible(focused.bounds.insetBy(dx: 0, dy: -40))
+    }
     /// The layer list and the canvas take the focus on mouse down, which AppKit does
     /// before any validation: a rejected draft would sound the alert, and the list
     /// would move its highlight. Other input fields keep the standard behaviour.
@@ -1627,6 +1660,12 @@ final class WSSEditorNativeWindow: NSWindow {
         }
     }
     override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, event.keyCode == 48 {
+            // After the focus change, so that it sees the final positions.
+            defer { DispatchQueue.main.async { [weak self] in self?.revealFocusedControl() } }
+            if !moveFocus(byTab: event) { super.sendEvent(event) }
+            return
+        }
         if handleCanvasZoom(event) { return }
         if wouldTakeFocusFromInput(event), editorDocument?.acceptInput?() == false { return }
         if event.type == .keyDown, event.keyCode == 36, !event.isARepeat,
