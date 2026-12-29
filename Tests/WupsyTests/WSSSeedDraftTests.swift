@@ -89,6 +89,16 @@ import XCTest
             roll: { try self.doc.rerollMusicNotesSeed(layer) })
     }
 
+    func testTextDiceAfterAnUnconfirmedValue() async throws {
+        try doc.addText(seed: 100)
+        let layer = try XCTUnwrap(doc.selection?.layer)
+        try doc.setTextArrangement(.characters, layer)
+        try await check(
+            "text", title: WSSSeedText.title,
+            seed: { self.doc.textLayer(layer)?.motion.seed },
+            roll: { try self.doc.rerollTextSeed(layer) })
+    }
+
     func testTrailDiceAfterAnUnconfirmedValue() async throws {
         try doc.addTrail()
         let layer = try XCTUnwrap(doc.selection?.layer)

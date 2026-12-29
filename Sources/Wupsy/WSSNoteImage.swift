@@ -9,7 +9,7 @@ extension WSSMusicNotesLayer {
     }
 }
 
-/// The contract shared by the images of a Music Notes layer: its surface and its pattern.
+/// The contract shared by the images of Music Notes and text: their surface and their pattern.
 enum WSSNoteImage {
     static func validate(
         _ image: WSSNativeImageDefinition, displayName: String?, textureID: String?, field: String
@@ -82,10 +82,20 @@ enum WSSNoteImage {
         onValidated: (WSSAssetID, WSSImageAsset) throws -> Void = { _, _ in }
     ) throws {
         var seen = Set<WSSAssetID>()
-        for case .musicNotes(let layer) in scene.layers {
-            try layer.surface?.validate()
-            try layer.relief?.pattern?.validate()
-            for image in layer.storedImages {
+        for node in scene.layers {
+            var images: [WSSNativeImageDefinition] = []
+            switch node {
+            case .musicNotes(let layer):
+                try layer.surface?.validate()
+                try layer.relief?.pattern?.validate()
+                images = layer.storedImages
+            case .text(let layer):
+                try layer.surface?.validate()
+                try layer.relief?.pattern?.validate()
+                images = layer.storedImages
+            default: break
+            }
+            for image in images {
                 let id = WSSAssetID(value: image.asset)
                 guard seen.insert(id).inserted else { continue }
                 try Task.checkCancellation()

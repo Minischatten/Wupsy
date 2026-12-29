@@ -253,9 +253,9 @@ import XCTest
             $0.descendants.contains { $0.label.hasPrefix("Tabelle") }
         }
         let table = try XCTUnwrap(root.descendants.first { $0.label.hasPrefix("Tabelle") })
-        XCTAssertEqual(table.label, "Tabelle, 16 Zeilen, 3 Spalten")
+        XCTAssertEqual(table.label, "Tabelle, 17 Zeilen, 3 Spalten")
         XCTAssertEqual(table.children.first?.label, "Kopfzeile")
-        XCTAssertEqual(table.children.dropFirst().first?.label, "Zeile 2 von 16")
+        XCTAssertEqual(table.children.dropFirst().first?.label, "Zeile 2 von 17")
         let headerCells = table.children[0].children.map(\.value)
         let bodyRow = table.children[1]
         // Every body cell says which column it belongs to; a link in a cell stays a link.
@@ -479,7 +479,7 @@ import XCTest
         let chapters = try XCTUnwrap(
             root.children.first { $0.label == ManualText.chapters.text(language: .de) })
         let rows = chapters.children.filter { $0.role == "AXButton" }
-        XCTAssertEqual(rows.count, 15)
+        XCTAssertEqual(rows.count, 16)
         XCTAssertEqual(rows.filter(\.selected).map(\.label), ["Wupsy-Benutzeranleitung"])
         fixture.session.navigate(chapter: "editor")
         await fixture.session.settle()

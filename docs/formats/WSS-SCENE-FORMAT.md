@@ -495,10 +495,32 @@ like a surface image. WSS stays at version 1. Wupsy 0.11.1 and earlier reject an
 `relief`, even a disabled one, and any note size above 512. Removing the key and keeping sizes up to 512
 removes this barrier.
 
+## Text
+
+A layer with `type: "text"` ([contract](../effects/TEXT.md)). Format version 1 stays; Wupsy 0.11.1 and earlier
+reject the type. Unknown fields, explicit null and values out of range are rejected. Keys without a default are
+required; the optional ones are marked.
+
+| Key | Content |
+|---|---|
+| `region` | Rectangle as for Music Notes. Still text stands in its middle |
+| `rotation` | Optional, −180…180, default 0: degrees, counterclockwise, used by `block` only. 0 is not written |
+| `text` | `string` (line feed separates lines), `font` (`postScriptName`, `family`, `style`), `size` 4…1024, `color`, `opacity`, `alignment` (`left`, `center`, `right`), `lineSpacing` 0.5…3, `tracking` -0.2…1, `ligatures` |
+| `motion` | `arrangement` (`block`, `copies`, `characters`, `path`), `count` 0…128, `direction`, `speed`, `seed`, `position` 0…100, `letters` (`bent`, `rigid`), optional `hover`, `rocking` and `spin` with the ranges of Music Notes |
+| `path`, `perspective` | Optional, as for Music Notes |
+| `pathLink` | Optional, only with the arrangement `path`: see [Path groups](#path-groups) |
+| `surface`, `surfaceArea` | Optional image as for Music Notes; `character` or `text` |
+| `gradient`, `gradientArea` | Optional: `enabled`, `kind` (`linear`, `radial`, `mirrored`), `start`, `end`, `angle` 0…360, `position` 0…1; `character` or `text` |
+| `relief` | Optional, as for Music Notes, with `patternArea` and an optional `width` 0.003…0.15 of the font size. Without `width` the edge follows the font |
+
+Fonts whose name starts with a dot are rejected. The memory for text fields is no part of the format: a scene over the
+budget loads and is drawn with coarser fields.
+
 ## Path groups
 
-Music Notes, Slime and Particles layers may carry the optional layer key
-`pathLink`, a UUID string beside `type` and `name`. Layers with the same UUID
+Music Notes, Slime, Particles and [text](#text) layers may carry the optional layer key
+`pathLink`, a UUID string beside `type` and `name`. The editor and the user guides
+call this a path link. Layers with the same UUID
 form a path group that shares one path geometry. The UUID has meaning only
 inside its scene; it is no general layer identifier and no path object of its
 own: every member keeps its complete `path` and movement rectangle as before.
@@ -506,11 +528,13 @@ The key is written only for a member, so scenes without groups keep their
 encoded bytes. WSS remains version 1.
 
 A member needs path data: a Music Notes `path`, a Slime `path` with its
-`region`, or a Particles `source` of type `bezier`. Every member of a group must
+`region`, a Particles `source` of type `bezier`, or a text `path` with the
+`motion.arrangement` `path`; in the other arrangements a text keeps its `path` but shares
+none. Every member of a group must
 store exactly the same anchors (positions and both grips, same count and order),
 the same `closed` value and the same movement rectangle (`x`, `y`, `width`,
 `height`; for Particles the `region` of the source). `direction`, `enabled`,
-`perspective`, `depth`, single-symbol positions and all other settings stay
+`perspective`, `depth`, single-symbol positions, the `position` and `letters` of text and all other settings stay
 individual. A group with a Slime member stays open, as Slime paths are always
 open. Hidden and inactive members (Linear Music Notes, Slime in a falling mode)
 are checked the same way. One member alone is valid and has no effect; the
@@ -519,12 +543,13 @@ alone, but keeps a stored single member when loading.
 
 Invalid, and never aligned or repaired on load: an explicit null, a value that
 is not a UUID string, the key on any other layer type, a member without path
-data or with another Particles source, a closed path in a group with Slime,
+data, with another Particles source or another text arrangement, a closed path in a group with Slime,
 and any difference in the shared geometry. The usual checks of each effect
 apply to every member unchanged.
 
 Wupsy versions up to 0.10.0 reject a scene that contains `pathLink` as a whole
-under strict field validation; there is no conversion for older versions.
+under strict field validation, versions up to 0.11.1 any scene with a text layer; there is
+no conversion for older versions.
 Backups store the scene bytes unchanged and check groups on restore like on
 load. The path clipboard never carries a group.
 

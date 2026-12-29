@@ -3,6 +3,7 @@ import SwiftUI
 struct WSSMaskCanvasTools: View {
     @ObservedObject var session: WSSMaskCanvasSession
     @ObservedObject var document: WSSEditorDocument
+    @State private var inputMessage: String?
     init(document: WSSEditorDocument) {
         self.document = document
         session = document.maskCanvas
@@ -92,7 +93,10 @@ struct WSSMaskCanvasTools: View {
             }
         }
         if directPaint || session.loaded != nil {
-            settings.wupsyPadding(.horizontal, 10).wupsyPadding(.bottom, 8)
+            VStack(alignment: .leading, spacing: 6) {
+                settings
+                WSSInputMessage(text: inputMessage)
+            }.wupsyPadding(.horizontal, 10).wupsyPadding(.bottom, 8)
                 .disabled(
                     session.blocksDocumentActions || !session.overlayAvailable
                         || document.interactionLocked || document.importingImage || document.saving
@@ -192,15 +196,15 @@ struct WSSMaskCanvasTools: View {
                 Text(EditorText.maskDiameter.text)
             }
             .labelsHidden()
+            .wssSliderValue(displayedDiameter, unit: .pixels, digits: 1)
             .accessibilityIdentifier("wss.mask.diameter")
             .frame(minWidth: 50, idealWidth: 75, maxWidth: 110)
-            TextField(
-                EditorText.brushSize.text,
-                value: Binding(get: { displayedDiameter }, set: { session.setDiameter($0) }),
-                format: .number.precision(.fractionLength(0...1))
+            WSSParameterTextField(
+                EditorText.brushSizeAX.text, value: displayedDiameter,
+                range: 1...max(1, session.maximumDiameter), digits: 1,
+                showMessage: { inputMessage = $0 }, commit: { session.setDiameter($0) }
             )
-            .frame(width: 54).textFieldStyle(.roundedBorder).accessibilityLabel(
-                EditorText.brushSizeAX.text)
+            .fixedSize(horizontal: false, vertical: true).frame(width: 54)
             Text("px").wupsyFont(.caption)
         }.fixedSize(horizontal: true, vertical: false)
     }
@@ -213,16 +217,15 @@ struct WSSMaskCanvasTools: View {
                 Text(EditorText.maskOpacityAX.text)
             }
             .labelsHidden()
+            .wssSliderValue(session.opacity * 100, unit: .percent, digits: 1)
             .accessibilityIdentifier("wss.mask.opacity")
             .frame(minWidth: 45, idealWidth: 65, maxWidth: 90)
-            TextField(
-                EditorText.maskOpacity.text,
-                value: Binding(
-                    get: { session.opacity * 100 }, set: { session.setOpacity($0 / 100) }),
-                format: .number.precision(.fractionLength(0...1))
+            WSSParameterTextField(
+                EditorText.maskOpacityPercent.text, value: session.opacity * 100, range: 0...100,
+                digits: 1, showMessage: { inputMessage = $0 },
+                commit: { session.setOpacity($0 / 100) }
             )
-            .frame(width: 48).textFieldStyle(.roundedBorder).accessibilityLabel(
-                EditorText.maskOpacityPercent.text)
+            .fixedSize(horizontal: false, vertical: true).frame(width: 48)
             Text("%").wupsyFont(.caption)
         }.fixedSize(horizontal: true, vertical: false)
             .help(EditorText.maskOpacityHelp.text)

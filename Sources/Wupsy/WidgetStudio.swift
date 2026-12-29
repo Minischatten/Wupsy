@@ -6,6 +6,9 @@ struct WidgetStudio: View {
     @ObservedObject var widgets: DesktopWidgets
     @State private var draft = CustomWidgetPackage.starter
     @State private var editorTab: WidgetCodeTab = .html
+    @State private var heightMessage: String?
+    /// A click on a button leaves the focus in the height field, so its number may be a draft.
+    @State private var inputScope = WSSInputScope()
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
@@ -53,20 +56,28 @@ struct WidgetStudio: View {
                         }
                         Spacer()
                         Button(WidgetText.importJSON.localized()) {
-                            if let imported = widgets.importCustom() { draft = imported }
+                            if let imported = widgets.importCustom() { replaceDraft(imported) }
                         }
-                        Button(WidgetText.exportJSON.localized()) { widgets.exportCustom(draft) }
+                        Button(WidgetText.exportJSON.localized()) {
+                            guard inputScope.permitsCollapse() else { return }
+                            widgets.exportCustom(draft)
+                        }
                     }
                     HStack {
                         TextField(WidgetText.namePlaceholder.localized(), text: $draft.name)
                             .textFieldStyle(.roundedBorder)
                         Text(EditorText.height.localized()).foregroundStyle(.secondary)
-                        TextField(
-                            EditorText.height.localized(), value: $draft.height, format: .number
-                        ).wupsyControlFrame(width: 65)
-                            .textFieldStyle(.roundedBorder)
+                        // Applying checks the height, together with the rest of the widget.
+                        WSSParameterTextField(
+                            EditorText.height.localized(), value: draft.height,
+                            range: .everyNumber, digits: 6, showMessage: { heightMessage = $0 },
+                            commit: { draft.height = $0 }
+                        )
+                        .fixedSize(horizontal: false, vertical: true).wupsyControlFrame(width: 65)
+                        .environment(\.wssInputScope, inputScope)
                         Text("pt").foregroundStyle(.secondary)
                     }
+                    WSSInputMessage(text: heightMessage)
                     Picker(WidgetText.code.localized(), selection: $editorTab) {
                         Text("HTML").tag(WidgetCodeTab.html)
                         Text("CSS").tag(WidgetCodeTab.css)
@@ -87,7 +98,7 @@ struct WidgetStudio: View {
                             .enabled)
                     }
                     HStack {
-                        Button(WidgetText.loadStarter.localized()) { draft = .starter }
+                        Button(WidgetText.loadStarter.localized()) { replaceDraft(.starter) }
                         Text(
                             draft == widgets.custom
                                 ? WidgetText.saved.localized() : WidgetText.unapplied.localized()
@@ -95,6 +106,7 @@ struct WidgetStudio: View {
                             .foregroundStyle(.secondary)
                         Spacer()
                         Button(WidgetText.applyCode.localized()) {
+                            guard inputScope.permitsCollapse() else { return }
                             widgets.applyCustom(draft)
                             if widgets.error == nil { widgets.customEnabled = true }
                         }.buttonStyle(VioletButtonStyle())
@@ -106,6 +118,10 @@ struct WidgetStudio: View {
                 ).wupsyFont(.caption).foregroundStyle(.secondary)
             }.wupsyPadding(.all, 26)
         }.background(WupsyTheme.background).onAppear { draft = widgets.custom }
+    }
+    private func replaceDraft(_ next: CustomWidgetPackage) {
+        inputScope.discardDrafts()
+        draft = next
     }
     private func independentCard(_ kind: WidgetKind) -> some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -136,6 +152,9 @@ struct WidgetStudio: View {
                         get: { widgets.scale(kind) }, set: { widgets.setScale(kind, $0) }),
                     in: 0.6...2.5
                 ).accessibilityLabel(WidgetText.sizeAX.format(kind.title))
+                    .wssSliderValue(
+                        WidgetValues.percentNumber(scale: widgets.scale(kind)), unit: .percent,
+                        digits: 0)
                 Text(WidgetValues.percent(widgets.scale(kind) * 100, digits: 0))
                     .wupsyFont(.caption).monospacedDigit().fixedSize(
                         horizontal: true, vertical: false)

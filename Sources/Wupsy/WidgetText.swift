@@ -91,6 +91,12 @@ enum WidgetValues {
         // Measurements use 0...100; scale uses 0...1 and is converted by its caller.
         (value / 100).formatted(.percent.precision(.fractionLength(digits)).locale(locale))
     }
+    /// The number `percent` shows for a scale, for `wssSliderValue`. Read back from the text,
+    /// because rounding `scale * 100` separately can differ at halves such as 101.5.
+    static func percentNumber(scale: Double) -> Double {
+        let text = percent(scale * 100, digits: 0, locale: Locale(identifier: "en_US_POSIX"))
+        return Double(text.dropLast()) ?? scale * 100
+    }
     static func memory(_ bytes: UInt64, locale: Locale = .current, language: String? = nil)
         -> String
     {

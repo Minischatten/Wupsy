@@ -262,6 +262,62 @@ import simd
         }
     }
 
+    /// Text as the edited layer and as a follower: gesture, insert, smooth, template, pen.
+    func testTextUsesEveryToolWithTheGroup() async throws {
+        let id = UUID()
+        let layers = [
+            linked(scenes.textMember(letters: .rigid), id),
+            linked(scenes.individualMembers()[0], id), linked(scenes.textMember("Zwei"), id),
+            Format.text(),
+        ]
+        for initiator in 0..<3 {
+            try await edit(layers, select: initiator) { editor, ids in
+                let original = editor.state.workingModel
+                let layer = ids[initiator]
+                editor.beginMusicNotesPathEditing(layer)
+                XCTAssertTrue(editor.beginMusicNotesPathGesture(.anchor(1)))
+                editor.dragMusicNotesPath(by: [0.05, -0.04])
+                try await settle(editor) { editor.state.workingModel != original }
+                assertShared(editor, [0, 1, 2])
+                editor.finishMusicNotesPathGesture()
+                try editor.insertMusicNotesPathAnchor(segment: 0, fraction: 0.5)
+                XCTAssertEqual(geometry(editor, 2 - initiator)?.anchors.count, 4)
+                editor.musicNotesPathAnchor = 1
+                XCTAssertTrue(editor.canSmoothMusicNotesPathAnchor(on: layer))
+                let rough = editor.state.workingModel
+                editor.musicNotesPathAnchor = 2
+                try editor.smoothMusicNotesPathAnchor(on: layer)
+                XCTAssertNotEqual(editor.state.workingModel, rough)
+                assertShared(editor, [0, 1, 2])
+                assertIndividual(editor, original, [0, 1, 2])
+                try editor.applyMusicNotesPathTemplate(.ellipsePath, layer: layer)
+                XCTAssertEqual(geometry(editor, 1)?.closed, true)
+                assertShared(editor, [0, 1, 2])
+                assertIndividual(editor, original, [0, 1, 2].filter { $0 != initiator })
+                XCTAssertEqual(editor.state.workingModel.layers[3], original.layers[3])
+                XCTAssertEqual(undoSteps(editor), 4)
+                while editor.undoManager.canUndo { editor.undoManager.undo() }
+                XCTAssertEqual(editor.state.workingModel, original)
+
+                editor.beginPathDrawing(layer, extending: true)
+                editor.choosePathDrawingEnd(atStart: false)
+                XCTAssertEqual(editor.pathDrawing?.add([630, 350]), .added)
+                let drawing = try XCTUnwrap(editor.pathDrawing)
+                let result = try drawing.result(closed: false)
+                let map = try XCTUnwrap(drawing.positionMap(to: result.path, in: result.region))
+                XCTAssertTrue(editor.finishPathDrawing())
+                XCTAssertEqual(
+                    editor.state.workingModel,
+                    original.replacingPathGeometryForTest(
+                        result, places: map, members: [0, 1, 2], edited: initiator))
+                guard case .text(let text) = editor.state.workingModel.layers[0].content
+                else { return XCTFail() }
+                XCTAssertLessThan(text.motion.position, 35)
+                XCTAssertEqual(undoSteps(editor), 1)
+            }
+        }
+    }
+
     func testHiddenAndInactiveMembersFollowTheTools() async throws {
         let id = UUID()
         var linear = Format.open

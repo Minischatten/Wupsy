@@ -544,6 +544,142 @@ import XCTest
         }
     }
 
+    // MARK: Text
+
+    func testTextLinksAsSourceAndTargetWithEveryEffect() async throws {
+        let partners = scenes.individualMembers() + [scenes.textMember("Zwei", letters: .rigid)]
+        for partner in partners {
+            let layers = [scenes.textMember(), withGeometry(partner, other)]
+            for (target, source) in [(0, 1), (1, 0)] {
+                try await edit(layers) { editor, ids in
+                    let original = model(editor)
+                    guard
+                        case .linked(_, created: true) = try editor.linkPath(
+                            ids[target], to: ids[source])
+                    else { return XCTFail() }
+                    let now = model(editor)
+                    XCTAssertEqual(now.layers[source].content, original.layers[source].content)
+                    tools.assertShared(editor, [0, 1])
+                    tools.assertIndividual(
+                        editor,
+                        {
+                            var expected = original
+                            for index in [0, 1] {
+                                expected.layers[index].pathLink = now.layers[index].pathLink
+                            }
+                            return expected
+                        }(), [0, 1])
+                    assertOneStep(editor, original, now)
+                    try assertPersists(editor)
+
+                    XCTAssertEqual(try editor.unlinkPath(ids[0]), .unlinked(dissolved: 1))
+                    XCTAssertEqual(model(editor).layers.map(\.pathLink), [nil, nil])
+                    XCTAssertEqual(
+                        model(editor).layers.map(\.content), now.layers.map(\.content))
+                }
+            }
+        }
+        // A closed path reaches text, but not text that shares its path with Slime.
+        let ring = Format.particles(Format.closed)
+        try await edit([scenes.textMember(), ring, Format.slime()]) { editor, ids in
+            try editor.linkPath(ids[0], to: ids[1])
+            XCTAssertEqual(model(editor).layers[0].content.storedPath?.closed, true)
+            let linked = model(editor)
+            XCTAssertThrowsError(try editor.linkPath(ids[2], to: ids[0]))
+            XCTAssertEqual(model(editor), linked)
+        }
+        // Text without its path is no source and no target.
+        try await edit([Format.text(Format.open, .copies), Format.notes()]) { editor, ids in
+            XCTAssertNil(editor.pathLinkSources(for: ids[0]))
+            XCTAssertThrowsError(try editor.linkPath(ids[1], to: ids[0]))
+            XCTAssertThrowsError(try editor.linkPath(ids[0], to: ids[1]))
+        }
+    }
+
+    func testDeletingAndDuplicatingLinkedText() async throws {
+        let group = UUID()
+        let layers = [
+            linked(scenes.textMember(), group), linked(scenes.individualMembers()[0], group),
+        ]
+        try await edit(layers) { editor, ids in
+            let original = model(editor)
+            editor.select(.layer(ids[0]))
+            try await editor.duplicateLayer(ids[0])
+            let doubled = model(editor)
+            XCTAssertEqual(doubled.layers.map(\.pathLink), [group, group, group])
+            XCTAssertEqual(doubled.layers[1].content, original.layers[0].content)
+            assertOneStep(editor, original, doubled)
+            for _ in 0..<2 {
+                let id = try XCTUnwrap(editor.identity.layers.first?.id)
+                editor.select(.layer(id))
+                try editor.deleteLayer(id)
+            }
+            XCTAssertEqual(model(editor).layers.count, 1)
+            XCTAssertNil(model(editor).layers[0].pathLink, "the last member is alone")
+            XCTAssertEqual(model(editor).layers[0].content, original.layers[1].content)
+            while editor.undoManager.canUndo { editor.undoManager.undo() }
+            XCTAssertEqual(model(editor), original)
+        }
+    }
+
+    func testLeavingThePathOfLinkedTextNeedsUnlinking() async throws {
+        let group = UUID()
+        let layers = [
+            linked(scenes.textMember(), group), linked(Format.notes(), group),
+            linked(Format.particles(), group), Format.text(),
+        ]
+        typealias Change = (WSSEditorDocument, WSSLayerID, Bool) throws -> Void
+        var changes: [(WSSPathLifecycleOperation, WSSTextLayer.Arrangement, Change)] = [
+            (.resetText, .block, { try $0.resetText($1, unlinking: $2) })
+        ]
+        for arrangement in WSSTextLayer.Arrangement.allCases where arrangement != .path {
+            changes.append(
+                (
+                    .textArrangement(arrangement), arrangement,
+                    { try $0.setTextArrangement(arrangement, $1, unlinking: $2) }
+                ))
+        }
+        for (operation, arrangement, change) in changes {
+            try await edit(layers) { editor, ids in
+                let original = model(editor)
+                let revision = editor.state.workingRevision
+                let conflict = WSSPathLinkRefusal(reason: .linked, layers: [0])
+                XCTAssertEqual(editor.pathLinkConflict(ids[0], operation), conflict)
+                XCTAssertEqual(linkRefusal { try change(editor, ids[0], false) }, conflict)
+                assertUnchanged(editor, original, revision)
+
+                try change(editor, ids[0], true)
+                let now = model(editor)
+                XCTAssertNil(now.layers[0].pathLink)
+                XCTAssertEqual(editor.textLayer(ids[0])?.motion.arrangement, arrangement)
+                // The path itself stays for a later return.
+                XCTAssertEqual(
+                    editor.textLayer(ids[0])?.path, original.layers[0].content.storedPath)
+                XCTAssertEqual(Array(now.layers[1...]), Array(original.layers[1...]))
+                assertOneStep(editor, original, now)
+                try assertPersists(editor)
+
+                // Unlinked text does it without a question.
+                XCTAssertNil(editor.pathLinkConflict(ids[3], operation))
+                try change(editor, ids[3], false)
+                XCTAssertEqual(editor.textLayer(ids[3])?.motion.arrangement, arrangement)
+            }
+        }
+        try await edit(layers) { editor, ids in
+            XCTAssertNil(editor.pathLinkConflict(ids[0], .textArrangement(.path)))
+            // Every other setting of linked text stays free.
+            try editor.changeText(ids[0], name: "Text") {
+                $0.text.string = "Ein viel längerer Schriftzug"
+                $0.text.size = 90
+                $0.motion.letters = .rigid
+                $0.motion.position = 80
+                $0.visible = false
+            }
+            XCTAssertEqual(model(editor).layers[0].pathLink, group)
+            tools.assertShared(editor, [0, 1, 2])
+        }
+    }
+
     func testDisablingHidingAndModeChangesKeepTheLink() async throws {
         let group = UUID()
         let layers = scenes.individualMembers().map { linked($0, group) }

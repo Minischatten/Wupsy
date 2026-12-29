@@ -44,6 +44,7 @@ enum WSSSceneLayer {
     case slimePuddle(WSSSlimePuddleLayer)
     case fog(WSSFogLayer)
     case musicNotes(WSSMusicNotesLayer)
+    case text(WSSTextLayer)
     case particles(WSSParticlesLayer)
     case bubbles(WSSBubblesLayer)
     var visible: Bool {
@@ -57,6 +58,7 @@ enum WSSSceneLayer {
         case .slimePuddle(let l): return l.visible
         case .fog(let l): return l.visible
         case .musicNotes(let l): return l.visible
+        case .text(let l): return l.visible
         case .particles(let l): return l.visible
         case .bubbles(let l): return l.visible
         }
@@ -123,6 +125,7 @@ struct WSSScene {
             case .slimePuddle: return false
             case .fog(let l): return l.visible && l.fog.isAnimated && !fogIsEmpty(l)
             case .musicNotes(let l): return l.isAnimated
+            case .text(let l): return l.isAnimated
             case .particles(let l): return l.isAnimated
             case .bubbles(let l): return l.isAnimated
             case .storm(let l): return l.isAnimated
@@ -216,6 +219,16 @@ struct WSSScene {
             guard noteCount <= WSSMusicNotesLayer.maximumPerScene else {
                 throw WSSSceneError.invalid("musicNotes scene budget")
             }
+        }
+        var textLayers = 0
+        var characters = 0
+        for case .text(let layer) in layers {
+            textLayers += 1
+            try layer.validate()
+            characters += layer.drawnCharacters
+            guard textLayers <= WSSTextLayer.maximumLayers,
+                characters <= WSSTextLayer.maximumDrawnCharacters
+            else { throw WSSSceneError.invalid("text scene budget") }
         }
         var particleLayers = 0
         var particles = 0

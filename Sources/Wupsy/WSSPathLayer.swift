@@ -15,6 +15,8 @@ protocol WSSPathLayer {
     var allowsClosedPath: Bool { get }
     /// Whether the inspector may delete the path.
     var allowsPathRemoval: Bool { get }
+    /// Whether parts of the layer can pass behind an image along the path.
+    var supportsDepth: Bool { get }
     /// Whether a dragged curve also has to keep the whole scene valid.
     var validatesDraftsInScene: Bool { get }
     /// Names the layer in technical path error identifiers and control identifiers.
@@ -27,6 +29,7 @@ protocol WSSPathLayer {
 
 extension WSSPathLayer {
     var validatesDraftsInScene: Bool { false }
+    var supportsDepth: Bool { true }
 
     /// Straight line and ellipse, without closed shapes where they are not supported.
     var pathTemplates: [WSSMusicNotesPath.EditorTemplate] {
@@ -70,6 +73,18 @@ extension WSSMusicNotesLayer: WSSPathLayer {
     var content: WSSSceneDocumentV1.Layer.Content { .musicNotes(self) }
 }
 
+/// Text has a path in one arrangement only, which always follows it.
+extension WSSTextLayer: WSSPathLayer {
+    var depth: WSSMusicNotesDepth? {
+        get { nil }
+        set {}
+    }
+    var allowsClosedPath: Bool { true }
+    var allowsPathRemoval: Bool { false }
+    var supportsDepth: Bool { false }
+    var pathSubject: String { "text" }
+}
+
 /// Surface flow always follows an open path in its movement rectangle.
 extension WSSSlimeLayer: WSSPathLayer {
     var region: WSSSceneDocumentV1.Region {
@@ -90,6 +105,7 @@ extension WSSSceneDocumentV1.Layer.Content {
         switch self {
         case .particles(let layer) where layer.path != nil: return layer
         case .musicNotes(let layer): return layer
+        case .text(let layer) where layer.motion.arrangement == .path: return layer
         case .slime(let layer) where layer.flows: return layer
         default: return nil
         }

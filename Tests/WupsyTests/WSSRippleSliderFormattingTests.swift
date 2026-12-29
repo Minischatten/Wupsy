@@ -12,7 +12,7 @@ import XCTest
         for parameter in WSSEditorParameter.allCases {
             XCTAssertEqual(
                 parameter.displayFractionDigits,
-                (ripple.contains(parameter) || parameter.rawValue.hasPrefix("clouds")) ? 2 : nil)
+                (ripple.contains(parameter) || parameter.rawValue.hasPrefix("clouds")) ? 2 : 3)
         }
         for (value, german, english): (Float, String, String) in [
             (3, "3", "3"), (1.5, "1,5", "1.5"), (2.34, "2,34", "2.34"),

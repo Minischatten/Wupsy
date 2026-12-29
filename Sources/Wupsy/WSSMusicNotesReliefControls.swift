@@ -208,25 +208,6 @@ extension WSSMusicNotesLayer {
     var showsTrebleClef: Bool {
         singleSymbol.map { $0.symbol == .trebleClef } ?? notes.symbols.contains(.trebleClef)
     }
-
-    /// The preset whose values the layer has now, or nil for individual ones.
-    var reliefMaterial: WSSMusicNotesRelief.Material? {
-        guard let relief else { return nil }
-        let color = shownColor
-        return WSSMusicNotesRelief.Material.allCases.first { material in
-            guard material.metallic == relief.metallic, material.gloss == relief.gloss
-            else { return false }
-            return material.color.map { $0 == color } ?? true
-        }
-    }
-
-    mutating func apply(_ material: WSSMusicNotesRelief.Material) {
-        var next = relief ?? .init()
-        next.metallic = material.metallic
-        next.gloss = material.gloss
-        relief = next
-        if let color = material.color { shownColor = color }
-    }
 }
 
 extension WSSEditorDocument {
@@ -234,8 +215,8 @@ extension WSSEditorDocument {
     func setMusicNotesReliefEnabled(_ enabled: Bool, layer id: WSSLayerID) throws {
         guard finishEditing() else { return }
         try changeMusicNotesReliefLayer(id, name: WSSMusicNotesRelief.text("title")) { layer in
-            if layer.relief != nil {
-                layer.relief?.enabled = enabled
+            if layer.sharedRelief != nil {
+                layer.sharedRelief?.enabled = enabled
             } else if enabled {
                 layer.apply(.gold)
             }
@@ -247,23 +228,25 @@ extension WSSEditorDocument {
     ) throws {
         guard finishEditing() else { return }
         try changeMusicNotesReliefLayer(id, name: WSSMusicNotesRelief.text("material")) {
-            if $0.relief != nil { $0.apply(material) }
+            if $0.sharedRelief != nil { $0.apply(material) }
         }
     }
 
-    /// Back to the starting values of the relief. It stays on; the note color is untouched.
+    /// Back to the starting values of the relief. It stays on; the color is untouched.
     func resetMusicNotesRelief(_ id: WSSLayerID) throws {
         guard finishEditing() else { return }
-        try changeMusicNotesRelief(id, name: WSSMusicNotesRelief.text("reset")) { $0 = .init() }
+        try changeMusicNotesReliefLayer(id, name: WSSMusicNotesRelief.text("reset")) {
+            if $0.sharedRelief != nil { $0.resetRelief() }
+        }
     }
 
     func changeMusicNotesRelief(
         _ id: WSSLayerID, name: String, change: (inout WSSMusicNotesRelief) -> Void
     ) throws {
         try changeMusicNotesReliefLayer(id, name: name) { layer in
-            guard var relief = layer.relief else { return }
+            guard var relief = layer.sharedRelief else { return }
             change(&relief)
-            layer.relief = relief
+            layer.sharedRelief = relief
         }
     }
 
@@ -273,22 +256,23 @@ extension WSSEditorDocument {
         guard parameter.range.contains(value) else {
             throw WSSDocumentError.invalid("musicNotes.relief")
         }
-        guard let relief = musicNotesLayer(id)?.relief, parameter.value(in: relief) != value
+        guard let relief = materialLayer(id)?.sharedRelief, parameter.value(in: relief) != value
         else { return }
         let drag = musicNotesReliefDrag.map { $0.layer == id && $0.parameter == parameter } == true
         try changeMusicNotesReliefLayer(
             id, name: parameter.title, drag: drag
         ) { layer in
-            guard var relief = layer.relief else { return }
+            guard var relief = layer.sharedRelief else { return }
             parameter.set(value, in: &relief)
-            layer.relief = relief
+            layer.sharedRelief = relief
         }
     }
 
     func beginMusicNotesRelief(
         _ parameter: WSSMusicNotesRelief.Parameter, layer id: WSSLayerID
     ) -> Bool {
-        guard permitsStructureEditing, finishEditing(), musicNotesLayer(id)?.relief != nil else {
+        guard permitsStructureEditing, finishEditing(), materialLayer(id)?.sharedRelief != nil
+        else {
             return false
         }
         musicNotesReliefDrag = (id, parameter, state.workingModel)
@@ -307,48 +291,53 @@ extension WSSEditorDocument {
 
     private func changeMusicNotesReliefLayer(
         _ id: WSSLayerID, name: String, drag: Bool = false,
-        change: (inout WSSMusicNotesLayer) -> Void
+        change: (inout any WSSMaterialLayer) -> Void
     ) throws {
         guard permitsStructureEditing, drag || finishParameterInteractions(),
             let index = identity.layers.firstIndex(where: { $0.id == id }),
-            let original = musicNotesLayer(id)
+            let original = materialLayer(id)
         else { return }
         var layer = original
         change(&layer)
-        guard layer != original else { return }
-        try layer.relief?.validate()
+        guard layer.content != original.content else { return }
+        try layer.sharedRelief?.validate()
         var model = state.workingModel
-        model.layers[index].content = .musicNotes(layer)
+        model.layers[index].content = layer.content
         try mutate(model, name: name, undo: !drag)
     }
 }
 
-/// The collapsible group for raised notes. Settings that have no effect are not shown;
+/// The collapsible group for raised shapes. Settings that have no effect are not shown;
 /// their stored values stay and return with the option.
 struct WSSMusicNotesReliefControls: View {
     private typealias Relief = WSSMusicNotesRelief
     @ObservedObject var document: WSSEditorDocument
     let layer: WSSLayerID
     var initiallyExpanded = false
-    @State private var error: String?
+    @State private var error: Error?
     @State private var choosingPicture = false
 
-    private var current: WSSMusicNotesLayer? { document.musicNotesLayer(layer) }
+    private var current: (any WSSMaterialLayer)? { document.materialLayer(layer) }
+    private var subject: WSSMaterialSubject { current?.materialSubject ?? .notes }
 
     var body: some View {
         WSSInputDisclosureGroup(
-            title: Relief.text("title"), initiallyExpanded: initiallyExpanded,
+            title: subject.relief("title"), initiallyExpanded: initiallyExpanded,
             fullWidthHeader: true
         ) {
             VStack(alignment: .leading, spacing: 8) {
                 toggle("enabled", get: { $0.enabled }) {
                     try document.setMusicNotesReliefEnabled($0, layer: layer)
                 }
-                if let value = current, let relief = value.relief, relief.enabled {
+                if let value = current, let relief = value.sharedRelief, relief.enabled {
                     material(value)
                     heading("edge")
                     profile(relief)
-                    number(.width, relief)
+                    if document.textLayer(layer) == nil {
+                        number(.width, relief)
+                    } else {
+                        WSSTextEdgeWidth(document: document, layer: layer, perform: perform)
+                    }
                     number(.height, relief)
                     if value.showsTrebleClef { clef(relief) }
                     pattern(value, relief)
@@ -377,15 +366,15 @@ struct WSSMusicNotesReliefControls: View {
                         }
                     }
                     if relief.outline?.enabled == true { number(.outlineWidth, relief) }
-                    Button(Relief.text("reset")) {
+                    Button(subject.relief("reset")) {
                         perform { try document.resetMusicNotesRelief(layer) }
                     }
-                    .help(Relief.text("resetHelp"))
-                    .accessibilityHint(Relief.text("resetHelp"))
+                    .help(subject.relief("resetHelp"))
+                    .accessibilityHint(subject.relief("resetHelp"))
                     .accessibilityIdentifier("wss.musicNotes.relief.reset")
                 }
                 if let error {
-                    Text(error).wupsyFont(.caption).foregroundStyle(.red)
+                    WSSRefusalText(error: error)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -395,12 +384,12 @@ struct WSSMusicNotesReliefControls: View {
 
     // MARK: Sections
 
-    @ViewBuilder private func material(_ value: WSSMusicNotesLayer) -> some View {
-        if let relief = value.relief {
+    @ViewBuilder private func material(_ value: any WSSMaterialLayer) -> some View {
+        if let relief = value.sharedRelief {
             heading("materialSection")
             caption("material")
             Picker(
-                Relief.text("material"),
+                subject.relief("material"),
                 selection: Binding<Relief.Material?>(
                     get: { current?.reliefMaterial },
                     set: { next in
@@ -409,18 +398,18 @@ struct WSSMusicNotesReliefControls: View {
                     })
             ) {
                 if value.reliefMaterial == nil {
-                    Text(Relief.text("material.individual")).tag(Relief.Material?.none)
+                    Text(subject.relief("material.individual")).tag(Relief.Material?.none)
                 }
                 ForEach(Relief.Material.allCases, id: \.self) { material in
-                    Text(Relief.text("material." + material.rawValue))
+                    Text(subject.relief("material." + material.rawValue))
                         .tag(Relief.Material?.some(material))
                 }
             }
             .labelsHidden().frame(maxWidth: .infinity)
-            .help(Relief.text("materialHint"))
-            .accessibilityHint(Relief.text("materialHint"))
+            .help(subject.relief("materialHint"))
+            .accessibilityHint(subject.relief("materialHint"))
             .accessibilityIdentifier("wss.musicNotes.relief.material")
-            Text(Relief.text("materialHint")).wupsyFont(.caption).foregroundStyle(.secondary)
+            Text(subject.relief("materialHint")).wupsyFont(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             number(.metallic, relief)
             number(.gloss, relief)
@@ -430,11 +419,11 @@ struct WSSMusicNotesReliefControls: View {
     @ViewBuilder private func profile(_ relief: Relief) -> some View {
         caption("profile")
         Picker(
-            Relief.text("profile"),
+            subject.relief("profile"),
             selection: choice(relief.profile, "profile") { $0.choose($1) }
         ) {
             ForEach(Relief.Profile.allCases, id: \.self) {
-                Text(Relief.text("profile." + $0.rawValue)).tag($0)
+                Text(subject.relief("profile." + $0.rawValue)).tag($0)
             }
         }
         .labelsHidden().frame(maxWidth: .infinity)
@@ -443,18 +432,19 @@ struct WSSMusicNotesReliefControls: View {
 
     @ViewBuilder private func clef(_ relief: Relief) -> some View {
         caption("clef")
-        Picker(Relief.text("clef"), selection: choice(relief.clef, "clef") { $0.clef = $1 }) {
+        Picker(subject.relief("clef"), selection: choice(relief.clef, "clef") { $0.clef = $1 }) {
             ForEach(Relief.Clef.allCases, id: \.self) {
-                Text(Relief.text("clef." + $0.rawValue)).tag($0)
+                Text(subject.relief("clef." + $0.rawValue)).tag($0)
             }
         }
         .labelsHidden().frame(maxWidth: .infinity)
-        .help(Relief.text("clefHelp"))
-        .accessibilityHint(Relief.text("clefHelp"))
+        .help(subject.relief("clefHelp"))
+        .accessibilityHint(subject.relief("clefHelp"))
         .accessibilityIdentifier("wss.musicNotes.relief.clef")
     }
 
-    @ViewBuilder private func pattern(_ value: WSSMusicNotesLayer, _ relief: Relief) -> some View {
+    @ViewBuilder private func pattern(_ value: any WSSMaterialLayer, _ relief: Relief) -> some View
+    {
         heading("patternSection")
         toggle(
             "pattern", get: { $0.pattern?.enabled == true },
@@ -468,11 +458,11 @@ struct WSSMusicNotesReliefControls: View {
         if let pattern = relief.pattern, pattern.enabled {
             caption("patternKind")
             Picker(
-                Relief.text("patternKind"),
+                subject.relief("patternKind"),
                 selection: kind(pattern)
             ) {
                 ForEach(WSSReliefPattern.Kind.allCases, id: \.self) {
-                    Text(Relief.text("pattern." + $0.rawValue)).tag($0)
+                    Text(subject.relief("pattern." + $0.rawValue)).tag($0)
                 }
             }
             .labelsHidden().frame(maxWidth: .infinity)
@@ -482,6 +472,10 @@ struct WSSMusicNotesReliefControls: View {
                 picture(pattern)
             } else {
                 presets(pattern, value, relief)
+            }
+            if document.textLayer(layer) != nil {
+                WSSTextAreaPicker(
+                    document: document, layer: layer, use: .pattern, perform: perform)
             }
         }
     }
@@ -515,10 +509,10 @@ struct WSSMusicNotesReliefControls: View {
                     asset: picture.image.asset))
         }
         WSSNoteTextureButton(
-            title: Relief.text(pattern.picture == nil ? "choosePicture" : "exchangePicture"),
+            title: subject.relief(pattern.picture == nil ? "choosePicture" : "exchangePicture"),
             identifier: "wss.musicNotes.relief.choosePicture", select: choosePicture)
         if let picture = pattern.picture {
-            Button(Relief.text("removePicture")) {
+            Button(subject.relief("removePicture")) {
                 perform {
                     guard document.finishEditing() else { return }
                     try change("removePicture") { $0.pattern?.picture = nil }
@@ -527,7 +521,7 @@ struct WSSMusicNotesReliefControls: View {
             .accessibilityIdentifier("wss.musicNotes.relief.removePicture")
             hint("pictureHint")
             form(picture.form) { $0.pattern?.picture?.form = $1 }
-            if let relief = current?.relief {
+            if let relief = current?.sharedRelief {
                 number(.pictureStrength, relief)
                 number(.pictureSize, relief)
                 number(.pictureDirection, relief)
@@ -538,7 +532,7 @@ struct WSSMusicNotesReliefControls: View {
     }
 
     private func hint(_ key: String) -> some View {
-        Text(Relief.text(key)).wupsyFont(.caption).foregroundStyle(.secondary)
+        Text(subject.relief(key)).wupsyFont(.caption).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("wss.musicNotes.relief." + key)
     }
@@ -549,25 +543,25 @@ struct WSSMusicNotesReliefControls: View {
     ) -> some View {
         caption("patternForm")
         Picker(
-            Relief.text("patternForm"), selection: choice(value, "patternForm", set: set)
+            subject.relief("patternForm"), selection: choice(value, "patternForm", set: set)
         ) {
             ForEach(WSSReliefPattern.Form.allCases, id: \.self) {
-                Text(Relief.text("patternForm." + $0.rawValue)).tag($0)
+                Text(subject.relief("patternForm." + $0.rawValue)).tag($0)
             }
         }
         .labelsHidden().frame(maxWidth: .infinity)
-        .help(Relief.text("patternFormHelp"))
-        .accessibilityHint(Relief.text("patternFormHelp"))
+        .help(subject.relief("patternFormHelp"))
+        .accessibilityHint(subject.relief("patternFormHelp"))
         .accessibilityIdentifier("wss.musicNotes.relief.patternForm")
     }
 
     @ViewBuilder private func presets(
-        _ pattern: WSSReliefPattern, _ value: WSSMusicNotesLayer, _ relief: Relief
+        _ pattern: WSSReliefPattern, _ value: any WSSMaterialLayer, _ relief: Relief
     ) -> some View {
         Group {
             if !pattern.kind.hasGeometry {
                 let ready = value.surface?.enabled == true
-                Text(Relief.text(ready ? "patternImageHint" : "patternImageMissing"))
+                Text(subject.relief(ready ? "patternImageHint" : "patternImageMissing"))
                     .wupsyFont(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier(
@@ -584,7 +578,7 @@ struct WSSMusicNotesReliefControls: View {
 
     @ViewBuilder private func direction(_ relief: Relief) -> some View {
         WSSDirectionGrid(
-            angle: relief.light.direction, currentTitle: Relief.text("lightDirection"),
+            angle: relief.light.direction, currentTitle: subject.relief("lightDirection"),
             identifierPrefix: "wss.musicNotes.relief.lightDirection."
         ) { arrow in
             perform {
@@ -599,19 +593,19 @@ struct WSSMusicNotesReliefControls: View {
     // MARK: Rows
 
     private func heading(_ key: String) -> some View {
-        Text(Relief.text(key))
+        Text(subject.relief(key))
             .wupsyFont(.subheadline).fontWeight(.semibold)
             .wupsyPadding(.top, 4)
             .accessibilityAddTraits(.isHeader)
     }
 
     private func caption(_ key: String) -> some View {
-        Text(Relief.text(key)).wupsyFont(.caption)
+        Text(subject.relief(key)).wupsyFont(.caption)
     }
 
     private func number(_ parameter: Relief.Parameter, _ relief: Relief) -> some View {
         WSSResettableNumber(
-            title: parameter.title, help: parameter.help,
+            title: parameter.title, help: subject.relief(parameter.rawValue + "Help"),
             unit: parameter.unit, range: parameter.range, value: parameter.value(in: relief),
             standard: parameter.defaultValue(for: relief), hasSlider: parameter.hasSlider,
             identifier: ("wss.musicNotes.relief.", parameter.rawValue),
@@ -632,9 +626,9 @@ struct WSSMusicNotesReliefControls: View {
         _ key: String, get: @escaping (Relief) -> Bool, set: @escaping (Bool) throws -> Void
     ) -> some View {
         Toggle(
-            Relief.text(key),
+            subject.relief(key),
             isOn: Binding(
-                get: { current?.relief.map(get) ?? false },
+                get: { current?.sharedRelief.map(get) ?? false },
                 set: { enabled in
                     perform {
                         // Turning off removes fields: never drop a rejected draft.
@@ -644,8 +638,8 @@ struct WSSMusicNotesReliefControls: View {
                 })
         )
         .fixedSize(horizontal: false, vertical: true)
-        .help(Relief.text(key + "Help"))
-        .accessibilityHint(Relief.text(key + "Help"))
+        .help(subject.relief(key + "Help"))
+        .accessibilityHint(subject.relief(key + "Help"))
         .accessibilityIdentifier("wss.musicNotes.relief." + key)
     }
 
@@ -664,13 +658,13 @@ struct WSSMusicNotesReliefControls: View {
     }
 
     private func change(_ key: String, _ change: (inout Relief) -> Void) throws {
-        try document.changeMusicNotesRelief(layer, name: Relief.text(key), change: change)
+        try document.changeMusicNotesRelief(layer, name: subject.relief(key), change: change)
     }
 
     private func perform(_ action: () throws -> Void) {
         do {
             try action()
             if error != nil { error = nil }
-        } catch { self.error = EditorErrorPresentation.message(error) }
+        } catch { self.error = error }
     }
 }

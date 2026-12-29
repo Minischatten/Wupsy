@@ -59,6 +59,7 @@ Der Editor hat ein eigenes Fenster. Manche Kurzbefehle hängen davon ab, welcher
 | ⌘Z / ⇧⌘Z | Rückgängig / Wiederholen | Aktiver Editor; in einem Textfeld hat dessen eigenes Rückgängig Vorrang |
 | ⌘V | Fügt ein Bild als neue Ebene ein | Außerhalb von Text- und Zahlenfeldern |
 | ↵ / Esc | Schließt die Zeichnung ab oder verwirft sie | Bei aktivem Zeichenstift nimmt ⌫ oder ⌘Z den letzten Punkt zurück |
+| ↵ / Tab / Esc | Beginnt eine neue Zeile / geht zum nächsten Bedienelement / verlässt das Feld | Beim Tippen im Textfeld einer [Schriftebene](SCHRIFT.md#eine-schriftebene-anlegen) |
 | ⌘D | Dupliziert die gewählte Ebene | Nicht beim Tippen in einem Textfeld |
 | Tab / ⇧Tab | Geht zum nächsten oder vorigen Bedienelement: Ebenenliste, Augensymbol der gewählten Ebene, Tasten unter der Liste, Fläche mit ihren Werkzeugen, Inspektor, Vorschau | Ist die Tastaturnavigation in den macOS-Tastatureinstellungen ausgeschaltet, hält Tab nur in der Liste, der Fläche und den Zahlenfeldern |
 | ↵ | Benennt die gewählte Ebene um | Die Ebenenliste hat den Fokus; ↵ oder Verlassen des Felds übernimmt, Esc bricht ab |

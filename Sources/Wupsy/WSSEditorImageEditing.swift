@@ -188,7 +188,7 @@ extension WSSEditorDocument {
         } catch { throw WSSImageImportError.incompatible }
     }
 
-    /// Which image of a Music Notes layer an import replaces.
+    /// Which image of a Music Notes or text layer an import replaces.
     enum MusicNotesImage {
         case surface
         /// The picture of a custom relief pattern, which is chosen with it in one step.
@@ -200,7 +200,7 @@ extension WSSEditorDocument {
         bundle: Bundle = .module
     ) async {
         guard permitsStructureEditing, !saving, selection?.layer == id,
-            musicNotesLayer(id) != nil, finishEditing()
+            materialLayer(id) != nil, finishEditing()
         else { return }
         let revision = state.workingRevision
         do {
@@ -231,7 +231,8 @@ extension WSSEditorDocument {
     ) async throws {
         guard permitsStructureEditing, finishEditing(), permitsStructureEditing,
             let index = identity.layers.firstIndex(where: { $0.id == id }),
-            var layer = musicNotesLayer(id), use == .surface || layer.relief?.pattern != nil
+            var layer = materialLayer(id),
+            use == .surface || layer.sharedRelief?.pattern != nil
         else { throw WSSImageImportError.stale }
         let targetSelection = selection
         let revision = state.workingRevision
@@ -263,18 +264,18 @@ extension WSSEditorDocument {
                 surface.textureID = texture?.rawValue
                 layer.surface = surface
             case .pattern:
-                let old = layer.relief?.pattern?.picture
+                let old = layer.sharedRelief?.pattern?.picture
                 name = WSSMusicNotesRelief.text(old == nil ? "addPicture" : "replacePicture")
                 var picture = old ?? .init(image: image)
                 picture.image = image
                 picture.displayName = displayName
                 picture.textureID = texture?.rawValue
-                layer.relief?.pattern?.picture = picture
-                if layer.relief?.pattern?.kind != .custom {
-                    layer.relief?.pattern?.choose(.custom)
+                layer.sharedRelief?.pattern?.picture = picture
+                if layer.sharedRelief?.pattern?.kind != .custom {
+                    layer.sharedRelief?.pattern?.choose(.custom)
                 }
             }
-            model.layers[index].content = .musicNotes(layer)
+            model.layers[index].content = layer.content
             try await prepareImageCandidate(model, generation: generation)
             try Task.checkCancellation()
             guard !closed, !interactionLocked, state.sessionID == session,
@@ -294,7 +295,7 @@ extension WSSEditorDocument {
         change: (inout WSSMusicNotesSurface) -> Void
     ) throws {
         guard permitsStructureEditing, finishParameterInteractions(),
-            var surface = musicNotesLayer(id)?.surface
+            var surface = materialLayer(id)?.surface
         else { return }
         let original = surface
         change(&surface)
@@ -311,7 +312,7 @@ extension WSSEditorDocument {
 
     func beginMusicNotesIntensity(_ id: WSSLayerID) -> Bool {
         guard permitsStructureEditing, finishEditing(),
-            let surface = musicNotesLayer(id)?.surface
+            let surface = materialLayer(id)?.surface
         else { return false }
         musicNotesIntensityDrag = (id, surface.intensity)
         return true
@@ -323,7 +324,7 @@ extension WSSEditorDocument {
         }
         let drag = musicNotesIntensityDrag?.layer == id
         guard permitsStructureEditing, drag || finishParameterInteractions(),
-            var surface = musicNotesLayer(id)?.surface, surface.intensity * 100 != percent
+            var surface = materialLayer(id)?.surface, surface.intensity * 100 != percent
         else { return }
         surface.intensity = percent / 100
         try setMusicNotesSurface(
@@ -334,12 +335,12 @@ extension WSSEditorDocument {
         guard let drag = musicNotesIntensityDrag else { return }
         musicNotesIntensityDrag = nil
         guard let index = identity.layers.firstIndex(where: { $0.id == drag.layer }),
-            var layer = musicNotesLayer(drag.layer), let surface = layer.surface,
+            var layer = materialLayer(drag.layer), let surface = layer.surface,
             surface.intensity != drag.original
         else { return }
         layer.surface?.intensity = drag.original
         var before = state.workingModel
-        before.layers[index].content = .musicNotes(layer)
+        before.layers[index].content = layer.content
         registerModelUndo(before, name: WSSMusicNotesSurface.text("changeIntensity"))
         objectWillChange.send()
     }
@@ -352,7 +353,7 @@ extension WSSEditorDocument {
         }
         let drag = musicNotesSurfaceDrag.map { $0.layer == id && $0.parameter == parameter } == true
         guard permitsStructureEditing, drag || finishParameterInteractions(),
-            var surface = musicNotesLayer(id)?.surface, parameter.value(in: surface) != value
+            var surface = materialLayer(id)?.surface, parameter.value(in: surface) != value
         else { return }
         parameter.set(value, in: &surface)
         try setMusicNotesSurface(
@@ -362,7 +363,7 @@ extension WSSEditorDocument {
     func beginMusicNotesSurface(
         _ parameter: WSSMusicNotesSurface.Parameter, layer id: WSSLayerID
     ) -> Bool {
-        guard permitsStructureEditing, finishEditing(), musicNotesLayer(id)?.surface != nil else {
+        guard permitsStructureEditing, finishEditing(), materialLayer(id)?.surface != nil else {
             return false
         }
         musicNotesSurfaceDrag = (id, parameter, state.workingModel)
@@ -382,11 +383,11 @@ extension WSSEditorDocument {
         _ surface: WSSMusicNotesSurface?, layer id: WSSLayerID, name: String, undo: Bool = true
     ) throws {
         guard let index = identity.layers.firstIndex(where: { $0.id == id }),
-            var layer = musicNotesLayer(id)
+            var layer = materialLayer(id)
         else { return }
         layer.surface = surface
         var model = state.workingModel
-        model.layers[index].content = .musicNotes(layer)
+        model.layers[index].content = layer.content
         try mutate(model, name: name, undo: undo)
     }
 }

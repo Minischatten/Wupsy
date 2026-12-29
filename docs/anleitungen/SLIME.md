@@ -158,7 +158,7 @@ Slime paths stay open. A longer path may need a longer emission interval; the ba
 
 ### Link the path with other layers
 
-A surface-flow path can be linked with Music Notes and Particles Bézier layers or with other Slime layers. Link and unlink it from the context menu of the layer list. Shape changes then apply to every layer of the group, and all Slime settings stay with each layer. A group with Slime always stays open. If the layer switches to a dripping mode, its path stays stored and linked; the inspector then shows the group above the drip settings. If the shared path needs a longer emission interval, Wupsy changes no layer and says why. Everything else is in [Link paths](MUSIC-NOTES.md#link-paths).
+A surface-flow path can be linked with Music Notes, text along a path and Particles Bézier layers or with other Slime layers. Link and unlink it from the context menu of the layer list. Shape changes then apply to every layer of the group, and all Slime settings stay with each layer. A group with Slime always stays open. If the layer switches to a dripping mode, its path stays stored and linked; the inspector then shows the group above the drip settings. If the shared path needs a longer emission interval, Wupsy changes no layer and says why. Everything else is in [Link paths](MUSIC-NOTES.md#link-paths).
 
 ### Transform the whole path
 

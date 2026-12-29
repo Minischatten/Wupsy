@@ -93,6 +93,10 @@ Tests must not assume a confirmation, a fixed delay for bounded
 retries (wait for `isEditorFrameSettled`), or that two directly consecutive
 accessibility actions add up.
 
+`RuntimeWarningLog` finds SwiftUI and layout warnings logged since it was created. Use it instead of reading the log by
+date: a process also returns the warnings of earlier tests. SwiftUI calls `onDismiss` before a sheet is detached. Wait
+for `NSWindow.didEndSheetNotification` before opening the next one.
+
 ### Optimized test build
 
 The CI compiles the tests in the debug configuration with extra optimization:

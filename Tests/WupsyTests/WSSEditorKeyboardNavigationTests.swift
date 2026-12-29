@@ -22,6 +22,7 @@ import XCTest
     private var suite: String!
     private var defaults: UserDefaults!
     private var restore: [() -> Void] = []
+    private let closesWithKey = WSSTextFontPicker.closesWithKey
     private var window: NSWindow { controller.window! }
 
     /// The test process is never the active app, and the system setting must not decide
@@ -53,11 +54,13 @@ import XCTest
 
     override func tearDown() async throws {
         WSSResettableNumber.voiceOverRuns = { NSWorkspace.shared.isVoiceOverEnabled }
+        WSSTextFontPicker.closesWithKey = closesWithKey
         doc?.close()
         controller?.close()
         for undo in restore.reversed() { undo() }
         restore = []
         await doc?.waitForDraftCleanup()
+        doc = nil
         try await fixtures?.tearDown()
         defaults.removePersistentDomain(forName: suite)
         controller = nil
@@ -657,6 +660,449 @@ import XCTest
         assertEditing(field)
         try await tab()
         XCTAssertEqual(try stop(), next)
+    }
+
+    // MARK: Text layers
+
+    func testTextLayersAreReachedCompletelyWithTheKeyboard() throws {
+        try run(textLayersAreReachedCompletelyWithTheKeyboard)
+    }
+    private func textLayersAreReachedCompletelyWithTheKeyboard() async throws {
+        try doc.addText()
+        id = try XCTUnwrap(doc.identity.layers.last).id
+        try doc.setMusicNotesReliefEnabled(true, layer: id)
+        try doc.changeText(id, name: "All") { $0.gradient = .init() }
+        try await open()
+        for arrangement in WSSTextLayer.Arrangement.allCases {
+            try doc.setTextArrangement(arrangement, id)
+            try await settle(6)
+            let forward = try await circle()
+            XCTAssertEqual(areas(forward), [1, 2, 3, 0, 1], "\(arrangement)")
+            let entry = try XCTUnwrap(views(WSSTextEntryView.self).first)
+            XCTAssertTrue(forward.contains { $0.view == ObjectIdentifier(entry) })
+            let content = try XCTUnwrap(
+                views(NSScrollView.self).first {
+                    $0.documentView.map { entry.isDescendant(of: $0) } == true
+                        && $0 !== entry.enclosingScrollView
+                }?.documentView)
+            let fields = views(NSTextField.self).filter {
+                $0.isEditable && $0.isDescendant(of: content)
+            }
+            XCTAssertGreaterThan(fields.count, 8)
+            let expected =
+                fields
+                .map { (ObjectIdentifier($0), $0.convert($0.bounds, to: content)) }
+                .sorted { content.isFlipped ? $0.1.minY < $1.1.minY : $0.1.maxY > $1.1.maxY }
+                .map(\.0)
+            XCTAssertEqual(
+                forward.map(\.view).filter(expected.contains), expected, "\(arrangement)")
+            let backward = try await circle(back: true)
+            XCTAssertEqual(
+                [backward[0]] + backward.dropFirst().reversed(), forward, "\(arrangement)")
+        }
+    }
+
+    func testTextNumbersKeepTheFocusAfterReturnAndReset() throws {
+        try run(textNumbersKeepTheFocusAfterReturnAndReset)
+    }
+    private func textNumbersKeepTheFocusAfterReturnAndReset() async throws {
+        try doc.addText()
+        id = try XCTUnwrap(doc.identity.layers.last).id
+        try doc.setMusicNotesReliefEnabled(true, layer: id)
+        try await open()
+        let field = try XCTUnwrap(
+            views(NSTextField.self).first {
+                $0.isEditable
+                    && ($0.accessibilityLabel() ?? "").hasPrefix(WSSTextStrings.text("tracking"))
+            })
+        let entry = try XCTUnwrap(views(WSSTextEntryView.self).first)
+        XCTAssertTrue(window.makeFirstResponder(entry))
+        // The text takes Return, Tab leaves it.
+        entry.setSelectedRange(NSRange(location: entry.string.utf16.count, length: 0))
+        try await pressReturn()
+        try await enter("b")
+        XCTAssertEqual(doc.textLayer(id)?.text.string, "Text\nb")
+        for _ in 0..<40 where focused !== field { try await tab() }
+        XCTAssertTrue(focused === field)
+        for value in [7, 12] {
+            try await enter("\(value)")
+            try await pressReturn()
+            XCTAssertEqual(
+                try XCTUnwrap(doc.textLayer(id)).text.tracking, Double(value) / 100, accuracy: 1e-6)
+            assertEditing(field)
+        }
+        try await tab(back: true)
+        let button = try XCTUnwrap(element("wss.text.reset.tracking"))
+        XCTAssertTrue(isFocused(button))
+        try await key(49, " ")
+        try await settle(4)
+        XCTAssertEqual(doc.textLayer(id)?.text.tracking, 0)
+        XCTAssertNil(element("wss.text.reset.tracking"))
+        assertEditing(field)
+        // A value over the memory budget is refused, and the field stays free.
+        try doc.changeText(id, name: "Font") {
+            $0.text.font = .init(postScriptName: "Zapfino", family: "Zapfino", style: "Regular")
+            $0.text.string = "Abc"
+        }
+        try await settle(4)
+        let text = try XCTUnwrap(doc.textLayer(id))
+        XCTAssertTrue(window.makeFirstResponder(entry))
+        entry.selectAll(nil)
+        entry.insertText(
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".map { "\($0) " }.joined()
+                + "ÄÖÜäöüß0123456789",
+            replacementRange: entry.selectedRange())
+        try await settle(4)
+        XCTAssertEqual(doc.textLayer(id), text)
+        XCTAssertEqual(entry.string, "Abc")
+        XCTAssertTrue(window.firstResponder === entry)
+        try await enter("d")
+        XCTAssertNotEqual(doc.textLayer(id), text)
+        XCTAssertTrue(doc.permitsDocumentChange())
+    }
+
+    /// The window of the open font list.
+    private func fontList() -> NSWindow? {
+        NSApp.windows.first { candidate in
+            candidate !== window && candidate.isVisible
+                && candidate.contentView.map {
+                    nodes($0).contains {
+                        text($0, "accessibilityIdentifier") == "wss.text.fontDone"
+                    }
+                } == true
+        }
+    }
+
+    /// Tab goes from the search through the list to the button; Space there and Escape
+    /// finish. The list stands in the editor window, which gets the test's keys.
+    func testTheKeyboardReachesAndFinishesTheFontList() throws {
+        try run(theKeyboardReachesAndFinishesTheFontList)
+    }
+    private func theKeyboardReachesAndFinishesTheFontList() async throws {
+        try await open()
+        var finished = 0
+        var chosen: [String] = []
+        var accepts = true
+        window.contentViewController = nil
+        window.contentView = NSHostingView(
+            rootView: WSSTextFontListView(
+                current: "Didot", sample: "Abc", finished: { finished += 1 }
+            ) {
+                chosen.append($0)
+                $1(accepts)
+            })
+        try await settle(12)
+        let done = try XCTUnwrap(element("wss.text.fontDone"))
+        let table = try XCTUnwrap(views(NSTableView.self).first)
+        let search = try XCTUnwrap(views(NSTextField.self).first { $0.isEditable })
+        XCTAssertTrue(window.makeFirstResponder(search))
+        try await tab()
+        XCTAssertTrue(focused === table)
+        // A visible scroll bar can be a stop of its own.
+        try await tab(to: done)
+        XCTAssertEqual(finished, 0)
+        try await key(49, " ")
+        XCTAssertEqual(finished, 1)
+        // The arrow keys still apply a font without finishing.
+        XCTAssertTrue(window.makeFirstResponder(table))
+        try await key(125, "\u{F701}")
+        XCTAssertEqual(chosen.count, 1)
+        XCTAssertEqual(finished, 1)
+        let row = table.selectedRow
+        XCTAssertEqual(WSSTextFontList.families[row].name, chosen.last)
+        // A refused font does not stay selected.
+        accepts = false
+        try await key(125, "\u{F701}")
+        try await settle(8)
+        XCTAssertEqual(chosen.count, 2)
+        XCTAssertEqual(WSSTextFontList.families[table.selectedRow].name, "Didot")
+        XCTAssertTrue(window.makeFirstResponder(search))
+        try await key(53, "\u{1b}")
+        XCTAssertEqual(finished, 2)
+    }
+
+    func testTheFontListIsFinishedInEveryWayAndGivesTheFocusBack() throws {
+        try run(theFontListIsFinishedInEveryWayAndGivesTheFocusBack)
+    }
+    private func theFontListIsFinishedInEveryWayAndGivesTheFocusBack() async throws {
+        try doc.addText()
+        id = try XCTUnwrap(doc.identity.layers.last).id
+        try doc.setMusicNotesReliefEnabled(true, layer: id)
+        try await open()
+        let log = RuntimeWarningLog()
+        defer { XCTAssertEqual(try? log.warnings(), []) }
+        let field = try XCTUnwrap(
+            views(NSTextField.self).first {
+                $0.isEditable
+                    && ($0.accessibilityLabel() ?? "").hasPrefix(WSSTextStrings.text("tracking"))
+            })
+        enum Way: CaseIterable { case press, escapeInSearch, escapeInList, outside }
+        for way in Way.allCases {
+            let before = try XCTUnwrap(doc.textLayer(id)).text.font
+            XCTAssertTrue(window.makeFirstResponder(field))
+            press(try XCTUnwrap(element("wss.text.font")))
+            for _ in 0..<60 where fontList() == nil { try await settle() }
+            let list = try XCTUnwrap(fontList(), "\(way)")
+            try await settle(8)
+            let table = try XCTUnwrap(
+                nodes(list.contentView!).lazy.compactMap { $0 as? NSTableView }.first)
+            // Several fonts one after another; the list stays open.
+            for name in ["Georgia", "Didot", "Courier New"] {
+                let families = WSSTextFontList.families
+                let row = try XCTUnwrap(families.firstIndex { $0.name == name })
+                table.selectRowIndexes([row], byExtendingSelection: false)
+                try await settle(4)
+                XCTAssertEqual(doc.textLayer(id)?.text.font.family, name, "\(way)")
+                XCTAssertTrue(list.isVisible, "\(way)")
+            }
+            let done = try XCTUnwrap(
+                nodes(list.contentView!).first {
+                    text($0, "accessibilityIdentifier") == "wss.text.fontDone"
+                })
+            XCTAssertEqual(text(done, "accessibilityRole"), "AXButton")
+            let name =
+                [text(done, "accessibilityLabel"), text(done, "accessibilityTitle")]
+            XCTAssertTrue(name.contains(WSSTextStrings.text("fontDone")), "\(name)")
+            switch way {
+            case .press: press(done)
+            case .escapeInSearch, .escapeInList:
+                func search(_ view: NSView) -> NSTextField? {
+                    if let field = view as? NSTextField, field.isEditable { return field }
+                    return view.subviews.lazy.compactMap(search).first
+                }
+                // The keys of the test do not reach a popover of an inactive app.
+                WSSTextFontPicker.closesWithKey = { way == .escapeInList }
+                (way == .escapeInList ? table : try XCTUnwrap(search(list.contentView!)))
+                    .doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+            case .outside:
+                WSSTextFontPicker.closesWithKey = { false }
+                XCTAssertTrue(window.makeFirstResponder(field))
+                // A real click: under macOS 26 SwiftUI does not notice when only the window of
+                // the list is closed. Posted, as the pressed button waits for its release.
+                for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                    NSApp.postEvent(
+                        try XCTUnwrap(
+                            NSEvent.mouseEvent(
+                                with: type, location: NSPoint(x: 5, y: 5), modifierFlags: [],
+                                timestamp: ProcessInfo.processInfo.systemUptime,
+                                windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                                clickCount: 1, pressure: 1)), atStart: false)
+                }
+            }
+            for _ in 0..<60 where fontList() != nil || doc.textDrag != nil { try await settle() }
+            try await settle(8)
+            XCTAssertNil(fontList(), "\(way)")
+            XCTAssertNil(doc.textDrag, "\(way)")
+            XCTAssertEqual(doc.textLayer(id)?.text.font.family, "Courier New", "\(way)")
+            if way == .outside {
+                XCTAssertTrue(focused === field)
+            } else {
+                XCTAssertTrue(isFocused(try XCTUnwrap(element("wss.text.font"))), "\(way)")
+            }
+            // Everything tried out is one Undo step.
+            doc.undoManager.undo()
+            XCTAssertEqual(doc.textLayer(id)?.text.font, before, "\(way)")
+            doc.undoManager.redo()
+            XCTAssertEqual(doc.textLayer(id)?.text.font.family, "Courier New", "\(way)")
+            doc.undoManager.undo()
+            try await settle(4)
+        }
+    }
+
+    /// Opens the font list of a new text layer, as a user does.
+    private func openFontList() async throws -> (list: NSWindow, table: NSTableView) {
+        press(try XCTUnwrap(element("wss.text.font")))
+        for _ in 0..<60 where fontList() == nil { try await settle() }
+        let list = try XCTUnwrap(fontList())
+        try await settle(8)
+        return (
+            list,
+            try XCTUnwrap(
+                nodes(list.contentView!).lazy.compactMap { $0 as? NSTableView }.first)
+        )
+    }
+
+    /// Mouse down and up on what is drawn at a row. The list follows the mouse until the
+    /// button is released, so this returns after the selection.
+    private func click(_ row: Int, in table: NSTableView) throws {
+        let list = try XCTUnwrap(table.window)
+        let frame = table.rect(ofRow: row).intersection(table.visibleRect)
+        XCTAssertGreaterThan(frame.height, 4, "row \(row)")
+        let point = table.convert(NSPoint(x: frame.midX, y: frame.midY), to: nil)
+        func event(_ type: NSEvent.EventType) throws -> NSEvent {
+            try XCTUnwrap(
+                NSEvent.mouseEvent(
+                    with: type, location: point, modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: list.windowNumber, context: nil, eventNumber: 0,
+                    clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1))
+        }
+        let cell = try XCTUnwrap(list.contentView?.superview?.hitTest(point))
+        XCTAssertTrue(cell.isDescendant(of: table))
+        let (down, up) = (try event(.leftMouseDown), try event(.leftMouseUp))
+        NSApp.postEvent(up, atStart: false)
+        cell.mouseDown(with: down)
+    }
+
+    /// The font is applied after the update of the list, not within it.
+    func testClickingFontsAppliesThemWithoutPublishingInAViewUpdate() throws {
+        try run(clickingFontsAppliesThemWithoutPublishingInAViewUpdate)
+    }
+    private func clickingFontsAppliesThemWithoutPublishingInAViewUpdate() async throws {
+        try doc.addText()
+        id = try XCTUnwrap(doc.identity.layers.last).id
+        try await open()
+        let before = try XCTUnwrap(doc.textLayer(id)).text.font
+        let log = RuntimeWarningLog()
+        let (list, table) = try await openFontList()
+        let visible = table.rows(in: table.visibleRect)
+        let rows = (visible.location + 1..<visible.location + visible.length - 1).filter {
+            WSSTextFontList.families[$0].name != before.family
+        }
+        XCTAssertGreaterThan(rows.count, 3)
+        // One after another.
+        for row in rows.prefix(3) {
+            let name = WSSTextFontList.families[row].name
+            try click(row, in: table)
+            for _ in 0..<60 where doc.textLayer(id)?.text.font.family != name {
+                try await settle(1)
+            }
+            XCTAssertEqual(doc.textLayer(id)?.text.font.family, name)
+            XCTAssertEqual(table.selectedRow, row)
+            try await settle(4)
+            XCTAssertEqual(table.selectedRow, row)
+        }
+        // Several clicks without a pause: the last one counts.
+        for row in rows.prefix(4) { try click(row, in: table) }
+        let last = rows.prefix(4).last!
+        let name = WSSTextFontList.families[last].name
+        for _ in 0..<60 where doc.textLayer(id)?.text.font.family != name { try await settle(1) }
+        try await settle(4)
+        XCTAssertEqual(doc.textLayer(id)?.text.font.family, name)
+        XCTAssertEqual(table.selectedRow, last)
+        XCTAssertTrue(list.isVisible)
+        // Undo with the list still open takes back all of them, and the list follows.
+        doc.undoManager.undo()
+        XCTAssertEqual(doc.textLayer(id)?.text.font, before)
+        try await settle(8)
+        XCTAssertEqual(
+            table.selectedRow, WSSTextFontList.families.firstIndex { $0.name == before.family })
+        XCTAssertEqual(try log.warnings(), [])
+    }
+
+    /// The list goes away in the same moment as the last click: closed and opened again,
+    /// another layer selected, or the editor closed.
+    func testAClickRightBeforeTheListGoesAwayStaysWithItsLayer() throws {
+        try run(aClickRightBeforeTheListGoesAwayStaysWithItsLayer)
+    }
+    private func aClickRightBeforeTheListGoesAwayStaysWithItsLayer() async throws {
+        try doc.addText()
+        let other = try XCTUnwrap(doc.identity.layers.last).id
+        try doc.addText()
+        id = try XCTUnwrap(doc.identity.layers.last).id
+        try await open()
+        let before = try XCTUnwrap(doc.textLayer(id)).text.font
+        let log = RuntimeWarningLog()
+        func clickAnother(_ table: NSTableView, _ offset: Int) throws -> String {
+            let row = table.rows(in: table.visibleRect).location + offset
+            try click(row, in: table)
+            return WSSTextFontList.families[row].name
+        }
+        func done(_ list: NSWindow) throws -> NSObject {
+            try XCTUnwrap(
+                nodes(list.contentView!).first {
+                    text($0, "accessibilityIdentifier") == "wss.text.fontDone"
+                })
+        }
+
+        // Three times without a pause between the click, the button and the next opening.
+        var names: [String] = []
+        for offset in 1...3 {
+            let (list, table) = try await openFontList()
+            names.append(try clickAnother(table, offset))
+            press(try done(list))
+            for _ in 0..<60 where list.isVisible { try await settle(1) }
+        }
+        try await settle(8)
+        XCTAssertEqual(doc.textLayer(id)?.text.font.family, names[2])
+        XCTAssertNil(doc.textDrag)
+        XCTAssertTrue(isFocused(try XCTUnwrap(element("wss.text.font"))))
+        for name in [names[1], names[0], before.family] {
+            doc.undoManager.undo()
+            XCTAssertEqual(doc.textLayer(id)?.text.font.family, name)
+        }
+        try await settle(4)
+
+        // Another layer is selected right after the click.
+        var (list, table) = try await openFontList()
+        var name = try clickAnother(table, 1)
+        doc.select(.layer(other))
+        for _ in 0..<60 where list.isVisible { try await settle() }
+        try await settle(8)
+        XCTAssertEqual(doc.selection, .layer(other))
+        XCTAssertEqual(doc.textLayer(id)?.text.font.family, name)
+        XCTAssertEqual(doc.textLayer(other)?.text.font, before)
+        XCTAssertNil(doc.textDrag)
+        doc.undoManager.undo()
+        XCTAssertEqual(doc.textLayer(id)?.text.font, before)
+
+        // The editor closes right after the click. As in the app, it finishes editing first.
+        doc.select(.layer(id))
+        try await settle(8)
+        (list, table) = try await openFontList()
+        name = try clickAnother(table, 2)
+        XCTAssertTrue(doc.finishEditing())
+        doc.close()
+        controller.close()
+        let model = doc.state.workingModel
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(doc.textLayer(id)?.text.font.family, name)
+        XCTAssertEqual(doc.textLayer(other)?.text.font, before)
+        XCTAssertEqual(doc.state.workingModel, model)
+        XCTAssertNil(doc.textFontChoice)
+        XCTAssertEqual(try log.warnings(), [])
+    }
+
+    func testEveryControlOfATextLayerHasASpokenName() throws {
+        try run(everyControlOfATextLayerHasASpokenName)
+    }
+    private func everyControlOfATextLayerHasASpokenName() async throws {
+        try doc.addText()
+        id = try XCTUnwrap(doc.identity.layers.last).id
+        try doc.setMusicNotesReliefEnabled(true, layer: id)
+        try doc.changeText(id, name: "All") {
+            $0.gradient = .init()
+            $0.motion.hover = .hovering
+            $0.motion.rocking = .rocking
+            $0.motion.spin = .init()
+            $0.relief?.shadow = .init()
+            $0.relief?.shadow?.enabled = true
+            $0.relief?.outline = .init()
+            $0.relief?.outline?.enabled = true
+        }
+        try await open()
+        for arrangement in WSSTextLayer.Arrangement.allCases {
+            try doc.setTextArrangement(arrangement, id)
+            try await settle(6)
+            let roles = [
+                "AXSlider", "AXPopUpButton", "AXCheckBox", "AXButton", "AXTextField", "AXTextArea",
+                "AXColorWell", "AXMenuButton", "AXRadioGroup",
+            ]
+            var seen = 0
+            for node in nodes(window.contentView!)
+            where roles.contains(text(node, "accessibilityRole")) {
+                let identifier = text(node, "accessibilityIdentifier")
+                guard identifier.hasPrefix("wss.text") || identifier.hasPrefix("wss.musicNotes")
+                else { continue }
+                seen += 1
+                XCTAssertFalse(
+                    text(node, "accessibilityLabel").isEmpty
+                        && text(node, "accessibilityTitle").isEmpty, identifier)
+            }
+            XCTAssertGreaterThan(seen, 25, "\(arrangement)")
+        }
+        let entry = try XCTUnwrap(views(WSSTextEntryView.self).first)
+        XCTAssertFalse((entry.accessibilityLabel() ?? "").isEmpty)
     }
 
     /// The number field is shared. Every enabled one of every layer kind keeps the focus.

@@ -223,7 +223,7 @@ enum WSSStarfieldParameter: String, CaseIterable {
 extension WSSSceneLayer {
     var isPositionableRegion: Bool {
         switch self {
-        case .storm, .starfield, .musicNotes, .slime, .slimePuddle: return true
+        case .storm, .starfield, .musicNotes, .slime, .slimePuddle, .text: return true
         case .particles(let layer): return layer.source.editorRegion != nil
         case .bubbles(let layer): return layer.editsRegion
         default: return false

@@ -237,6 +237,9 @@ import XCTest
             .particleLayers: ("8", "8", "particle", "Partikel"),
             .particleCount: ("4,096", "4.096", "particle", "Partikel"),
             .particleArea: ("24,000,000", "24.000.000", "particle", "Partikel"),
+            .textLayers: ("16", "16", "text layer", "Schriftebene"),
+            .textCharacters: ("4,096", "4.096", "text layer", "Schriftebene"),
+            .textFields: ("128 MiB", "128 MiB", "text layer", "Schriftebene"),
         ]
         XCTAssertEqual(Set(expected.keys), Set(WSSEditorLimitError.Limit.allCases))
         for (limit, (english, german, englishName, germanName)) in expected {

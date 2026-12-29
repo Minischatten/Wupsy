@@ -3,6 +3,7 @@ import SwiftUI
 struct WSSDirectionBrushTools: View {
     @ObservedObject var document: WSSEditorDocument
     @ObservedObject var session: WSSDirectionCanvasSession
+    @State private var inputMessage: String?
     init(document: WSSEditorDocument) {
         self.document = document
         session = document.directionCanvas
@@ -28,6 +29,7 @@ struct WSSDirectionBrushTools: View {
                         }
                     }
                 }
+                WSSInputMessage(text: inputMessage)
                 Text(session.dragHelp).wupsyFont(.caption).foregroundStyle(
                     .secondary)
                 if let error = session.error {
@@ -56,19 +58,21 @@ struct WSSDirectionBrushTools: View {
                         log2(session.minimumDiameter) + 0.001, log2(session.maximumDiameter))
             )
             .frame(minWidth: 45, idealWidth: 65, maxWidth: 90).accessibilityLabel(
-                EditorText.directionDiameter.text)
-            TextField(
-                EditorText.brushSize.text,
-                value: Binding(get: { session.diameter }, set: { session.setDiameter($0) }),
-                format: .number.precision(.fractionLength(0...1))
+                EditorText.directionDiameter.text
             )
-            .frame(width: 54).textFieldStyle(.roundedBorder)
-            .accessibilityLabel(EditorText.directionDiameter.text)
+            .wssSliderValue(session.diameter, unit: .pixels, digits: 1)
+            WSSParameterTextField(
+                EditorText.directionDiameter.text, value: session.diameter,
+                range: session.minimumDiameter...session.maximumDiameter, digits: 1,
+                showMessage: { inputMessage = $0 }, commit: { session.setDiameter($0) }
+            )
+            .fixedSize(horizontal: false, vertical: true).frame(width: 54)
             Text("px").wupsyFont(.caption)
         }.fixedSize(horizontal: true, vertical: false)
     }
     private var magnitude: some View {
-        HStack(spacing: 4) {
+        let percent = Int(session.magnitude * 100)
+        return HStack(spacing: 4) {
             Text(EditorText.movementStrength.text).wupsyFont(.caption)
             Slider(
                 value: Binding(
@@ -76,8 +80,10 @@ struct WSSDirectionBrushTools: View {
                 in: 0...1
             )
             .frame(minWidth: 45, idealWidth: 65, maxWidth: 90).accessibilityLabel(
-                EditorText.vectorMagnitude.text)
-            Text("\(Int(session.magnitude * 100)) %").wupsyFont(.caption).monospacedDigit().frame(
+                EditorText.vectorMagnitude.text
+            )
+            .wssSliderValue(Double(percent), unit: .percent, digits: 0)
+            Text("\(percent) %").wupsyFont(.caption).monospacedDigit().frame(
                 width: 38)
         }.fixedSize(horizontal: true, vertical: false)
     }

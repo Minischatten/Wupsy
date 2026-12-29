@@ -126,6 +126,13 @@ extension WSSEditorDocument {
                     }
                 }
                 model.layers[index].content = .musicNotes(notes)
+            case .text(var text):
+                text.path = result.path
+                text.region = result.region
+                if let map = try drawing.positionMap(to: result.path, in: result.region) {
+                    text.motion.position = map(text.motion.position)
+                }
+                model.layers[index].content = .text(text)
             case .slime(var slime):
                 slime.path = result.path
                 slime.flowRegion = result.region
@@ -255,7 +262,7 @@ extension WSSEditorDocument {
     func pathPerspectiveAffectsLength(_ id: WSSLayerID) -> Bool {
         let perspective =
             musicNotesLayer(id)?.perspective ?? slimeLayer(id)?.perspective
-            ?? particlesLayer(id)?.perspective
+            ?? particlesLayer(id)?.perspective ?? textLayer(id)?.perspective
         guard let perspective else { return false }
         return perspective.enabled && perspective.start != perspective.end
     }

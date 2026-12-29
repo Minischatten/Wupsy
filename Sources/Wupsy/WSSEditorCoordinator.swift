@@ -1635,6 +1635,10 @@ final class WSSEditorNativeWindow: NSWindow {
         if let text = focused as? NSTextView, text.isFieldEditor {
             focused = text.delegate as? NSView
         }
+        // A text view of its own scrolls inside its frame; the inspector shows the frame.
+        if let scroll = focused?.enclosingScrollView, scroll.documentView === focused {
+            focused = scroll
+        }
         guard let focused, let content = focused.enclosingScrollView?.documentView,
             content !== focused
         else { return }

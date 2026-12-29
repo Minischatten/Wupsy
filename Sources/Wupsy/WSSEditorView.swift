@@ -179,6 +179,11 @@ struct WSSEditorView: View {
                 Text(renameError).wupsyFont(.caption).foregroundStyle(.secondary)
                     .wupsyPadding(.horizontal, 10)
             }
+            if document.showsReducedText {
+                Text(WSSTextStrings.text("reduced")).wupsyFont(.caption).foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .wupsyPadding(.horizontal, 10)
+            }
             Text(EditorText.layerOrderHint.text).wupsyFont(.caption).foregroundStyle(
                 .secondary
             ).wupsyPadding(.horizontal, 10)
@@ -410,7 +415,7 @@ struct WSSEditorView: View {
                                 Text(property.title).wupsyFont(.caption).foregroundStyle(.secondary)
                                 WSSParameterTextField(
                                     value: property.value(image), range: property.range,
-                                    title: property.title
+                                    title: property.title, maximumFractionDigits: 3
                                 ) { try document.setImage(property, value: $0, layer: id) }
                             }
                         }
@@ -424,6 +429,11 @@ struct WSSEditorView: View {
                     document.musicNotesLayer(id) != nil
                 {
                     WSSMusicNotesParameterControls(document: document, layer: id).id(id)
+                }
+                if document.effectAddress == nil, let id = document.selection?.layer,
+                    document.textLayer(id) != nil
+                {
+                    WSSTextParameterControls(document: document, layer: id).id(id)
                 }
                 if document.effectAddress == nil, let id = document.selection?.layer,
                     document.particlesLayer(id) != nil

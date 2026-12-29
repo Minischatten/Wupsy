@@ -31,7 +31,7 @@ extension WSSEditorDocument {
         if case .layer(let id) = target,
             stormLayer(id)?.visible == true || starfieldLayer(id)?.visible == true
                 || musicNotesLayer(id)?.visible == true || slimeLayer(id)?.visible == true
-                || slimePuddleLayer(id)?.visible == true
+                || slimePuddleLayer(id)?.visible == true || textLayer(id)?.visible == true
                 || bubblesLayer(id).map({ $0.visible && $0.editsOnCanvas }) == true
         {
             _ = activateTransformMode(id)
@@ -81,6 +81,9 @@ extension WSSEditorDocument {
         case .musicNotes(var layer):
             layer.visible = visible
             model.layers[index].content = .musicNotes(layer)
+        case .text(var layer):
+            layer.visible = visible
+            model.layers[index].content = .text(layer)
         case .slimePuddle(var layer):
             layer.visible = visible
             model.layers[index].content = .slimePuddle(layer)
@@ -321,6 +324,8 @@ extension WSSEditorDocument {
         else { return }
         guard permitsDocumentChange() else { return }
         _ = try model.explainingLimits { try model.scene() }
+        try model.checkTextFields(
+            replacing: state.workingModel, device: previewResources.device)
         if undo { registerModelUndo(state.workingModel, name: name) }
         installMutation(model, ids: ids, selected: selected)
     }

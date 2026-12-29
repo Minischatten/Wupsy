@@ -79,6 +79,25 @@ import XCTest
         ]
     }
 
+    /// Text on the shared path with everything set that stays its own.
+    func textMember(_ string: String = "Wupsy", letters: WSSTextLayer.Motion.Letters = .bent)
+        -> Layer
+    {
+        guard case .text(var text) = Format.text().content else { fatalError() }
+        text.text.string = string
+        text.text.size = 40
+        text.path?.direction = .reverse
+        text.motion.position = 35
+        text.motion.letters = letters
+        text.motion.speed = 20
+        text.perspective = .init()
+        text.perspective?.enabled = true
+        text.perspective?.start = 140
+        text.gradient = .init()
+        text.relief = .init()
+        return Layer(content: .text(text))
+    }
+
     /// The content with the geometry of `other` written back, to compare the rest.
     func restoringGeometry(_ content: Content, from other: Content) -> Content {
         guard let geometry = other.linkableGeometry, let path = content.storedPath else {
@@ -190,6 +209,43 @@ import XCTest
         for index in 0..<3 {
             XCTAssertEqual(depth(kept.layers[index].content), depth(original.layers[index].content))
         }
+    }
+
+    func testTextFollowsTheGroupFromEveryMemberAndKeepsItsOwnSettings() throws {
+        let id = UUID()
+        let members =
+            individualMembers() + [
+                textMember(), textMember("Ein sehr langer Schriftzug am Pfad", letters: .rigid),
+            ]
+        let original = try scene(members.map { linked($0, id) } + [Format.text()])
+        let map: (Float) -> Float = { $0 * 0.5 }
+        for index in 0..<5 {
+            let result = try original.replacingPathGeometry(at: index, with: edited)
+            assertGeometry(result, [0, 1, 2, 3, 4], edited)
+            for member in 0..<5 {
+                XCTAssertEqual(
+                    restoringGeometry(
+                        result.layers[member].content, from: original.layers[member].content),
+                    original.layers[member].content, "member \(member) after edit of \(index)")
+            }
+            XCTAssertEqual(result.layers[5], original.layers[5])
+            XCTAssertEqual(try Document.decode(data: result.encoded()), result)
+            // The place of the text is a share of the path and moves with the others.
+            let moved = try original.replacingPathGeometry(at: index, with: edited, places: map)
+            for member in [3, 4] {
+                guard case .text(let text) = moved.layers[member].content else { return XCTFail() }
+                XCTAssertEqual(text.motion.position, 17.5)
+            }
+        }
+        // Perspective waits on a closed path and is back on an open one.
+        let two = try scene([linked(textMember(), id), linked(Format.notes(), id)])
+        let ring = Geometry(region: Format.region, closed: true, anchors: Format.closed.anchors)
+        let closed = try two.replacingPathGeometry(at: 1, with: ring)
+        guard case .text(let waiting) = closed.layers[0].content else { return XCTFail() }
+        XCTAssertNil(waiting.activePerspective)
+        XCTAssertEqual(waiting.perspective?.start, 140)
+        let start = try XCTUnwrap(two.layers[1].content.linkableGeometry)
+        XCTAssertEqual(try closed.replacingPathGeometry(at: 1, with: start), two)
     }
 
     func testHiddenAndInactiveMembersFollow() throws {

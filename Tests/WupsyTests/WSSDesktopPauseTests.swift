@@ -68,7 +68,7 @@ import os
     }
 
     // Two independent Trail layers above an image.
-    private func resources() throws -> WSSStaticResources {
+    private func resources(adding layers: [WSSSceneLayer] = []) throws -> WSSStaticResources {
         let image = WSSAssetID(value: "base")
         var second = WSSTrailTests().configuration()
         second.lifetime = 4
@@ -86,7 +86,7 @@ import os
                             transform: WSSImageTransform(
                                 center: SIMD2(32, 32), size: SIMD2(64, 64)))),
                     .trail(.init(configuration: first)), .trail(.init(configuration: second)),
-                ]),
+                ] + layers),
             assets: WSSStaticTests.Assets(values: [
                 image: WSSImageAsset(width: 1, height: 1, payload: .rgba8(Data([0, 0, 0, 255])))
             ]),
@@ -170,6 +170,35 @@ import os
         // Pausing again takes the newer frame, not the earlier pause.
         let again = try await pauseAndCheck(playback, "second pause")
         XCTAssertGreaterThan(again.time, frozen.time)
+    }
+
+    func testMovingTextFreezesAndGoesOnWithTheTrail() async throws {
+        var model = try WSSPathLinkFormatTests.unlinkedScene()
+        var text = WSSTextLayer.standard(canvas: model.canvas)
+        text.choose(.characters)
+        model.layers = [.init(content: .text(text))]
+        let playback = try Playback(resources(adding: model.scene().layers))
+        defer { playback.close() }
+        playback.player.play()
+        try await draw(playback) { playback.frames.count > 12 }
+        let frozen = try await pauseAndCheck(playback, "text")
+        try await resumeAndCheck(playback, from: frozen, "text")
+    }
+
+    func testLinkedTextFreezesAndGoesOnWithItsGroup() async throws {
+        typealias Format = WSSPathLinkFormatTests
+        let scenes = WSSPathGroupChangeTests()
+        let group = UUID()
+        var model = try Format.unlinkedScene()
+        model.layers = [
+            scenes.linked(scenes.textMember(), group), scenes.linked(Format.notes(), group),
+        ]
+        let playback = try Playback(resources(adding: model.scene().layers))
+        defer { playback.close() }
+        playback.player.play()
+        try await draw(playback) { playback.frames.count > 12 }
+        let frozen = try await pauseAndCheck(playback, "linked text")
+        try await resumeAndCheck(playback, from: frozen, "linked text")
     }
 
     func testSettingsChangeDuringPauseKeepsTimeAndTrailHistory() async throws {

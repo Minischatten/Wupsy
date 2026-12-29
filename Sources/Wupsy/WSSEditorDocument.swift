@@ -247,6 +247,12 @@ import SwiftUI
             layer: WSSLayerID, parameter: WSSMusicNotesRelief.Parameter,
             original: WSSSceneDocumentV1
         )?
+    /// An open change of a text layer (slider, typing, font choice): the model before it, for
+    /// one Undo step.
+    var textDrag: (layer: WSSLayerID, key: String, name: String, original: WSSSceneDocumentV1)?
+    static let textFontKey = "font"
+    /// Chosen in the font list and applied after the running view update.
+    var textFontChoice: (layer: WSSLayerID, font: WSSTextLayer.Font, finished: (Error?) -> Void)?
     var finishCanvasInteraction: (() -> Void)?
     private var previewModel: WSSSceneDocumentV1
     private let permitsResourceReuse: Bool
@@ -448,7 +454,7 @@ import SwiftUI
                 return true
             }
             if let drag = self.musicNotesIntensityDrag,
-                self.musicNotesLayer(drag.layer)?.surface?.intensity != drag.original
+                self.materialLayer(drag.layer)?.surface?.intensity != drag.original
             {
                 return true
             }
@@ -463,6 +469,8 @@ import SwiftUI
             if let drag = self.musicNotesSurfaceDrag, drag.original != self.state.workingModel {
                 return true
             }
+            if let drag = self.textDrag, drag.original != self.state.workingModel { return true }
+            if self.textFontChoice != nil { return true }
             return self.canvasTransform.map { $0.model != self.state.workingModel } ?? false
         }
         undoManager.finishInteraction = { [weak self] in
@@ -482,6 +490,7 @@ import SwiftUI
             self?.endMusicNotesIntensity()
             self?.endMusicNotesRelief()
             self?.endMusicNotesSurface()
+            self?.endTextChange()
         }
         undoManager.interceptUndo = { [weak self] in
             guard let self, pathDrawing != nil else { return false }
@@ -576,6 +585,7 @@ import SwiftUI
         displayFogDrift = nil
         transformModeLayer = nil
         pendingListSelection = nil
+        textFontChoice = nil
         closed = true
         alphaBounds.close()
         maskSessionStorage?.shutdown()
@@ -752,6 +762,7 @@ import SwiftUI
         endMusicNotesIntensity()
         endMusicNotesRelief()
         endMusicNotesSurface()
+        endTextChange()
         return true
     }
     func setParameter(
@@ -924,6 +935,11 @@ import SwiftUI
                 do {
                     defer { withExtendedLifetime(lease) {} }
                     let resources: WSSStaticResources
+                    let texts =
+                        previewPreparationOverride == nil && permitsResourceReuse
+                        ? try await WSSTextPreparation.ahead(model, device: previewResources.device)
+                        : nil
+                    defer { withExtendedLifetime(texts) {} }
                     if let previewPreparationOverride {
                         resources = try await previewPreparationOverride(
                             model, basis, project.handle, resourcesForPreview)
@@ -1186,6 +1202,7 @@ import SwiftUI
         case .fog: return WSSFogText.text("title")
         case .bubbles: return WSSBubblesText.title
         case .musicNotes: return WSSMusicNotesText.title
+        case .text: return Localization.string(key: "editor.text.title")
         case .particles: return Localization.string(key: "editor.particles.title")
         case .storm: return WSSStormText.title
         case .rain: return EditorText.effectRain.text
@@ -1243,7 +1260,7 @@ import SwiftUI
                 sections += effectSections
             }
             if image.effects.isEmpty { section(.effects, "Effects", [.init(.count, "0")]) }
-        case .musicNotes:
+        case .musicNotes, .text:
             for image in dto.noteImages {
                 section(.imageAsset, "Image asset", Self.assetRows(image.asset, image))
             }

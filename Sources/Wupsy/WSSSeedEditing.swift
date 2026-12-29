@@ -67,6 +67,13 @@ extension WSSEditorDocument {
             .seed, value: Double(WSSSeedField.randomSeed(differingFrom: seed)), layer: id)
     }
 
+    func rerollTextSeed(_ id: WSSLayerID) throws {
+        guard finishEditing() else { return }
+        try changeText(id, name: WSSSeedText.title) {
+            $0.motion.seed = WSSSeedField.randomSeed(differingFrom: $0.motion.seed)
+        }
+    }
+
     func rerollSlimeSeed(_ id: WSSLayerID) throws {
         guard finishEditing() else { return }
         try changeSlime(id, name: WSSSlimeText.text("variationSeed")) {
@@ -96,6 +103,7 @@ extension WSSEditorDocument {
                 seed: WSSSeedField.randomSeed(), milkyWaySeed: WSSSeedField.randomSeed())
         case .particles: try addParticles(seed: WSSSeedField.randomSeed())
         case .musicNotes: try addMusicNotes(seed: WSSSeedField.randomSeed())
+        case .text: try addText(seed: WSSSeedField.randomSeed())
         case .slime: try addSlime(seed: WSSSeedField.randomSeed())
         case .slimePuddle: try addSlimePuddle(seed: WSSSeedField.randomSeed())
         case .storm: try addStorm(seed: WSSSeedField.randomSeed())

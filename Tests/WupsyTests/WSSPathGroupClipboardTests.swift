@@ -203,6 +203,34 @@ import simd
         }
     }
 
+    func testTextCopiesAnIndependentPathAndPastesIntoItsGroup() async throws {
+        let id = UUID()
+        let layers = [
+            linked(scenes.textMember(), id), linked(scenes.individualMembers()[0], id),
+            Self.source(), Format.text(),
+        ]
+        try await edit(layers) { editor, ids in
+            let original = editor.state.workingModel
+            for target in [0, 1] {
+                editor.copyPath(ids[2])
+                for positioned in [false, true] {
+                    let geometry = try expected(editor, into: target, original: positioned)
+                    try editor.pastePath(ids[target], original: positioned)
+                    assertShared(editor, [0, 1], geometry)
+                    assertIndividual(editor, original, [1 - target])
+                    XCTAssertEqual(undoSteps(editor), 1)
+                    editor.undoManager.undo()
+                    XCTAssertEqual(editor.state.workingModel, original)
+                }
+            }
+            // A copy of a linked path carries no link.
+            editor.copyPath(ids[0])
+            try editor.pastePath(ids[3], original: true)
+            XCTAssertNil(editor.state.workingModel.layers[3].pathLink)
+            XCTAssertEqual(geometry(editor, 3), geometry(editor, 0))
+        }
+    }
+
     func testAPlainTextPathOfVersionOnePastesIntoAGroup() async throws {
         let id = UUID()
         let layers = [linked(Format.notes(), id), linked(Format.slime(), id)]

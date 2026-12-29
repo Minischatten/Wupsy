@@ -142,7 +142,7 @@ Einen offenen Pfad kannst du an beiden Enden weiterzeichnen. Klicke auf **Pfad v
 
 ### Pfad kopieren und einfügen
 
-**Pfad kopieren** legt die Form des Pfads als Text in die Zwischenablage. **Pfad einfügen** übernimmt sie in eine andere Musiknotenebene, einen Schleim-Oberflächenfluss oder eine Partikelebene mit Bézierquelle, auch in einem anderen Wallpaper.
+**Pfad kopieren** legt die Form des Pfads als Text in die Zwischenablage. **Pfad einfügen** übernimmt sie in eine andere Musiknotenebene, einen Schleim-Oberflächenfluss, eine [Schrift](SCHRIFT.md) am Pfad oder eine Partikelebene mit Bézierquelle, auch in einem anderen Wallpaper.
 
 - **Pfad einfügen** zentriert die Form proportional im vorhandenen Zielrahmen.
 - Wähle am Pfeil daneben **An Originalposition einsetzen**, damit etwa Noten und Lichtband dieselbe Kurve nutzen. Der Rahmen wird in Szenenpixeln ab links unten übernommen. Bei anderer bekannter Szenengröße oder einer Kurve außerhalb der Arbeitsfläche fragt Wupsy nach. Auch ein vollständig außerhalb liegender Pfad bleibt nach Bestätigung dort.
@@ -191,7 +191,7 @@ Nachbaranker ausgehen, können bestehen bleiben.
 
 Mit einer Pfadverknüpfung folgen mehrere Ebenen derselben Kurve, zum Beispiel Noten, ein Lichtband aus Partikeln und ein Schleimfluss. Änderst du die Form an einer Ebene, ändert sie sich an allen verknüpften Ebenen gleich. Die Effekte selbst bleiben getrennt einstellbar.
 
-Verknüpfen lassen sich Musiknoten, [Partikel](PARTIKEL.md#pfad-mit-anderen-ebenen-verknüpfen) mit **Offener Bézierpfad** oder **Geschlossener Bézierpfad** und [Schleim](SCHLEIM.md#pfad-mit-anderen-ebenen-verknüpfen) mit einem Pfad. Die Ebene braucht einen gespeicherten Pfad. Ausgeblendete Ebenen, Musiknoten auf **Linear** und Schleim in einem Tropfmodus mit erhaltenem Pfad kannst du ebenfalls verknüpfen.
+Verknüpfen lassen sich Musiknoten, [Partikel](PARTIKEL.md#pfad-mit-anderen-ebenen-verknüpfen) mit **Offener Bézierpfad** oder **Geschlossener Bézierpfad**, [Schleim](SCHLEIM.md#pfad-mit-anderen-ebenen-verknüpfen) mit einem Pfad und [Schrift](SCHRIFT.md#pfad-mit-anderen-ebenen-verknüpfen) in der Darstellung **Am Pfad**. Die Ebene braucht einen gespeicherten Pfad. Ausgeblendete Ebenen, Musiknoten auf **Linear** und Schleim in einem Tropfmodus mit erhaltenem Pfad kannst du ebenfalls verknüpfen.
 
 ### Eine Verknüpfung erstellen
 
@@ -215,7 +215,7 @@ Diese Änderungen gelten für alle Ebenen einer Gruppe:
 
 Jede dieser Änderungen ist ein gemeinsamer Schritt für **Widerrufen** (⌘Z) und **Wiederholen** (⇧⌘Z).
 
-Jede Ebene behält ihre eigenen Einstellungen: Richtung, **Linear** oder **Pfad**, Farbe, Anzahl, Tempo, Perspektive, Tiefenwechsel und Sichtbarkeit. Tiefenwechsel und ein am Pfad befestigtes Symbol bleiben beim Strecken und Verlängern an ihrer Stelle auf der Kurve, wie bei einer einzelnen Ebene. Ein frei platziertes Symbol bewegt sich nicht mit dem Rahmen.
+Jede Ebene behält ihre eigenen Einstellungen: Richtung, **Linear** oder **Pfad**, Farbe, Anzahl, Tempo, Perspektive, Tiefenwechsel und Sichtbarkeit. Bei Schrift gilt das auch für Text, Schriftart, Oberfläche und die Form der **Zeichen am Pfad**. Tiefenwechsel, ein am Pfad befestigtes Symbol und die Stelle einer Schrift bleiben beim Strecken und Verlängern an ihrer Stelle auf der Kurve, wie bei einer einzelnen Ebene. Ein frei platziertes Symbol bewegt sich nicht mit dem Rahmen.
 
 Ein kopierter Pfad ist immer ein einfacher Pfad ohne Verknüpfung. Einfügen erstellt oder löst keine Verknüpfung. Die Einstellungen aus **Mit Einstellungen einsetzen …** gelten nur für die Zielebene.
 
@@ -233,8 +233,9 @@ Klicke mit der rechten Maustaste auf die Ebene und wähle **Verknüpfung lösen 
 - **Ebene löschen:** Die übrigen Ebenen bleiben verknüpft. Bleibt nur eine übrig, ist sie danach wieder einzeln.
 - **Pfad löschen** bei einer verknüpften Musiknotenebene fragt zuerst „Verknüpfung lösen und Pfad löschen?“.
 - Bei Partikeln fragt eine **Quellenart** ohne Pfad zuerst „Verknüpfung lösen und Quellenart ändern?“.
+- Bei Schrift fragt eine andere **Darstellung** als **Am Pfad** zuerst „Verknüpfung lösen und Darstellung ändern?“, **Auf Standardwerte zurücksetzen** fragt „Verknüpfung lösen und auf Standardwerte zurücksetzen?“.
 
-In beiden Fragen ist **Abbrechen** vorausgewählt. **Lösen und löschen** oder **Lösen und ändern** löst die Ebene und ändert sie in einem Schritt für **Widerrufen**. Die Pfade der anderen Ebenen bleiben erhalten.
+In allen Fragen ist **Abbrechen** vorausgewählt; dann bleibt alles, wie es ist. **Lösen und löschen**, **Lösen und ändern** oder **Lösen und zurücksetzen** löst die Ebene und ändert sie in einem Schritt für **Widerrufen**. Die Pfade der anderen Ebenen bleiben erhalten.
 
 ### Schleim und geschlossene Pfade
 

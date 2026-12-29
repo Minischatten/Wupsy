@@ -269,15 +269,32 @@ See also [accepted compiler warnings](CONTRIBUTING.md#compiler-warnings).
 Accepted for 0.12.0 and not yet released: [links and navigation in the manual](docs/MANUAL.md), [raised Music
 Notes](docs/effects/MUSIC-NOTES.md#raised-notes) with material, light, surface patterns and custom pattern images,
 [keyboard navigation of the editor](docs/ARCHITECTURE.md#editor-keyboard-navigation) and the focus in [number fields
-after Return](docs/ARCHITECTURE.md#numeric-editing). Wupsy 0.11.1 and earlier reject scenes with [raised
-notes](docs/formats/WSS-SCENE-FORMAT.md#music-notes-relief).
+after Return](docs/ARCHITECTURE.md#numeric-editing). [Text layers](docs/effects/TEXT.md) with their [user
+guide](docs/anleitungen/TEXT.md) and the path link with other layers. All sections S1 to S6.5 are personally accepted,
+with a passed complete host regression. Three later syntax corrections in tests (S6.6) were checked on their own.
+Included beyond text:
+
+- [Single steps of sliders](docs/ARCHITECTURE.md#editor-sliders) reach every value, also where the
+  effect rounds.
+- Every editor slider and the widget size sliders give VoiceOver their value with its unit.
+- Number fields use the notation of the language, accept comma and point, refuse invalid entries instead of reading them
+  as another number, and keep the stored precision when left unchanged. This includes brush size and opacity, the added
+  room of the Slime Puddle and the height of the custom widget.
+
+Wupsy 0.11.1 and earlier reject scenes with [raised notes](docs/formats/WSS-SCENE-FORMAT.md#music-notes-relief) or
+[text layers](docs/formats/WSS-SCENE-FORMAT.md#text).
 
 ## Open work
 
 Each item requires a separate order and explicit maintainer approval.
 
 - Release preparation of 0.12.0: state the system requirements and hardware recommendations more precisely.
-- [Text and letter layers](docs/FUTURE-IDEAS.md#text-and-letter-layers) and [reset buttons for single
+- Depth changes for [text layers](docs/effects/TEXT.md) are [deferred](docs/FUTURE-IDEAS.md#text-and-letter-layers).
+- Before 0.12.0 is approved for release, in separate sections: the open observations below on macOS 15 and virtual
+  Macs, and the checks of the final state on macOS 26 and macOS 15. macOS 26 was last checked in part with
+  the path link and the bubble and particle counts, macOS 15 before the path link. The spoken values and the number
+  field changes ran on neither.
+- [Reset buttons for single
   settings](docs/FUTURE-IDEAS.md#reset-buttons-for-single-settings-in-all-effect-inspectors) in all effect inspectors.
 - [Parametric spirals](docs/FUTURE-IDEAS.md#easier-bézier-path-editing), further path tools and
   [context help](docs/FUTURE-IDEAS.md#context-help-from-the-editor) await a decision.
@@ -293,7 +310,8 @@ Each item requires a separate order and explicit maintainer approval.
 
 Investigate only on recurrence or explicit request. Causes remain unconfirmed.
 
-- Video preparation delays, temporary export `EPERM` and isolated Metal presentation failure
+- Video preparation delays, temporary export `EPERM` and isolated Metal presentation failure,
+  not shown to share the cause corrected in the desktop cover test
   ([look-ahead](docs/ARCHITECTURE.md#playlist-video-look-ahead), [cache](docs/ARCHITECTURE.md#video-cache-exports)).
 - Canvas move mode getting stuck, invalid SwiftUI view geometry and a disappearing web cache file on removal.
 - Isolated Starfield authoring failure and window minimization timeouts in large test runs.
@@ -302,6 +320,15 @@ Investigate only on recurrence or explicit request. Causes remain unconfirmed.
 - Four tests fail on macOS 15, also with 0.11.1: `testControlsWorkAfterTheDraftIsCorrected`,
   `testPickersThatRemoveFieldsAreRefusedAndKeepShowingTheModel`, `testTheContextMenuLinksAndUnlinksTheClickedRow`
   and `testCompletionIconIsCenteredWithoutMovingTextOrResizing`. Whether the app itself is affected is not examined.
+- Keyboard navigation in the editor on macOS 15: Tab stops at some controls twice, and
+  `testSettingsThatAppearAndDisappearKeepTheFocusAndTheOrder` does not reach its control and does not end. Four tests of
+  `WSSEditorKeyboardNavigationTests` fail there, the three without text layers also at 0703aa5. Not examined further.
+- `testTooManyFieldsAreAllDrawnCoarserAndFitTheBudget` fails on virtual Macs: their GPU reports more memory per texture
+  than it then uses. The estimate is only too high there, so the budget holds. To be decided before the next CI run.
+- The three [separate desktop tests](CONTRIBUTING.md#split-test-run-and-resource-log-in-ci) of
+  `WSSInspectorNoticeSliderTests` fail in the VMs and pass on a physical Mac, known since 0.11.0.
+- Raised Music Notes: very fine slanted rims can possibly show a dot pattern, found while examining text, which is lit
+  more finely there. The notes were deliberately left unchanged.
 - GIF asynchronous apply validation and source reuse remain deferred ([limits](docs/GIF-PLAYBACK.md#verbleibende-einschränkungen)).
 
 ## Known limitations

@@ -140,8 +140,10 @@ extension WSSMusicNotesRenderer {
         }
         """
 
-    /// Edges, surroundings and light of raised notes.
-    static let reliefLight = """
+    /// Edges, surroundings and light of any raised shape. Expects `ReliefUniforms` with the six
+    /// vectors below and `ReliefVertex` with `pose`. Text uses it too; the shaders of the notes
+    /// contain it unchanged.
+    static let reliefMaterial = """
         #ifdef NOTE_PATTERN
         \(WSSReliefPattern.shader)
 
@@ -320,7 +322,10 @@ extension WSSMusicNotesRenderer {
             n.xy = float2(c * n.x - s * n.y, s * n.x + c * n.y);
             return {n, hollow};
         }
+        """
 
+    /// Draws a note from its fields.
+    static let reliefShading = """
         float4 shadeRelief(ReliefVertex in, float3 color, float opacity,
                            constant ReliefUniforms &r, ReliefTextures fields
         #ifdef NOTE_SURFACE
@@ -457,7 +462,7 @@ extension WSSMusicNotesRenderer {
 }
 
 extension WSSMusicNotesRelief.Profile {
-    fileprivate var shaderIndex: Float {
+    var shaderIndex: Float {
         switch self {
         case .round: 0
         case .bevel: 1

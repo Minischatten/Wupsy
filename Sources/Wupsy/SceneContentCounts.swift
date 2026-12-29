@@ -45,6 +45,10 @@ extension WSSStaticResources {
                 if hasEffectiveFog(layer) { counts.effectiveEffects += 1 }
             case .particles(let layer):
                 if layer.isEffective || layer.showsLightBand { counts.effectiveEffects += 1 }
+            case .text(let layer):
+                if layer.drawsText, texts[index]?.settings.isEmpty == false {
+                    counts.effectiveEffects += 1
+                }
             case .musicNotes(let layer):
                 let symbols =
                     layer.singleSymbol.map { $0.opacity > 0 }

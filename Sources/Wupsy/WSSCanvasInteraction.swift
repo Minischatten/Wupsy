@@ -38,6 +38,7 @@ extension WSSSceneLayer {
         if case .bubbles(let layer) = self { return layer.editsRegion }
         if case .slime(let layer) = self { return layer.flows }
         if case .musicNotes(let layer) = self { return layer.placementMode != .freeSingle }
+        if case .text(let layer) = self { return layer.motion.arrangement != .block }
         return false
     }
 }
@@ -147,6 +148,10 @@ enum WSSCanvasInteractionGeometry {
     private static func imageOrFreeSymbolTransform(_ layer: WSSSceneLayer) -> WSSImageTransform? {
         if layer.isFreeMusicSymbol { return layer.canvasTransform }
         if case .image(let image) = layer, image.visible { return image.transform }
+        // Still text is picked like an image; moving text only by its selected rectangle.
+        if case .text(let text) = layer, text.motion.arrangement == .block, text.drawsText {
+            return layer.canvasTransform
+        }
         return nil
     }
 

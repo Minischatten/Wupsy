@@ -48,6 +48,9 @@ struct WSSRainParameterControls: View {
                                 }
                             )
                             .accessibilityLabel(parameter.title)
+                            .wssSliderValue(
+                                Double(value), unit: .init(inTitle: parameter.title),
+                                digits: parameter.displayFractionDigits)
                             WSSParameterTextField(
                                 value: value, range: parameter.range, title: parameter.title,
                                 maximumFractionDigits: parameter.displayFractionDigits

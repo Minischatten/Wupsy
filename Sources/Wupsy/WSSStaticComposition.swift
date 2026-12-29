@@ -14,6 +14,15 @@ enum WSSStaticComposition {
                 notes.anchoredSymbol?.rotationMode = WSSMusicNotesLayer.SingleRotationMode.none
                 return .init(content: .musicNotes(notes))
             }
+            if case .text(var text) = layer.content {
+                text.motion.speed = 0
+                text.motion.hover = nil
+                text.motion.rocking = nil
+                text.motion.spin = nil
+                var node = layer
+                node.content = .text(text)
+                return node
+            }
             // A puddle rests anyway.
             if case .slimePuddle = layer.content { return layer }
             if case .slime(var slime) = layer.content {

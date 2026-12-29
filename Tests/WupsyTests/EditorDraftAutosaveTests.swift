@@ -268,6 +268,61 @@ import XCTest
             draft?.info.resources.filter { $0.generation != nil }.map(\.path), [path])
     }
 
+    func testDraftHoldsTextWithTheNameOfItsFontOnly() async throws {
+        let (autosave, _) = autosave()
+        try doc.addText()
+        let id = try XCTUnwrap(doc.selection?.layer)
+        try doc.changeText(id, name: "Text") {
+            $0.text.string = "Größe\nzwei"
+            $0.text.font = .init(postScriptName: "Gone-Bold", family: "Gone", style: "Bold")
+            $0.gradient = .init()
+            $0.relief = .init()
+        }
+        await manual.advance(2, [autosave])
+        let draft = try await stored(autosave)
+        XCTAssertEqual(draft?.scene, doc.state.workingModel)
+        guard case .text(let kept) = draft?.scene.layers.last?.content else { return XCTFail() }
+        XCTAssertEqual(kept, doc.textLayer(id))
+        XCTAssertEqual(draft?.info.resources.filter { $0.generation != nil }.count, 0)
+    }
+
+    func testDraftHoldsAFontThatIsStillChosenInTheOpenList() async throws {
+        let (autosave, _) = autosave()
+        try doc.addText()
+        let id = try XCTUnwrap(doc.selection?.layer)
+        await manual.advance(2, [autosave])
+        let font = try XCTUnwrap(
+            WSSTextFontList.font(in: "Georgia", like: WSSTextLayer.standardFont))
+        doc.chooseTextFontLater(font, layer: id) { XCTAssertNil($0) }
+        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+        // The list is still open.
+        XCTAssertNotNil(doc.textDrag)
+        await manual.advance(20, [autosave])
+        let draft = try await stored(autosave)
+        guard case .text(let kept) = draft?.scene.layers.last?.content else { return XCTFail() }
+        XCTAssertEqual(kept.text.font, font)
+        XCTAssertEqual(draft?.scene, doc.state.workingModel)
+    }
+
+    func testDraftHoldsTheLinkOfTextAndOpensAgain() async throws {
+        let (autosave, _) = autosave()
+        var ids: [WSSLayerID] = []
+        for _ in 0..<2 {
+            try doc.addText()
+            let id = try XCTUnwrap(doc.selection?.layer)
+            try doc.setTextArrangement(.path, id)
+            ids.append(id)
+        }
+        try doc.linkPath(ids[1], to: ids[0])
+        await manual.advance(2, [autosave])
+        let draft = try await stored(autosave)
+        XCTAssertEqual(draft?.scene, doc.state.workingModel)
+        let links = try XCTUnwrap(draft).scene.layers.suffix(2).map(\.pathLink)
+        XCTAssertNotNil(links[0])
+        XCTAssertEqual(links[0], links[1])
+        XCTAssertNoThrow(try draft?.scene.scene())
+    }
+
     func testUndoAfterSavingFindsFilesOnlyTheProjectStillHas() async throws {
         let (autosave, log) = autosave()
         let removed = doc.state.workingModel.referencedPaths

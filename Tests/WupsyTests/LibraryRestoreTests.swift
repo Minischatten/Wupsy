@@ -724,6 +724,57 @@ final class LibraryRestoreTests: XCTestCase {
                     .appendingPathComponent("assets/pattern.png")), pictureBytes)
     }
 
+    func testTextWithAMissingFontComesBackUnchanged() async throws {
+        let item = try fixture.native("Wallpapers/WSS/Text")
+        var document = try WSSPathLinkFormatTests.unlinkedScene()
+        var text = WSSTextLayer.standard(canvas: document.canvas)
+        text.text.string = "Größe\nzwei"
+        text.text.font = .init(postScriptName: "Gone-Bold", family: "Gone", style: "Bold")
+        text.gradient = .init()
+        text.relief = .init()
+        document.layers = [.init(content: .text(text))]
+        let bytes = try document.encoded()
+        try bytes.write(to: item.url)
+        try fixture.save([item])
+        let prepared = try await prepare(backup())
+        defer { try? prepared.discard() }
+        try prepared.validate()
+        XCTAssertEqual(prepared.plan.manifest.backupFormatVersion, 1)
+        let restored = try ManagedWallpaperStore(
+            storage: prepared.newRoot.appendingPathComponent("library.json")
+        ).load()
+        let folder = URL(fileURLWithPath: try XCTUnwrap(restored.first).root)
+        let copy = try Data(contentsOf: folder.appendingPathComponent("scene.wss.json"))
+        XCTAssertEqual(copy, bytes)
+        XCTAssertEqual(try WSSSceneDocumentV1.decode(data: copy), document)
+    }
+
+    func testLinkedTextComesBackUnchanged() async throws {
+        typealias Format = WSSPathLinkFormatTests
+        let item = try fixture.native("Wallpapers/WSS/LinkedText")
+        var document = try Format.unlinkedScene()
+        let group = UUID()
+        document.layers = [Format.text(), Format.notes(), Format.text()].map {
+            var layer = $0
+            layer.pathLink = group
+            return layer
+        }
+        let bytes = try document.encoded()
+        try bytes.write(to: item.url)
+        try fixture.save([item])
+        let prepared = try await prepare(backup())
+        defer { try? prepared.discard() }
+        try prepared.validate()
+        XCTAssertEqual(prepared.plan.manifest.backupFormatVersion, 1)
+        let restored = try ManagedWallpaperStore(
+            storage: prepared.newRoot.appendingPathComponent("library.json")
+        ).load()
+        let folder = URL(fileURLWithPath: try XCTUnwrap(restored.first).root)
+        let copy = try Data(contentsOf: folder.appendingPathComponent("scene.wss.json"))
+        XCTAssertEqual(copy, bytes)
+        XCTAssertEqual(try WSSSceneDocumentV1.decode(data: copy), document)
+    }
+
     /// A broken path group fails the backup of the project and, when changed inside an
     /// archive, the restore as a whole.
     func testBrokenPathGroupFailsBackupAndRestore() async throws {

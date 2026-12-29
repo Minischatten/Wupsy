@@ -38,6 +38,11 @@ final class WSSStaticResources: @unchecked Sendable {
     let fog: WSSFogRenderer?
     let fogMasks: WSSFogMasks
     let musicNotes: WSSMusicNotesRenderer?
+    /// Texts set and computed, by layer index.
+    let texts: [Int: WSSTextPrepared]
+    let textRenderer: WSSTextRenderer?
+    /// Pictures that texts draw as patterns.
+    private let textPictures: [WSSAssetID: WSSReliefTile]
     let particles: WSSParticlesRenderer?
     let musicNotesStaffRenderer: WSSMusicNotesStaffRenderer?
     let musicNotesStaffs: [Int: WSSMusicNotesStaffRenderer.Prepared]
@@ -96,9 +101,40 @@ final class WSSStaticResources: @unchecked Sendable {
                 + (rain?.textureBytes ?? 0) + (fog?.textureBytes ?? 0) + fogMasks.textureBytes
                 + (musicNotes?.textureBytes ?? 0) + directionPreviewBytes
                 + Self.puddleBytes(slimePuddles)
+                + Self.textBytes(
+                    texts, renderer: textRenderer, pictures: textPictures, notes: musicNotes)
         ) {
             $0 + $1.texture.allocatedSize
         }
+    }
+
+    /// The common limit for images, fields and masks of a scene. Text fields have their own,
+    /// see `WSSTextDemand`.
+    static let textureBudget = 128 * 1024 * 1024
+
+    /// Texts with the same characters share their fields.
+    static func textFieldBytes(_ texts: some Collection<WSSTextPrepared>) -> Int {
+        var seen = Set<ObjectIdentifier>()
+        return texts.lazy.flatMap(\.uniqueFields).reduce(0) {
+            seen.insert(ObjectIdentifier($1)).inserted ? $0 + $1.texture.allocatedSize : $0
+        }
+    }
+
+    /// Fields of all texts, their hammered pattern and their pattern pictures.
+    private static func textBytes(
+        _ texts: [Int: WSSTextPrepared], renderer: WSSTextRenderer?,
+        pictures: [WSSAssetID: WSSReliefTile], notes: WSSMusicNotesRenderer?
+    ) -> Int {
+        // Tiles are shared with the notes and counted once.
+        var tiles: [ObjectIdentifier: Int] = [:]
+        for tile in pictures.values {
+            tiles[ObjectIdentifier(tile)] = tile.texture.allocatedSize
+        }
+        for tile in notes?.pictures.values ?? [:].values {
+            tiles[ObjectIdentifier(tile)] = nil
+        }
+        return textFieldBytes(texts.values) + tiles.values.reduce(0, +)
+            + (notes?.hammered == nil ? renderer?.tileBytes ?? 0 : 0)
     }
 
     /// Puddles with the same surface share one texture.
@@ -290,6 +326,12 @@ final class WSSStaticResources: @unchecked Sendable {
             ? WSSMusicNotesRenderer(
                 scene: scene, device: device, needsSurfaces: !surfaceIDs.isEmpty) : nil
         musicNotesPaths = try WSSMusicNotesRenderer.preparePaths(scene: scene, device: device)
+        let prepared = try WSSTextPrepared.prepare(scene: scene, device: device)
+        texts = prepared
+        let textDemand = WSSTextRenderer.Demand(scene: scene)
+        let textRenderer = prepared.isEmpty ? nil : try WSSTextRenderer.shared(device: device)
+        try textRenderer?.prepare(textDemand)
+        self.textRenderer = textRenderer
         musicNotesStaffs = try WSSMusicNotesStaffRenderer.prepare(scene: scene, device: device)
         musicNotesStaffRenderer =
             musicNotesStaffs.isEmpty ? nil : try WSSMusicNotesStaffRenderer(device: device)
@@ -357,6 +399,12 @@ final class WSSStaticResources: @unchecked Sendable {
             (vectorFields?.textureBytes ?? 0) + (flow?.regionTextureBytes ?? 0)
             + (rain?.textureBytes ?? 0) + (musicNotes?.textureBytes ?? 0)
             + Self.puddleBytes(slimePuddles)
+        let textBytes =
+            textDemand.hammered && musicNotes?.hammered == nil ? textRenderer?.tileBytes ?? 0 : 0
+        budget += textBytes
+        guard textBytes == 0 || budget <= Self.textureBudget else {
+            throw WSSSceneError.decodedImageBudget
+        }
         var nonImageBytes = budget
         let uploadQueue = queue
         func prepareImage(_ asset: WSSImageAsset) throws -> Image {
@@ -379,7 +427,9 @@ final class WSSStaticResources: @unchecked Sendable {
         var pictures: [WSSAssetID: WSSReliefTile] = [:]
         try WSSNoteImage.validateAssets(in: scene, assets: assets, budget: &budget) {
             id, image in
-            if pictureIDs.contains(id), case .encoded(let bytes) = image.payload {
+            if pictureIDs.contains(id) || textDemand.pictures.contains(id),
+                case .encoded(let bytes) = image.payload
+            {
                 pictures[id] = try WSSReliefTile.picture(bytes, device: device)
             }
             guard surfaceIDs.contains(id) else { return }
@@ -390,10 +440,22 @@ final class WSSStaticResources: @unchecked Sendable {
             }
             loaded[id] = try prepareImage(image)
         }
-        if let bytes = musicNotes?.adopt(pictures), bytes > 0 {
+        textPictures = pictures.filter { textDemand.pictures.contains($0.key) }
+        let notePictures = pictures.filter { pictureIDs.contains($0.key) }
+        let onlyText = Set(textPictures.values.map(ObjectIdentifier.init))
+            .subtracting(notePictures.values.map(ObjectIdentifier.init))
+        if let bytes = musicNotes?.adopt(notePictures), bytes > 0 {
             budget += bytes
             nonImageBytes += bytes
             guard budget <= 128 * 1024 * 1024 else { throw WSSSceneError.decodedImageBudget }
+        }
+        if !onlyText.isEmpty {
+            let bytes = Dictionary(
+                textPictures.values.map { (ObjectIdentifier($0), $0.texture.allocatedSize) }
+            ) { first, _ in first }.filter { onlyText.contains($0.key) }.values.reduce(0, +)
+            budget += bytes
+            nonImageBytes += bytes
+            guard budget <= Self.textureBudget else { throw WSSSceneError.decodedImageBudget }
         }
         var charged = Set<WSSAssetID>()
         for layer in scene.imageLayers where charged.insert(layer.asset).inserted {
@@ -467,6 +529,7 @@ final class WSSStaticResources: @unchecked Sendable {
         slimeFlowRenderer: WSSSlimeFlowRenderer? = nil,
         slimeDepthRenderer: WSSSlimeFlowRenderer? = nil,
         puddles: [Int: WSSSlimePuddlePrepared]? = nil,
+        texts: [Int: WSSTextPrepared]? = nil,
         interaction: WSSSlimePuddleInteraction?? = nil,
         states: [Int: WSSSlimeTargetState]? = nil
     ) {
@@ -501,6 +564,9 @@ final class WSSStaticResources: @unchecked Sendable {
         fogMasks = original.fogMasks
         particles = particlesOverride ?? original.particles
         musicNotes = original.musicNotes
+        self.texts = texts ?? original.texts
+        textRenderer = original.textRenderer
+        textPictures = original.textPictures
         self.musicNotesPaths = musicNotesPaths ?? original.musicNotesPaths
         musicNotesStaffRenderer = staffRenderer ?? original.musicNotesStaffRenderer
         musicNotesStaffs = staffs ?? original.musicNotesStaffs
@@ -622,6 +688,7 @@ final class WSSStaticResources: @unchecked Sendable {
         var normalized = candidate
         var updated = scene
         var puddles = slimePuddles
+        var texts = texts
         for index in previous.layers.indices {
             if case .slimePuddle = previous.layers[index].content,
                 case .slimePuddle(let new) = normalized.layers[index].content
@@ -670,6 +737,14 @@ final class WSSStaticResources: @unchecked Sendable {
                 guard old.notes.seed == new.notes.seed, old.storedImages == new.storedImages
                 else { return nil }
                 updated.layers[index] = .musicNotes(new)
+                normalized.layers[index].content = previous.layers[index].content
+                continue
+            }
+            if case .text(let old) = previous.layers[index].content,
+                case .text(let new) = normalized.layers[index].content
+            {
+                guard old.storedImages == new.storedImages else { return nil }
+                updated.layers[index] = .text(new)
                 normalized.layers[index].content = previous.layers[index].content
                 continue
             }
@@ -742,6 +817,17 @@ final class WSSStaticResources: @unchecked Sendable {
         guard relief == .init() || musicNotes?.reliefDemand.covers(relief) == true else {
             return nil
         }
+        if let textRenderer {
+            let demand = WSSTextRenderer.Demand(scene: updated)
+            guard textRenderer.isReady(for: demand),
+                demand.pictures.allSatisfy({ textPictures[$0] != nil })
+            else { return nil }
+            // Texts are set and computed ahead, see `WSSTextPreparation`.
+            guard let ready = WSSTextPrepared.ready(scene: updated, device: device) else {
+                return nil
+            }
+            texts = ready
+        }
         try updated.validate(allowEmpty: staticCanvas)
         // Moving a puddle or a source, or changing a source, changes its plan.
         let (replanned, planStates) = try WSSSlimeTargetPlanner.plan(
@@ -774,6 +860,7 @@ final class WSSStaticResources: @unchecked Sendable {
             musicNotesPaths: paths, particlesOverride: .some(particleRenderer),
             staffRenderer: staffRenderer, staffs: staffs,
             slimeFlowRenderer: flowRenderer, slimeDepthRenderer: depthRenderer, puddles: puddles,
+            texts: texts,
             interaction: .some(
                 staticCanvas
                     ? nil : try WSSSlimePuddleInteraction(scene: updated, surfaces: puddles)),
@@ -1152,6 +1239,20 @@ final class WSSStaticResources: @unchecked Sendable {
                         ? layer.depth : nil)
             }
         }
+        var textDrawings: [Int: WSSTextRenderer.Drawing] = [:]
+        if let textRenderer {
+            textRenderer.groups.trim()
+            for (index, text) in texts {
+                guard case .text(let layer) = scene.layers[index],
+                    var drawing = try textRenderer.drawing(
+                        layer, text: text, canvas: canvas, crop: crop, output: outputSize,
+                        time: time, images: images, pictures: textPictures)
+                else { continue }
+                try textRenderer.encodeGroup(
+                    &drawing, output: outputSize, animated: isAnimated, command: command)
+                textDrawings[index] = drawing
+            }
+        }
         guard var encoder = command.makeRenderCommandEncoder(descriptor: descriptor) else {
             throw WSSSceneError.invalid("image encoder")
         }
@@ -1313,6 +1414,12 @@ final class WSSStaticResources: @unchecked Sendable {
                     layer, path: musicNotesPaths[index],
                     canvas: SIMD2(Float(scene.width), Float(scene.height)), crop: crop,
                     time: time, images: images, encoder: encoder)
+                continue
+            }
+            if case .text = node {
+                if let drawing = textDrawings[index] {
+                    textRenderer?.encode(drawing, output: outputSize, encoder: encoder)
+                }
                 continue
             }
             if case .slime(let layer) = node {
@@ -1766,6 +1873,11 @@ extension WSSScene {
     fileprivate var activeNoteImages: Set<WSSAssetID> {
         var ids = Set<WSSAssetID>()
         for case .musicNotes(let layer) in layers {
+            if let surface = layer.activeSurface {
+                ids.insert(WSSAssetID(value: surface.image.asset))
+            }
+        }
+        for case .text(let layer) in layers {
             if let surface = layer.activeSurface {
                 ids.insert(WSSAssetID(value: surface.image.asset))
             }

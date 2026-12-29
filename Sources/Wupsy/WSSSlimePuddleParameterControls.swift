@@ -86,6 +86,7 @@ struct WSSSlimePuddleParameterControls: View {
         self.layer = layer
     }
     @State private var editError: String?
+    @State private var paintAreaMessage: String?
     // How much empty room one step adds, in scene pixels; not part of the file.
     @State private var paintAreaStep: Double = 100
 
@@ -170,6 +171,7 @@ struct WSSSlimePuddleParameterControls: View {
                 .fixedSize(horizontal: false, vertical: true)
             maskResolution(puddle, mask)
             paintAreaControls
+            WSSInputMessage(text: paintAreaMessage)
             if puddle.drainMask != nil { drainControls(puddle) }
         }
     }
@@ -248,6 +250,8 @@ struct WSSSlimePuddleParameterControls: View {
             Menu(WSSSlimePuddleText.text("extendPaintArea")) {
                 ForEach(WSSSlimePuddleSide.allCases, id: \.self) { side in
                     Button(WSSSlimePuddleText.text("extend." + side.rawValue)) {
+                        // A menu leaves the focus in the field, so its number may be a draft.
+                        guard document.finishEditing() else { return }
                         let amount = Float(paintAreaStep)
                         run {
                             try await document.extendSlimePuddlePaintArea(
@@ -260,12 +264,11 @@ struct WSSSlimePuddleParameterControls: View {
             .help(WSSSlimePuddleText.text("extendHelp"))
             .accessibilityIdentifier("wss.slimePuddle.extend")
             Spacer()
-            TextField(
-                WSSSlimePuddleText.text("extendAmount"), value: $paintAreaStep,
-                format: .number.precision(.fractionLength(0))
+            WSSParameterTextField(
+                WSSSlimePuddleText.text("extendAmount"), value: paintAreaStep, range: .everyNumber,
+                digits: 0, showMessage: { paintAreaMessage = $0 }, commit: { paintAreaStep = $0 }
             )
-            .textFieldStyle(.roundedBorder).wupsyControlFrame(width: 70)
-            .accessibilityLabel(WSSSlimePuddleText.text("extendAmount"))
+            .fixedSize(horizontal: false, vertical: true).wupsyControlFrame(width: 70)
             Text("px").wupsyFont(.caption)
         }
     }

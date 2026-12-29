@@ -226,6 +226,24 @@ extension WSSSceneDocumentV1.Layer {
             try c.encodeIfPresent(layer.alignToPath, forKey: .alignToPath)
             try c.encodeIfPresent(layer.depth, forKey: .depth)
             try c.encodeIfPresent(layer.perspective, forKey: .perspective)
+        case .text(let layer):
+            try c.encode("text", forKey: .type)
+            if !layer.visible { try c.encode(false, forKey: .visible) }
+            try c.encode(layer.region, forKey: .region)
+            if layer.rotation != 0 { try c.encode(layer.rotation, forKey: .rotation) }
+            try c.encode(layer.text, forKey: .text)
+            try c.encode(layer.motion, forKey: .motion)
+            try c.encodeIfPresent(layer.path, forKey: .path)
+            try c.encodeIfPresent(layer.perspective, forKey: .perspective)
+            try c.encodeIfPresent(layer.surface, forKey: .surface)
+            if layer.surfaceArea != .character {
+                try c.encode(layer.surfaceArea, forKey: .surfaceArea)
+            }
+            try c.encodeIfPresent(layer.gradient, forKey: .gradient)
+            if layer.gradientArea != .text {
+                try c.encode(layer.gradientArea, forKey: .gradientArea)
+            }
+            try c.encodeIfPresent(layer.relief, forKey: .relief)
         case .slimePuddle(let layer):
             try layer.validate()
             try c.encode("slimePuddle", forKey: .type)

@@ -54,6 +54,10 @@ enum WSSPathLifecycleOperation: Equatable {
     case removePath
     /// A Particles source change; only a change away from a Bézier path removes the path.
     case particlesSource(WSSParticlesSourceKind)
+    /// Another arrangement of text; only **Along a path** has a path to share.
+    case textArrangement(WSSTextLayer.Arrangement)
+    /// **Reset to Defaults** of text, which returns it to a fixed place.
+    case resetText
 }
 
 extension WSSSceneDocumentV1 {
@@ -172,6 +176,10 @@ extension WSSEditorDocument {
             removes = musicNotesLayer(id)?.path != nil
         case .particlesSource(let kind):
             removes = particlesLayer(id)?.path != nil && ![.openPath, .closedPath].contains(kind)
+        case .textArrangement(let arrangement):
+            removes = textLayer(id)?.motion.arrangement == .path && arrangement != .path
+        case .resetText:
+            removes = textLayer(id)?.motion.arrangement == .path
         }
         return removes ? WSSPathLinkRefusal(reason: .linked, layers: [index]) : nil
     }

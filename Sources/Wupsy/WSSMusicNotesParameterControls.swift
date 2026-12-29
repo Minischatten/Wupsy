@@ -655,7 +655,6 @@ private struct WSSMusicNotesSpeedControl: View {
     var body: some View {
         let position = log1p(Double(speed) / 0.1) / logRange
         let shown = draft.map(speed(at:)) ?? speed
-        let formatted = shown.formatted(.number.precision(.fractionLength(0...3)))
         let title = WSSMusicNotesText.text("speed")
         let range = WSSMusicNotesLayer.speedRange
         let bounds = "\(range.lowerBound.formatted())–\(range.upperBound.formatted())"
@@ -692,7 +691,7 @@ private struct WSSMusicNotesSpeedControl: View {
                     draft = nil
                 }
             }
-            .accessibilityValue(formatted)
+            .wssSliderValue(Double(shown))
         }
     }
 
@@ -756,8 +755,7 @@ private struct WSSMusicNotesMotionControl: View {
                 }
             )
             .accessibilityLabel(title)
-            .accessibilityValue(
-                "\(value.formatted(.number.precision(.fractionLength(0...3)))) \(unit)")
+            .wssSliderValue(value, unit: WSSValueUnit(rawValue: unit) ?? .none)
         }
     }
 }

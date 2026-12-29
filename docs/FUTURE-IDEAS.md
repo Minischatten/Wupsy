@@ -140,8 +140,49 @@ retained.
 
 ### Text and letter layers
 
-Development starts only with a separate order. The motif fields and surface patterns of the [raised Music
-Notes](effects/MUSIC-NOTES.md#motif-fields) work on any shape and are meant to be reused for letters.
+Implemented and accepted for 0.12.0, including the editor and the path link ([contract](effects/TEXT.md)). Noted on 2026-12-28 as later extensions, each needing its own order:
+
+- Depth changes along the path, as for Music Notes.
+- The color gradient for Music Notes and other effects. Its calculation does not depend on the motif.
+
+### Universal liquid surfaces
+
+Idea recorded and refined on 2026-12-28; no implementation approval and not part of the text layer work.
+A liquid effect of its own that can be linked with other layers, instead of a separate extension of every
+motif type. The architecture should depend on the motif as little as possible.
+
+- Use on text, letters, music notes, image masks and further suitable, mask based motifs.
+- The liquid areas are painted by hand with the existing mask tools. Adjustable distortion, expansion,
+  irregularity and edge softness change the painted mask without destroying it.
+- Adjustable thickness of the liquid film.
+- Freely adjustable material and flow, from thin water to viscous slime: color, transparency, gloss, optional
+  glow, adhesion, flow behavior and drop formation.
+- Resting liquid surfaces without mandatory movement or drops.
+- To examine: whether the liquid can take over movements and transforms of the linked motif layer.
+- Detached drops move on their own.
+- To examine: developing the existing slime puddle into a universal liquid puddle. The liquid can be linked
+  with existing or generalized puddles.
+- Reuse of the existing mask, slime, drop and puddle technique as far as possible.
+- Existing slime wallpapers keep their appearance and function unchanged.
+
+A later feasibility study examines the architecture, the resource needs and the compatibility of existing
+wallpapers.
+
+### Universal fire and candle light effects
+
+Idea recorded on 2026-12-28; no implementation approval. Fire and candle light that, like the liquid surfaces above,
+can be linked with other layers and motifs instead of being built for a single motif type.
+
+### Common technical basis for linkable surface effects
+
+Idea recorded on 2026-12-28; no implementation approval. Liquid surfaces, fire and candle light should share one basis
+for linking a surface effect with a motif layer, instead of an own implementation for each effect. To examine before
+the first of these effects is built.
+
+### Spatially rotating motifs
+
+Long-term idea, recorded on 2026-12-28; no implementation approval. To examine: motifs that are truly
+three-dimensional or consist of several views. Example motif: a skull rotating in space.
 
 ### Reset buttons for single settings in all effect inspectors
 

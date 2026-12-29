@@ -24,7 +24,11 @@ struct WSSResettableNumber: View {
     /// Replaced by tests.
     @MainActor static var voiceOverRuns = { NSWorkspace.shared.isVoiceOverEnabled }
 
-    private var suffix: String { unit == "°" ? "°" : " " + unit }
+    /// Shows a value the model refused where the caller shows its messages. The field then
+    /// returns to the value before instead of keeping the refused draft.
+    var refused: ((Error) -> Void)? = nil
+
+    private var suffix: String { unit == "°" || unit.isEmpty ? unit : " " + unit }
 
     var body: some View {
         // A dash next to a minus sign would be hard to read.
@@ -66,11 +70,26 @@ struct WSSResettableNumber: View {
                     value: Float(value), range: Float(range.lowerBound)...Float(range.upperBound),
                     title: "\(title) (\(bounds))", maximumFractionDigits: 3,
                     exactValue: value, exactRange: range, commitExact: set,
-                    accessibilityHelp: help, focusRequest: focusRequest, commit: { _ in }
+                    accessibilityHelp: help,
+                    onRefusal: refused.map { show in
+                        { error, _, _ in
+                            show(error)
+                            return true
+                        }
+                    }, focusRequest: focusRequest, commit: { _ in }
                 ).wupsyControlFrame(width: 85)
             }
             if hasSlider { slider }
         }
+    }
+
+    /// Dragging shows the value under the pointer; a single step always changes the value.
+    private func shown(at position: Double) -> Double {
+        guard !dragging else {
+            return rounded(range.lowerBound + position * (range.upperBound - range.lowerBound))
+        }
+        return WSSFineSliderPosition.value(
+            after: value, steppedTo: position, in: range, rounded: rounded)
     }
 
     private var slider: some View {
@@ -82,7 +101,7 @@ struct WSSResettableNumber: View {
                     guard !rejectsDrag else { return }
                     // Keyboard steps arrive without a drag.
                     if !dragging, !finishEditing() { return }
-                    perform { try set(rounded(range.lowerBound + position * span)) }
+                    perform { try set(shown(at: position)) }
                 })
         ) {
             Text(title).wupsyFont(.caption)
@@ -96,9 +115,7 @@ struct WSSResettableNumber: View {
                 rejectsDrag = false
             }
         }
-        .accessibilityValue(
-            value.formatted(.number.precision(.fractionLength(0...3))) + suffix
-        )
+        .wssSliderValue(value, unit: WSSValueUnit(rawValue: unit) ?? .none)
         .accessibilityIdentifier(identifier.group + "slider." + identifier.name)
     }
 }

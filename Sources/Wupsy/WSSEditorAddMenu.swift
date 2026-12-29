@@ -4,13 +4,15 @@ import Foundation
 /// and the image-bound effects (`WSSAddableEffect`); each group is listed alphabetically
 /// by the displayed name, so a new entry finds its place without a hand-kept order.
 enum WSSAddMenuLayer: CaseIterable {
-    case trail, starfield, musicNotes, slime, slimePuddle, fog, bubbles, storm, rain, particles
+    case trail, starfield, musicNotes, slime, slimePuddle, fog, bubbles, storm, rain, particles,
+        text
 
     /// The addition behind the entry; nil for Fog, which creates staged resources and has
     /// its own command.
     var addition: WSSLayerAddition? {
         switch self {
         case .particles: return .particles
+        case .text: return .text
         case .trail: return .trail
         case .starfield: return .starfield
         case .musicNotes: return .musicNotes
@@ -30,6 +32,7 @@ enum WSSAddMenuLayer: CaseIterable {
         case .rain: return EditorText.effectRain.localized(language: language)
         case .particles: key = "editor.particles.title"
         case .starfield: key = "editor.starfield.title"
+        case .text: key = "editor.text.title"
         case .musicNotes: key = "editor.musicNotes.title"
         case .slime: key = "editor.slime.title"
         case .slimePuddle: key = "editor.slimePuddle.title"

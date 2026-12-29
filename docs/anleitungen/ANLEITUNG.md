@@ -23,6 +23,7 @@ Alle Benutzeranleitungen liegen in diesem Ordner, auf Deutsch und auf Englisch.
 | Gewitter | [Gewitter](GEWITTER.md) | [Storm](STORM.md) |
 | Sternenfeld | [Sternenfeld](STERNENFELD.md) | [Starfield](STARFIELD.md) |
 | Musiknoten | [Musiknoten](MUSIKNOTEN.md) | [Music Notes](MUSIC-NOTES.md) |
+| Schrift | [Schrift](SCHRIFT.md) | [Text](TEXT.md) |
 | Partikel | [Partikel](PARTIKEL.md) | [Particles](PARTICLES.md) |
 | Maustrail | [Maustrail](MAUSTRAIL.md) | [Cursor Trail](CURSOR-TRAIL.md) |
 | Schleim und Schleimpfütze | [Schleim](SCHLEIM.md) | [Slime](SLIME.md) |
@@ -266,7 +267,7 @@ Unter **Einstellungen → Mediathek**:
 - **Mediathek sichern …** schreibt eine `.wssbackup`-Datei. Sie enthält deine Hintergrundbilder, Playlists, Favoriten, die gesicherten Wiedergabeeinstellungen und deine Widget-Einrichtung. Aufgenommen werden nur **gesicherte** Änderungen, keine [automatischen Entwürfe](EDITOR.de.md#automatische-entwürfe) aus dem Editor und kein Rückgängig-Verlauf. Die Größe der Bedienoberfläche, der Anmeldeeintrag und Bildschirmpositionen gehören nicht dazu, ebenso wenig die optimierten Videokopien.
 - **Mediathek wiederherstellen …** ersetzt nach deiner Bestätigung die aktuelle Mediathek durch die Sicherung. Während der Wiederherstellung endet die Wiedergabe, offene Editoren werden zuerst geklärt (bei ungesicherten Änderungen fragt Wupsy nach), und danach muss Wupsy neu gestartet werden. Wiederhergestellte Hintergrundbilder und Playlists sind zunächst nicht aktiv.
 
-Eine Sicherung ist **nicht verschlüsselt** und kann private Bilder, Web-Quellen und Metadaten enthalten; bewahre sie daher privat auf. Fehlen Quelldaten eines Hintergrundbilds in der Mediathek, scheitert die Sicherung. Eine optimierte Kopie reicht nicht aus. Eine Sicherung mit neuen Szenenfunktionen wie Partikeln, Bildrotation oder verknüpften Pfaden solltest du in einer Version wiederherstellen, die diese Funktionen unterstützt. Während eine Sicherung oder Wiederherstellung läuft, warten andere Änderungen an der Mediathek.
+Eine Sicherung ist **nicht verschlüsselt** und kann private Bilder, Web-Quellen und Metadaten enthalten; bewahre sie daher privat auf. Fehlen Quelldaten eines Hintergrundbilds in der Mediathek, scheitert die Sicherung. Eine optimierte Kopie reicht nicht aus. Die Schriften von [Schriftebenen](SCHRIFT.md#wenn-eine-schriftart-fehlt) sind nicht in der Sicherung, nur ihre Namen. Eine Sicherung mit neuen Szenenfunktionen wie Schriftebenen, Partikeln, Bildrotation oder verknüpften Pfaden solltest du in einer Version wiederherstellen, die diese Funktionen unterstützt. Während eine Sicherung oder Wiederherstellung läuft, warten andere Änderungen an der Mediathek.
 
 Erstelle **vor einem Update** eine Sicherung deiner Mediathek. Installiert Wupsy ein Update selbst, bietet es dir das an. Bewahre die Sicherung auf, falls du später zur vorherigen Wupsy-Version zurückkehren möchtest. Sicherungen aus neueren Versionen lassen sich mit älteren Versionen möglicherweise nicht wiederherstellen.
 

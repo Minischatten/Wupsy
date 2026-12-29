@@ -21,7 +21,7 @@ Use the [shared path tools](MUSIC-NOTES.md#draw-your-own-bézier-path) to draw, 
 
 ### Link the path with other layers
 
-A Particles layer with **Open Bézier Path** or **Closed Bézier Path** can share its path with Music Notes, Slime or other Particles layers. Link and unlink it from the context menu of the layer list. Shape changes then apply to every layer of the group; count, colors, light band, perspective and depth changes stay with each layer. Switching between an open and a closed Bézier path changes the whole group; a group with Slime stays open. A **Source Type** without a path first asks whether to unlink. Everything else is in [Link paths](MUSIC-NOTES.md#link-paths).
+A Particles layer with **Open Bézier Path** or **Closed Bézier Path** can share its path with Music Notes, text along a path, Slime or other Particles layers. Link and unlink it from the context menu of the layer list. Shape changes then apply to every layer of the group; count, colors, light band, perspective and depth changes stay with each layer. Switching between an open and a closed Bézier path changes the whole group; a group with Slime stays open. A **Source Type** without a path first asks whether to unlink. Everything else is in [Link paths](MUSIC-NOTES.md#link-paths).
 
 ## Distribution
 

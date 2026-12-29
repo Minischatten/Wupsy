@@ -54,6 +54,7 @@ import XCTest
         controller.close()
         await doc.waitForDraftCleanup()
         controller = nil
+        doc = nil
         try await fixtures.tearDown()
         defaults.removePersistentDomain(forName: suite)
     }
@@ -91,7 +92,7 @@ import XCTest
         try XCTUnwrap(confirmation(), "No message").performClick(nil)
     }
 
-    private var pattern: WSSReliefPattern? { doc.musicNotesLayer(id)?.relief?.pattern }
+    private var pattern: WSSReliefPattern? { doc.materialLayer(id)?.sharedRelief?.pattern }
 
     /// Runs an action that ends with a message, and confirms it.
     private func rejected(_ line: UInt = #line, _ action: @escaping @MainActor () async -> Void)
@@ -150,7 +151,9 @@ import XCTest
         XCTAssertNil(window.attachedSheet)
         XCTAssertEqual(pattern?.kind, .custom)
         XCTAssertEqual(pattern?.picture?.displayName, "good.png")
-        XCTAssertNotNil(doc.previewResources.musicNotes?.pictures.first)
+        XCTAssertFalse(
+            (doc.previewResources.musicNotes?.pictures ?? [:]).isEmpty
+                && doc.previewResources.texts.isEmpty)
         // A failed replacement keeps the picture.
         doc.chooseImageFile = file(tooLarge)
         try await rejected { [self] in await doc.chooseMusicNotesImage(.pattern, id) }
@@ -162,7 +165,7 @@ import XCTest
         doc.undoManager.redo()
         XCTAssertEqual(pattern, chosen)
         try doc.setMusicNotesRelief(.gloss, value: 20, layer: id)
-        XCTAssertEqual(doc.musicNotesLayer(id)?.relief?.gloss, 0.2)
+        XCTAssertEqual(doc.materialLayer(id)?.sharedRelief?.gloss, 0.2)
     }
 
     /// The message sheet is shared by all imports.
@@ -324,5 +327,36 @@ import XCTest
         XCTAssertEqual(pattern?.picture, picture)
         for _ in 0..<3 { doc.undoManager.undo() }
         XCTAssertEqual(pattern, previous)
+    }
+
+    // MARK: Text layers
+
+    /// The same controls, dialogs and messages with letters in place of notes.
+    private func useText() async throws {
+        try doc.addText()
+        id = try XCTUnwrap(doc.identity.layers.last).id
+        try doc.setMusicNotesReliefEnabled(true, layer: id)
+        try doc.changeMusicNotesRelief(id, name: "Pattern") {
+            $0.pattern = .init(.weave)
+            $0.pattern?.enabled = true
+        }
+        doc.undoManager.removeAllActions()
+        try await settle()
+    }
+    func testTextRejectedPatternImages() async throws {
+        try await useText()
+        try await testRejectedPatternImagesLeaveTheEditorUsableAndTheNextOneWorks()
+    }
+    func testTextOtherRejectedImages() async throws {
+        try await useText()
+        try await testOtherRejectedImagesLeaveTheEditorUsable()
+    }
+    func testTextFilePanelEnds() async throws {
+        try await useText()
+        try await testFilePanelEndsLeaveTheEditorUsable()
+    }
+    func testTextCustomPatternOpensThePickerOnlyWithoutAPicture() async throws {
+        try await useText()
+        try await testCustomPatternOpensThePickerOnlyWithoutAPicture()
     }
 }

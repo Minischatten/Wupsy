@@ -9,14 +9,14 @@ final class WSSEditorAddMenuTests: XCTestCase {
             [
                 "Blasen", "Gewitter", "Maustrail", "Musiknoten", "Nebel", "Partikel", "Regen",
                 "Schleim",
-                "Schleimpfütze", "Sternenfeld",
+                "Schleimpfütze", "Schrift", "Sternenfeld",
             ])
         XCTAssertEqual(
             WSSAddMenuLayer.sorted(language: "en").map { $0.localizedTitle(language: "en") },
             [
                 "Bubbles", "Cursor Trail", "Fog", "Music Notes", "Particles", "Rain", "Slime",
                 "Slime Puddle",
-                "Starfield", "Storm",
+                "Starfield", "Storm", "Text",
             ])
     }
 
@@ -37,7 +37,7 @@ final class WSSEditorAddMenuTests: XCTestCase {
         let expected: [WSSAddMenuLayer: WSSLayerAddition?] = [
             .trail: .trail, .starfield: .starfield, .musicNotes: .musicNotes, .slime: .slime,
             .slimePuddle: .slimePuddle, .fog: nil, .bubbles: .bubbles, .storm: .storm,
-            .rain: .rain, .particles: .particles,
+            .rain: .rain, .particles: .particles, .text: .text,
         ]
         XCTAssertEqual(expected.count, WSSAddMenuLayer.allCases.count)
         for entry in WSSAddMenuLayer.allCases {

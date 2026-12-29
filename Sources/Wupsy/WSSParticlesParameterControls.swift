@@ -486,6 +486,7 @@ private struct WSSParticlesNumber: View {
                         }
                     }
                 )
+                .wssSliderValue(Double(value), unit: .init(inTitle: title), digits: digits)
                 .onDisappear {
                     if dragging { end() }
                 }

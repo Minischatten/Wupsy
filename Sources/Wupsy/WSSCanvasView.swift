@@ -439,7 +439,7 @@ struct WSSCanvasView: NSViewRepresentable {
         }
         guard let document, document.selection == .layer(hit.layer),
             let index = document.identity.layers.firstIndex(where: { $0.id == hit.layer }),
-            let transform = document.state.workingModel.layers[index].canvasTransform
+            var transform = document.state.workingModel.layers[index].canvasTransform
         else { return }
         let kind: WSSCanvasGesture.Kind
         switch hit {
@@ -447,19 +447,23 @@ struct WSSCanvasView: NSViewRepresentable {
         case .corner(_, let index):
             // Images keep their proportions and Shift frees them. Path rectangles
             // are free and Shift keeps their proportions.
-            let isPath = document.pathLayer(hit.layer) != nil
+            // Text at a fixed place only has a size.
+            let text = document.textLayer(hit.layer)
+            let isRegion = document.pathLayer(hit.layer) != nil || text != nil
             let shift = event.modifierFlags.contains(.shift)
             kind = .scale(
                 index,
-                independent: isPath
-                    ? !shift
+                independent: isRegion
+                    ? !shift && text?.motion.arrangement != .block
                     : document.slimeLayer(hit.layer)?.configuration.spawnsInRectangle == true
                         || document.bubblesLayer(hit.layer) != nil
                         || document.particlesLayer(hit.layer).map {
                             WSSParticlesSourceKind($0.source) == .rectangle
                         } == true || shift)
         case .edge(_, let index): kind = .scaleEdge(index)
-        case .rotation: kind = .rotate
+        case .rotation:
+            kind = .rotate
+            if let text = document.textLayer(hit.layer) { transform = text.rotationTransform }
         case .bubblesSource: return
         }
         let scene = WSSCanvasGeometry.scenePoint(
@@ -701,7 +705,9 @@ struct WSSCanvasView: NSViewRepresentable {
         guard let document, !document.closed, !document.interactionLocked, !isTransforming,
             document.pathDrawing == nil, !document.paintBrushEnabled, !spaceDown,
             case .layer(let id) = document.selection,
-            (document.pathLayer(id).map { $0.visible && $0.usesActivePath } ?? false)
+            (document.pathLayer(id).map {
+                $0.visible && $0.usesActivePath && $0.supportsDepth
+            } ?? false)
                 || document.particleLineDepthGuide(id) != nil,
             document.musicNotesLayer(id)?.placementMode != .anchoredSingle
         else { return nil }
@@ -1145,10 +1151,27 @@ struct WSSCanvasView: NSViewRepresentable {
         let handle = document.project.handle
         let catalog = document.state.resourceCatalog
         let sessionAssets = document.state.sessionAssets
+        let previous = resourcesModel.flatMap { model in resources.map { (model, $0) } }
         task = Task { [weak self, preparation] in
             do {
-                let value = try await preparation.prepare(
-                    candidate, handle: handle, catalog: catalog, sessionAssets: sessionAssets)
+                var ready: WSSStaticResources?
+                if let (model, resources) = previous,
+                    let texts = try await WSSTextPreparation.ahead(
+                        candidate, device: resources.device)
+                {
+                    ready = try withExtendedLifetime(texts) {
+                        try resources.updatingTransforms(
+                            from: model, to: candidate, staticCanvas: true)
+                    }
+                    if ready?.puddlesAreExact == false { ready = nil }
+                }
+                let value: WSSStaticResources
+                if let ready {
+                    value = ready
+                } else {
+                    value = try await preparation.prepare(
+                        candidate, handle: handle, catalog: catalog, sessionAssets: sessionAssets)
+                }
                 guard let self, !Task.isCancelled, !stopped else { return }
                 task = nil
                 if model == candidate {

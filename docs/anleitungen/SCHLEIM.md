@@ -158,7 +158,7 @@ Mit **Pfad kopieren** und **Pfad einfügen** überträgst du eine Pfadform zwisc
 
 ### Pfad mit anderen Ebenen verknüpfen
 
-Der Pfad eines Oberflächenflusses kann mit Musiknoten und Partikeln mit Bézierquelle oder mit weiteren Schleimebenen verknüpft werden. Verknüpfen und Lösen wählst du im Kontextmenü der Ebenenliste. Formänderungen gelten dann für alle Ebenen der Gruppe, alle Schleimeinstellungen bleiben bei jeder Ebene. Eine Gruppe mit Schleim bleibt immer offen. Wechselt die Ebene in einen Tropfmodus, bleibt ihr Pfad gespeichert und verknüpft; der Inspektor zeigt die Gruppe dann über den Tropfeinstellungen. Braucht der gemeinsame Pfad ein längeres Emissionsintervall, ändert Wupsy keine Ebene und nennt den Grund. Alles Weitere steht unter [Pfade verknüpfen](MUSIKNOTEN.md#pfade-verknüpfen).
+Der Pfad eines Oberflächenflusses kann mit Musiknoten, Schrift am Pfad und Partikeln mit Bézierquelle oder mit weiteren Schleimebenen verknüpft werden. Verknüpfen und Lösen wählst du im Kontextmenü der Ebenenliste. Formänderungen gelten dann für alle Ebenen der Gruppe, alle Schleimeinstellungen bleiben bei jeder Ebene. Eine Gruppe mit Schleim bleibt immer offen. Wechselt die Ebene in einen Tropfmodus, bleibt ihr Pfad gespeichert und verknüpft; der Inspektor zeigt die Gruppe dann über den Tropfeinstellungen. Braucht der gemeinsame Pfad ein längeres Emissionsintervall, ändert Wupsy keine Ebene und nennt den Grund. Alles Weitere steht unter [Pfade verknüpfen](MUSIKNOTEN.md#pfade-verknüpfen).
 
 ### Den ganzen Pfad verändern
 

@@ -343,7 +343,7 @@ import XCTest
         let editor = try XCTUnwrap(input.currentEditor() as? NSTextView)
         editor.string = "invalid pending input"
         window.sendEvent(try escape())
-        XCTAssertEqual(input.stringValue, "32.0")
+        XCTAssertEqual(input.stringValue, "32")
         XCTAssertEqual(doc.transformModeLayer, id)
         XCTAssertFalse(doc.isDirty)
         XCTAssertFalse(doc.undoManager.canUndo)

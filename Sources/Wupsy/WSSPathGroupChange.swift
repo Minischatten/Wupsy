@@ -108,10 +108,11 @@ extension WSSSceneDocumentV1 {
 
 extension WSSSceneDocumentV1.Layer.Content {
     /// The stored path of a Music Notes, Slime or Bézier Particles layer, also where it
-    /// is inactive (Linear notes, Slime in a falling mode).
+    /// is inactive (Linear notes, Slime in a falling mode), or of text along its path.
     var storedPath: WSSMusicNotesPath? {
         switch self {
         case .musicNotes(let notes): return notes.path
+        case .text(let text): return text.motion.arrangement == .path ? text.path : nil
         case .slime(let slime): return slime.path
         case .particles(let particles):
             guard case .bezier(_, let path) = particles.source else { return nil }
@@ -128,6 +129,11 @@ extension WSSSceneDocumentV1.Layer.Content {
             notes.path = path
             notes.region = region
             return .musicNotes(notes)
+        case .text(var text):
+            guard text.motion.arrangement == .path else { return self }
+            text.path = path
+            text.region = region
+            return .text(text)
         case .slime(var slime):
             slime.path = path
             slime.flowRegion = region
@@ -140,7 +146,7 @@ extension WSSSceneDocumentV1.Layer.Content {
         }
     }
 
-    /// Depth change points and the place of an attached symbol, moved by `map`. The
+    /// Depth change points and the place of an attached symbol or text, moved by `map`. The
     /// same rule as for a stretched or extended path of a single layer.
     func movingPathPlaces(_ map: (Float) -> Float) -> Self {
         switch self {
@@ -150,6 +156,9 @@ extension WSSSceneDocumentV1.Layer.Content {
                 notes.anchorPosition = map(notes.anchorPosition ?? 50)
             }
             return .musicNotes(notes)
+        case .text(var text):
+            text.motion.position = map(text.motion.position)
+            return .text(text)
         case .slime(var slime):
             slime.depth = slime.depth?.moved(map)
             return .slime(slime)
@@ -165,6 +174,7 @@ extension WSSSceneDocumentV1.Layer.Content {
     func validatePathMember() throws {
         switch self {
         case .musicNotes(let notes): try notes.validate()
+        case .text(let text): try text.validate()
         case .particles(let particles): try particles.validate()
         case .slime(let slime):
             try slime.configuration.validate()

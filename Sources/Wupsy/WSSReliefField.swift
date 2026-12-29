@@ -364,14 +364,20 @@ struct WSSReliefField {
 }
 
 extension WSSReliefField {
-    /// Uploads the texels with all smaller levels, averaged here without a GPU pass.
-    static func texture(
-        _ texels: [SIMD4<Int16>], width: Int, height: Int, device: MTLDevice
-    ) throws -> MTLTexture {
+    /// Four values and all smaller levels.
+    static func descriptor(width: Int, height: Int) -> MTLTextureDescriptor {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .rgba16Snorm, width: width, height: height, mipmapped: true)
         descriptor.usage = .shaderRead
         descriptor.storageMode = .shared
+        return descriptor
+    }
+
+    /// Uploads the texels with all smaller levels, averaged here without a GPU pass.
+    static func texture(
+        _ texels: [SIMD4<Int16>], width: Int, height: Int, device: MTLDevice
+    ) throws -> MTLTexture {
+        let descriptor = Self.descriptor(width: width, height: height)
         guard let texture = device.makeTexture(descriptor: descriptor) else {
             throw WSSSceneError.preparationFailed("relief texture")
         }

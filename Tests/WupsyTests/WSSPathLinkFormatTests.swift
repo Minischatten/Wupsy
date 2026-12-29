@@ -57,6 +57,17 @@ final class WSSPathLinkFormatTests: XCTestCase {
         return Layer(content: .slime(layer))
     }
 
+    static func text(
+        _ path: Path? = open, region: Document.Region = region,
+        _ arrangement: WSSTextLayer.Arrangement = .path
+    ) -> Layer {
+        var layer = WSSTextLayer(
+            region: region, text: .init(string: "Wupsy", font: WSSTextLayer.standardFont, size: 72))
+        layer.motion.arrangement = arrangement
+        layer.path = path
+        return Layer(content: .text(layer))
+    }
+
     /// The unlinked layer set of `Fixtures/PathLink/unlinked-baseline.wss.json`: Music
     /// Notes open and closed, Bézier Particles, Slime surface flow and an inactive Slime.
     static func unlinkedScene() throws -> Document {
@@ -195,6 +206,69 @@ final class WSSPathLinkFormatTests: XCTestCase {
                     "closed \(first.0) + \(second.0)")
             }
         }
+    }
+
+    func testTextAlongAPathLinksWithEveryEffectAndOtherText() throws {
+        let others: [(String, (Path) -> Layer, Bool)] = [
+            ("text", { Self.text($0) }, true), ("musicNotes", { Self.notes($0) }, true),
+            ("particles", { Self.particles($0) }, true), ("slime", { Self.slime($0) }, false),
+        ]
+        for (name, other, closes) in others {
+            for path in closes ? [Self.open, Self.closed] : [Self.open] {
+                for textFirst in [true, false] {
+                    let id = UUID()
+                    let pair = [linked(Self.text(path), id), linked(other(path), id)]
+                    let decoded = try roundTrip(scene(textFirst ? pair : pair.reversed()))
+                    XCTAssertEqual(decoded.layers.map(\.pathLink), [id, id], name)
+                    XCTAssertNoThrow(try decoded.scene(), name)
+                }
+            }
+        }
+        let id = UUID()
+        let all = [
+            Self.text(), Self.notes(), Self.particles(), Self.slime(), Self.text(),
+        ].map { linked($0, id) }
+        XCTAssertEqual(try roundTrip(scene(all)).pathGroupMembers(of: 0), [0, 1, 2, 3, 4])
+        // A path Slime cannot take is refused in a group with text as well.
+        XCTAssertThrowsError(
+            try scene([linked(Self.text(Self.closed), id), linked(Self.slime(), id)]).scene())
+    }
+
+    func testTextOutsideItsPathOrWithAnotherPathIsRejected() throws {
+        let id = UUID()
+        for arrangement in WSSTextLayer.Arrangement.allCases where arrangement != .path {
+            // The kept path of another arrangement is no path to share.
+            XCTAssertNil(Self.text(Self.open, arrangement).content.linkableGeometry)
+            XCTAssertNil(Self.text(Self.open, arrangement).content.storedPath)
+            let model = try scene([
+                linked(Self.notes(), id), linked(Self.text(Self.open, arrangement), id),
+            ])
+            rejects(model, "path link member without path")
+        }
+        var other = Self.open
+        other.anchors[1].position.x += 0.000001
+        rejects(
+            try scene([linked(Self.notes(), id), linked(Self.text(other), id)]),
+            "path link geometry differs")
+        let moved = Document.Region(
+            x: Self.region.x + 1, y: Self.region.y, width: Self.region.width,
+            height: Self.region.height)
+        rejects(
+            try scene([linked(Self.text(), id), linked(Self.text(region: moved), id)]),
+            "path link geometry differs")
+        // Rejected also when read from a file.
+        var object = try json(scene([linked(Self.notes(), id), linked(Self.text(), id)]))
+        var layers = try XCTUnwrap(object["layers"] as? [[String: Any]])
+        var motion = try XCTUnwrap(layers[1]["motion"] as? [String: Any])
+        motion["arrangement"] = "block"
+        layers[1]["motion"] = motion
+        object["layers"] = layers
+        XCTAssertThrowsError(
+            try Document.decode(data: JSONSerialization.data(withJSONObject: object)).scene())
+        // An unlinked text layer writes no link.
+        XCTAssertNil(
+            String(data: try scene([Self.text()]).encoded(), encoding: .utf8)?.range(
+                of: "pathLink"))
     }
 
     func testSeveralIndependentGroups() throws {

@@ -347,7 +347,11 @@ extension WSSEditorDocument {
         }
         let outcome =
             text("editor.path.gesture.refused") + " "
-            + text(adopted ? "editor.path.gesture.partial" : "editor.path.gesture.unchanged")
+            + text(
+                adopted
+                    ? "editor.path.gesture.partial"
+                    : pathLayer(id) == nil
+                        ? "editor.text.gestureUnchanged" : "editor.path.gesture.unchanged")
         let message = outcome + "\n" + ([reason.explanation] + group).joined(separator: " ")
         guard let detail = reason.detail else { return message }
         return EditorText.errorWithDetail.format(message, detail, language: language)

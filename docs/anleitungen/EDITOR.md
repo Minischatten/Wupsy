@@ -38,7 +38,7 @@ keeps showing the previously used app.
 
 ## Layers
 
-The layer list controls painter order and shows the front layer at the top: upper rows appear in front of lower rows. The effect rows of an image layer stay below it, indented, in processing order. Next to the visibility button, only image layers show a picture symbol; every effect layer (Music Notes, Particles, Bubbles, Starfield, Storm, Rain, Cursor Trail, Fog, Slime and Slime Puddle) shows the FX mark without indentation, and image effects show it indented. A hidden layer shows no symbol. New layers appear at the top, and the arrow buttons, **Option-Up/Down** and drag and drop move layers in the visible direction. A wallpaper opens with the top layer selected; after deleting a layer, the one below it is selected, otherwise the one above. Revert to Saved keeps the selected layer if it still exists and otherwise selects the top layer; the transform mode belongs to the selected layer. The scene file keeps painter order, back layer first. Add image, Rain or Cursor Trail layers, reorder them, toggle visibility or delete layers while retaining a valid scene. Image transforms use logical canvas coordinates; image Add/Replace stores suitable JPEG input unchanged and normalizes everything else to independently owned PNG data (see [Adding and replacing images](#adding-and-replacing-images)). Replacing an image preserves the layer's existing transform/effect semantics rather than automatically resampling its fields.
+The layer list controls painter order and shows the front layer at the top: upper rows appear in front of lower rows. The effect rows of an image layer stay below it, indented, in processing order. Next to the visibility button, only image layers show a picture symbol; every effect layer (Music Notes, Text, Particles, Bubbles, Starfield, Storm, Rain, Cursor Trail, Fog, Slime and Slime Puddle) shows the FX mark without indentation, and image effects show it indented. A hidden layer shows no symbol. New layers appear at the top, and the arrow buttons, **Option-Up/Down** and drag and drop move layers in the visible direction. A wallpaper opens with the top layer selected; after deleting a layer, the one below it is selected, otherwise the one above. Revert to Saved keeps the selected layer if it still exists and otherwise selects the top layer; the transform mode belongs to the selected layer. The scene file keeps painter order, back layer first. Add image, Rain or Cursor Trail layers, reorder them, toggle visibility or delete layers while retaining a valid scene. Image transforms use logical canvas coordinates; image Add/Replace stores suitable JPEG input unchanged and normalizes everything else to independently owned PNG data (see [Adding and replacing images](#adding-and-replacing-images)). Replacing an image preserves the layer's existing transform/effect semantics rather than automatically resampling its fields.
 
 Select a layer and press Return, or double-click its name, to edit it in place.
 The current name is selected. Return or moving focus away accepts a valid name,
@@ -88,7 +88,7 @@ Save the wallpaper to keep the rotation. Turning off **Enable rotation** removes
 
 ## Effects at a glance
 
-Wupsy has thirteen native effects. Three act on an image layer; the others are layers of their own. To add an image effect, select an image layer, click **+** next to **Layers / Effects** and choose **Ripple**, **Clouds** or **Flow**. The other effects are in the same menu and need no selection. Effect layers can be hidden, renamed, reordered, duplicated, undone and saved like any other layer. Live Preview shows the motion; the Edit Canvas shows only the arrangement. Each effect has its own guide:
+Wupsy has fourteen native effects. Three act on an image layer; the others are layers of their own. To add an image effect, select an image layer, click **+** next to **Layers / Effects** and choose **Ripple**, **Clouds** or **Flow**. The other effects are in the same menu and need no selection. Effect layers can be hidden, renamed, reordered, duplicated, undone and saved like any other layer. Live Preview shows the motion; the Edit Canvas shows only the arrangement. Each effect has its own guide:
 
 | Effect | Kind | Guide |
 | --- | --- | --- |
@@ -100,6 +100,7 @@ Wupsy has thirteen native effects. Three act on an image layer; the others are l
 | **Storm** | layer: lightning and flashes of light | [Storm](STORM.md) |
 | **Starfield** | layer: stars, shooting stars and a Milky Way | [Starfield](STARFIELD.md) |
 | **Music Notes** | layer: notes and staff lines along paths | [Music Notes](MUSIC-NOTES.md) |
+| **Text** | layer: your own text, still, moving or along a path | [Text](TEXT.md) |
 | **Particles** | layer: luminous points and stars with an optional light band | [Particles](PARTICLES.md) |
 | **Cursor Trail** | layer: a ribbon behind the pointer | [Cursor Trail](CURSOR-TRAIL.md) |
 | **Slime** | layer: threads, drops and flows of slime | [Slime](SLIME.md) |
@@ -236,6 +237,7 @@ Wupsy limits what a wallpaper may contain so that editing, preview and playback 
 | Starfield | 8 layers and 65,536 stars together |
 | Storm | 8 layers |
 | Music Notes | 16 layers and 512 notes together |
+| Text | 16 layers with 500 characters and 20 lines each, together 4,096 drawn characters and 128 MiB of graphics memory, separate from the decoded-image budget ([details](TEXT.md#limits-and-memory)) |
 | Particles | 8 layers, up to 1,024 particles per layer and 4,096 per scene. Count, size and halo also share a coverage budget. |
 | Cursor Trail | 4,096 particles alive together (lifetime × emission rate) |
 | Rain | 8,192 raindrops together, including the margin outside the areas |
@@ -262,7 +264,7 @@ A file that is invalid or already beyond a limit when it is opened is reported a
 
 ## Seed and dice
 
-A **Seed** is the starting number of a random pattern. The same settings with the same seed always look the same. **Ripple** (under **Advanced settings**), **Clouds**, **Rain**, **Music Notes**, **Particles**, **Starfield** (stars and Milky Way separately), **Storm**, **Slime**, **Slime Puddle**, **Bubbles** and a **Cursor Trail** from an older project with random colors have a seed. Fog has no adjustable seed. A field appears only where the seed has an effect.
+A **Seed** is the starting number of a random pattern. The same settings with the same seed always look the same. **Ripple** (under **Advanced settings**), **Clouds**, **Rain**, **Music Notes**, **Text** (moving copies and single characters), **Particles**, **Starfield** (stars and Milky Way separately), **Storm**, **Slime**, **Slime Puddle**, **Bubbles** and a **Cursor Trail** from an older project with random colors have a seed. Fog has no adjustable seed. A field appears only where the seed has an effect.
 
 - **Type a number:** the field takes any whole number from `0` to `4294967295`.
 - **Roll the dice:** the dice button next to the field sets a new random seed. It changes nothing else, the preview updates at once, and one **⌘Z** restores the previous seed. A valid number you have typed but not confirmed is applied first, as an undo step of its own. While a rejected input is open, the dice does nothing.
@@ -281,7 +283,7 @@ Every color field of the inspector has a context menu (right-click or
 Control-click) with **Copy Color**, **Paste Color**, **Copy HEX Value** and
 **Paste HEX Value**. A left click opens the color picker as before. This covers
 Fog, Slime and Slime Puddle (color and reflection color), Music Notes (notes,
-single note and staff), Starfield and Milky Way, Storm (bolt and illumination)
+single note and staff), Text (text color and both gradient colors), Starfield and Milky Way, Storm (bolt and illumination)
 and both Cursor Trail colors.
 
 **Copy/Paste Color** transfers the stored value without the eyedropper or HEX,
@@ -341,7 +343,7 @@ Known behavior, unchanged:
 
 Use frame stepping for a frame-by-frame review of the paused preview. **Previous frame** and **Next frame** move scene time by one interval of the preview’s target frame rate. At 30 target FPS, each step is 1/30 second. The buttons flank playback in both the normal and expanded Live Preview. When the expanded Live Preview is active and paused, you can also press ← to step back one frame or → to step forward one frame. At the start of the scene, only the forward step is available. Every rapid click counts even if the preview skips some intermediate images. The first step that changes the time clears all Cursor Trail traces. Trails build again from new pointer input after playback resumes at the selected time.
 
-The static Edit Canvas shows image layout without image effects, Rain or Trail. Slime, Music Notes, Particles and Bubbles appear there as a still picture. Live Preview renders the working native scene, using the same runtime as desktop playback. Pointer movement and preview time are not document edits. Parameter/structure changes can replace preview resources and clear transient trail history; pause/sleep/session gates do not rewrite the project.
+The static Edit Canvas shows image layout without image effects, Rain or Trail. Slime, Music Notes, Text, Particles and Bubbles appear there as a still picture. Live Preview renders the working native scene, using the same runtime as desktop playback. Pointer movement and preview time are not document edits. Parameter/structure changes can replace preview resources and clear transient trail history; pause/sleep/session gates do not rewrite the project.
 
 ## Save, Save As and close
 

@@ -108,6 +108,9 @@ struct WSSEditorParameterControls: View {
                     )
                     .disabled(sliderRange.upperBound == sliderRange.lowerBound)
                     .accessibilityLabel(parameter.title)
+                    .wssSliderValue(
+                        Double(value), unit: .init(inTitle: parameter.title),
+                        digits: parameter.displayFractionDigits)
                     WSSParameterTextField(
                         value: value, range: parameter.validRange, title: parameter.title,
                         maximumFractionDigits: parameter.displayFractionDigits
@@ -124,31 +127,24 @@ struct WSSEditorParameterControls: View {
 }
 
 extension WSSEditorParameter {
-    var displayFractionDigits: Int? {
+    /// Display only; the stored value keeps every digit.
+    var displayFractionDigits: Int {
         switch self {
-        case .cloudsIntensity, .cloudsDensity, .cloudsScale,
-            .cloudsVelocityX, .cloudsVelocityY, .cloudsBrightness,
-            .cloudsSecondaryVelocityX, .cloudsSecondaryVelocityY,
-            .rippleAmplitude, .rippleWavelength, .rippleTravelSpeed,
-            .rippleStretch, .rippleDirection, .rippleStructureRotation,
-            .rippleEvolution, .rippleLateralDetail:
-            return 2
-        default: return nil
+        case .flowSpeed, .flowStrength, .flowEdgeProtection: return 3
+        default: return 2
         }
     }
 }
 
-// Shared presentation policy; nil retains existing roundtrip formatting for other controls.
+/// How every number field shows its value. Only the display is rounded.
 struct WSSParameterNumberPresentation {
-    var maximumFractionDigits: Int? = nil
+    var maximumFractionDigits = 3
     var locale: Locale = .current
     func display(_ value: Float) -> String { display(Double(value)) }
     func display(_ value: Double) -> String {
-        guard let digits = maximumFractionDigits else { return String(Float(value)) }
+        let digits = Self.digits(for: value, configured: maximumFractionDigits)
         return value.formatted(
-            .number.grouping(.never)
-                .precision(.fractionLength(0...Self.digits(for: value, configured: digits)))
-                .locale(locale))
+            .number.grouping(.never).precision(.fractionLength(0...digits)).locale(locale))
     }
     /// Values from 0.1 up keep the configured number of decimals. Smaller values get more, so
     /// that at least three significant digits show, but never more than seven decimals.
@@ -160,9 +156,30 @@ struct WSSParameterNumberPresentation {
         let needed = 2 - Int(floor(log10(abs(value))))
         return min(max(configured, needed), 7)
     }
-    func editing(_ value: Float) -> String {
-        guard maximumFractionDigits != nil else { return String(value) }
-        return String(value).replacingOccurrences(of: ".", with: locale.decimalSeparator ?? ".")
+}
+
+extension WSSParameterTextField {
+    /// A Double outside the scene, such as a brush size. The owner shows the message about a
+    /// rejected value, because these fields stand in a narrow row.
+    init(
+        _ title: String, value: Double, range: ClosedRange<Double>, digits: Int,
+        showMessage: @escaping (String?) -> Void, commit: @escaping (Double) -> Void
+    ) {
+        self.init(
+            value: Float(value), range: Float(range.lowerBound)...Float(range.upperBound),
+            title: title, maximumFractionDigits: digits, exactValue: value, exactRange: range,
+            commitExact: commit, showMessage: showMessage, commit: { commit(Double($0)) })
+    }
+}
+extension ClosedRange<Double> {
+    /// For a value that is checked where it is used.
+    static var everyNumber: Self { -.greatestFiniteMagnitude ... .greatestFiniteMagnitude }
+}
+/// The message about a rejected number, below the row of its field.
+struct WSSInputMessage: View {
+    let text: String?
+    var body: some View {
+        if let text { Text(text).wupsyFont(.caption).foregroundStyle(.red) }
     }
 }
 
@@ -171,6 +188,12 @@ struct WSSParameterNumberPresentation {
 @MainActor final class WSSInputScope {
     private let fields = NSHashTable<WSSParameterTextField.Coordinator>.weakObjects()
     func add(_ field: WSSParameterTextField.Coordinator) { fields.add(field) }
+    /// Drops every draft, before other values replace the ones of the fields.
+    func discardDrafts() {
+        for coordinator in fields.allObjects {
+            if let field = coordinator.field { coordinator.discardDraft(in: field) }
+        }
+    }
     /// Commits valid drafts. A rejected one keeps the section open and takes the focus.
     func permitsCollapse() -> Bool {
         for coordinator in fields.allObjects {
@@ -281,15 +304,8 @@ struct WSSParameterTextField: NSViewRepresentable {
     let value: Float
     let range: ClosedRange<Float>
     let title: String
-    var maximumFractionDigits: Int? = nil
+    var maximumFractionDigits = 3
     var locale: Locale = .current
-    func exactText(_ value: Double) -> String {
-        guard maximumFractionDigits != nil else {
-            return value.formatted(
-                .number.grouping(.never).precision(.fractionLength(0...16)).locale(locale))
-        }
-        return presentation.display(value)
-    }
     var presentation: WSSParameterNumberPresentation {
         .init(maximumFractionDigits: maximumFractionDigits, locale: locale)
     }
@@ -377,7 +393,7 @@ struct WSSParameterTextField: NSViewRepresentable {
             unchangedValue = parent.value
             unchangedExact = parent.exactValue
             if let exact = parent.exactValue {
-                unchangedText = parent.exactText(exact)
+                unchangedText = parent.presentation.display(exact)
             } else {
                 unchangedText = parent.presentation.display(parent.value)
             }
@@ -448,7 +464,7 @@ struct WSSParameterTextField: NSViewRepresentable {
             editor?.selectAll(nil)
         }
         func showExact(_ value: Double, in field: NSTextField) {
-            let text = parent.exactText(value)
+            let text = parent.presentation.display(value)
             userEdited = false
             write(text, in: field)
             unchangedText = text

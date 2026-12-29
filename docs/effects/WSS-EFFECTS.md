@@ -30,6 +30,10 @@ Seeded stars, optional twinkling and drift: [Starfield contract](STARFIELD.md).
 
 Sortable animated note sprites: [Music Notes contract](MUSIC-NOTES.md).
 
+## Text
+
+Raised or flat text with the fonts of the Mac: [Text contract](TEXT.md).
+
 ## Particles
 
 Seeded analytic particle sprites and path motion. [Particles contract](PARTICLES.md).

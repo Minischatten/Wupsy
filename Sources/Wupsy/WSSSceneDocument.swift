@@ -435,6 +435,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             case slimePuddle(WSSSlimePuddleLayer)
             case fog(WSSFogLayer)
             case musicNotes(WSSMusicNotesLayer)
+            case text(WSSTextLayer)
             case particles(WSSParticlesLayer)
             case bubbles(WSSBubblesLayer)
             case trail(WSSTrailConfiguration, visible: Bool)
@@ -479,8 +480,11 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             return nil
         }
         var noteImages: [WSSNativeImageDefinition] {
-            guard case .musicNotes(let layer) = content else { return [] }
-            return layer.storedImages
+            switch content {
+            case .musicNotes(let layer): return layer.storedImages
+            case .text(let layer): return layer.storedImages
+            default: return []
+            }
         }
         var maskDefinitions: [WSSNativeImageDefinition] {
             if case .image(let image) = content {
@@ -500,7 +504,8 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 placement,
                 freeSymbol, anchoredSymbol, freePosition,
                 anchorPosition, alignToPath, depth, depthID, perspective, puddle, shape,
-                drainMask, drain, puddleID, animation, pathLink, surface, relief
+                drainMask, drain, puddleID, animation, pathLink, surface, relief, text,
+                surfaceArea, gradient, gradientArea, rotation
             case source, distribution, count, seed, bandWidth, motion, appearance, lightBand
         }
         init(from decoder: Decoder) throws {
@@ -627,6 +632,30 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                     relief: try c.decodeIfPresent(WSSMusicNotesRelief.self, forKey: .relief))
                 try WSSMusicNotesLayer.validateRegion(layer.region)
                 content = .musicNotes(layer)
+            } else if type == "text" {
+                try decoder.fields([
+                    "type", "name", "visible", "region", "rotation", "text", "motion", "path",
+                    "perspective", "pathLink",
+                    "surface", "surfaceArea", "gradient", "gradientArea", "relief",
+                ])
+                let layer = WSSTextLayer(
+                    visible: try c.decodeIfPresent(Bool.self, forKey: .visible) ?? true,
+                    region: try c.decode(Region.self, forKey: .region),
+                    rotation: try c.decodeIfPresent(Double.self, forKey: .rotation) ?? 0,
+                    text: try c.decode(WSSTextLayer.Configuration.self, forKey: .text),
+                    motion: try c.decode(WSSTextLayer.Motion.self, forKey: .motion),
+                    path: try c.decodeIfPresent(WSSMusicNotesPath.self, forKey: .path),
+                    perspective: try c.decodeIfPresent(
+                        WSSPathPerspective.self, forKey: .perspective),
+                    surface: try c.decodeIfPresent(WSSMusicNotesSurface.self, forKey: .surface),
+                    surfaceArea: try c.decodeIfPresent(
+                        WSSTextLayer.Area.self, forKey: .surfaceArea) ?? .character,
+                    gradient: try c.decodeIfPresent(WSSColorGradient.self, forKey: .gradient),
+                    gradientArea: try c.decodeIfPresent(
+                        WSSTextLayer.Area.self, forKey: .gradientArea) ?? .text,
+                    relief: try c.decodeIfPresent(WSSTextRelief.self, forKey: .relief))
+                try WSSMusicNotesLayer.validateRegion(layer.region)
+                content = .text(layer)
             } else if type == "bubbles" {
                 try decoder.fields(["type", "name", "visible", "bubbles", "mask"])
                 var layer = WSSBubblesLayer(
@@ -754,6 +783,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
             case .slime(let layer): return .slime(layer)
             case .slimePuddle(let layer): return .slimePuddle(layer)
             case .musicNotes(let layer): return .musicNotes(layer)
+            case .text(let layer): return .text(layer)
             case .particles(let layer): return .particles(layer)
             case .bubbles(let layer): return .bubbles(layer)
             case .storm(let layer): return .storm(layer)

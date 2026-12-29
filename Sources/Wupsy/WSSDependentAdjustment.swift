@@ -71,6 +71,51 @@ extension WSSEditorDocument {
     }
 }
 
+/// A warning sign next to a reason in the regular text color.
+struct WSSWarningNotice: View {
+    let text: String
+    /// Limits and causes, quieter below the reason.
+    var detail: String? = nil
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(text).foregroundStyle(.primary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let detail {
+                    Text(detail).foregroundStyle(.wupsyQuiet)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .wupsyFont(.caption)
+        }
+        .wupsyPadding(.all, 6)
+        .background(.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Why the inspector of a text or a material refused a change. The memory limit of text is
+/// long enough to need the readable notice.
+struct WSSRefusalText: View {
+    let error: Error
+
+    var body: some View {
+        if let limit = error as? WSSEditorLimitError, let detail = limit.detail() {
+            WSSWarningNotice(text: limit.summary(), detail: detail)
+                .accessibilityIdentifier("wss.text.limit")
+        } else {
+            Text(EditorErrorPresentation.message(error)).wupsyFont(.caption)
+                .foregroundStyle(.red)
+        }
+    }
+}
+
 /// The reason below the field that refused its value, across the inspector width: red for
 /// a refused value, and with a warning sign in the regular text color for a refused choice
 /// whose notice says what stayed unchanged.
@@ -86,17 +131,7 @@ struct WSSFieldNoticeView: View {
                 if notice.revision == nil {
                     Text(notice.text).wupsyFont(.caption).foregroundStyle(.red)
                 } else {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
-                            .accessibilityHidden(true)
-                        Text(notice.text).wupsyFont(.caption).foregroundStyle(.primary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .wupsyPadding(.all, 6)
-                    .background(.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 6))
-                    .accessibilityElement(children: .combine)
+                    WSSWarningNotice(text: notice.text)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

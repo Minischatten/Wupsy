@@ -600,8 +600,8 @@ identifiers from the shared geometry carry the subject of the edited layer
 instead of `musicNotes`. Moving and resizing the movement rectangle still use
 the layer's canvas transform and are not part of this contract.
 
-Path groups: the optional layer key `pathLink` links Music Notes, Slime and
-Bézier Particles layers that share one path geometry; the invariant and its
+Path groups: the optional layer key `pathLink` links Music Notes, Slime,
+Bézier Particles and [text](TEXT.md#path-link) layers that share one path geometry; the invariant and its
 validation (`WSSPathLink.swift`) are in the [scene format](../formats/WSS-SCENE-FORMAT.md#path-groups).
 The path tools edit a whole group (`WSSPathGroupChange.swift`): dragging anchors
 and grips, inserting, removing and smoothing anchors, templates, opening and
@@ -609,13 +609,13 @@ closing, and drawing or extending with the pen write the new anchors, `closed`
 and movement rectangle to every member and validate the complete scene before
 anything is installed, also for each draft of a canvas gesture. Direction,
 enablement, perspective, depth and all other settings stay with each member; a
-pen extension moves the depth change points and the anchored single-symbol place
+pen extension moves the depth change points, the anchored single-symbol place and the place of text
 of every member by the same map. Groups with Slime offer no closed shapes.
 Refusals name the member a conflict belongs to, and a shared scene budget as a
 shared cause. Whole-path transforms (move, turn, scale, stretch, mirror) and
 moving, resizing and turning the movement rectangle on the canvas change the
 whole group the same way: an uneven stretch moves every member's depth change
-points and anchored single-symbol place by one map from the start of the
+points, anchored single-symbol place and text place by one map from the start of the
 gesture, and a free turn refits the rectangle to the shortest side the largest
 notes of any Music Notes member need. A free single symbol moves on its own and
 keeps its position when the shared rectangle moves; Linear Music Notes move
@@ -636,8 +636,8 @@ layer and keeps its path, rectangle and settings. Deleting a member keeps the
 others. Whenever a group is left with one member, the same step removes its
 `pathLink`; stored single-member groups still load unchanged. A duplicated
 member stays in the group. Deleting a member's Music Notes path or switching a
-member's Particles source away from a Bézier path needs the member unlinked
-first; an explicitly confirmed combined operation unlinks and changes in one
+member's Particles source away from a Bézier path, or taking a member's text off its
+path by another arrangement or its reset, needs the member unlinked first; an explicitly confirmed combined operation unlinks and changes in one
 step. Disabling a path, hiding a layer and mode changes that keep the path
 keep the link.
 
@@ -655,8 +655,8 @@ group keeps its number for the editor session while it exists (also through
 Undo), a new group takes the smallest free number, and opening a scene numbers
 groups in list order; colors repeat after eight groups, numbers do not. The layer
 list and the path controls show the number in the group color; the path controls
-also name the other members and offer no link action. **Delete Path** and a
-Particles source without a path ask before the combined operation (Cancel is the
+also name the other members and offer no link action. **Delete Path**, a
+Particles source without a path, a text arrangement other than **Along a path** and the reset of linked text ask before the combined operation (Cancel is the
 default) and run it only for the unchanged layer, selection and model.
 
 ## Stage 3.1 staff data and geometry

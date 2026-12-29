@@ -12,6 +12,28 @@ enum WSSFineSliderPosition {
     static func stepped(_ position: Double, up: Bool) -> Double {
         snapped(position + (up ? 1 : -1) / stepsPerRange)
     }
+
+    /// The value after one such step to `position`, for sliders that round their values. The
+    /// step can be smaller than the rounding, for example 0.36° for whole degrees. It then
+    /// goes on to the next value in its direction instead of standing still or, from a typed
+    /// value such as 12.1°, going back. Only a limit keeps the value.
+    static func value(
+        after value: Double, steppedTo position: Double, in range: ClosedRange<Double>,
+        rounded: (Double) -> Double
+    ) -> Double {
+        let span = range.upperBound - range.lowerBound
+        func shown(_ position: Double) -> Double {
+            rounded(range.lowerBound + position * span)
+        }
+        let start = (value - range.lowerBound) / span
+        guard position != start else { return value }
+        let up = position > start
+        var next = position
+        while up ? shown(next) <= value : shown(next) >= value, next > 0, next < 1 {
+            next = stepped(next, up: up)
+        }
+        return shown(next)
+    }
 }
 
 /// A slider over 0...1 with a resolution of 0.001 and no step marks.

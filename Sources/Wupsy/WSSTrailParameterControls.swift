@@ -86,6 +86,7 @@ struct WSSTrailParameterControls: View {
                         Text(parameter.title).wupsyFont(.caption).foregroundStyle(.secondary)
                         if let value = parameter.value(configuration) {
                             let range = parameter.slider(canvas: document.state.workingModel)
+                            let digits = parameter == .length ? 1 : 2
                             HStack {
                                 Slider(
                                     value: Binding(
@@ -111,9 +112,10 @@ struct WSSTrailParameterControls: View {
                                         }
                                     }
                                 ).accessibilityLabel(parameter.title)
+                                    .wssSliderValue(Double(value), digits: digits)
                                 WSSParameterTextField(
                                     value: value, range: parameter.range, title: parameter.title,
-                                    maximumFractionDigits: parameter == .length ? 1 : 2,
+                                    maximumFractionDigits: digits,
                                     exactValue: parameter == .lifetime
                                         ? configuration.lifetime : nil,
                                     exactRange: parameter == .lifetime

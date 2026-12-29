@@ -313,6 +313,84 @@ import XCTest
         try await checkScenePresentationWithDesktopWindowCover(rotationOnly: true)
     }
 
+    /// The order that made the cover test fail at times: the scene is confirmed before it
+    /// is covered, and the frame for its new size is drawn while macOS confirms nothing.
+    func testFrameDrawnUnderACoverIsShownAndTheNextOneIsConfirmed() async throws {
+        try XCTSkipUnless(PresentationWindows.isRequired, "Needs confirmed presentation")
+        let fixture = try imageFixture()
+        defer { try? fixture.helper.tearDownWithError() }
+        let folder = try fixture.helper.fixture(fixture.helper.document(clouds: false))
+        let item = try WallpaperImporter.resolve(folder)
+        let prepared = try await ScenePlayback.prepare(for: item)
+        let cover = Renderer(
+            maintenance: MaintenanceCoordinator(), wallpaper: fixture.item, screen: fixture.screen,
+            onError: { XCTFail($0) })
+        defer { cover.stop() }
+        var results: [RendererReadiness] = []
+        let renderer = Renderer(
+            maintenance: MaintenanceCoordinator(), wallpaper: item, screen: fixture.screen,
+            initiallyPaused: true, scenePlayback: prepared, sceneRenderResolution: .standard,
+            onReadiness: { results.append($0) }, onError: { XCTFail($0) })
+        defer { renderer.stop() }
+        renderer.deferPresentation()
+        renderer.setPaused(false)
+        let player = try XCTUnwrap(renderer.scene as? WSSStaticPlayer)
+        XCTAssertNotNil(player.startMeasuring())
+        var drawsNewSize = false
+        player.onFrameEncoded = { _, command, texture in
+            let pass = MTLRenderPassDescriptor()
+            pass.colorAttachments[0].texture = texture
+            pass.colorAttachments[0].loadAction = .clear
+            pass.colorAttachments[0].storeAction = .store
+            pass.colorAttachments[0].clearColor =
+                drawsNewSize ? MTLClearColorMake(0, 1, 0, 1) : MTLClearColorMake(1, 0, 0, 1)
+            command.makeRenderCommandEncoder(descriptor: pass)?.endEncoding()
+        }
+        let area = fixture.screen.visibleFrame
+        let frame = NSRect(x: area.midX, y: area.midY, width: 400, height: 300)
+        let windows = PresentationWindows()
+        defer { windows.restore() }
+        for window in [cover.window, renderer.window] {
+            window.setFrame(frame, display: true)
+            windows.raise(window)
+        }
+        await windows.establish(renderer.window, "scene before the cover")
+        await windows.require(
+            "Scene did not become ready before the cover", observer: PresentationObserver(player),
+            attempts: 150, interval: .milliseconds(20)
+        ) {
+            if results.isEmpty { player.view.draw() }
+            return !results.isEmpty
+        }
+
+        renderer.window.order(.below, relativeTo: cover.window.windowNumber)
+        for _ in 0..<100 where renderer.window.occlusionState.contains(.visible) {
+            PresentationWindows.processEvents()
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertFalse(renderer.window.occlusionState.contains(.visible))
+        drawsNewSize = true
+        let small = NSRect(x: frame.minX + 50, y: frame.minY + 50, width: 240, height: 160)
+        renderer.window.setFrame(small, display: true)
+        try await Task.sleep(for: .milliseconds(300))
+        let covered = try XCTUnwrap(player.performanceSnapshot()?.frameWindow)
+        XCTAssertEqual(covered.submissions, 1)
+        XCTAssertEqual(covered.confirmedPresentations, 0)
+
+        cover.stop()
+        await windows.establish(renderer.window, "scene after the cover")
+        let color = try await restoredWindowColor(renderer.window)
+        XCTAssertGreaterThan(color.y, color.x + 50, "The window shows the frame of the old size")
+        let uncovered = try XCTUnwrap(player.performanceSnapshot()?.frameWindow)
+        XCTAssertEqual(uncovered.submissions, 0, "Uncovering alone needs no new frame")
+
+        renderer.window.setContentSize(NSSize(width: 280, height: 200))
+        try await Task.sleep(for: .milliseconds(300))
+        let visible = try XCTUnwrap(player.performanceSnapshot()?.frameWindow)
+        XCTAssertGreaterThan(visible.confirmedPresentations, 0, "Visible WSS presentation")
+        XCTAssertEqual(results, [.ready])
+    }
+
     private func checkScenePresentationWithDesktopWindowCover(rotationOnly: Bool) async throws {
         _ = NSApplication.shared
         guard let screen = NSScreen.main else {
@@ -393,6 +471,10 @@ import XCTest
                 return !results.isEmpty
             }
             XCTAssertEqual(results, [.ready], "Visible WSS, animated=\(animated)")
+            // The frame for the size above may be drawn before macOS lists the window as
+            // visible. It is shown but never confirmed, and a scene that was ready before
+            // draws no other one. Measure what the scene draws for a new size from here on.
+            renderer.window.setContentSize(NSSize(width: 280, height: 200))
             // Give both Metal handlers time to report before closing the measurement window.
             try await Task.sleep(for: .seconds(1))
             let frameWindow = try XCTUnwrap(player.performanceSnapshot()?.frameWindow)

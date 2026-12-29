@@ -100,7 +100,7 @@ import XCTest
         XCTAssertEqual(commits, 0)
         XCTAssertEqual(
             WSSParameterNumberPresentation(locale: Locale(identifier: "de_DE")).display(original),
-            String(original))
+            "1,406")
     }
     func testFullAreaRetainsRemoveAvailabilityUndoAndRegionSemantics() async throws {
         let helper = WSSRainAuthoringTests()

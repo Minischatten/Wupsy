@@ -281,12 +281,8 @@ import XCTest
     }
 
     func testTheContextMenuLinksAndUnlinksTheClickedRow() async throws {
-        let start = Date()
-        defer {
-            XCTAssertEqual(
-                (try? WSSInspectorNoticeSliderTests().runtimeWarnings(since: start)) ?? ["log"],
-                [])
-        }
+        let log = RuntimeWarningLog()
+        defer { XCTAssertEqual(try? log.warnings(), []) }
         let scene = mixedScene()
         try await windows.withWindow(
             try scenes.scene(scene.layers), size: NSSize(width: 1400, height: 900)
@@ -360,6 +356,37 @@ import XCTest
             try await base.settle(window)
             XCTAssertEqual(Array(try listMarks(window).prefix(6)), [g1, g2, g1, g2, g2, g1])
             XCTAssertEqual(try base.stage(window), stage)
+        }
+    }
+
+    /// Text rows link, unlink and show their group like the other rows.
+    func testTheContextMenuLinksAndUnlinksText() async throws {
+        let layers = [
+            named(Format.notes(), "Noten"), named(scenes.textMember(), "Schrift"),
+            named(Format.text(Format.open, .block), "Block"),
+        ]
+        try await windows.withWindow(
+            try scenes.scene(layers), size: NSSize(width: 1400, height: 900)
+        ) { editor, window in
+            let ids = editor.identity.layers.map(\.id)
+            editor.select(.layer(ids[1]))
+            try await base.settle(window)
+            // The list shows Block, Schrift, Noten.
+            XCTAssertEqual(try contextMenu(window, row: 0).items.count, 1)
+            let free = try contextMenu(window, row: 1)
+            let submenu = try XCTUnwrap(free.items.last?.submenu)
+            let entry = try XCTUnwrap(submenu.items.firstIndex { $0.title == "Noten" })
+            submenu.performActionForItem(at: entry)
+            try await base.settle(window)
+            tools.assertShared(editor, [0, 1])
+            let mark = WSSPathLinkText.format("groupLabel", 1)
+            XCTAssertEqual(Array(try listMarks(window).prefix(3)), [nil, mark, mark])
+            XCTAssertTrue(base.elements(window).contains { $0.id == "wss.path.link" })
+            let linked = try contextMenu(window, row: 1)
+            XCTAssertEqual(linked.items.last?.title, WSSPathLinkText.format("unlinkGroup", 1))
+            linked.performActionForItem(at: linked.items.count - 1)
+            try await base.settle(window)
+            XCTAssertEqual(editor.state.workingModel.layers.map(\.pathLink), [nil, nil, nil])
         }
     }
 

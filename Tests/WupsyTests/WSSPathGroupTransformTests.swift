@@ -88,6 +88,59 @@ import simd
         }
     }
 
+    /// Text in a group: every change of the whole path from the inspector and the frame.
+    func testTextTurnsAndStretchesWithTheGroup() async throws {
+        let id = UUID()
+        let layers = [
+            linked(scenes.textMember(), id), linked(scenes.individualMembers()[0], id),
+            linked(scenes.individualMembers()[2], id),
+            linked(scenes.textMember("Zwei", letters: .rigid), id), Format.text(),
+        ]
+        for initiator in 0..<4 {
+            try await tools.edit(layers, select: initiator) { editor, ids in
+                let original = editor.state.workingModel
+                for change in Self.changes {
+                    let before = editor.state.workingModel
+                    try editor.transformPath(change, layer: ids[initiator])
+                    tools.assertShared(editor, [0, 1, 2, 3])
+                    try assertLikeSingleChanges(editor, before, [0, 1, 2, 3], change)
+                }
+                XCTAssertEqual(tools.undoSteps(editor), Self.changes.count)
+                while editor.undoManager.canUndo { editor.undoManager.undo() }
+                XCTAssertEqual(editor.state.workingModel, original)
+
+                let base = try frame(content(editor, initiator))
+                for (kind, draft) in [
+                    (WSSCanvasGesture.Kind.move, { $0.center[0] += 15 }),
+                    (.scale(0, independent: true), { $0.scale = [1.4, 0.8] }),
+                    (.rotate, { $0.rotation = .pi / 6 }),
+                ] as [(WSSCanvasGesture.Kind, (inout Transform) -> Void)] {
+                    XCTAssertTrue(editor.beginCanvasTransform(ids[initiator], kind: kind))
+                    var transform = base
+                    draft(&transform)
+                    try editor.updateCanvasTransform(transform)
+                    tools.assertShared(editor, [0, 1, 2, 3])
+                    if case .scale = kind {
+                        for member in 0..<4 {
+                            XCTAssertEqual(
+                                content(editor, member),
+                                try original.layers[member].content.replacingPath(
+                                    try XCTUnwrap(original.layers[member].content.storedPath),
+                                    region: region(transform), stretched: true))
+                        }
+                    } else {
+                        tools.assertIndividual(editor, original, [0, 1, 2, 3])
+                    }
+                    editor.endCanvasTransform()
+                    XCTAssertEqual(tools.undoSteps(editor), 1)
+                    XCTAssertEqual(editor.state.workingModel.layers[4], original.layers[4])
+                    editor.undoManager.undo()
+                    XCTAssertEqual(editor.state.workingModel, original)
+                }
+            }
+        }
+    }
+
     func testClosedPathsAndSeveralGroups() async throws {
         let first = UUID()
         let second = UUID()
@@ -274,6 +327,7 @@ import simd
         case .musicNotes(let notes): return notes.canvasTransform
         case .particles(let particles): return try XCTUnwrap(particles.canvasTransform)
         case .slime(let slime): return slime.editingTransform
+        case .text(let text): return text.canvasTransform
         default: throw XCTSkip("no frame")
         }
     }

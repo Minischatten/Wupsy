@@ -12,7 +12,7 @@ struct WSSCanvasTransformTransaction {
 
 enum WSSTransformHint: Hashable {
     case particles, freeNote, notesRegion, slimeFlow, slimeRegion, slime, puddle, starfield
-    case bubbleLine, bubblePoint, bubbleRegion, image, storm
+    case bubbleLine, bubblePoint, bubbleRegion, image, storm, textBlock, textRegion
 
     var text: String {
         switch self {
@@ -29,6 +29,8 @@ enum WSSTransformHint: Hashable {
         case .bubbleRegion: WSSBubblesText.text("regionFrameHelp")
         case .image: EditorText.transformHint.text
         case .storm: WSSStormText.transformHelp
+        case .textBlock: WSSTextStrings.text("blockCanvasHelp")
+        case .textRegion: WSSTextStrings.text("regionHelp")
         }
     }
 }
@@ -59,6 +61,9 @@ extension WSSEditorDocument {
         if particlesLayer(id) != nil { return .particles }
         if let notes = musicNotesLayer(id) {
             return notes.placementMode == .freeSingle ? .freeNote : .notesRegion
+        }
+        if let text = textLayer(id) {
+            return text.motion.arrangement == .block ? .textBlock : .textRegion
         }
         if let slime = slimeLayer(id) {
             if slime.flows { return .slimeFlow }
@@ -217,6 +222,14 @@ extension WSSEditorDocument {
                 x: transform.center[0] - width / 2, y: transform.center[1] - height / 2,
                 width: width, height: height)
             model.layers[index].content = .musicNotes(layer)
+        case .text(let layer):
+            guard
+                let originalIndex = transaction.identity.layers.firstIndex(where: {
+                    $0.id == transaction.layer
+                }), case .text(let original) = transaction.model.layers[originalIndex].content
+            else { return }
+            model.layers[index].content = .text(
+                layer.applying(transform, original: original, kind: transaction.kind))
         case .starfield(var layer):
             guard
                 let originalIndex = transaction.identity.layers.firstIndex(where: {
@@ -264,6 +277,8 @@ extension WSSEditorDocument {
             return
         }
         _ = try model.scene()
+        try model.checkTextFields(
+            replacing: state.workingModel, device: previewResources.device)
         installMutation(model, ids: nil, selected: nil)
     }
     /// For a member of a path group: the draft for the whole group, from the model the
@@ -385,7 +400,7 @@ extension WSSEditorDocument {
         _ transaction: WSSCanvasTransformTransaction, refusal: Error?
     ) {
         guard let index = identity.layers.firstIndex(where: { $0.id == transaction.layer }),
-            pathLayer(transaction.layer) != nil,
+            pathLayer(transaction.layer) != nil || textLayer(transaction.layer) != nil,
             musicNotesLayer(transaction.layer)?.placementMode != .freeSingle
         else { return }
         let changed = transaction.model != state.workingModel

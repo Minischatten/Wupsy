@@ -44,6 +44,7 @@ extension WSSEditorDocument {
     private let selection: UInt64
     let automatic: WSSLayerID?
     let supportsSettings: Bool
+    let supportsDepth: Bool
     let music: Bool
     var perspective = false
     var depth = false
@@ -69,6 +70,7 @@ extension WSSEditorDocument {
             music = false
             supportsSettings = true
         }
+        supportsDepth = supportsSettings && layer.supportsDepth
         target = id
         session = doc.state.sessionID
         wallpaper = doc.project.handle.wallpaper.id
@@ -94,7 +96,7 @@ extension WSSEditorDocument {
 
     func apply(to model: inout WSSSceneDocumentV1, index: Int, document: WSSEditorDocument) throws {
         guard var layer = model.layers[index].content.pathLayer,
-            supportsSettings || (!perspective && !depth)
+            supportsSettings || !perspective, supportsDepth || !depth
         else { throw WSSPathClipboardError.changed }
         if perspective {
             guard let scale = value.perspective else {
@@ -165,9 +167,9 @@ extension WSSEditorDocument {
             note(text(settings.supportsSettings ? "missing" : "single"))
         }
         depth.title = text("depth")
-        depth.isEnabled = settings.supportsSettings && value.depth != nil && !options.isEmpty
+        depth.isEnabled = settings.supportsDepth && value.depth != nil && !options.isEmpty
         stack.addArrangedSubview(depth)
-        if let route = value.depth, settings.supportsSettings {
+        if let route = value.depth, settings.supportsDepth {
             note(
                 ([state(route.enabled), text(route.start.rawValue)]
                     + route.changes.map {
@@ -195,6 +197,8 @@ extension WSSEditorDocument {
                 images.widthAnchor.constraint(equalToConstant: 350).isActive = true
                 stack.addArrangedSubview(images)
             }
+        } else if settings.supportsSettings, !settings.supportsDepth {
+            note(text("noDepth"))
         } else {
             note(text(settings.supportsSettings ? "missing" : "single"))
         }

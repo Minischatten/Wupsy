@@ -1,5 +1,4 @@
 import AppKit
-import OSLog
 import XCTest
 
 @testable import Wupsy
@@ -110,21 +109,6 @@ import XCTest
         return samples
     }
 
-    // MARK: Runtime warnings
-
-    /// SwiftUI and AppKit layout warnings this process logged since `start`.
-    func runtimeWarnings(since start: Date) throws -> [String] {
-        let store = try OSLogStore(scope: .currentProcessIdentifier)
-        let patterns = [
-            "Publishing changes from within view updates", "AttributeGraph: cycle",
-            "Unable to simultaneously satisfy", "onChange(of:", "invalid view geometry",
-            "Modifying state during view update",
-        ]
-        return try store.getEntries(at: store.position(date: start)).compactMap {
-            ($0 as? OSLogEntryLog)?.composedMessage
-        }.filter { message in patterns.contains { message.contains($0) } }
-    }
-
     // MARK: Setup
 
     /// Opens the scene with Partikel C selected, refuses the closed path, opens the group
@@ -195,8 +179,8 @@ import XCTest
 
     /// The reported case: the size slider, pressed and moved several times, then released.
     func testDraggingASliderKeepsTheNoticeUntilRelease() async throws {
-        let start = Date()
-        defer { XCTAssertEqual(try? runtimeWarnings(since: start), []) }
+        let log = RuntimeWarningLog()
+        defer { XCTAssertEqual(try? log.warnings(), []) }
         for size in [NSSize(width: 1400, height: 900), NSSize(width: 1000, height: 520)] {
             for atTop in [false, true] {
                 try await windows.withWindow(try base.scene(), size: size) { editor, window in

@@ -21,7 +21,7 @@ Zum Zeichnen, Verlängern und Übertragen einer Kurve dienen die [gemeinsamen Pf
 
 ### Pfad mit anderen Ebenen verknüpfen
 
-Eine Partikelebene mit **Offener Bézierpfad** oder **Geschlossener Bézierpfad** kann ihren Pfad mit Musiknoten, Schleim oder anderen Partikelebenen teilen. Verknüpfen und Lösen wählst du im Kontextmenü der Ebenenliste. Formänderungen gelten dann für alle Ebenen der Gruppe, Anzahl, Farben, Lichtband, Perspektive und Tiefenwechsel bleiben bei jeder Ebene. Der Wechsel zwischen offenem und geschlossenem Bézierpfad ändert die ganze Gruppe; eine Gruppe mit Schleim bleibt offen. Eine **Quellenart** ohne Pfad fragt zuerst, ob die Verknüpfung gelöst werden soll. Alles Weitere steht unter [Pfade verknüpfen](MUSIKNOTEN.md#pfade-verknüpfen).
+Eine Partikelebene mit **Offener Bézierpfad** oder **Geschlossener Bézierpfad** kann ihren Pfad mit Musiknoten, Schrift am Pfad, Schleim oder anderen Partikelebenen teilen. Verknüpfen und Lösen wählst du im Kontextmenü der Ebenenliste. Formänderungen gelten dann für alle Ebenen der Gruppe, Anzahl, Farben, Lichtband, Perspektive und Tiefenwechsel bleiben bei jeder Ebene. Der Wechsel zwischen offenem und geschlossenem Bézierpfad ändert die ganze Gruppe; eine Gruppe mit Schleim bleibt offen. Eine **Quellenart** ohne Pfad fragt zuerst, ob die Verknüpfung gelöst werden soll. Alles Weitere steht unter [Pfade verknüpfen](MUSIKNOTEN.md#pfade-verknüpfen).
 
 ## Verteilung
 

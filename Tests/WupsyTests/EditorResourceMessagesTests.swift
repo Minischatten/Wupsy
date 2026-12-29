@@ -996,12 +996,14 @@ import XCTest
         case .storm: try doc.addStorm()
         case .rain: try doc.addRain()
         case .bubbles: try doc.addBubbles()
+        case .text: try doc.addText()
         }
     }
 
     func testEveryLayerAdditionLimitIsLiftedByRemovingAndReturnsWithTheNextAttempt() async throws {
         let kinds: [WSSLayerAddition] = [
             .trail, .starfield, .musicNotes, .slime, .slimePuddle, .storm, .rain, .bubbles,
+            .text,
         ]
         for kind in kinds {
             let opened = try await open(scene(canvas: 256, layers: [imageLayer(size: 256)]))

@@ -71,8 +71,13 @@ import XCTest
                     with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
                     windowNumber: sheet.windowNumber, context: nil, characters: key,
                     charactersIgnoringModifiers: key, isARepeat: false, keyCode: UInt16(code)))
+            // SwiftUI reports the dismissal at once, but the sheet stays attached until its
+            // animation ends. The next pass would otherwise find the old sheet.
+            let detached = expectation(
+                forNotification: NSWindow.didEndSheetNotification, object: window)
             sheet.sendEvent(event)
-            await fulfillment(of: [dismissed], timeout: 3)
+            await fulfillment(of: [dismissed, detached], timeout: 3)
+            XCTAssertNil(window.attachedSheet)
             XCTAssertEqual(library.items[0].title, expected)
             XCTAssertEqual(try ManagedWallpaperStore(storage: storage).load()[0].title, expected)
         }

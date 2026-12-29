@@ -48,7 +48,10 @@ struct WSSMusicNotesSurfaceControls: View {
     let surface: WSSMusicNotesSurface?
     var initiallyExpanded = false
     @State private var rejectsDrag = false
-    @State private var error: String?
+    @State private var error: Error?
+    private var subject: WSSMaterialSubject {
+        document.materialLayer(layer)?.materialSubject ?? .notes
+    }
 
     var body: some View {
         WSSInputDisclosureGroup(
@@ -72,10 +75,14 @@ struct WSSMusicNotesSurfaceControls: View {
                         "mapping", Surface.Mapping.allCases,
                         binding(surface, \.mapping, "changeMapping"))
                     ForEach(Surface.Parameter.allCases, id: \.self) { number($0, surface) }
+                    if document.textLayer(layer) != nil {
+                        WSSTextAreaPicker(
+                            document: document, layer: layer, use: .surface, perform: perform)
+                    }
                 } else {
                     choose(WSSMusicNotesText.text("texture.choose"))
                 }
-                if let error { Text(error).wupsyFont(.caption).foregroundStyle(.red) }
+                if let error { WSSRefusalText(error: error) }
             }
             .wupsyPadding(.top, 4)
         }
@@ -119,7 +126,7 @@ struct WSSMusicNotesSurfaceControls: View {
     private func number(_ parameter: Surface.Parameter, _ surface: Surface) -> some View {
         WSSResettableNumber(
             title: Surface.text(parameter.rawValue),
-            help: Surface.text(parameter.rawValue + "Help"), unit: parameter.unit,
+            help: subject.surface(parameter.rawValue + "Help"), unit: parameter.unit,
             range: parameter.range, value: parameter.value(in: surface),
             standard: parameter.standard,
             identifier: ("wss.musicNotes.surface.", parameter.rawValue),
@@ -169,7 +176,7 @@ struct WSSMusicNotesSurfaceControls: View {
                 }
             )
             .accessibilityLabel(title)
-            .accessibilityValue(percent.formatted(.number.precision(.fractionLength(0...3))) + " %")
+            .wssSliderValue(percent, unit: .percent)
         }
     }
 
@@ -182,7 +189,7 @@ struct WSSMusicNotesSurfaceControls: View {
         do {
             try action()
             error = nil
-        } catch { self.error = EditorErrorPresentation.message(error) }
+        } catch { self.error = error }
     }
 }
 
@@ -214,7 +221,7 @@ extension View {
     }
 }
 
-/// Thumbnail, name and size of an image stored with a Music Notes layer.
+/// Thumbnail, name and size of an image stored with a layer.
 struct WSSNoteImagePreview: View {
     let document: WSSEditorDocument
     let image: WSSNativeImageDefinition

@@ -942,7 +942,7 @@ import XCTest
     // MARK: Adaptive display of small values
 
     private let german = Locale(identifier: "de_DE")
-    private func shown(_ value: Float, _ digits: Int?) -> String {
+    private func shown(_ value: Float, _ digits: Int) -> String {
         WSSParameterNumberPresentation(maximumFractionDigits: digits, locale: german)
             .display(value)
     }
@@ -968,10 +968,9 @@ import XCTest
         XCTAssertEqual(shown(0.8335735, 2), "0,83", "from 0,1 up the configured digits")
         XCTAssertEqual(shown(0, 3), "0")
         XCTAssertEqual(shown(-0.0014, 3), "-0,0014")
-        // Whole-number fields and fields without a limit are untouched.
+        // Whole-number fields are untouched.
         XCTAssertEqual(shown(5, 0), "5")
         XCTAssertEqual(shown(0.0014, 0), "0")
-        XCTAssertEqual(shown(0.0014, nil), String(Float(0.0014)))
     }
 
     func testRemainingLimitsOfTheSevenDecimalCap() {

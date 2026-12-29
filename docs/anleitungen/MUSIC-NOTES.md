@@ -142,7 +142,7 @@ An open path can be continued at either end. Click **Extend Path**, then click o
 
 ### Copy and paste a path
 
-**Copy Path** puts the shape of the path on the clipboard as text. **Paste Path** applies it to another Music Notes, Slime surface-flow or Particles Bézier layer, also in another wallpaper.
+**Copy Path** puts the shape of the path on the clipboard as text. **Paste Path** applies it to another Music Notes, Slime surface-flow or Particles Bézier layer or to [text](TEXT.md) along a path, also in another wallpaper.
 
 - **Paste Path** centers and fits the shape proportionally inside the existing target frame.
 - Use the arrow beside it and choose **Paste at Original Position** to align notes and a light band. The frame uses scene pixels from the bottom left. Wupsy asks before placing a curve outside the canvas or across different known scene sizes. Confirming preserves even a fully off-canvas path.
@@ -189,7 +189,7 @@ it. Bulges caused by grips at neighboring anchors may remain.
 
 Path linking lets several layers follow the same curve, for example notes, a Particles light band and a Slime flow. When you change the shape on one layer, it changes the same way on every linked layer. The effects themselves keep their own settings.
 
-You can link Music Notes, [Particles](PARTICLES.md#link-the-path-with-other-layers) with **Open Bézier Path** or **Closed Bézier Path**, and [Slime](SLIME.md#link-the-path-with-other-layers) with a path. The layer needs a stored path. Hidden layers, Music Notes set to **Linear** and Slime in a dripping mode that kept its path can be linked too.
+You can link Music Notes, [Particles](PARTICLES.md#link-the-path-with-other-layers) with **Open Bézier Path** or **Closed Bézier Path**, [Slime](SLIME.md#link-the-path-with-other-layers) with a path and [text](TEXT.md#link-the-path-with-other-layers) in the arrangement **Along a path**. The layer needs a stored path. Hidden layers, Music Notes set to **Linear** and Slime in a dripping mode that kept its path can be linked too.
 
 ### Create a link
 
@@ -213,7 +213,7 @@ These changes apply to every layer of a group:
 
 Each of these changes is one shared step for **Undo** (⌘Z) and **Redo** (⇧⌘Z).
 
-Every layer keeps its own settings: direction, **Linear** or **Path**, color, count, speed, perspective, depth changes and visibility. Depth change points and a symbol attached to the path stay at their place on the curve when you stretch or extend it, as with a single layer. A freely placed symbol does not move with the frame.
+Every layer keeps its own settings: direction, **Linear** or **Path**, color, count, speed, perspective, depth changes and visibility. For text this also covers the text, font, surface and the shape of the **Characters on the path**. Depth change points, a symbol attached to the path and a text stay at their place on the curve when you stretch or extend it, as with a single layer. A freely placed symbol does not move with the frame.
 
 A copied path is always a plain path without a link. Pasting never creates or removes a link. The settings from **Paste with Settings…** apply to the target layer only.
 
@@ -231,8 +231,9 @@ Right-click the layer and choose **Unlink Path (Group *n*)**. The layer keeps it
 - **Delete Layer:** the other layers stay linked. If only one is left, it is on its own again.
 - **Delete Path** on a linked Music Notes layer first asks “Unlink and Delete Path?”.
 - For Particles, a **Source Type** without a path first asks “Unlink and Change Source Type?”.
+- For text, an **Arrangement** other than **Along a path** first asks “Unlink and Change Arrangement?”, and **Reset to Defaults** asks “Unlink and Reset to Defaults?”.
 
-In both questions **Cancel** is preselected. **Unlink and Delete** or **Unlink and Change** unlinks the layer and changes it in one step for **Undo**. The paths of the other layers are kept.
+In all of these questions **Cancel** is preselected; everything then stays as it is. **Unlink and Delete**, **Unlink and Change** or **Unlink and Reset** unlinks the layer and changes it in one step for **Undo**. The paths of the other layers are kept.
 
 ### Slime and closed paths
 

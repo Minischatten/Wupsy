@@ -162,6 +162,25 @@ werden im Canvas gezogen. Dabei bleiben ihre Koordinaten Szenenwerte.
 | Pfadposition (%) / Path position (%)<br>Pfadposition (%) / Path position (%) | 0…100 % | N relative Bogenlänge eines Wechselpunkts bzw. Pfadankers | A Prozent des Pfads |
 | Größe am Anfang (%) / Size at path start (%)<br>Größe am Ende (%) / Size at path end (%) | 10…200 % | F Größenfaktor an den Enden eines offenen Pfads | A Prozent der Basisgröße |
 
+## Text (Schrift)
+
+Plastische Wirkung, Oberfläche und Muster verwenden die Felder der Musiknoten.
+
+| Aktuell DE / EN | Bereich | Bedeutung und Abhängigkeit | Einheit |
+|---|---|---|---|
+| Schriftgröße / Font size | 4…1024 | S Schriftgrad | Szenen-px |
+| Zeilenabstand / Line spacing | 50…300 % | N Anteil am Zeilenabstand der Schrift | Prozent |
+| Zeichenabstand / Character spacing | −20…100 % | N zusätzlicher Abstand, bezogen auf die Schriftgröße | Prozent |
+| Position X, Position Y | ±1.000.000 | S Mitte des festen Schriftblocks | Szenen-px |
+| Drehung / Rotation | −180…180° | L fester Winkel des Schriftblocks um seine Mitte, positiv gegen den Uhrzeigersinn | Grad |
+| Anzahl der Schriftzüge bzw. Zeichen | 1…128 ganzzahlig | F Anzahl | Anzahl |
+| Bewegungsrichtung, Geschwindigkeit, Schweben, Schaukeln, Umdrehung | wie Musiknoten | wie Musiknoten | °, px/s, %, Hz, s |
+| Position am Pfad / Position on path | 0…100 % | N relative Bogenlänge | Prozent |
+| Kantenbreite / Edge width | 0,3…15 % | N Anteil an der Schriftgröße, sonst automatisch nach Strichstärke | Prozent |
+| Verlaufsrichtung / Gradient direction | 0…360° | L Lage der zweiten Farbe, 0° rechts, 90° oben | Grad |
+| Position des Übergangs / Transition position | 0…100 % | N Lage des Mitteltons auf der Verlaufsstrecke | Prozent |
+| Deckkraft / Opacity | 0…100 % | F Alpha der ganzen Schrift | Prozent |
+
 ## Partikel (Particles)
 
 | Eingaben | Anzeige | Bedeutung |

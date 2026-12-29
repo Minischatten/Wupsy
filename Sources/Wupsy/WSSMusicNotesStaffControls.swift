@@ -128,6 +128,7 @@ struct WSSMusicNotesStaffControls: View {
                         opacityGestureRejected = false
                     }
                 }
+                .wssSliderValue(Double(staff.opacity))
                 .accessibilityIdentifier("wss.musicNotes.staff.opacitySlider")
                 field("staffOpacity", \.opacity, range: 0...1)
                 let openPath = value.usesActivePath && value.path?.closed == false

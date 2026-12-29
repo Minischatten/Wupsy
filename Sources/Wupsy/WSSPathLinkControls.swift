@@ -59,6 +59,8 @@ struct WSSPathUnlinkPrompt: Equatable {
             switch operation {
             case .removePath: "removePath"
             case .particlesSource: "source"
+            case .textArrangement: "arrangement"
+            case .resetText: "resetText"
             }
         title = WSSPathLinkText.text("confirm.\(kind).title", language: language)
         explanation = WSSPathLinkText.text("confirm.\(kind).explanation", language: language)
@@ -202,6 +204,34 @@ extension WSSEditorDocument {
             })
         guard !asked else { return }
         try changeMusicNotesPath(id, name: WSSMusicNotesText.text("deletePath")) { $0 = nil }
+    }
+
+    /// The arrangement picker of text: linked text asks before it leaves the path and then
+    /// unlinks and changes in one step.
+    func requestTextArrangement(_ arrangement: WSSTextLayer.Arrangement, _ id: WSSLayerID) throws {
+        let asked = confirmingPathUnlink(
+            id, .textArrangement(arrangement),
+            perform: { [weak self] in
+                try self?.setTextArrangement(arrangement, id, unlinking: true)
+            }, failed: { [weak self] in self?.presentTextRefusal($0) })
+        guard !asked else { return }
+        try setTextArrangement(arrangement, id)
+    }
+
+    /// The reset button of text: linked text asks and then unlinks and resets in one step.
+    func requestTextReset(_ id: WSSLayerID) throws {
+        let asked = confirmingPathUnlink(
+            id, .resetText,
+            perform: { [weak self] in try self?.resetText(id, unlinking: true) },
+            failed: { [weak self] in self?.presentTextRefusal($0) })
+        guard !asked else { return }
+        try resetText(id)
+    }
+
+    private func presentTextRefusal(_ error: Error) {
+        let refused = WSSTextStrings.text("notChanged")
+        let reason = EditorErrorPresentation.message(error)
+        Task { await presentRefusal?(refused, reason) }
     }
 }
 

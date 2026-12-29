@@ -108,6 +108,81 @@ import XCTest
         XCTAssertEqual(doc.state.workingModel, after)
         XCTAssertTrue(doc.state.sessionAssets.isEmpty)
     }
+    /// The three number fields use the decimal separator of the language, like all others, and
+    /// round only what they show.
+    func testNumberFieldsFollowTheLanguageAndKeepThePrecision() async throws {
+        _ = try await installFlow()
+        let address = try XCTUnwrap(doc.effectAddress)
+        let parameters: [WSSEditorParameter] = [.flowSpeed, .flowStrength, .flowEdgeProtection]
+        for (identifier, language, separator) in [("de_DE", "de", ","), ("en_US", "en", ".")] {
+            let locale = Locale(identifier: identifier)
+            for parameter in parameters {
+                func number() -> Float {
+                    parameter.value(in: doc.state.workingModel, at: address) ?? .nan
+                }
+                func field(commits: UnsafeMutablePointer<Int>? = nil) -> (
+                    WSSParameterTextField.Coordinator, NSTextField
+                ) {
+                    let input = WSSParameterTextField(
+                        value: number(), range: parameter.validRange, title: parameter.title,
+                        maximumFractionDigits: parameter.displayFractionDigits, locale: locale
+                    ) {
+                        commits?.pointee += 1
+                        try self.doc.setParameter(parameter, at: address, value: $0)
+                    }
+                    let coordinator = input.makeCoordinator()
+                    let field = NSTextField(string: "")
+                    coordinator.show(number(), in: field)
+                    return (coordinator, field)
+                }
+                func check(_ expected: String, line: UInt = #line) {
+                    XCTAssertEqual(field().1.stringValue, expected, line: line)
+                    let spoken = WSSValueUnit(
+                        inTitle: parameter.localizedTitle(language: language)
+                    ).spoken(
+                        Double(number()), digits: parameter.displayFractionDigits, locale: locale,
+                        language: language)
+                    XCTAssertEqual(
+                        spoken.split(separator: " ").first.map(String.init), expected, line: line)
+                }
+                for (value, digits) in [
+                    (0, "0"), (40, "40"), (12.5, "12\(separator)5"),
+                    (12.3456789, "12\(separator)346"), (0.004321, "0\(separator)00432"),
+                    (parameter.validRange.upperBound, "\(Int(parameter.validRange.upperBound))"),
+                ] as [(Float, String)] {
+                    try doc.setParameter(parameter, at: address, value: value)
+                    check(digits)
+                }
+                // An untouched field keeps the stored digits it does not show.
+                try doc.setParameter(parameter, at: address, value: 12.3456789)
+                let model = doc.state.workingModel
+                var commits = 0
+                let (untouched, shown) = field(commits: &commits)
+                XCTAssertTrue(untouched.accept(shown))
+                XCTAssertEqual(commits, 0)
+                XCTAssertEqual(doc.state.workingModel, model)
+                // Both separators are read, and every typed digit is stored.
+                for entry in ["7,1234567", "8.1234567"] {
+                    let before = doc.state.workingModel
+                    let (coordinator, input) = field()
+                    input.stringValue = entry
+                    XCTAssertTrue(coordinator.accept(input))
+                    let typed = try XCTUnwrap(
+                        Float(entry.replacingOccurrences(of: ",", with: ".")))
+                    XCTAssertEqual(number().bitPattern, typed.bitPattern)
+                    check("\(entry.prefix(1))\(separator)123")
+                    let saved = try WSSSceneDocumentV1.decode(
+                        data: doc.state.workingModel.encoded())
+                    XCTAssertEqual(
+                        parameter.value(in: saved, at: address)?.bitPattern, typed.bitPattern)
+                    doc.undoManager.undo()
+                    XCTAssertEqual(doc.state.workingModel, before)
+                    doc.undoManager.redo()
+                    XCTAssertEqual(number().bitPattern, typed.bitPattern)
+                }
+            }
+        }
+    }
     func bytes(_ area: WSSDirectionArea?) throws -> Data {
         try XCTUnwrap(try XCTUnwrap(area).image.dataProvider?.data) as Data
     }

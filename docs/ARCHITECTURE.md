@@ -1342,11 +1342,38 @@ it), shown with a minimal view in the 0.9.1 release record. The representation g
 the step 0.001 and role AXSlider under both versions. It creates no step marks
 because it is not laid out: the measured inspector update stays at about 30 ms.
 
+Sliders that round what they write, for example to whole degrees or bubbles, use
+`WSSFineSliderPosition.value(after:steppedTo:in:rounded:)` for single steps
+(`WSSResettableNumber` for text, relief and surface; the counts of Bubbles). A
+step can be smaller than the rounding. Without a drag it therefore goes on to the
+next value in its direction; otherwise arrow keys and VoiceOver would leave the
+value unchanged. The Particles count needs none of this: its step of 1.024 always
+reaches another number. `WSSCountSliderTests` steps through every number of both
+effects in both directions with the accessibility actions.
+
 Measured longest main-thread block, medians, optimized test build, before and
 after: inspector update about 210–220 ms and 30 ms; first text change in the note
 count or fog density field about 390 ms and 20–35 ms, further changes about
 385 ms and 10–16 ms; committing a value about 210–240 ms and 20–40 ms. The
 remaining inspector update cost has not been investigated.
+
+Number fields: `WSSParameterTextField` shows a value through `WSSParameterNumberPresentation`, in the notation
+of the locale and rounded to the decimals of the field, three unless it states another number. Every entry
+accepts comma and point and is stored with all its digits. A field left unchanged never writes its rounded
+text back. `WSSImageNumberFieldTests` checks this for image layers in the editor window. Brush sizes, brush
+opacity, the added room of the Slime Puddle and the height of the custom widget are no scene values, but use
+the same field; `WSSPlainNumberFieldTests` types in all five in their windows. An `NSViewRepresentable` takes
+all the height it is offered, so in a toolbar the field needs `fixedSize` for its height.
+A click on a button or menu leaves the focus in the field: an action that uses its number finishes the entry
+first, with `finishEditing()` in the editor or a `WSSInputScope` elsewhere.
+
+Spoken value: every editor slider, and the size slider of the Widgets page, states its value with
+`wssSliderValue(_:unit:digits:)`. Without it macOS announces the position, usually as a percentage. The text
+is the number of the field beside the slider, with the same precision and locale, and the unit as a word
+(`WSSValueUnit`), because screen readers do not read "px" and the like reliably. The unit comes from the title
+where the inspector shows it there. Values beyond the slider range are announced as they are.
+`WSSSliderValueTests` compares every slider of the editor with its field, `WidgetSliderValueTests` the size
+sliders with the percentage beside them; what VoiceOver finally says is a manual check.
 
 `WSSFineSliderTests` covers rounding, limits, the logarithmic mapping,
 accessibility adjustments, Undo and Redo and unchanged stored values. Its arrow

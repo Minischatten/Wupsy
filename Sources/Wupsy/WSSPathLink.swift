@@ -1,6 +1,6 @@
 import Foundation
 
-/// Path groups: Music Notes, Slime and Bézier Particles layers with the same scene-local
+/// Path groups: Music Notes, text, Slime and Bézier Particles layers with the same scene-local
 /// `pathLink` UUID share their path geometry. Every member keeps its complete path data;
 /// the group invariant requires the same anchors and grips, the same open or closed state
 /// and the same movement rectangle in every member. Direction, enablement and all other
@@ -43,10 +43,10 @@ enum WSSPathLink {
 }
 
 extension WSSSceneDocumentV1.Layer.Content {
-    /// Music Notes, Slime and Particles can belong to a path group.
+    /// Music Notes, text, Slime and Particles can belong to a path group.
     var supportsPathLink: Bool {
         switch self {
-        case .musicNotes, .slime, .particles: true
+        case .musicNotes, .text, .slime, .particles: true
         default: false
         }
     }
@@ -57,11 +57,16 @@ extension WSSSceneDocumentV1.Layer.Content {
     }
 
     /// The stored path geometry a group member needs: a Music Notes path, a Slime path
-    /// with its movement rectangle, or a Bézier Particles source. Nil otherwise.
+    /// with its movement rectangle, a Bézier Particles source, or the path of text arranged
+    /// along it: in the other arrangements the same rectangle is the place of the text.
+    /// Nil otherwise.
     var linkableGeometry: WSSPathLink.Geometry? {
         switch self {
         case .musicNotes(let layer):
             guard let path = layer.path else { return nil }
+            return .init(region: layer.region, closed: path.closed, anchors: path.anchors)
+        case .text(let layer):
+            guard layer.motion.arrangement == .path, let path = layer.path else { return nil }
             return .init(region: layer.region, closed: path.closed, anchors: path.anchors)
         case .slime(let layer):
             guard let path = layer.path, let region = layer.flowRegion else { return nil }

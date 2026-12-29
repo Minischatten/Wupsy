@@ -23,6 +23,7 @@ All user guides are in this folder, in English and in German.
 | Storm | [Storm](STORM.md) | [Gewitter](GEWITTER.md) |
 | Starfield | [Starfield](STARFIELD.md) | [Sternenfeld](STERNENFELD.md) |
 | Music Notes | [Music Notes](MUSIC-NOTES.md) | [Musiknoten](MUSIKNOTEN.md) |
+| Text | [Text](TEXT.md) | [Schrift](SCHRIFT.md) |
 | Particles | [Particles](PARTICLES.md) | [Partikel](PARTIKEL.md) |
 | Cursor Trail | [Cursor Trail](CURSOR-TRAIL.md) | [Maustrail](MAUSTRAIL.md) |
 | Slime and Slime Puddle | [Slime](SLIME.md) | [Schleim](SCHLEIM.md) |
@@ -266,7 +267,7 @@ In **Settings → Library**:
 - **Back Up Library…** writes a `.wssbackup` file. It contains your wallpapers, playlists, favorites, the saved playback settings and your widget setup. Only **saved** changes are included, not the [automatic drafts](EDITOR.md#automatic-drafts) of the editor or Undo history. Interface size, login item and display positions are not included, nor are the optimized video copies.
 - **Restore Library…** replaces the current library with the backup after you confirm. Playback stops during the restore, open editors are dealt with first (unsaved changes are asked about), and Wupsy must be restarted afterwards. Restored wallpapers and playlists start inactive.
 
-A backup is **not encrypted** and may contain private images, web sources and metadata, so store it privately. Backup fails if wallpaper source data is missing from the library. An optimized copy cannot replace it. Restore backups containing new scene features such as particles, image rotation or linked paths in a version that supports those features. While a backup or restore runs, other library changes wait.
+A backup is **not encrypted** and may contain private images, web sources and metadata, so store it privately. Backup fails if wallpaper source data is missing from the library. An optimized copy cannot replace it. The fonts of [text layers](TEXT.md#when-a-font-is-missing) are not in the backup, only their names. Restore backups containing new scene features such as text layers, particles, image rotation or linked paths in a version that supports those features. While a backup or restore runs, other library changes wait.
 
 Back up your library **before updating**. When Wupsy installs an update itself, it offers to do this for you. Keep this backup in case you want to return to your previous version of Wupsy. Older versions may be unable to restore backups made with newer versions.
 

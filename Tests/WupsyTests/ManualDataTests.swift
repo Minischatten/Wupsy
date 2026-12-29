@@ -57,7 +57,7 @@ final class ManualDataTests: XCTestCase {
         XCTAssertEqual(Set(markdown), manifest.fileNames)
         XCTAssertEqual(manifest.chapters.count * 2, manifest.fileNames.count)
         XCTAssertEqual(Set(manifest.chapters.map(\.id)).count, manifest.chapters.count)
-        XCTAssertEqual(manifest.chapters.count, 15)
+        XCTAssertEqual(manifest.chapters.count, 16)
     }
 
     func testManifestDefectsAreRefused() throws {
@@ -107,7 +107,7 @@ final class ManualDataTests: XCTestCase {
     func testAllGuidesParseWithoutIssues() throws {
         let library = try bundledLibrary()
         let documents = try library.allDocuments()
-        XCTAssertEqual(documents.count, 30)
+        XCTAssertEqual(documents.count, 32)
         XCTAssertEqual(library.validate(documents), [])
         for document in documents {
             XCTAssertFalse(document.sections.isEmpty, document.file)
@@ -179,7 +179,7 @@ final class ManualDataTests: XCTestCase {
 
     func testLoadingAllGuidesOffTheMainThread() async throws {
         let documents = try await bundledLibrary().loadAll()
-        XCTAssertEqual(documents.count, 30)
+        XCTAssertEqual(documents.count, 32)
     }
 
     func testCreatingTheLibraryReadsOnlyTheManifest() throws {

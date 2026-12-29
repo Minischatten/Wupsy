@@ -339,7 +339,7 @@ import XCTest
         let handled = coordinator.control(
             field, textView: NSTextView(), doCommandBy: #selector(NSResponder.cancelOperation(_:)))
         XCTAssertTrue(handled)
-        XCTAssertEqual(field.stringValue, String(value))
+        XCTAssertEqual(field.stringValue, input.presentation.display(value))
         field.stringValue = "250,5"
         XCTAssertTrue(coordinator.accept(field))
         XCTAssertEqual(

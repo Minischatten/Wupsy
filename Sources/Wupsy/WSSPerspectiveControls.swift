@@ -11,6 +11,8 @@ struct WSSPerspectiveControls<Extra: View>: View {
     let identifier: String
     var showsHeading = true
     let perform: (() throws -> Void) -> Void
+    /// Shows a value the scene has no room for; the field then returns to the value before.
+    var refused: ((Error) -> Void)? = nil
     /// Applies one change under this undo name.
     let change: (_ name: String, _ change: (inout WSSPathPerspective) -> Void) throws -> Void
     /// Shown below the shared controls while perspective is enabled.
@@ -65,7 +67,13 @@ struct WSSPerspectiveControls<Extra: View>: View {
             Spacer()
             WSSParameterTextField(
                 value: value, range: WSSPathPerspective.percentRange, title: title,
-                maximumFractionDigits: 3
+                maximumFractionDigits: 3,
+                onRefusal: refused.map { show in
+                    { error, _, _ in
+                        show(error)
+                        return true
+                    }
+                }
             ) { next in
                 try change(title) { set(&$0, next) }
             }.wupsyControlFrame(width: 100)

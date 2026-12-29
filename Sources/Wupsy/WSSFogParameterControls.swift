@@ -268,7 +268,6 @@ private struct WSSFogSpeedControl: View {
         let logRange = log1p(limit / 0.1)
         let position = min(1, log1p(speed / 0.1) / logRange)
         let displayedSpeed = draftPosition.map { speed(at: $0, logRange: logRange) } ?? speed
-        let formatted = displayedSpeed.formatted(.number.precision(.fractionLength(0...3)))
         let title = WSSFogText.text("speed")
         let bounds = "0–\(limit.formatted(.number.precision(.fractionLength(0...3))))"
         VStack(alignment: .leading, spacing: 4) {
@@ -303,7 +302,7 @@ private struct WSSFogSpeedControl: View {
                     draftPosition = nil
                 }
             }
-            .accessibilityValue(formatted)
+            .wssSliderValue(displayedSpeed)
         }
     }
 

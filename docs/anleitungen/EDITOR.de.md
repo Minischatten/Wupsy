@@ -40,7 +40,7 @@ steht weiterhin das zuvor benutzte Programm.
 
 ## Ebenen
 
-Die Ebenenliste bestimmt die Zeichenreihenfolge und zeigt die vorderste Ebene oben: Obere Zeilen liegen vor den unteren. Die Effektzeilen einer Bildebene stehen eingerückt in ihrer Verarbeitungsreihenfolge darunter. Neben der Sichtbarkeitstaste zeigen nur Bildebenen ein Bildsymbol; jede Effektebene (Musiknoten, Partikel, Blasen, Sternenfeld, Gewitter, Regen, Maustrail, Nebel, Schleim und Schleimpfütze) zeigt das FX-Zeichen ohne Einzug, Bildeffekte zeigen es eingerückt. Eine ausgeblendete Ebene zeigt kein Symbol. Neue Ebenen erscheinen ganz oben; Pfeiltasten unter der Liste, **⌥↑/⌥↓** und Ziehen verschieben Ebenen in der sichtbaren Richtung. Beim Öffnen ist die oberste Ebene ausgewählt; nach dem Löschen die darunter, sonst die darüber. Das Zurücksetzen auf den gesicherten Stand behält die ausgewählte Ebene, wenn es sie noch gibt, und wählt sonst die oberste; der Transformmodus gehört zur ausgewählten Ebene. Die Szenendatei behält die Zeichenreihenfolge mit der hintersten Ebene zuerst. Füge Bild-, Regen- oder Maustrail-Ebenen hinzu, ordne sie um, schalte die Sichtbarkeit um oder lösche Ebenen, solange eine gültige Szene erhalten bleibt. Bildtransformationen verwenden logische Canvas-Koordinaten; das Hinzufügen oder Ersetzen eines Bildes speichert geeignete JPEG-Eingaben unverändert und normalisiert alles andere zu unabhängig verwalteten PNG-Daten (siehe [Bilder hinzufügen und ersetzen](#bilder-hinzufügen-und-ersetzen)). Beim Ersetzen bleiben die vorhandenen Transformations- und Effektregeln der Ebene erhalten; ihre Felder werden nicht automatisch neu abgetastet.
+Die Ebenenliste bestimmt die Zeichenreihenfolge und zeigt die vorderste Ebene oben: Obere Zeilen liegen vor den unteren. Die Effektzeilen einer Bildebene stehen eingerückt in ihrer Verarbeitungsreihenfolge darunter. Neben der Sichtbarkeitstaste zeigen nur Bildebenen ein Bildsymbol; jede Effektebene (Musiknoten, Schrift, Partikel, Blasen, Sternenfeld, Gewitter, Regen, Maustrail, Nebel, Schleim und Schleimpfütze) zeigt das FX-Zeichen ohne Einzug, Bildeffekte zeigen es eingerückt. Eine ausgeblendete Ebene zeigt kein Symbol. Neue Ebenen erscheinen ganz oben; Pfeiltasten unter der Liste, **⌥↑/⌥↓** und Ziehen verschieben Ebenen in der sichtbaren Richtung. Beim Öffnen ist die oberste Ebene ausgewählt; nach dem Löschen die darunter, sonst die darüber. Das Zurücksetzen auf den gesicherten Stand behält die ausgewählte Ebene, wenn es sie noch gibt, und wählt sonst die oberste; der Transformmodus gehört zur ausgewählten Ebene. Die Szenendatei behält die Zeichenreihenfolge mit der hintersten Ebene zuerst. Füge Bild-, Regen- oder Maustrail-Ebenen hinzu, ordne sie um, schalte die Sichtbarkeit um oder lösche Ebenen, solange eine gültige Szene erhalten bleibt. Bildtransformationen verwenden logische Canvas-Koordinaten; das Hinzufügen oder Ersetzen eines Bildes speichert geeignete JPEG-Eingaben unverändert und normalisiert alles andere zu unabhängig verwalteten PNG-Daten (siehe [Bilder hinzufügen und ersetzen](#bilder-hinzufügen-und-ersetzen)). Beim Ersetzen bleiben die vorhandenen Transformations- und Effektregeln der Ebene erhalten; ihre Felder werden nicht automatisch neu abgetastet.
 
 Wähle eine Ebene aus und drücke die Eingabetaste, oder doppelklicke ihren Namen,
 um ihn direkt zu ändern. Der aktuelle Name ist dabei ausgewählt. Die
@@ -93,7 +93,7 @@ Sichere das Wallpaper, um die Rotation zu behalten. Schaltest du **Rotation akti
 
 ## Effekte im Überblick
 
-Wupsy hat dreizehn native Effekte. Drei wirken auf eine Bildebene; die übrigen sind eigene Ebenen. Um einen Bildeffekt hinzuzufügen, wähle eine Bildebene, klicke neben **Ebenen / Effekte** auf **+** und wähle **Wellen**, **Wolken** oder **Strömung**. Die anderen Effekte stehen im selben Menü und brauchen keine Auswahl. Effektebenen lassen sich wie jede andere Ebene ausblenden, umbenennen, umordnen, duplizieren, rückgängig machen und sichern. Die Live-Vorschau zeigt die Bewegung; die Arbeitsfläche zeigt nur die Anordnung. Jeder Effekt hat eine eigene Anleitung:
+Wupsy hat vierzehn native Effekte. Drei wirken auf eine Bildebene; die übrigen sind eigene Ebenen. Um einen Bildeffekt hinzuzufügen, wähle eine Bildebene, klicke neben **Ebenen / Effekte** auf **+** und wähle **Wellen**, **Wolken** oder **Strömung**. Die anderen Effekte stehen im selben Menü und brauchen keine Auswahl. Effektebenen lassen sich wie jede andere Ebene ausblenden, umbenennen, umordnen, duplizieren, rückgängig machen und sichern. Die Live-Vorschau zeigt die Bewegung; die Arbeitsfläche zeigt nur die Anordnung. Jeder Effekt hat eine eigene Anleitung:
 
 | Effekt | Art | Anleitung |
 | --- | --- | --- |
@@ -105,6 +105,7 @@ Wupsy hat dreizehn native Effekte. Drei wirken auf eine Bildebene; die übrigen 
 | **Gewitter** | Ebene: Blitze und Lichtblitze | [Gewitter](GEWITTER.md) |
 | **Sternenfeld** | Ebene: Sterne, Sternschnuppen und Milchstraße | [Sternenfeld](STERNENFELD.md) |
 | **Musiknoten** | Ebene: Noten und Notenlinien entlang von Pfaden | [Musiknoten](MUSIKNOTEN.md) |
+| **Schrift** | Ebene: eigener Text, stehend, bewegt oder entlang eines Pfads | [Schrift](SCHRIFT.md) |
 | **Partikel** | Ebene: leuchtende Punkte und Sterne mit optionalem Lichtband | [Partikel](PARTIKEL.md) |
 | **Maustrail** | Ebene: ein Band hinter dem Zeiger | [Maustrail](MAUSTRAIL.md) |
 | **Schleim** | Ebene: Fäden, Tropfen und Flüsse aus Schleim | [Schleim](SCHLEIM.md) |
@@ -250,6 +251,7 @@ Wupsy begrenzt, was ein Hintergrundbild enthalten darf, damit Bearbeiten, Vorsch
 | Sternenfeld | 8 Ebenen und zusammen 65.536 Sterne |
 | Gewitter | 8 Ebenen |
 | Musiknoten | 16 Ebenen und zusammen 512 Noten |
+| Schrift | 16 Ebenen mit je 500 Zeichen und 20 Zeilen, zusammen 4.096 dargestellte Zeichen und 128 MiB Grafikspeicher, getrennt vom Budget für dekodierte Bilder ([Einzelheiten](SCHRIFT.md#grenzen-und-speicherbedarf)) |
 | Partikel | 8 Ebenen, bis zu 1.024 Partikel pro Ebene und 4.096 pro Szene. Anzahl, Größe und Halo teilen sich zusätzlich ein Abdeckungsbudget. |
 | Maustrail | zusammen 4096 gleichzeitige Partikel (Lebenszeit × Ausstoßrate) |
 | Regen | zusammen 8192 Regentropfen, einschließlich des Randbereichs außerhalb der Flächen |
@@ -276,7 +278,7 @@ Eine Datei, die beim Öffnen ungültig oder bereits über einer Grenze ist, wird
 
 ## Seed und Würfel
 
-Ein **Seed** ist die Startzahl eines Zufallsmusters. Gleiche Einstellungen mit gleichem Seed sehen immer gleich aus. Einen Seed haben **Wellen** (unter **Erweiterte Einstellungen**), **Wolken**, **Regen**, **Musiknoten**, **Partikel**, **Sternenfeld** (Sterne und Milchstraße getrennt), **Gewitter**, **Schleim**, **Schleimpfütze**, **Blasen** und der **Maustrail** aus älteren Projekten mit zufälligen Farben. Nebel hat keinen einstellbaren Seed. Ein Feld erscheint nur, wo der Seed etwas bewirkt.
+Ein **Seed** ist die Startzahl eines Zufallsmusters. Gleiche Einstellungen mit gleichem Seed sehen immer gleich aus. Einen Seed haben **Wellen** (unter **Erweiterte Einstellungen**), **Wolken**, **Regen**, **Musiknoten**, **Schrift** (bewegte Schriftzüge und einzelne Zeichen), **Partikel**, **Sternenfeld** (Sterne und Milchstraße getrennt), **Gewitter**, **Schleim**, **Schleimpfütze**, **Blasen** und der **Maustrail** aus älteren Projekten mit zufälligen Farben. Nebel hat keinen einstellbaren Seed. Ein Feld erscheint nur, wo der Seed etwas bewirkt.
 
 - **Zahl eingeben:** Das Feld nimmt jede ganze Zahl von `0` bis `4294967295`.
 - **Würfeln:** Der Würfelknopf neben dem Feld setzt einen neuen Zufalls-Seed. Er ändert nichts anderes, die Vorschau aktualisiert sich sofort, und ein **⌘Z** stellt den vorigen Seed wieder her. Eine gültige, noch nicht bestätigte Zahl wird vorher übernommen und ist ein eigener Schritt beim Rückgängigmachen. Solange eine ungültige Eingabe offen ist, bewirkt der Würfel nichts.
@@ -295,8 +297,8 @@ Jedes Farbfeld des Inspektors hat ein Kontextmenü (Rechtsklick oder
 Control-Klick) mit **Farbe kopieren**, **Farbe einfügen**, **HEX-Wert
 kopieren** und **HEX-Wert einfügen**. Ein Linksklick öffnet wie bisher die
 Farbauswahl. Das betrifft Nebel, Schleim und Schleimpfütze (Farbe und
-Reflexfarbe), Musiknoten (Noten, Einzelnote und Notenlinien), Sternenfeld und
-Milchstraße, Gewitter (Blitz und Aufhellung) sowie beide Farben des Maustrails.
+Reflexfarbe), Musiknoten (Noten, Einzelnote und Notenlinien), Schrift
+(Schriftfarbe und beide Verlaufsfarben), Sternenfeld und Milchstraße, Gewitter (Blitz und Aufhellung) sowie beide Farben des Maustrails.
 
 **Farbe kopieren/einfügen** überträgt den gespeicherten Farbwert ohne Umweg
 über Pipette oder HEX, auch zwischen Editorfenstern und Szenen. Wupsy speichert
@@ -363,7 +365,7 @@ Unverändertes bekanntes Verhalten:
 
 Mit der Einzelbildsteuerung kannst du die pausierte Vorschau Bild für Bild prüfen. **Einzelbild zurück** und **Einzelbild vor** verschieben die Szenenzeit um je einen Schritt der Zielbildrate. Bei 30 Ziel-FPS sind das 1/30 Sekunde. Die Buttons stehen in der normalen und der vergrößerten Live-Vorschau jeweils neben Wiedergabe. In der aktiven, vergrößerten Live-Vorschau kannst du bei Pause auch mit ← ein Bild zurück und mit → ein Bild vor gehen. Am Szenenbeginn ist nur der Vorwärtsschritt verfügbar. Bei schnellen Klickfolgen zählt jeder Schritt, auch wenn die Vorschau einzelne Zwischenbilder überspringt. Beim ersten wirksamen Schritt wird jede Maustrail-Spur geleert. Nach dem Fortsetzen entsteht sie aus neuen Zeigereingaben. Die Wiedergabe setzt an der gewählten Zeitposition ein.
 
-Die statische Arbeitsfläche zeigt das Bildlayout ohne Bildeffekte, Regen oder Maustrail. Schleim, Musiknoten, Partikel und Blasen erscheinen dort als unbewegte Darstellung. Die Live-Vorschau rendert die bearbeitete native Szene mit derselben Laufzeitumgebung wie die Desktop-Wiedergabe. Mauszeigerbewegungen und Vorschauzeit sind keine Dokumentänderungen. Parameter- oder Strukturänderungen können Vorschauressourcen ersetzen und den flüchtigen Maustrail-Verlauf zurücksetzen; Pausen-, Ruhezustands- und Sitzungssteuerung schreiben das Projekt nicht um.
+Die statische Arbeitsfläche zeigt das Bildlayout ohne Bildeffekte, Regen oder Maustrail. Schleim, Musiknoten, Schrift, Partikel und Blasen erscheinen dort als unbewegte Darstellung. Die Live-Vorschau rendert die bearbeitete native Szene mit derselben Laufzeitumgebung wie die Desktop-Wiedergabe. Mauszeigerbewegungen und Vorschauzeit sind keine Dokumentänderungen. Parameter- oder Strukturänderungen können Vorschauressourcen ersetzen und den flüchtigen Maustrail-Verlauf zurücksetzen; Pausen-, Ruhezustands- und Sitzungssteuerung schreiben das Projekt nicht um.
 
 ## Sichern, Sichern unter und schließen
 

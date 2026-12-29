@@ -324,9 +324,92 @@ import XCTest
         }
     }
 
+    func testLinkedTextAsksBeforeItLeavesThePath() async throws {
+        let group = UUID()
+        let layers = [
+            named(scenes.textMember(), "T", link: group), named(Format.notes(), "N", link: group),
+            named(Format.text(), "Frei"),
+        ]
+        typealias Request = (WSSEditorDocument, WSSLayerID) throws -> Void
+        let requests: [(WSSPathLifecycleOperation, WSSTextLayer.Arrangement, Request)] = [
+            (.textArrangement(.copies), .copies, { try $0.requestTextArrangement(.copies, $1) }),
+            (.resetText, .block, { try $0.requestTextReset($1) }),
+        ]
+        for (operation, arrangement, request) in requests {
+            try await tools.edit(layers) { editor, ids in
+                let shown = capture(editor)
+                var prompts: [WSSPathUnlinkPrompt] = []
+                var answer = false
+                editor.choosePathUnlink = { prompt in
+                    prompts.append(prompt)
+                    return answer
+                }
+                let original = editor.state.workingModel
+                let revision = editor.state.workingRevision
+                try request(editor, ids[0])
+                try await settle { prompts.count == 1 }
+                try await Task.sleep(for: .milliseconds(30))
+                lifecycle.assertUnchanged(editor, original, revision)
+                XCTAssertEqual(prompts, [WSSPathUnlinkPrompt(operation)])
+
+                answer = true
+                try request(editor, ids[0])
+                try await settle { editor.state.workingRevision != revision }
+                let now = editor.state.workingModel
+                XCTAssertEqual(now.layers.map(\.pathLink), [nil, nil, nil])
+                XCTAssertEqual(editor.textLayer(ids[0])?.motion.arrangement, arrangement)
+                XCTAssertEqual(now.layers[1].content, original.layers[1].content)
+                lifecycle.assertOneStep(editor, original, now)
+
+                // Unlinked text asks nothing, and the path arrangement never does.
+                editor.select(.layer(ids[2]))
+                try editor.requestTextArrangement(.path, ids[2])
+                try request(editor, ids[2])
+                XCTAssertEqual(editor.textLayer(ids[2])?.motion.arrangement, arrangement)
+                XCTAssertEqual(prompts.count, 2)
+                XCTAssertTrue(shown().isEmpty)
+            }
+        }
+        // Something else changed while the question was open.
+        try await tools.edit(layers) { editor, ids in
+            let shown = capture(editor)
+            editor.choosePathUnlink = { _ in
+                try? editor.setVisibility(false, layer: ids[2])
+                return true
+            }
+            try editor.requestTextReset(ids[0])
+            try await settle { !shown().isEmpty }
+            XCTAssertEqual(shown().first?.0, WSSTextStrings.text("notChanged"))
+            XCTAssertEqual(shown().first?.1, WSSPathLinkText.text("refusal.stale"))
+            XCTAssertEqual(editor.state.workingModel.layers[0].pathLink, group)
+        }
+    }
+
+    func testTheMenuOffersTextOnlyAlongItsPath() async throws {
+        let layers = [
+            named(Format.notes(), "Noten"), named(Format.text(), "Schrift"),
+            named(Format.text(Format.open, .block), "Block"), named(Format.text(), "Zweite"),
+        ]
+        try await tools.edit(layers) { editor, ids in
+            XCTAssertEqual(
+                editor.pathLinkSources(for: ids[0])?.map(\.title), ["Zweite", "Schrift"])
+            XCTAssertEqual(
+                editor.pathLinkSources(for: ids[1])?.map(\.title), ["Zweite", "Noten"])
+            XCTAssertNil(editor.pathLinkSources(for: ids[2]))
+            try editor.linkPath(ids[1], to: ids[0])
+            try editor.linkPath(ids[3], to: ids[1])
+            XCTAssertEqual(
+                editor.pathLinkMembers(of: ids[1])?.map(\.name).sorted(), ["Noten", "Zweite"])
+            XCTAssertEqual(ids.map { editor.pathGroupNumber(of: $0) }, [1, 1, nil, 1])
+        }
+    }
+
     func testTheConfirmationSheetCancelsByDefault() {
         for language in ["de", "en"] {
-            for operation in [WSSPathLifecycleOperation.removePath, .particlesSource(.point)] {
+            for operation in [
+                WSSPathLifecycleOperation.removePath, .particlesSource(.point),
+                .textArrangement(.block), .resetText,
+            ] {
                 let prompt = WSSPathUnlinkPrompt(operation, language: language)
                 XCTAssertFalse(prompt.title.isEmpty)
                 XCTAssertFalse(prompt.explanation.isEmpty)
@@ -385,7 +468,11 @@ import XCTest
             .sameLayer, .unsupportedLayer, .missingPath, .otherGroup, .linked, .stale,
         ]
         let prefix = "editor.path.link."
-        for key in keys + ["confirm.removePath.title", "confirm.source.action"] {
+        for key in keys
+            + ["removePath", "source", "arrangement", "resetText"].flatMap({ kind in
+                ["title", "explanation", "action"].map { "confirm.\(kind).\($0)" }
+            })
+        {
             let german = Localization.string(key: prefix + key, language: "de")
             let english = Localization.string(key: prefix + key, language: "en")
             XCTAssertFalse(german.isEmpty || english.isEmpty, key)
@@ -472,12 +559,8 @@ import XCTest
     }
 
     func testTheWindowShowsAndUpdatesTheGroupWithoutMovingTheStage() async throws {
-        let start = Date()
-        defer {
-            XCTAssertEqual(
-                (try? WSSInspectorNoticeSliderTests().runtimeWarnings(since: start)) ?? ["log"],
-                [])
-        }
+        let log = RuntimeWarningLog()
+        defer { XCTAssertEqual(try? log.warnings(), []) }
         let group = UUID()
         // Eight members with long names, and two free layers.
         // Few particles each, within the shared particle budget of the scene.

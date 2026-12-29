@@ -207,6 +207,11 @@ extension WSSSceneDocumentV1.Layer.Content {
                 }
             }
             return .musicNotes(notes)
+        case .text(var text):
+            text.path = path
+            text.region = region
+            if let map { text.motion.position = map(text.motion.position) }
+            return .text(text)
         case .slime(var slime):
             slime.path = path
             slime.flowRegion = region

@@ -182,11 +182,24 @@ final class WSSMusicNotesRenderer {
         instances = buffers
     }
 
-    private struct SurfaceUniforms {
+    struct SurfaceUniforms {
         /// Mode, intensity, image aspect, fill.
-        var values: SIMD4<Float>
+        var values = SIMD4<Float>.zero
         /// Inverse turn and scale of the image, and whether there is any.
-        var turn: SIMD4<Float>
+        var turn = SIMD4<Float>.zero
+
+        init() {}
+
+        init(_ surface: WSSMusicNotesSurface) {
+            let angle = Float(surface.rotation ?? 0) * .pi / 180
+            let scale = Float(surface.scale ?? 1)
+            values = SIMD4(
+                surface.mode.shaderIndex, Float(surface.intensity),
+                Float(surface.image.width) / Float(surface.image.height),
+                surface.mapping == .fill ? 1 : 0)
+            turn = SIMD4(
+                cos(angle) / scale, sin(angle) / scale, 0, angle != 0 || scale != 1 ? 1 : 0)
+        }
     }
 
     private struct Uniforms {
@@ -215,15 +228,7 @@ final class WSSMusicNotesRenderer {
                 return
             }
             pipelines = textured
-            let turn = Float(surface.rotation ?? 0) * .pi / 180
-            let scale = Float(surface.scale ?? 1)
-            var settings = SurfaceUniforms(
-                values: SIMD4(
-                    surface.mode.shaderIndex, Float(surface.intensity),
-                    Float(surface.image.width) / Float(surface.image.height),
-                    surface.mapping == .fill ? 1 : 0),
-                turn: SIMD4(
-                    cos(turn) / scale, sin(turn) / scale, 0, turn != 0 || scale != 1 ? 1 : 0))
+            var settings = SurfaceUniforms(surface)
             encoder.setFragmentBytes(
                 &settings, length: MemoryLayout<SurfaceUniforms>.stride, index: 1)
             encoder.setFragmentTexture(image.texture, index: 1)
@@ -329,44 +334,9 @@ final class WSSMusicNotesRenderer {
             type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: instanceCount)
     }
 
-    // Periodic copies continue the same sprite across a seam. The three
-    // extra quads degenerate unless they intersect the movement rectangle.
-    private static let shader = """
-        #include <metal_stdlib>
-        using namespace metal;
-
-        #ifdef NOTE_RELIEF
-        \(reliefShader)
-        #endif
-
-        struct NotesUniforms {
-            float4 projection, region, phase, color, shape;
-            uint4 symbols;
-            float4 motion, perspective;
-        };
-
-        uint musicSymbol(float selection, constant NotesUniforms &u) {
-            uint count = uint(u.motion.y);
-            return u.symbols[min(uint(selection * float(count)), count - 1)];
-        }
-
-        // Original 64-square tiles stay in the top row. The clef uses a
-        // padded 96-by-192 tile with its long axis matching the logical size.
-        float2 musicSymbolUV(uint symbol, float2 corner) {
-            float2 uv = float2(corner.x, 1.0 - corner.y);
-            if (symbol == 3) {
-                return (float2(0, 64) + uv * float2(96, 192)) / 256.0;
-            }
-            return (float2(symbol * 64, 0) + uv * 64.0) / 256.0;
-        }
-
-        #ifdef NOTE_SURFACE
-        // Coordinates in the original, unprojected quad. Signed spin width mirrors
-        // the picture together with the atlas without a division at edge-on poses.
-        float3 noteCoordinates(uint symbol, float2 corner) {
-            return float3(corner.x, 1.0 - corner.y, symbol == 3 ? 0.5 : 1.0);
-        }
-
+    /// Surface images on any shape. The text goes into the shaders of the notes unchanged:
+    /// even a rounding difference would alter existing scenes.
+    static let surfaceShader = """
         struct SurfaceSettings { float4 values, turn; };
 
         float2 noteImagePlace(float3 coordinates, SurfaceSettings settings) {
@@ -417,10 +387,53 @@ final class WSSMusicNotesRenderer {
             float3 result = base * (1.0 - strength * p.a) + strength * color;
             return float4(clamp(result, 0.0, 1.0) * alpha, alpha);
         }
+        """
+
+    // Periodic copies continue the same sprite across a seam. The three
+    // extra quads degenerate unless they intersect the movement rectangle.
+    static let shader = """
+        #include <metal_stdlib>
+        using namespace metal;
+
+        #ifdef NOTE_RELIEF
+        \(reliefShader)
+        #endif
+
+        struct NotesUniforms {
+            float4 projection, region, phase, color, shape;
+            uint4 symbols;
+            float4 motion, perspective;
+        };
+
+        uint musicSymbol(float selection, constant NotesUniforms &u) {
+            uint count = uint(u.motion.y);
+            return u.symbols[min(uint(selection * float(count)), count - 1)];
+        }
+
+        // Original 64-square tiles stay in the top row. The clef uses a
+        // padded 96-by-192 tile with its long axis matching the logical size.
+        float2 musicSymbolUV(uint symbol, float2 corner) {
+            float2 uv = float2(corner.x, 1.0 - corner.y);
+            if (symbol == 3) {
+                return (float2(0, 64) + uv * float2(96, 192)) / 256.0;
+            }
+            return (float2(symbol * 64, 0) + uv * 64.0) / 256.0;
+        }
+
+        #ifdef NOTE_SURFACE
+        // Coordinates in the original, unprojected quad. Signed spin width mirrors
+        // the picture together with the atlas without a division at edge-on poses.
+        float3 noteCoordinates(uint symbol, float2 corner) {
+            return float3(corner.x, 1.0 - corner.y, symbol == 3 ? 0.5 : 1.0);
+        }
+
+        \(surfaceShader)
         #endif
 
         #ifdef NOTE_RELIEF
-        \(reliefLight)
+        \(reliefMaterial)
+
+        \(reliefShading)
         #endif
 
         struct NoteVertex {
