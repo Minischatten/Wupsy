@@ -44,7 +44,7 @@ few pixels wide are lit at four places per pixel.
 
 ## Color gradient
 
-`WSSColorGradient` knows nothing about text and can serve other effects later; only text layers use it. An optional
+`WSSColorGradient` knows nothing about text; [Music Notes](MUSIC-NOTES.md#color-gradient) use it too. An optional
 gradient replaces the text color as the base color, below material, light, image and pattern:
 
 - Two colors, `linear`, `radial` (ellipse that touches the sides) or `mirrored` (from the middle to both sides).

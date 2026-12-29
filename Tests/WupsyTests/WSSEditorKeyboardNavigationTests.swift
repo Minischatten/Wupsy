@@ -662,6 +662,66 @@ import XCTest
         XCTAssertEqual(try stop(), next)
     }
 
+    // MARK: Gradient of notes
+
+    func testTheGradientOfNotesIsReachedAndChangedWithTheKeyboard() throws {
+        try run(theGradientOfNotesIsReachedAndChangedWithTheKeyboard)
+    }
+    private func theGradientOfNotesIsReachedAndChangedWithTheKeyboard() async throws {
+        try await open()
+        let prefix = "wss.musicNotes."
+        let toggle = prefix + "gradient"
+        try await tab(to: element(toggle))
+        try await key(49, " ")
+        try await settle(6)
+        XCTAssertEqual(doc.musicNotesLayer(id)?.gradient?.enabled, true)
+        // The row above disappears. Only accessibility knows the new place at once.
+        XCTAssertEqual(text(try XCTUnwrap(element(toggle)), "isAccessibilityFocused"), "1")
+        try doc.setMusicNotesGradient(.angle, value: 40, layer: id)
+        try await settle(6)
+        // From the switch downward, each control once.
+        let names = [
+            "gradientSwap", "gradientKind", "reset.gradientAngle", "slider.gradientAngle",
+            "slider.gradientPosition",
+        ]
+        var reached: [String] = []
+        for _ in 0..<14 {
+            try await tab()
+            for name in names where !reached.contains(name) {
+                if let element = element(prefix + name), isFocused(element) {
+                    reached.append(name)
+                }
+            }
+        }
+        XCTAssertEqual(reached, names)
+        // The numbers keep the focus after Return, with the decimal sign of the system.
+        for (parameter, typed, value) in [
+            (WSSColorGradient.Parameter.angle, "123", 123.0), (.position, "25", 25),
+        ] {
+            let field = try XCTUnwrap(
+                views(NSTextField.self).first {
+                    $0.isEditable
+                        && ($0.accessibilityLabel() ?? "").hasPrefix(parameter.title + " (")
+                })
+            XCTAssertTrue(window.makeFirstResponder(field))
+            try await enter(typed)
+            try await pressReturn()
+            XCTAssertEqual(
+                parameter.value(in: doc.musicNotesLayer(id)?.gradient), value, accuracy: 1e-9)
+            assertEditing(field)
+        }
+        let forward = try await circle()
+        let backward = try await circle(back: true)
+        XCTAssertEqual([backward[0]] + backward.dropFirst().reversed(), forward)
+        for node in nodes(window.contentView!)
+        where text(node, "accessibilityIdentifier").contains("radient") {
+            XCTAssertFalse(
+                text(node, "accessibilityLabel").isEmpty
+                    && text(node, "accessibilityTitle").isEmpty,
+                text(node, "accessibilityIdentifier"))
+        }
+    }
+
     // MARK: Text layers
 
     func testTextLayersAreReachedCompletelyWithTheKeyboard() throws {

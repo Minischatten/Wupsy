@@ -688,6 +688,8 @@ final class LibraryRestoreTests: XCTestCase {
         layer.relief?.outline = .init()
         layer.relief?.pattern = .init(.hammered)
         layer.relief?.pattern?.size = 0.08
+        layer.gradient = .init()
+        layer.gradient?.kind = .mirrored
         // The picture of a custom pattern is stored although another one is chosen.
         let pictureBytes = try await WSSImageImportTests().image(alpha: 1)
         let picture = item.url.deletingLastPathComponent()

@@ -216,6 +216,7 @@ extension WSSSceneDocumentV1.Layer {
             try c.encode(layer.notes, forKey: .musicNotes)
             try c.encodeIfPresent(layer.surface, forKey: .surface)
             try c.encodeIfPresent(layer.relief, forKey: .relief)
+            try c.encodeIfPresent(layer.gradient, forKey: .gradient)
             try c.encodeIfPresent(layer.path, forKey: .path)
             try c.encodeIfPresent(layer.staff, forKey: .staff)
             try c.encodeIfPresent(layer.placement, forKey: .placement)

@@ -170,6 +170,27 @@ Compare generated files with the checked-in resources before considering any upd
 encoding may vary across system versions. Builds use the checked-in files directly. The picker caches
 small ImageIO thumbnails on the CPU. The catalog ID only controls labeling after import.
 
+## Color gradient
+
+The optional layer object [`gradient`](../formats/WSS-SCENE-FORMAT.md#music-notes-gradient) replaces the note
+color as the base color in every placement, below material, light, image and pattern. It is off without the key.
+Calculation, values and defaults are those of [text](TEXT.md#color-gradient): `WSSColorGradient` with its shader
+function, the parameters in `WSSColorGradient.Parameter` and the controls in `WSSColorGradientControls`.
+
+- Its area is the contour box of the drawn symbol, taken from `MusicNotesContours.json`. Place and size are given in
+  note coordinates before rotation, spin, perspective and the enlargement for shadow and outline, so the gradient
+  belongs to the note. The box is the same for flat and raised notes; an added outline continues the end colors.
+- There is no choice between note and layer: every note carries a gradient of its own.
+- Shadow keeps its color. Staff lines are not affected.
+- Notes with a gradient have their own compiled shader variants (`NOTE_GRADIENT`), flat and raised, with and without
+  image and pattern. The code of all other notes stays the same after preprocessing, so existing scenes keep their
+  exact pixels. The first gradient of a combination triggers the usual preparation, which reuses the motif fields.
+  For raised notes this also applies when a scene opened with a gradient loses its last one.
+- Kind, colors, angle and position only set shader values: no field, texture or preparation.
+- The first activation starts with the shown note color. Turning it off sets `enabled` to false and keeps the rest.
+  Material presets set the stored note color, not the gradient. **Reset to Defaults** removes the gradient,
+  **Reset Raised Effect** does not.
+
 ## Raised notes
 
 The optional layer object [`relief`](../formats/WSS-SCENE-FORMAT.md#music-notes-relief) gives all symbols
@@ -184,7 +205,7 @@ Binding design decisions for 0.12.0:
 - Three edge profiles: round, bevelled and raised rim.
 - An artificial environment reflection. The Slime light is not offered for notes, Slime is unchanged.
 - Shadow and thicker outline are independent options, both off by default.
-- Color, metallic effect and gloss are independent. Light is set per layer. All six image modes combine
+- Color or [gradient](#color-gradient), metallic effect and gloss are independent. Light is set per layer. All six image modes combine
   with the relief. Small notes become calmer automatically.
 - Five material presets: gold, silver, copper, lacquer and matte.
 - Five surface patterns and one from an own image, raised or engraved. The face is smooth by default.

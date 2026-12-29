@@ -258,11 +258,16 @@ import XCTest
             $0.pattern = .init(.custom)
             $0.pattern?.enabled = true
         }
+        try doc.changeMusicNotesPlacement(id, name: "Gradient") { $0.gradient = .init() }
         try await doc.importMusicNotesImage(
             WSSNoteTexture.grid.url(in: Localization.bundle), as: .pattern, layer: id)
         await manual.advance(2, [autosave])
         let draft = try await stored(autosave)
         XCTAssertEqual(draft?.scene, doc.state.workingModel)
+        guard case .musicNotes(let kept) = draft?.scene.layers.last?.content else {
+            return XCTFail()
+        }
+        XCTAssertEqual(kept.gradient, .init())
         let path = try XCTUnwrap(doc.musicNotesLayer(id)?.relief?.pattern?.picture?.image.asset)
         XCTAssertEqual(
             draft?.info.resources.filter { $0.generation != nil }.map(\.path), [path])

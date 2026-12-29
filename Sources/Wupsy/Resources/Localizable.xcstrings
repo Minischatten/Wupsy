@@ -8320,13 +8320,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A preset sets metallic effect and gloss; gold, silver and copper also set the note color. You can change all three freely afterwards. The color is set further down with the notes."
+            "value": "A preset sets metallic effect and gloss; gold, silver and copper also set the note color. You can change all three freely afterwards. The color is set further down with the notes. A gradient that is on keeps its colors."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Vorlage setzt metallische Wirkung und Glanz, Gold, Silber und Kupfer auch die Notenfarbe. Danach kannst du alle drei frei ändern. Die Farbe stellst du weiter unten bei den Noten ein."
+            "value": "Eine Vorlage setzt metallische Wirkung und Glanz, Gold, Silber und Kupfer auch die Notenfarbe. Danach kannst du alle drei frei ändern. Die Farbe stellst du weiter unten bei den Noten ein. Ein eingeschalteter Farbverlauf behält seine Farben."
           }
         }
       }
@@ -9629,13 +9629,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sets all settings of this section to their defaults. Color, image, form and motion of the notes stay as they are."
+            "value": "Sets all settings of this section to their defaults. Color, gradient, image, form and motion of the notes stay as they are."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Setzt alle Einstellungen dieses Bereichs auf ihre Standardwerte. Farbe, Bild, Form und Bewegung der Noten bleiben unverändert."
+            "value": "Setzt alle Einstellungen dieses Bereichs auf ihre Standardwerte. Farbe, Farbverlauf, Bild, Form und Bewegung der Noten bleiben unverändert."
           }
         }
       }
@@ -33330,6 +33330,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Farbverlauf"
+          }
+        }
+      }
+    },
+    "editor.musicNotes.gradientHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lets two colors pass into each other on every note. The gradient replaces the single note color and can be combined with the raised effect, surface image and pattern."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lässt auf jeder Note zwei Farben ineinander übergehen. Der Verlauf ersetzt die einzelne Notenfarbe und lässt sich mit plastischer Wirkung, Oberflächenbild und Muster verbinden."
           }
         }
       }

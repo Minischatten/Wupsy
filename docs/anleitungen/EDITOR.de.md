@@ -297,7 +297,7 @@ Jedes Farbfeld des Inspektors hat ein Kontextmenü (Rechtsklick oder
 Control-Klick) mit **Farbe kopieren**, **Farbe einfügen**, **HEX-Wert
 kopieren** und **HEX-Wert einfügen**. Ein Linksklick öffnet wie bisher die
 Farbauswahl. Das betrifft Nebel, Schleim und Schleimpfütze (Farbe und
-Reflexfarbe), Musiknoten (Noten, Einzelnote und Notenlinien), Schrift
+Reflexfarbe), Musiknoten (Noten, Einzelnote, beide Verlaufsfarben und Notenlinien), Schrift
 (Schriftfarbe und beide Verlaufsfarben), Sternenfeld und Milchstraße, Gewitter (Blitz und Aufhellung) sowie beide Farben des Maustrails.
 
 **Farbe kopieren/einfügen** überträgt den gespeicherten Farbwert ohne Umweg

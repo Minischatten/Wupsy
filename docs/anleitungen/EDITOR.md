@@ -283,7 +283,7 @@ Every color field of the inspector has a context menu (right-click or
 Control-click) with **Copy Color**, **Paste Color**, **Copy HEX Value** and
 **Paste HEX Value**. A left click opens the color picker as before. This covers
 Fog, Slime and Slime Puddle (color and reflection color), Music Notes (notes,
-single note and staff), Text (text color and both gradient colors), Starfield and Milky Way, Storm (bolt and illumination)
+single note, both gradient colors and staff), Text (text color and both gradient colors), Starfield and Milky Way, Storm (bolt and illumination)
 and both Cursor Trail colors.
 
 **Copy/Paste Color** transfers the stored value without the eyedropper or HEX,

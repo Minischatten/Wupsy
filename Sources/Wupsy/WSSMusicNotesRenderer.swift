@@ -36,6 +36,8 @@ final class WSSMusicNotesRenderer {
     private let plain: Pipelines
     private let textured: Pipelines?
     private let raised: [WSSMusicNotesReliefDemand.Variant: Pipelines]
+    private let flatGradients: [WSSMusicNotesReliefDemand.Variant: Pipelines]
+    private let gradientBounds: [WSSMusicNotesMotif: SIMD4<Float>]
     let hammered: WSSReliefTile?
     /// Set once while the resources of a scene are prepared.
     private(set) var pictures: [WSSAssetID: WSSReliefTile] = [:]
@@ -130,13 +132,15 @@ final class WSSMusicNotesRenderer {
         self.atlas = atlas
 
         func pipelines(
-            surface: Bool, relief: Bool = false, pattern: Bool = false, picture: Bool = false
+            surface: Bool, relief: Bool = false, pattern: Bool = false, picture: Bool = false,
+            gradient: Bool = false
         ) throws -> Pipelines {
             let source =
                 (surface ? "#define NOTE_SURFACE 1\n" : "")
                 + (relief ? "#define NOTE_RELIEF 1\n" : "")
                 + (pattern ? "#define NOTE_PATTERN 1\n" : "")
-                + (picture ? "#define NOTE_PICTURE 1\n" : "") + Self.shader
+                + (picture ? "#define NOTE_PICTURE 1\n" : "")
+                + (gradient ? "#define NOTE_GRADIENT 1\n" : "") + Self.shader
             let library = try device.makeLibrary(source: source, options: nil)
             let render = MTLRenderPipelineDescriptor()
             render.vertexFunction = library.makeFunction(name: "musicNoteQuad")
@@ -164,9 +168,14 @@ final class WSSMusicNotesRenderer {
                     $0,
                     try pipelines(
                         surface: $0.textured, relief: true, pattern: $0.patterned,
-                        picture: $0.pictured)
+                        picture: $0.pictured, gradient: $0.gradient)
                 )
             })
+        flatGradients = try Dictionary(
+            uniqueKeysWithValues: demand.flat.map {
+                ($0, try pipelines(surface: $0.textured, gradient: true))
+            })
+        gradientBounds = demand.hasGradients ? try WSSMusicNotesContour.allBounds.get() : [:]
         hammered = demand.hammered ? try WSSReliefTile.hammered(device: device) : nil
         motifs = try WSSMusicNotesPreparedMotif.prepare(demand.motifs, device: device)
 
@@ -220,8 +229,13 @@ final class WSSMusicNotesRenderer {
         guard let buffer = instances[notes.seed], layer.drawsSymbols else { return }
         let pipelines: Pipelines
         let relief = layer.activeRelief
+        let gradient = layer.activeGradient
         if let surface = layer.activeSurface {
-            guard let textured = relief == nil ? textured : raised[layer.reliefVariant],
+            let ready =
+                relief != nil
+                ? raised[layer.reliefVariant]
+                : gradient != nil ? flatGradients[layer.reliefVariant] : textured
+            guard let textured = ready,
                 let image = images[WSSAssetID(value: surface.image.asset)]
             else {
                 assertionFailure("Missing prepared note surface")
@@ -239,6 +253,12 @@ final class WSSMusicNotesRenderer {
                 return
             }
             pipelines = raised
+        } else if gradient != nil {
+            guard let flat = flatGradients[layer.reliefVariant] else {
+                assertionFailure("Missing prepared note gradient")
+                return
+            }
+            pipelines = flat
         } else {
             pipelines = plain
         }
@@ -330,8 +350,24 @@ final class WSSMusicNotesRenderer {
         encoder.setFragmentBytes(&uniforms, length: MemoryLayout<Uniforms>.stride, index: 0)
         encoder.setFragmentTexture(atlas, index: 0)
         if let relief { bind(relief, pattern: layer.activePattern, encoder: encoder) }
+        if let gradient { bind(gradient, clef: relief?.clef ?? .joined, encoder: encoder) }
         encoder.drawPrimitives(
             type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: instanceCount)
+    }
+
+    /// A gradient spans the drawn shape of each note, so it looks the same flat and raised.
+    private func bind(
+        _ gradient: WSSColorGradient, clef: WSSMusicNotesRelief.Clef,
+        encoder: MTLRenderCommandEncoder
+    ) {
+        var uniforms = gradient.uniforms
+        encoder.setFragmentBytes(
+            &uniforms, length: MemoryLayout<WSSColorGradient.Uniforms>.stride, index: 2)
+        let bounds = WSSMusicNoteSymbol.allCases.map {
+            gradientBounds[WSSMusicNotesMotif($0, clef: clef)] ?? SIMD4(0, 0, 1, 1)
+        }
+        encoder.setVertexBytes(
+            bounds, length: MemoryLayout<SIMD4<Float>>.stride * bounds.count, index: 6)
     }
 
     /// Surface images on any shape. The text goes into the shaders of the notes unchanged:
@@ -436,6 +472,27 @@ final class WSSMusicNotesRenderer {
         \(reliefShading)
         #endif
 
+        #ifdef NOTE_GRADIENT
+        \(WSSColorGradient.shader)
+
+        // Note heights from the middle of the symbol in the original, unprojected quad with Y
+        // down, and the size of the symbol. It moves and turns with the note.
+        // Metal needs names that no other part of the vertex has.
+        struct GradientVertex {
+            float2 colorPlace;
+            float2 colorSize [[flat]];
+        };
+        GradientVertex noteGradient(uint symbol, float2 corner, constant float4 *bounds) {
+            float4 box = bounds[symbol];
+            float2 place = float2(corner.x * (symbol == 3 ? 0.5 : 1.0), 1.0 - corner.y);
+            return {place - box.xy - box.zw * 0.5, box.zw};
+        }
+        #define NOTE_COLOR gradientColor(u.color.rgb, in.gradient.colorPlace, \
+                                         in.gradient.colorSize, gradient)
+        #else
+        #define NOTE_COLOR u.color.rgb
+        #endif
+
         struct NoteVertex {
             float4 position [[position]];
             float2 uv, local;
@@ -445,6 +502,9 @@ final class WSSMusicNotesRenderer {
         #ifdef NOTE_RELIEF
             ReliefVertex relief;
         #endif
+        #ifdef NOTE_GRADIENT
+            GradientVertex gradient;
+        #endif
         };
 
         vertex NoteVertex musicNoteQuad(
@@ -453,6 +513,9 @@ final class WSSMusicNotesRenderer {
             device const float4 *instances [[buffer(1)]]
         #ifdef NOTE_RELIEF
             , constant ReliefUniforms &relief [[buffer(5)]]
+        #endif
+        #ifdef NOTE_GRADIENT
+            , constant float4 *bounds [[buffer(6)]]
         #endif
         ) {
             constexpr float turn = 6.28318530718;
@@ -499,6 +562,9 @@ final class WSSMusicNotesRenderer {
         #ifdef NOTE_RELIEF
             out.relief = raised;
         #endif
+        #ifdef NOTE_GRADIENT
+            out.gradient = noteGradient(symbol, corner, bounds);
+        #endif
             return out;
         }
 
@@ -512,6 +578,9 @@ final class WSSMusicNotesRenderer {
             constant ReliefUniforms &relief [[buffer(5)]],
             ReliefTextures fields,
         #endif
+        #ifdef NOTE_GRADIENT
+            constant ColorGradient &gradient [[buffer(2)]],
+        #endif
             texture2d<float> atlas [[texture(0)]]
         ) {
             constexpr sampler sampleAtlas(coord::normalized, address::clamp_to_edge, filter::linear);
@@ -519,17 +588,17 @@ final class WSSMusicNotesRenderer {
             float fade = smoothstep(0.0, u.shape.x * 0.14, min(edge.x, edge.y));
         #ifdef NOTE_RELIEF
         #ifdef NOTE_SURFACE
-            return shadeRelief(in.relief, u.color.rgb, fade * u.color.a, relief, fields,
+            return shadeRelief(in.relief, NOTE_COLOR, fade * u.color.a, relief, fields,
                                in.coordinates, settings, image, filtering);
         #else
-            return shadeRelief(in.relief, u.color.rgb, fade * u.color.a, relief, fields);
+            return shadeRelief(in.relief, NOTE_COLOR, fade * u.color.a, relief, fields);
         #endif
         #endif
             float alpha = atlas.sample(sampleAtlas, in.uv).r * fade * u.color.a;
         #ifdef NOTE_SURFACE
-            return shadeNote(u.color.rgb, alpha, in.coordinates, settings, image, filtering);
+            return shadeNote(NOTE_COLOR, alpha, in.coordinates, settings, image, filtering);
         #else
-            return float4(u.color.rgb * alpha, alpha);
+            return float4(NOTE_COLOR * alpha, alpha);
         #endif
         }
 
@@ -542,6 +611,9 @@ final class WSSMusicNotesRenderer {
         #endif
         #ifdef NOTE_RELIEF
             ReliefVertex relief;
+        #endif
+        #ifdef NOTE_GRADIENT
+            GradientVertex gradient;
         #endif
         };
 
@@ -559,6 +631,9 @@ final class WSSMusicNotesRenderer {
             constant NoteDepth &depth [[buffer(4)]]
         #ifdef NOTE_RELIEF
             , constant ReliefUniforms &relief [[buffer(5)]]
+        #endif
+        #ifdef NOTE_GRADIENT
+            , constant float4 *bounds [[buffer(6)]]
         #endif
         ) {
             constexpr float turn = 6.28318530718;
@@ -651,6 +726,9 @@ final class WSSMusicNotesRenderer {
         #ifdef NOTE_RELIEF
             out.relief = raised;
         #endif
+        #ifdef NOTE_GRADIENT
+            out.gradient = noteGradient(symbol, corner, bounds);
+        #endif
             return out;
         }
 
@@ -664,22 +742,25 @@ final class WSSMusicNotesRenderer {
             constant ReliefUniforms &relief [[buffer(5)]],
             ReliefTextures fields,
         #endif
+        #ifdef NOTE_GRADIENT
+            constant ColorGradient &gradient [[buffer(2)]],
+        #endif
             texture2d<float> atlas [[texture(0)]]
         ) {
             constexpr sampler sampleAtlas(coord::normalized, address::clamp_to_edge, filter::linear);
         #ifdef NOTE_RELIEF
         #ifdef NOTE_SURFACE
-            return shadeRelief(in.relief, u.color.rgb, in.fade * u.color.a, relief, fields,
+            return shadeRelief(in.relief, NOTE_COLOR, in.fade * u.color.a, relief, fields,
                                in.coordinates, settings, image, filtering);
         #else
-            return shadeRelief(in.relief, u.color.rgb, in.fade * u.color.a, relief, fields);
+            return shadeRelief(in.relief, NOTE_COLOR, in.fade * u.color.a, relief, fields);
         #endif
         #endif
             float alpha = atlas.sample(sampleAtlas, in.uv).r * in.fade * u.color.a;
         #ifdef NOTE_SURFACE
-            return shadeNote(u.color.rgb, alpha, in.coordinates, settings, image, filtering);
+            return shadeNote(NOTE_COLOR, alpha, in.coordinates, settings, image, filtering);
         #else
-            return float4(u.color.rgb * alpha, alpha);
+            return float4(NOTE_COLOR * alpha, alpha);
         #endif
         }
         """

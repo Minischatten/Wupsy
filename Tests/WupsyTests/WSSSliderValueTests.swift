@@ -357,8 +357,9 @@ import XCTest
         try await run { document in
             let id = try add(.musicNotes, to: document)
             try document.changeMusicNotesStaff(id, name: "Staff") { $0.enabled = true }
+            try document.changeMusicNotesPlacement(id, name: "Gradient") { $0.gradient = .init() }
             try await decorate(document, id)
-            try await exercise("notes", document, minimum: 22)
+            try await exercise("notes", document, minimum: 24)
             XCTAssertGreaterThan(resets, 10)
         }
     }

@@ -54,6 +54,7 @@ extension WSSEditorDocument {
         layer.perspective = nil
         layer.surface = nil
         layer.relief = nil
+        layer.gradient = nil
         layer.placement = nil
         layer.freeSymbol = nil
         layer.anchoredSymbol = nil
@@ -192,18 +193,7 @@ struct WSSMusicNotesParameterControls: View {
                         $0.size = $1
                     }
                     field("opacity", value: notes.opacity, range: 0...1) { $0.opacity = $1 }
-                    HStack {
-                        let title = WSSMusicNotesText.text("color")
-                        Text(title).wupsyFont(.caption)
-                        Spacer()
-                        WSSNativeSDRColorWell(color: notes.color, title: title) { color in
-                            perform {
-                                try document.changeMusicNotes(layer, name: title) {
-                                    $0.color = color
-                                }
-                            }
-                        }.wupsyControlFrame(width: 50, height: 24)
-                    }
+                    colorControls(value)
                     ForEach(WSSMusicNoteSymbol.allCases, id: \.self) { symbol in
                         let selected = notes.symbols.contains(symbol)
                         let title = WSSMusicNotesText.text(symbol.rawValue)
@@ -345,6 +335,47 @@ struct WSSMusicNotesParameterControls: View {
         )
     }
 
+    /// The color of the notes or of the single symbol, or a gradient on each of them.
+    private func colorControls(_ value: WSSMusicNotesLayer) -> some View {
+        let title = WSSMusicNotesText.text("color")
+        return WSSColorGradientControls(
+            gradient: value.gradient, shownColor: value.shownColor, colorTitle: title,
+            subject: .notes, identifierPrefix: "wss.musicNotes.",
+            finishEditing: document.finishEditing, perform: perform,
+            setColor: { color in
+                try document.changeMusicNotesPlacement(layer, name: title) {
+                    $0.shownColor = color
+                }
+            },
+            change: { name, change in
+                try document.changeMusicNotesPlacement(layer, name: name) {
+                    change(&$0.gradient)
+                }
+            },
+            number: { parameter in
+                WSSResettableNumber(
+                    title: parameter.title, help: parameter.help, unit: parameter.unit,
+                    range: parameter.range, value: parameter.value(in: value.gradient),
+                    standard: parameter.standard,
+                    identifier: ("wss.musicNotes.", parameter.rawValue),
+                    rounded: parameter.rounded,
+                    set: {
+                        try document.setMusicNotesGradient(parameter, value: $0, layer: layer)
+                    },
+                    begin: { document.beginMusicNotesGradient(parameter, layer: layer) },
+                    end: {
+                        if document.musicNotesGradientDrag?.parameter == parameter {
+                            document.endMusicNotesGradient()
+                        }
+                    },
+                    finishEditing: document.finishEditing, perform: perform
+                )
+                .id(parameter)
+            }
+        )
+        .id(layer)
+    }
+
     private func placementPicker(_ value: WSSMusicNotesLayer) -> some View {
         Picker(
             WSSMusicNotesText.text("placement"),
@@ -392,14 +423,7 @@ struct WSSMusicNotesParameterControls: View {
             singleField("opacity", value: symbol.opacity, range: 0...1) { next in
                 try changeSingle("opacity", free: free) { $0.opacity = next }
             }
-            HStack {
-                let title = WSSMusicNotesText.text("color")
-                Text(title).wupsyFont(.caption)
-                Spacer()
-                WSSNativeSDRColorWell(color: symbol.color, title: title) { color in
-                    perform { try changeSingle("color", free: free) { $0.color = color } }
-                }.wupsyControlFrame(width: 50, height: 24)
-            }
+            colorControls(value)
             if free {
                 singleField(
                     "positionX", value: value.singleCenter.x,

@@ -174,7 +174,9 @@ enum WSSTextParameter: String, CaseIterable {
         case .positionX, .positionY: return double(WSSMusicNotesLayer.singlePositionRange)
         case .rotation: return WSSTextLayer.rotationRange
         case .count: return 1...Double(WSSTextLayer.maximumCount)
-        case .direction, .gradientAngle: return 0...360
+        case .direction: return 0...360
+        case .gradientAngle: return WSSColorGradient.Parameter.angle.range
+        case .gradientPosition: return WSSColorGradient.Parameter.position.range
         case .speed: return double(WSSMusicNotesLayer.speedRange)
         case .hoverStrength: return WSSMusicNotesLayer.MotionParameter.hoverStrength.range
         case .hoverFrequency: return WSSMusicNotesLayer.MotionParameter.hoverFrequency.range
@@ -182,7 +184,7 @@ enum WSSTextParameter: String, CaseIterable {
         case .rockingFrequency: return WSSMusicNotesLayer.MotionParameter.rotationFrequency.range
         case .spinPeriod: return WSSMusicNotesLayer.SingleSymbol.spinPeriodRange
         case .edgeWidth: return percent(WSSTextRelief.widthRange)
-        case .opacity, .position, .gradientPosition: return 0...100
+        case .opacity, .position: return 0...100
         }
     }
 
@@ -192,7 +194,9 @@ enum WSSTextParameter: String, CaseIterable {
     func rounded(_ value: Double) -> Double {
         let digits: Int
         switch self {
-        case .count, .size, .rotation, .direction, .gradientAngle, .speed: digits = 0
+        case .gradientAngle: return WSSColorGradient.Parameter.angle.rounded(value)
+        case .gradientPosition: return WSSColorGradient.Parameter.position.rounded(value)
+        case .count, .size, .rotation, .direction, .speed: digits = 0
         case .hoverFrequency, .rockingFrequency, .edgeWidth: digits = 2
         default: digits = 1
         }
@@ -222,8 +226,9 @@ enum WSSTextParameter: String, CaseIterable {
         case .rockingFrequency: return (motion.rocking ?? .rocking).frequency
         case .spinPeriod: return (motion.spin ?? .init()).period
         case .edgeWidth: return percent(layer.relief?.width ?? 0)
-        case .gradientAngle: return (layer.gradient ?? .init()).angle
-        case .gradientPosition: return percent((layer.gradient ?? .init()).position)
+        case .gradientAngle: return WSSColorGradient.Parameter.angle.value(in: layer.gradient)
+        case .gradientPosition:
+            return WSSColorGradient.Parameter.position.value(in: layer.gradient)
         }
     }
 
@@ -247,8 +252,8 @@ enum WSSTextParameter: String, CaseIterable {
         case .rockingFrequency: layer.motion.rocking?.frequency = value
         case .spinPeriod: layer.motion.spin?.period = value
         case .edgeWidth: if layer.relief?.width != nil { layer.relief?.width = value / 100 }
-        case .gradientAngle: layer.gradient?.angle = value
-        case .gradientPosition: layer.gradient?.position = value / 100
+        case .gradientAngle: WSSColorGradient.Parameter.angle.set(value, in: &layer.gradient)
+        case .gradientPosition: WSSColorGradient.Parameter.position.set(value, in: &layer.gradient)
         }
     }
 
@@ -273,7 +278,7 @@ enum WSSTextParameter: String, CaseIterable {
 }
 
 extension Double {
-    fileprivate func rounded(toDecimals digits: Int) -> Double {
+    func rounded(toDecimals digits: Int) -> Double {
         let scale = pow(10, Double(digits))
         return (self * scale).rounded() / scale
     }

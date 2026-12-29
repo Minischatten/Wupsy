@@ -28,6 +28,11 @@ struct WSSMusicNotesContour: Decodable {
         return Dictionary(all.map { ($0.motif, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
+    /// The smallest rectangles around all motifs, without their fields.
+    static let allBounds = Result {
+        try load().mapValues { $0.bounds(($0.strokes ?? []).compactMap(WSSReliefStroke.init)) }
+    }
+
     private var paths: [CGPath] {
         let round = (ellipses ?? []).map { e in
             CGPath(

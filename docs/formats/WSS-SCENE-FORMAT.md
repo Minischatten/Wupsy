@@ -495,6 +495,33 @@ like a surface image. WSS stays at version 1. Wupsy 0.11.1 and earlier reject an
 `relief`, even a disabled one, and any note size above 512. Removing the key and keeping sizes up to 512
 removes this barrier.
 
+### Music Notes gradient
+
+The optional layer key `gradient` replaces the note color of every placement by a [color
+gradient](../effects/MUSIC-NOTES.md#color-gradient) over each note. Without it notes have their single color and the
+scene keeps its bytes. All fields of a present object are required. Unknown keys, nulls, invalid types and values
+outside the bounds are rejected, also when disabled or hidden. Text uses the same object.
+
+```json
+{
+  "gradient": {
+    "enabled": true, "kind": "linear", "angle": 270, "position": 0.5,
+    "start": { "red": 1, "green": 0.78, "blue": 0.2 },
+    "end": { "red": 0.85, "green": 0.1, "blue": 0.45 }
+  }
+}
+```
+
+| Field | Bounds |
+|---|---|
+| `kind` | `linear`, `radial`, `mirrored` |
+| `start`, `end` | color channels 0…1 |
+| `angle` | 0…360°, where `end` lies, counterclockwise from right; unused but kept for `radial` |
+| `position` | 0…1, share of the way at which both colors mix in equal parts |
+
+WSS stays at version 1. Wupsy 0.11.1 and earlier, and development builds before this key, reject any scene with it,
+even a disabled one. Removing the key removes this barrier.
+
 ## Text
 
 A layer with `type: "text"` ([contract](../effects/TEXT.md)). Format version 1 stays; Wupsy 0.11.1 and earlier

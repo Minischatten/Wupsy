@@ -608,7 +608,7 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                 try decoder.fields([
                     "type", "name", "visible", "region", "musicNotes", "path", "staff", "placement",
                     "freeSymbol", "anchoredSymbol", "freePosition", "anchorPosition", "alignToPath",
-                    "depth", "perspective", "pathLink", "surface", "relief",
+                    "depth", "perspective", "pathLink", "surface", "relief", "gradient",
                 ])
                 let layer = WSSMusicNotesLayer(
                     visible: try c.decodeIfPresent(Bool.self, forKey: .visible) ?? true,
@@ -629,7 +629,8 @@ struct WSSSceneDocumentV1: Codable, Equatable {
                     perspective: try c.decodeIfPresent(
                         WSSMusicNotesPerspective.self, forKey: .perspective),
                     surface: try c.decodeIfPresent(WSSMusicNotesSurface.self, forKey: .surface),
-                    relief: try c.decodeIfPresent(WSSMusicNotesRelief.self, forKey: .relief))
+                    relief: try c.decodeIfPresent(WSSMusicNotesRelief.self, forKey: .relief),
+                    gradient: try c.decodeIfPresent(WSSColorGradient.self, forKey: .gradient))
                 try WSSMusicNotesLayer.validateRegion(layer.region)
                 content = .musicNotes(layer)
             } else if type == "text" {

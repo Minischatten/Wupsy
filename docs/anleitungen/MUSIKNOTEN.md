@@ -17,6 +17,24 @@ Ein Wallpaper kann bis zu 16 Musiknotenebenen mit zusammen 512 Noten enthalten; 
 
 Der **Seed** unten im Inspektor entscheidet, welche Note welches Symbol zeigt und wie versetzt die Noten schweben und schaukeln. Bei **Linear** bestimmt er außerdem, wo die einzelnen Noten fliegen; auf einem Pfad bleiben die Abstände gleichmäßig. Der Würfel daneben mischt neu ([Details](EDITOR.de.md#seed-und-würfel)). Bei einem einzelnen Symbol erscheint das Feld nur mit eingeschaltetem Schweben oder Schaukeln, weil der Seed dort nur den Startpunkt dieser Bewegung verschiebt. **Auf Standardwerte zurücksetzen** setzt auch den Seed zurück.
 
+## Noten mit einem Farbverlauf färben
+
+Mit **Farbe** stellst du eine einzelne Farbe ein. Schaltest du darunter **Farbverlauf** ein, treten zwei Farben an ihre Stelle. Jede Note trägt den ganzen Verlauf von einem ihrer Ränder zum anderen. Er wandert, dreht sich und wächst mit der Note. Das gilt für bewegte Noten ebenso wie für ein einzelnes Symbol. Notenlinien behalten ihre eigene Farbe.
+
+1. Wähle **Erste Farbe** und **Zweite Farbe**. Beim ersten Mal beginnt der Verlauf mit der bisherigen Notenfarbe. **Farben tauschen** kehrt den Verlauf um.
+2. Wähle die **Verlaufsart**.
+3. Lege mit **Position des Übergangs** fest, wo sich beide Farben zu gleichen Teilen mischen. Höhere Werte geben der ersten Farbe mehr Raum.
+
+| Verlaufsart | Ergebnis |
+| --- | --- |
+| **Linear** | von einer Seite zur anderen |
+| **Radial** | von der Mitte nach außen |
+| **Gespiegelt** | von der Mitte zu beiden Seiten |
+
+Die **Verlaufsrichtung** gibt an, wo die zweite Farbe liegt: `0`° rechts, `90`° oben. Beim radialen Verlauf entfällt sie.
+
+Der Verlauf tritt überall an die Stelle der Notenfarbe. Oberflächenbild, Muster, Licht und Material wirken auf ihn genauso wie auf eine einzelne Farbe. Schaltest du ihn aus, kehrt die einzelne Farbe zurück, und deine Verlaufseinstellungen bleiben erhalten.
+
 ## Noten mit einer Textur gestalten
 
 1. Um die Musiknotenoberfläche zu gestalten, wähle die Musiknotenebene und öffne im Inspektor **Oberfläche** → **Textur auswählen …**.
@@ -54,7 +72,7 @@ Beim Ausschalten bleiben deine Einstellungen erhalten.
 
 ### Material und Farbe
 
-Eine Vorlage ist nur ein Ausgangspunkt. Sie setzt **Metallische Wirkung** und **Glanz**; Gold, Silber und Kupfer setzen auch die Notenfarbe. Danach änderst du alles frei, und das Menü zeigt **Individuell**. Die **Farbe** stellst du wie bisher weiter unten bei den Noten ein.
+Eine Vorlage ist nur ein Ausgangspunkt. Sie setzt **Metallische Wirkung** und **Glanz**; Gold, Silber und Kupfer setzen auch die Notenfarbe. Danach änderst du alles frei, und das Menü zeigt **Individuell**. Die **Farbe** stellst du wie bisher weiter unten bei den Noten ein. Ein eingeschalteter [**Farbverlauf**](#noten-mit-einem-farbverlauf-färben) behält seine Farben und bekommt nur die Wirkung des Materials.
 
 - **Metallische Wirkung:** Bei 0 % wirken die Noten wie Kunststoff oder Lack, bei 100 % wie Metall.
 - **Glanz:** Niedrige Werte ergeben weiche, breite Lichter, hohe Werte scharfe.
@@ -103,14 +121,14 @@ Beide Bilder zählen zum Speicherlimit der Szene. Ist ein Bild zu groß, meldet 
 ### Werte zurücksetzen
 
 - **Ein Wert:** Neben jeder Zahl, die vom Standard abweicht, erscheint ein kleiner Knopf, der nur diesen Wert zurücksetzt. Mit der Tastatur oder VoiceOver geht der Fokus danach in das Zahlenfeld dieses Werts.
-- **Plastische Wirkung zurücksetzen** stellt alle Werte dieses Bereichs wieder her und entfernt Muster und Musterbild. Farbe, Oberfläche und Bewegung bleiben.
-- **Auf Standardwerte zurücksetzen** setzt die ganze Musiknotenebene zurück und entfernt dabei Oberfläche und plastische Wirkung.
+- **Plastische Wirkung zurücksetzen** stellt alle Werte dieses Bereichs wieder her und entfernt Muster und Musterbild. Farbe, Farbverlauf, Oberfläche und Bewegung bleiben.
+- **Auf Standardwerte zurücksetzen** setzt die ganze Musiknotenebene zurück und entfernt dabei Farbverlauf, Oberfläche und plastische Wirkung.
 
 Jedes Zurücksetzen lässt sich mit **Widerrufen** (⌘Z) zurücknehmen.
 
 ### Ältere Wupsy-Versionen
 
-Wupsy 0.11.1 und älter öffnet ein Wallpaper nicht, wenn eine Musiknotenebene plastische Wirkung, eine veränderte **Bildgröße** oder **Bilddrehung** oder eine **Größe** über `512` enthält. Das gilt auch, wenn die plastische Wirkung ausgeschaltet oder die Ebene ausgeblendet ist. Backups mit solchen Wallpapern lassen sich dort ebenfalls nicht wiederherstellen. Bewahre bei Bedarf vorher eine Kopie auf. Deine bisherigen Wallpaper sehen unverändert aus.
+Wupsy 0.11.1 und älter öffnet ein Wallpaper nicht, wenn eine Musiknotenebene einen Farbverlauf, plastische Wirkung, eine veränderte **Bildgröße** oder **Bilddrehung** oder eine **Größe** über `512` enthält. Das gilt auch, wenn Farbverlauf oder plastische Wirkung ausgeschaltet sind oder die Ebene ausgeblendet ist. Backups mit solchen Wallpapern lassen sich dort ebenfalls nicht wiederherstellen. Bewahre bei Bedarf vorher eine Kopie auf. Deine bisherigen Wallpaper sehen unverändert aus.
 
 ## Geradeaus, auf einer Linie oder im Kreis
 

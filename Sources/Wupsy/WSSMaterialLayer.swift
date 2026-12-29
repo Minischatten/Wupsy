@@ -1,12 +1,14 @@
 import Foundation
 
-/// A layer whose shapes carry the shared surface: raised edges with a lit material, an image
-/// and a pattern. The inspector and the editing commands work on this alone; several of them
-/// keep their Music Notes names.
+/// A layer whose shapes carry the shared surface: raised edges with a lit material, an image,
+/// a pattern and a color gradient. The inspector and the editing commands work on this alone;
+/// several of them keep their Music Notes names.
 protocol WSSMaterialLayer {
     /// The values that all such layers share. Setting keeps what only one kind has.
     var sharedRelief: WSSMusicNotesRelief? { get set }
     var surface: WSSMusicNotesSurface? { get set }
+    /// Replaces the shown color while it is on.
+    var gradient: WSSColorGradient? { get set }
     /// The color a material preset sets and reads.
     var shownColor: WSSFogConfiguration.Color { get set }
     var showsTrebleClef: Bool { get }
@@ -39,6 +41,11 @@ enum WSSMaterialSubject {
     func surface(_ key: String) -> String {
         self == .letters && Self.letterSurfaceKeys.contains(key)
             ? WSSTextStrings.text("surface." + key) : WSSMusicNotesSurface.text(key)
+    }
+    /// Notes and letters share all texts of a gradient but one.
+    func gradient(_ key: String) -> String {
+        self == .notes && key == "gradientHelp"
+            ? WSSMusicNotesText.text(key) : WSSTextStrings.text(key)
     }
 }
 

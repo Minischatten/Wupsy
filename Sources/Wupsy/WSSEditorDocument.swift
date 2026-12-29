@@ -247,6 +247,12 @@ import SwiftUI
             layer: WSSLayerID, parameter: WSSMusicNotesRelief.Parameter,
             original: WSSSceneDocumentV1
         )?
+    /// An open slider drag of the color gradient of notes, like the one above.
+    var musicNotesGradientDrag:
+        (
+            layer: WSSLayerID, parameter: WSSColorGradient.Parameter,
+            original: WSSSceneDocumentV1
+        )?
     /// An open change of a text layer (slider, typing, font choice): the model before it, for
     /// one Undo step.
     var textDrag: (layer: WSSLayerID, key: String, name: String, original: WSSSceneDocumentV1)?
@@ -469,6 +475,9 @@ import SwiftUI
             if let drag = self.musicNotesSurfaceDrag, drag.original != self.state.workingModel {
                 return true
             }
+            if let drag = self.musicNotesGradientDrag, drag.original != self.state.workingModel {
+                return true
+            }
             if let drag = self.textDrag, drag.original != self.state.workingModel { return true }
             if self.textFontChoice != nil { return true }
             return self.canvasTransform.map { $0.model != self.state.workingModel } ?? false
@@ -490,6 +499,7 @@ import SwiftUI
             self?.endMusicNotesIntensity()
             self?.endMusicNotesRelief()
             self?.endMusicNotesSurface()
+            self?.endMusicNotesGradient()
             self?.endTextChange()
         }
         undoManager.interceptUndo = { [weak self] in
@@ -762,6 +772,7 @@ import SwiftUI
         endMusicNotesIntensity()
         endMusicNotesRelief()
         endMusicNotesSurface()
+        endMusicNotesGradient()
         endTextChange()
         return true
     }

@@ -17,6 +17,24 @@ A wallpaper can hold up to 16 Music Notes layers with 512 notes together; hidden
 
 The **Seed** near the bottom of the inspector decides which note shows which symbol and how the notes’ floating and rocking are offset from each other. In **Linear** mode it also decides where each note flies; on a path the spacing stays even. The dice next to it shuffles them again ([details](EDITOR.md#seed-and-dice)). For a single symbol the field appears only while floating or rocking is on, because there the seed only shifts where that motion starts. **Reset to Defaults** resets the seed too.
 
+## Color notes with a gradient
+
+**Color** sets a single color. When you turn on **Gradient** below it, two colors take its place. Every note carries the whole gradient from one of its edges to the other. The gradient travels, turns, and grows with the note. It works the same for moving notes and for a single symbol. Staff lines keep their own color.
+
+1. Choose the **First color** and the **Second color**. The first time, the gradient starts with the current note color. **Swap colors** reverses the gradient.
+2. Choose the **Gradient type**.
+3. With **Transition position**, set where both colors mix in equal parts. Higher values give the first color more room.
+
+| Gradient type | Result |
+| --- | --- |
+| **Linear** | from one side to the other |
+| **Radial** | from the middle outward |
+| **Mirrored** | from the middle to both sides |
+
+The **Gradient direction** says where the second color lies: `0`° right, `90`° up. A radial gradient does not have it.
+
+The gradient takes the place of the note color everywhere. A surface image, a pattern, light, and material act on it just as they do on a single color. When you turn it off, the single color returns and your gradient settings are kept.
+
 ## Give notes a texture
 
 1. To customize the Music Notes surface, select the Music Notes layer and open **Surface** → **Choose Texture …** in the inspector.
@@ -54,7 +72,7 @@ Your settings are kept while the effect is off.
 
 ### Material and color
 
-A preset is only a starting point. It sets **Metallic Effect** and **Gloss**; gold, silver, and copper also set the note color. You can then change everything freely, and the menu shows **Individual**. The **Color** is still set further down with the notes.
+A preset is only a starting point. It sets **Metallic Effect** and **Gloss**; gold, silver, and copper also set the note color. You can then change everything freely, and the menu shows **Individual**. The **Color** is still set further down with the notes. A [**Gradient**](#color-notes-with-a-gradient) that is on keeps its colors and only gets the look of the material.
 
 - **Metallic Effect:** At 0% the notes look like plastic or lacquer, at 100% like metal.
 - **Gloss:** Low values give soft, broad highlights, high values sharp ones.
@@ -103,14 +121,14 @@ Both images count toward the scene memory limit. If an image is too large, Wupsy
 ### Reset values
 
 - **One value:** A small button appears next to every number that differs from its default. It resets only that value. With the keyboard or VoiceOver, the focus then moves to the number field of that value.
-- **Reset Raised Effect** restores all values of this section and removes the pattern and its image. Color, surface, and motion stay.
-- **Reset to Defaults** resets the whole Music Notes layer and removes the surface and the raised effect.
+- **Reset Raised Effect** restores all values of this section and removes the pattern and its image. Color, gradient, surface, and motion stay.
+- **Reset to Defaults** resets the whole Music Notes layer and removes the gradient, the surface, and the raised effect.
 
 You can undo every reset with **⌘Z**.
 
 ### Older Wupsy versions
 
-Wupsy 0.11.1 and earlier can’t open a wallpaper if a Music Notes layer contains the raised effect, a changed **Image Size** or **Image Rotation**, or a **Size** above `512`. This applies even if the raised effect is off or the layer is hidden. Backups with such wallpapers can’t be restored there either. Keep a copy beforehand if needed. Your existing wallpapers look the same as before.
+Wupsy 0.11.1 and earlier can’t open a wallpaper if a Music Notes layer contains a gradient, the raised effect, a changed **Image Size** or **Image Rotation**, or a **Size** above `512`. This applies even if the gradient or the raised effect is off or the layer is hidden. Backups with such wallpapers can’t be restored there either. Keep a copy beforehand if needed. Your existing wallpapers look the same as before.
 
 ## Move in a straight direction, along a line, or around a loop
 

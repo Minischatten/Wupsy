@@ -281,7 +281,12 @@ Included beyond text:
   as another number, and keep the stored precision when left unchanged. This includes brush size and opacity, the added
   room of the Slime Puddle and the height of the custom widget.
 
-Wupsy 0.11.1 and earlier reject scenes with [raised notes](docs/formats/WSS-SCENE-FORMAT.md#music-notes-relief) or
+Also accepted for 0.12.0 (M7, 2026-12-29): [color gradients](docs/effects/MUSIC-NOTES.md#color-gradient) for Music
+Notes, sharing calculation and controls with text. The personal check included preview, pause, single frame steps and
+editing an existing wallpaper with notes. No complete host regression has run since.
+
+Wupsy 0.11.1 and earlier reject scenes with [note gradients](docs/formats/WSS-SCENE-FORMAT.md#music-notes-gradient),
+[raised notes](docs/formats/WSS-SCENE-FORMAT.md#music-notes-relief) or
 [text layers](docs/formats/WSS-SCENE-FORMAT.md#text).
 
 ## Open work
@@ -289,11 +294,16 @@ Wupsy 0.11.1 and earlier reject scenes with [raised notes](docs/formats/WSS-SCEN
 Each item requires a separate order and explicit maintainer approval.
 
 - Release preparation of 0.12.0: state the system requirements and hardware recommendations more precisely.
+- Release information of 0.12.0: state that Wupsy 0.11.1 and earlier cannot open wallpapers or restore backups with
+  note gradients, even turned off ones, as for raised notes and text layers.
 - Depth changes for [text layers](docs/effects/TEXT.md) are [deferred](docs/FUTURE-IDEAS.md#text-and-letter-layers).
 - Before 0.12.0 is approved for release, in separate sections: the open observations below on macOS 15 and virtual
   Macs, and the checks of the final state on macOS 26 and macOS 15. macOS 26 was last checked in part with
-  the path link and the bubble and particle counts, macOS 15 before the path link. The spoken values and the number
-  field changes ran on neither.
+  the path link and the bubble and particle counts, macOS 15 before the path link. The spoken values, the number
+  field changes and the note gradients ran on neither.
+- Before 0.12.0 is approved for release, for note gradients: open such a scene with the published 0.11.1 app. The
+  rejection was run only with the development state before M7 and follows for 0.11.1 from its source. Check the display
+  on the desktop, which the automated checks did not cover separately, and listen to the controls with VoiceOver.
 - [Reset buttons for single
   settings](docs/FUTURE-IDEAS.md#reset-buttons-for-single-settings-in-all-effect-inspectors) in all effect inspectors.
 - [Parametric spirals](docs/FUTURE-IDEAS.md#easier-bézier-path-editing), further path tools and
@@ -317,6 +327,11 @@ Investigate only on recurrence or explicit request. Causes remain unconfirmed.
 - Isolated Starfield authoring failure and window minimization timeouts in large test runs.
 - Library window missing after wake or a return to the previous Space after **Open Editors**
   ([windows](docs/ARCHITECTURE.md#windows-and-activation)).
+- Three tests of `WSSPreviewFrameStepTests` failed once on the development Mac during M7, with one drawn frame too many:
+  `testRotatingImageStepsInBothWindowsAndResumesAtSelectedTime`, `testSeveralFlowSegmentsStepPresentInBothWindowsAndResume`
+  and `testSpawnRegionStepsPresentInBothWindowsAndResumeAtSelectedTime`. Five test classes and an app build ran at the
+  same time. Run alone, the class passed twice. That the parallel load is the cause is an unproven assumption. To be
+  examined in the release check.
 - Four tests fail on macOS 15, also with 0.11.1: `testControlsWorkAfterTheDraftIsCorrected`,
   `testPickersThatRemoveFieldsAreRefusedAndKeepShowingTheModel`, `testTheContextMenuLinksAndUnlinksTheClickedRow`
   and `testCompletionIconIsCenteredWithoutMovingTextOrResizing`. Whether the app itself is affected is not examined.

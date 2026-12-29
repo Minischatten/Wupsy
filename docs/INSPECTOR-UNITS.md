@@ -160,6 +160,8 @@ werden im Canvas gezogen. Dabei bleiben ihre Koordinaten Szenenwerte.
 | Linienabstand / Line spacing<br>Linienstärke / Line thickness | 1…256 bzw. 0,25…64, Stärke < Abstand | S Linienabstand und -stärke, mit Perspektive variabel | A Basismaße in Szenen-px |
 | X (Canvas) / X (canvas)<br>Y (Canvas) / Y (canvas) | ±1.000.000 | S Position des freien Symbols | A Szenen-px |
 | Pfadposition (%) / Path position (%)<br>Pfadposition (%) / Path position (%) | 0…100 % | N relative Bogenlänge eines Wechselpunkts bzw. Pfadankers | A Prozent des Pfads |
+| Verlaufsrichtung / Gradient direction | 0…360° | L Lage der zweiten Farbe in der einzelnen Note, 0° rechts, 90° oben | A Grad |
+| Position des Übergangs / Transition position | 0…100 % | N Lage des Mitteltons auf der Verlaufsstrecke | A Prozent |
 | Größe am Anfang (%) / Size at path start (%)<br>Größe am Ende (%) / Size at path end (%) | 10…200 % | F Größenfaktor an den Enden eines offenen Pfads | A Prozent der Basisgröße |
 
 ## Text (Schrift)

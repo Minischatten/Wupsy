@@ -191,7 +191,12 @@ extension WSSMusicNotesLayer {
     var reliefVariant: WSSMusicNotesReliefDemand.Variant {
         .init(
             textured: activeSurface != nil, patterned: activePattern != nil,
-            pictured: activePattern?.kind == .custom)
+            pictured: activePattern?.kind == .custom, gradient: activeGradient != nil)
+    }
+
+    var activeGradient: WSSColorGradient? {
+        guard let gradient, gradient.enabled, drawsSymbols else { return nil }
+        return gradient
     }
 
     fileprivate var reliefMotifs: Set<WSSMusicNotesMotif> {
@@ -201,14 +206,18 @@ extension WSSMusicNotesLayer {
     }
 }
 
-/// What the raised notes of a scene need prepared. Scenes without any need nothing.
+/// What raised notes and gradients of a scene need prepared. Without either it is empty.
 struct WSSMusicNotesReliefDemand: Equatable {
     var motifs: Set<WSSMusicNotesMotif> = []
-    /// Images, patterns and patterns from a picture need their own shaders.
+    /// Images, patterns, patterns from a picture and gradients need their own shaders. Text
+    /// draws gradients without one.
     struct Variant: Hashable {
         var textured, patterned, pictured: Bool
+        var gradient = false
     }
     var variants: Set<Variant> = []
+    /// Flat notes with a gradient, without and with an image.
+    var flat: Set<Variant> = []
     var hammered = false
     /// Pictures drawn as patterns.
     var pictures: Set<WSSAssetID> = []
@@ -216,7 +225,11 @@ struct WSSMusicNotesReliefDemand: Equatable {
     init() {}
 
     init(scene: WSSScene) {
-        for case .musicNotes(let layer) in scene.layers where layer.activeRelief != nil {
+        for case .musicNotes(let layer) in scene.layers {
+            guard layer.activeRelief != nil else {
+                if layer.activeGradient != nil { flat.insert(layer.reliefVariant) }
+                continue
+            }
             motifs.formUnion(layer.reliefMotifs)
             variants.insert(layer.reliefVariant)
             let pattern = layer.activePattern
@@ -227,8 +240,11 @@ struct WSSMusicNotesReliefDemand: Equatable {
         }
     }
 
+    var hasGradients: Bool { !flat.isEmpty || variants.contains(where: \.gradient) }
+
     func covers(_ other: Self) -> Bool {
-        other.motifs.isSubset(of: motifs) && other.variants.isSubset(of: variants)
+        other.flat.isSubset(of: flat) && other.motifs.isSubset(of: motifs)
+            && other.variants.isSubset(of: variants)
             && (hammered || !other.hammered) && other.pictures.isSubset(of: pictures)
     }
 }

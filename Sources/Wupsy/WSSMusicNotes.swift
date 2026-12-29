@@ -37,6 +37,8 @@ struct WSSMusicNotesLayer: Equatable {
     var perspective: WSSMusicNotesPerspective?
     var surface: WSSMusicNotesSurface?
     var relief: WSSMusicNotesRelief?
+    /// Replaces the color of the notes or of the single symbol. Each note has its own.
+    var gradient: WSSColorGradient?
     private let staffPreparation = WSSMusicNotesStaff.Preparation()
 
     static func == (lhs: Self, rhs: Self) -> Bool {
@@ -47,6 +49,7 @@ struct WSSMusicNotesLayer: Equatable {
             && lhs.anchorPosition == rhs.anchorPosition && lhs.alignToPath == rhs.alignToPath
             && lhs.depth == rhs.depth && lhs.perspective == rhs.perspective
             && lhs.surface == rhs.surface && lhs.relief == rhs.relief
+            && lhs.gradient == rhs.gradient
     }
 
     var isAnimated: Bool {
@@ -175,6 +178,7 @@ struct WSSMusicNotesLayer: Equatable {
         try notes.validate()
         try surface?.validate()
         try relief?.validate()
+        try gradient?.validate()
         try staff?.validate()
         try validatePlacement()
         try depth?.validate()

@@ -143,7 +143,7 @@ retained.
 Implemented and accepted for 0.12.0, including the editor and the path link ([contract](effects/TEXT.md)). Noted on 2026-12-28 as later extensions, each needing its own order:
 
 - Depth changes along the path, as for Music Notes.
-- The color gradient for Music Notes and other effects. Its calculation does not depend on the motif.
+- The color gradient for further effects. Its calculation does not depend on the motif; text and Music Notes use it.
 
 ### Universal liquid surfaces
 

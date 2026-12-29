@@ -345,62 +345,23 @@ struct WSSTextColorControls: View {
     var body: some View {
         if let value = document.textLayer(layer) {
             Text(WSSTextStrings.text("colorSection")).wupsyFont(.headline)
-            let gradient = value.gradient.flatMap { $0.enabled ? $0 : nil }
-            if gradient == nil {
-                color("color", value.text.color) { $0.text.color = $1 }
-            }
-            Toggle(
-                WSSTextStrings.text("gradient"),
-                isOn: Binding(
-                    get: { document.textLayer(layer)?.gradient?.enabled == true },
-                    set: { enabled in
-                        change("gradient") {
-                            var next =
-                                $0.gradient
-                                ?? {
-                                    var fresh = WSSColorGradient()
-                                    fresh.start = $0
-                                    return fresh
-                                }($0.text.color)
-                            next.enabled = enabled
-                            $0.gradient = next
-                        }
-                    })
-            )
-            .help(WSSTextStrings.text("gradientHelp"))
-            .accessibilityHint(WSSTextStrings.text("gradientHelp"))
-            .accessibilityIdentifier("wss.text.gradient")
-            if let gradient {
-                color("gradientStart", gradient.start) { $0.gradient?.start = $1 }
-                color("gradientEnd", gradient.end) { $0.gradient?.end = $1 }
-                Button(WSSTextStrings.text("gradientSwap")) {
-                    change("gradientSwap") {
-                        guard var next = $0.gradient else { return }
-                        (next.start, next.end) = (next.end, next.start)
-                        $0.gradient = next
+            WSSColorGradientControls(
+                gradient: value.gradient, shownColor: value.text.color,
+                colorTitle: WSSTextStrings.text("color"), subject: .letters,
+                identifierPrefix: "wss.text.", finishEditing: document.finishEditing,
+                perform: perform,
+                setColor: { color in
+                    try document.changeText(layer, name: WSSTextStrings.text("color")) {
+                        $0.text.color = color
                     }
-                }
-                .accessibilityIdentifier("wss.text.gradientSwap")
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(WSSTextStrings.text("gradientKind")).wupsyFont(.caption)
-                    Picker(
-                        WSSTextStrings.text("gradientKind"),
-                        selection: Binding(
-                            get: { gradient.kind },
-                            set: { kind in
-                                guard kind != gradient.kind else { return }
-                                change("gradientKind") { $0.gradient?.kind = kind }
-                            })
-                    ) {
-                        ForEach(WSSColorGradient.Kind.allCases, id: \.self) {
-                            Text(WSSTextStrings.text("gradientKind." + $0.rawValue)).tag($0)
-                        }
-                    }
-                    .labelsHidden().frame(maxWidth: .infinity)
-                    .accessibilityIdentifier("wss.text.gradientKind")
-                }
-                if gradient.kind.usesAngle { number(.gradientAngle, value) }
-                number(.gradientPosition, value)
+                },
+                change: { name, change in
+                    try document.changeText(layer, name: name) { change(&$0.gradient) }
+                },
+                number: {
+                    number($0 == .angle ? .gradientAngle : .gradientPosition, value)
+                })
+            if value.gradient?.enabled == true {
                 WSSTextAreaPicker(
                     document: document, layer: layer, use: .gradient, perform: perform)
             }
@@ -412,27 +373,6 @@ struct WSSTextColorControls: View {
         WSSTextNumber(
             document: document, layer: layer, parameter: parameter, value: value,
             perform: perform, refused: refused)
-    }
-
-    private func color(
-        _ key: String, _ value: WSSFogConfiguration.Color,
-        set: @escaping (inout WSSTextLayer, WSSFogConfiguration.Color) -> Void
-    ) -> some View {
-        let title = WSSTextStrings.text(key)
-        return HStack {
-            Text(title).wupsyFont(.caption)
-            Spacer()
-            WSSNativeSDRColorWell(color: value, title: title) { color in
-                perform { try document.changeText(layer, name: title) { set(&$0, color) } }
-            }.wupsyControlFrame(width: 50, height: 24)
-        }
-    }
-
-    private func change(_ key: String, _ change: @escaping (inout WSSTextLayer) -> Void) {
-        perform {
-            guard document.finishEditing() else { return }
-            try document.changeText(layer, name: WSSTextStrings.text(key), change: change)
-        }
     }
 }
 
