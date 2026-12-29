@@ -126,6 +126,16 @@ struct WSSTextFontPicker: View {
                         spoken = true
                     }
                 }
+                // Family and style are one stored setting.
+                .wssReset(
+                    .init(finishEditing: document.finishEditing, perform: perform),
+                    WSSTextStrings.text("font"), "wss.text.reset.font",
+                    isStandard: text.font == WSSTextLayer.standardFont
+                ) {
+                    try document.changeText(layer, name: WSSTextStrings.text("font")) {
+                        $0.text.font = WSSTextLayer.standardFont
+                    }
+                }
                 Text(WSSTextStrings.text("style")).wupsyFont(.caption)
                 Picker(
                     WSSTextStrings.text("style"),

@@ -13,12 +13,19 @@ struct WSSTrailParameterControls: View {
             error = nil
         } catch { self.error = EditorErrorPresentation.message(error) }
     }
+    private var standard: WSSTrailConfiguration {
+        .standard(canvas: document.state.workingModel.canvas)
+    }
+    private var resets: WSSResets {
+        .init(finishEditing: document.finishEditing, perform: perform)
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(EditorText.effectTrail.text).wupsyFont(.headline)
             if let configuration = document.trailLayer(layer) {
                 if configuration.colorMode == .ageGradient && configuration.colors.count == 2 {
                     ForEach(0..<2, id: \.self) { index in
+                        let fresh = standard.colors[index]
                         ColorPicker(
                             index == 0 ? EditorText.trailColor1.text : EditorText.trailColor2.text,
                             selection: Binding(
@@ -58,6 +65,15 @@ struct WSSTrailParameterControls: View {
                                     color.linearColor, index: index, layer: layer)
                             }
                         }
+                        .wssReset(
+                            resets,
+                            index == 0 ? EditorText.trailColor1.text : EditorText.trailColor2.text,
+                            "wss.trail.reset.color\(index + 1)",
+                            isStandard: configuration.colors[index] == fresh
+                        ) {
+                            guard document.finishParameterInteractions() else { return }
+                            try document.setTrailColor(fresh, index: index, layer: layer)
+                        }
                     }
                 } else {
                     Text(EditorText.trailLegacy.text).wupsyFont(.caption)
@@ -70,18 +86,6 @@ struct WSSTrailParameterControls: View {
                         if parameter == .curveSmoothing {
                             Text(EditorText.trailCurveHelp.text).wupsyFont(.caption)
                                 .foregroundStyle(.secondary)
-                            Button(EditorText.trailCurveReset.text) {
-                                perform {
-                                    try document.setTrail(
-                                        .curveSmoothing,
-                                        value: WSSTrailConfiguration.defaultCurveSmoothing,
-                                        layer: layer)
-                                }
-                            }.disabled(
-                                configuration.curveSmoothing
-                                    == WSSTrailConfiguration.defaultCurveSmoothing
-                            )
-                            .accessibilityIdentifier("wss.trail.curve-reset")
                         }
                         Text(parameter.title).wupsyFont(.caption).foregroundStyle(.secondary)
                         if let value = parameter.value(configuration) {
@@ -125,22 +129,29 @@ struct WSSTrailParameterControls: View {
                                 ) {
                                     try document.setTrail(parameter, value: $0, layer: layer)
                                 }.wupsyControlFrame(width: 85)
+                                    .wssFieldReset(
+                                        resets, parameter.title,
+                                        "wss.trail.reset.\(parameter)",
+                                        isStandard: parameter == .lifetime
+                                            ? configuration.lifetime == standard.lifetime
+                                            : value == parameter.value(standard)
+                                    ) {
+                                        if parameter == .lifetime {
+                                            try document.setTrailLifetime(
+                                                standard.lifetime, layer: layer)
+                                        } else if let value = parameter.value(standard) {
+                                            try document.setTrail(
+                                                parameter, value: value, layer: layer)
+                                        }
+                                    }
                             }
                         } else {
                             Text(EditorText.trailUnlimited.text).wupsyFont(.caption)
                             Button(EditorText.trailLimit.text) {
                                 perform {
-                                    try document.setTrail(
-                                        .length,
-                                        value: min(
-                                            4096,
-                                            max(
-                                                1,
-                                                Float(
-                                                    min(
-                                                        document.state.workingModel.canvas.width,
-                                                        document.state.workingModel.canvas.height))
-                                                    * 0.25)), layer: layer)
+                                    if let length = standard.maxLength {
+                                        try document.setTrail(.length, value: length, layer: layer)
+                                    }
                                 }
                             }
                         }
@@ -160,6 +171,9 @@ struct WSSTrailParameterControls: View {
                     invalid: { WSSTrailAuthoringError.invalid })
             }
             Text(EditorText.trailPreviewHelp.text).wupsyFont(.caption).foregroundStyle(.secondary)
+            WSSEffectResetButton(identifier: "trail", perform: perform) {
+                try document.resetEffect(layer)
+            }
             if let error { Text(error).wupsyFont(.caption).foregroundStyle(.red) }
         }.disabled(document.interactionLocked)
             .onDisappear {

@@ -19,8 +19,6 @@ struct WSSResettableNumber: View {
     let perform: (() throws -> Void) -> Void
     @State private var rejectsDrag = false
     @State private var dragging = false
-    @FocusState private var resetFocused: Bool
-    @State private var focusRequest = 0
     /// Replaced by tests.
     @MainActor static var voiceOverRuns = { NSWorkspace.shared.isVoiceOverEnabled }
 
@@ -35,8 +33,6 @@ struct WSSResettableNumber: View {
         let dash = range.lowerBound < 0 ? "…" : "–"
         let bounds =
             "\(range.lowerBound.formatted())\(dash)\(range.upperBound.formatted())\(suffix)"
-        let resetTitle = String(
-            format: WSSMusicNotesRelief.text("resetValue"), locale: .current, title)
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 VStack(alignment: .leading) {
@@ -46,26 +42,6 @@ struct WSSResettableNumber: View {
                 }
                 .help(help)
                 Spacer()
-                // Keeps its place, so nothing moves while a slider is dragged.
-                Button {
-                    // The button goes away with its focus. A mouse click never had it.
-                    let followed = resetFocused || Self.voiceOverRuns()
-                    perform {
-                        guard finishEditing() else { return }
-                        try set(standard)
-                        if followed { focusRequest += 1 }
-                    }
-                } label: {
-                    Image(systemName: "arrow.counterclockwise")
-                }
-                .buttonStyle(.borderless)
-                .focused($resetFocused)
-                .help(resetTitle)
-                .accessibilityLabel(resetTitle)
-                .accessibilityIdentifier(identifier.group + "reset." + identifier.name)
-                .opacity(value == standard ? 0 : 1)
-                .disabled(value == standard)
-                .accessibilityHidden(value == standard)
                 WSSParameterTextField(
                     value: Float(value), range: Float(range.lowerBound)...Float(range.upperBound),
                     title: "\(title) (\(bounds))", maximumFractionDigits: 3,
@@ -76,8 +52,13 @@ struct WSSResettableNumber: View {
                             show(error)
                             return true
                         }
-                    }, focusRequest: focusRequest, commit: { _ in }
+                    }, commit: { _ in }
                 ).wupsyControlFrame(width: 85)
+                    .wssFieldReset(
+                        .init(finishEditing: finishEditing, perform: perform), title,
+                        identifier.group + "reset." + identifier.name,
+                        isStandard: value == standard
+                    ) { try set(standard) }
             }
             if hasSlider { slider }
         }

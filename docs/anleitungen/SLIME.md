@@ -388,6 +388,15 @@ Turn on **Generate Splashes** (off by default). The switch is only available whi
 
 Splashes are purely decorative: they cause no further hits or waves. They may fly past the edge of the puddle. With frequent drops, not every hit splashes. Waves and splashes are hard to see on very dark or very transparent material. Reactions are weak in very narrow parts of a shape, and waves run straight past holes and bays.
 
+## Reset to defaults
+
+**Reset to Defaults** at the end of the inspector exists for slime and for the slime puddle.
+
+- **Slime:** All settings of all modes go back, including position, size and perspective, and the layer shows the mode of a new layer again. **Seed**, **Cycle Offset**, target puddle, depth target and change points are kept. The drawn path stays stored with its link but is only visible again when you choose **Surface Flow**; it then runs forward.
+- **Slime puddle:** Material, splashes and drain values go back, and the puddle shows the **Generated Shape** again. The **Seed** is kept, and slime layers still hit the puddle. A painted shape and a painted drain stay stored and return with **Custom Shape**. If you painted a shape, position, size and rotation are kept as well, because another frame would distort the painting.
+
+One **⌘Z** undoes it ([details](EDITOR.md#reset-a-whole-effect)).
+
 ## Duplicate, inspect and undo
 
 - **Duplicate:** choose **Duplicate Layer** from the layer’s context menu, or press **⌘D** outside a text field. The copy appears directly above the original in the list and is selected. It has its own settings, but it also takes over **Seed** and **Cycle Offset**, so at first it runs in exact step with the original. Change the cycle offset, the seed (when something varies) or the position. For a puddle, a new seed gives a new shape. A painted mask changes in the copy independently of the original.

@@ -73,6 +73,9 @@ struct WSSDepthControls<Extra: View>: View {
         (_ targets: [(id: WSSLayerID, visible: Bool)], _ target: WSSLayerID?)
             -> Extra
     @State private var error: String?
+    private var resets: WSSResets {
+        .init(finishEditing: document.finishEditing, perform: perform)
+    }
 
     var body: some View {
         let options = document.depthTargetOptions
@@ -100,7 +103,16 @@ struct WSSDepthControls<Extra: View>: View {
                     WSSMusicNotesText.text("depthEnabled"),
                     isOn: Binding(
                         get: { depth.enabled },
-                        set: { value in edit("depthEnabled") { $0.enabled = value } }))
+                        set: { value in edit("depthEnabled") { $0.enabled = value } })
+                )
+                .wssReset(
+                    resets, WSSMusicNotesText.text("depthEnabled"), "wss.depth.reset.enabled",
+                    isStandard: depth.enabled == standard(depth).enabled
+                ) {
+                    try change(WSSMusicNotesText.text("depthEnabled")) {
+                        $0.enabled = standard($0).enabled
+                    }
+                }
                 if depth.enabled {
                     extra(options.map { ($0.id, $0.visible) }, target)
                     if target == nil {
@@ -118,6 +130,14 @@ struct WSSDepthControls<Extra: View>: View {
                     }
                     sidePicker("depthStart", value: depth.start) { side in
                         edit("depthStart") { $0.start = side }
+                    }
+                    .wssReset(
+                        resets, WSSMusicNotesText.text("depthStart"), "wss.depth.reset.start",
+                        isStandard: depth.start == standard(depth).start
+                    ) {
+                        try change(WSSMusicNotesText.text("depthStart")) {
+                            $0.start = standard($0).start
+                        }
                     }
                     note(
                         Self.sectionText(
@@ -149,6 +169,11 @@ struct WSSDepthControls<Extra: View>: View {
             }
             if let error { Text(error).wupsyFont(.caption).foregroundStyle(.red) }
         }
+    }
+
+    /// The image is a link and the change points are drawn by the user: neither has a default.
+    private func standard(_ depth: WSSMusicNotesDepth) -> WSSMusicNotesDepth {
+        .init(target: depth.target)
     }
 
     private func sidePicker(

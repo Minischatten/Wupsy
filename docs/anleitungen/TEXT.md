@@ -140,9 +140,9 @@ For text, the following is different:
 
 ## Reset values
 
-- **One value:** A small button appears next to every number that differs from its default. It resets only that value.
+- **One setting:** A small button appears next to every setting that differs from its default. It resets only that setting ([details](EDITOR.md#reset-single-settings)).
 - **Reset Raised Effect** concerns only this section. Color, gradient, image and motion stay.
-- **Reset to Defaults** concerns the whole layer. Your text, its place and a drawn path are kept. With a [linked path](#link-the-path-with-other-layers), Wupsy asks first.
+- **Reset to Defaults** concerns the whole layer. Your text, its place and a drawn path are kept; the path runs forward again. With a [linked path](#link-the-path-with-other-layers), Wupsy asks first.
 
 You can undo every reset with **⌘Z**.
 

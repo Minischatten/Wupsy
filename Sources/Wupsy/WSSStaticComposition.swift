@@ -23,6 +23,20 @@ enum WSSStaticComposition {
                 node.content = .text(text)
                 return node
             }
+            // Stars and the Milky Way rest at their seeded places, in full brightness and
+            // without shooting stars.
+            if case .starfield(var stars) = layer.content {
+                let still = WSSStarfieldConfiguration()
+                stars.starfield.twinkleEnabled = false
+                stars.starfield.twinkleIntensity = still.twinkleIntensity
+                stars.starfield.twinkleSpeed = still.twinkleSpeed
+                stars.starfield.driftX = 0
+                stars.starfield.driftY = 0
+                stars.starfield.shootingStars = still.shootingStars
+                var node = layer
+                node.content = .starfield(stars)
+                return node
+            }
             // A puddle rests anyway.
             if case .slimePuddle = layer.content { return layer }
             if case .slime(var slime) = layer.content {

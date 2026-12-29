@@ -15,9 +15,7 @@ extension WSSEditorDocument {
     {
         var model = state.workingModel
         guard model.layers.count < 128 else { throw WSSImageImportError.layerLimit }
-        var configuration = WSSBubblesConfiguration()
-        configuration.apply(preset)
-        model.layers.append(.init(content: .bubbles(.init(bubbles: configuration))))
+        model.layers.append(.init(content: .bubbles(.init(bubbles: .standard(preset)))))
         return model
     }
 
@@ -145,6 +143,13 @@ extension WSSEditorDocument {
 }
 
 extension WSSBubblesConfiguration {
+    /// The settings of a new layer with this preset, which a reset restores as well.
+    static func standard(_ preset: MaterialPreset) -> Self {
+        var configuration = Self()
+        configuration.apply(preset)
+        return configuration
+    }
+
     /// The birth region as the rectangle the canvas frame edits; a session-only proxy, not
     /// part of the scene format. Sides beyond the transform's size limit use its scale.
     var regionTransform: WSSSceneDocumentV1.Transform {

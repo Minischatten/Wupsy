@@ -120,9 +120,9 @@ Beide Bilder zählen zum Speicherlimit der Szene. Ist ein Bild zu groß, meldet 
 
 ### Werte zurücksetzen
 
-- **Ein Wert:** Neben jeder Zahl, die vom Standard abweicht, erscheint ein kleiner Knopf, der nur diesen Wert zurücksetzt. Mit der Tastatur oder VoiceOver geht der Fokus danach in das Zahlenfeld dieses Werts.
+- **Eine Einstellung:** Neben jeder Einstellung, die vom Standard abweicht, erscheint ein kleiner Knopf, der nur diese Einstellung zurücksetzt ([Details](EDITOR.de.md#einzelne-einstellungen-zurücksetzen)).
 - **Plastische Wirkung zurücksetzen** stellt alle Werte dieses Bereichs wieder her und entfernt Muster und Musterbild. Farbe, Farbverlauf, Oberfläche und Bewegung bleiben.
-- **Auf Standardwerte zurücksetzen** setzt die ganze Musiknotenebene zurück und entfernt dabei Farbverlauf, Oberfläche und plastische Wirkung.
+- **Auf Standardwerte zurücksetzen** setzt die ganze Musiknotenebene zurück, auch ausgeschaltete Einstellungen und die der anderen Platzierungen, und entfernt dabei Farbverlauf, Oberfläche und plastische Wirkung.
 
 Jedes Zurücksetzen lässt sich mit **Widerrufen** (⌘Z) zurücknehmen.
 
@@ -362,6 +362,6 @@ Anfang und Ende beziehen sich auf die gezeichnete Kurve. Bei **Rückwärts** dur
 - **Der Neustart am Pfadende wirkt abrupt.** Bei einer kurzen Strecke und hohem Tempo kann die Blende kaum zu sehen sein. Senke die **Geschwindigkeit** oder verlängere den Pfad. Bei **Geschlossen** gibt es keine Endblende. Unterschiedliche Tiefen am Anfang und Ende können an der Verbindungsstelle trotzdem einen sichtbaren Wechsel erzeugen.
 - **Das Ziel für den Tiefenwechsel fehlt.** Wähle eine geeignete sichtbare Bildebene. Ist das gewählte Ziel ausgeblendet oder fehlt es, gilt wieder die normale Ebenenreihenfolge. **Tiefenwechsel** und **Perspektive** stehen für einzelne Symbole nicht zur Verfügung.
 - **Eine Note verschwindet beim Drehen kurz.** Bei **Vertikale Achse (2,5D)** ist auch eine plastische Note ohne echte Dicke. Von der Seite gesehen wird sie zu einer Linie.
-- **Du möchtest neu anfangen.** **Auf Standardwerte zurücksetzen** stellt die Vorgaben wieder her und wechselt zu **Linear**. Die gezeichnete Kurve und der Bewegungsrahmen bleiben erhalten. Mit **Sichern** speicherst du deine fertige Szene.
+- **Du möchtest neu anfangen.** **Auf Standardwerte zurücksetzen** stellt die Vorgaben wieder her und wechselt zu **Linear**. Die gezeichnete Kurve und der Bewegungsrahmen bleiben erhalten; die Kurve läuft wieder vorwärts. Mit **Sichern** speicherst du deine fertige Szene.
 
 [Zur deutschen Editor-Anleitung](EDITOR.de.md) · [Technische Dokumentation zum Musiknoten-Effekt](../effects/MUSIC-NOTES.md)

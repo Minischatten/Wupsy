@@ -81,6 +81,10 @@ struct WSSMusicNotesStaffControls: View {
     @State private var error: String?
 
     private var staff: WSSMusicNotesStaff { value.staff ?? .init() }
+    private let standard = WSSMusicNotesStaff()
+    private var resets: WSSResets {
+        .init(finishEditing: document.finishEditing, perform: perform)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -92,6 +96,10 @@ struct WSSMusicNotesStaffControls: View {
                     set: { update("staffEnabled", \.enabled, $0) })
             )
             .accessibilityIdentifier("wss.musicNotes.staff.enabled")
+            .wssReset(
+                resets, WSSMusicNotesText.text("staffEnabled"),
+                "wss.musicNotes.reset.staffEnabled", isStandard: staff.enabled == standard.enabled
+            ) { try restore("staffEnabled", \.enabled) }
             if staff.enabled {
                 field("staffSpacing", \.spacing, range: WSSMusicNotesStaff.spacingRange)
                 field("staffWidth", \.width, range: WSSMusicNotesStaff.widthRange)
@@ -103,6 +111,10 @@ struct WSSMusicNotesStaffControls: View {
                         update("staffColor", \.color, $0)
                     }
                     .wupsyControlFrame(width: 50, height: 24)
+                    .wssFieldReset(
+                        resets, color, "wss.musicNotes.reset.staffColor",
+                        isStandard: staff.color == standard.color
+                    ) { try restore("staffColor", \.color) }
                 }
                 Slider(
                     value: Binding(
@@ -169,6 +181,10 @@ struct WSSMusicNotesStaffControls: View {
         )
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityIdentifier("wss.musicNotes.\(key)")
+        .wssReset(
+            resets, WSSMusicNotesText.text(key), "wss.musicNotes.reset.\(key)",
+            isStandard: staff[keyPath: property] != true
+        ) { try restore(key, property) }
     }
 
     private func field(
@@ -193,6 +209,18 @@ struct WSSMusicNotesStaffControls: View {
             }
             .wupsyControlFrame(width: 100)
             .accessibilityIdentifier("wss.musicNotes.\(key)")
+            .wssFieldReset(
+                resets, title, "wss.musicNotes.reset.\(key)",
+                isStandard: staff[keyPath: property] == standard[keyPath: property]
+            ) { try restore(key, property) }
+        }
+    }
+
+    private func restore<T>(
+        _ key: String, _ property: WritableKeyPath<WSSMusicNotesStaff, T>
+    ) throws {
+        try document.changeMusicNotesStaff(layer, name: WSSMusicNotesText.text(key)) {
+            $0[keyPath: property] = standard[keyPath: property]
         }
     }
 

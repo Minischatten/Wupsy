@@ -1,5 +1,7 @@
 # Clouds
 
+Extent and kept content of "Reset to Defaults": [Common rules](COMMON.md#whole-effect).
+
 Model defaults describe native constructors; required JSON fields must still be supplied. Slider ranges may be narrower than valid stored ranges.
 
 See [shared image coordinates, validation and stacks](COMMON.md), [scene assets and mask descriptors](../formats/WSS-SCENE-FORMAT.md#asset-and-resource-boundary) and [editor workflows](../anleitungen/EDITOR.md).

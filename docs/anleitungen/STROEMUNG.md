@@ -44,6 +44,10 @@ Die folgenden Werte sind Vorschläge innerhalb der zulässigen Bereiche. Passe s
 3. Probiere **Geschwindigkeit** um `30` und **Stärke** um `10` und prüfe die **Live-Vorschau**.
 4. Erhöhe **Randberuhigung (px)**, wenn sich die äußeren Bildränder bewegen. Sie schützt nur die Ränder des Bildes. Ein Ufer innerhalb des Bildes bleibt ruhig, weil du es nicht bemalt hast. Bewegt sich das Ufer trotzdem, radiere die Striche in seiner Nähe mit der **Wahltaste**.
 
+## Auf Standardwerte zurücksetzen
+
+**Auf Standardwerte zurücksetzen** am Ende des Inspektors setzt Geschwindigkeit, Stärke und Randberuhigung zurück. Die gemalten Richtungen bleiben. Ein **⌘Z** nimmt es zurück ([Details](EDITOR.de.md#einen-ganzen-effekt-zurücksetzen)).
+
 ## Grenzen und Wissenswertes
 
 - Die gemalten Richtungen werden mit deinem Hintergrundbild gesichert und gehören einer duplizierten Ebene gemeinsam, bis du sie änderst.

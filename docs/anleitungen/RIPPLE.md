@@ -50,6 +50,10 @@ The values below are suggestions within the allowed ranges. Adjust them to your 
 3. Click **Brush** and paint the water only. Keep the brush soft near the bridge pillars.
 4. In **Live Preview**, raise **Amplitude** slowly until the water looks alive but the pillars stay calm.
 
+## Reset to defaults
+
+**Reset to Defaults** at the end of the inspector resets all values of this ripple effect, including the advanced ones. The mask and the **Seed** are kept, and so are the other effects of the image. One **⌘Z** undoes it ([details](EDITOR.md#reset-a-whole-effect)).
+
 ## Limits and good to know
 
 - Ripple, Clouds and Flow share the effect limits: up to 32 effects per image layer and 256 effect passes per wallpaper. Hidden layers count.

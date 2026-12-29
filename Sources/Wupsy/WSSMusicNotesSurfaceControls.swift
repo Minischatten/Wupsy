@@ -49,6 +49,9 @@ struct WSSMusicNotesSurfaceControls: View {
     var initiallyExpanded = false
     @State private var rejectsDrag = false
     @State private var error: Error?
+    private var resets: WSSResets {
+        .init(finishEditing: document.finishEditing, perform: perform)
+    }
     private var subject: WSSMaterialSubject {
         document.materialLayer(layer)?.materialSubject ?? .notes
     }
@@ -68,12 +71,16 @@ struct WSSMusicNotesSurfaceControls: View {
                                 layer, name: Surface.text("remove"))
                         }
                     }
+                    let standard = Surface(image: surface.image)
                     Toggle(Surface.text("enabled"), isOn: binding(surface, \.enabled, "toggle"))
-                    picker("mode", Surface.Mode.allCases, binding(surface, \.mode, "changeMode"))
-                    intensity(surface.intensity * 100)
+                        .wssReset(
+                            resets, Surface.text("enabled"), "wss.musicNotes.surface.reset.enabled",
+                            isStandard: surface.enabled == standard.enabled
+                        ) { try restore(\.enabled, standard, "toggle") }
+                    picker("mode", Surface.Mode.allCases, surface, \.mode, "changeMode")
+                    intensity(surface.intensity * 100, standard: standard.intensity * 100)
                     picker(
-                        "mapping", Surface.Mapping.allCases,
-                        binding(surface, \.mapping, "changeMapping"))
+                        "mapping", Surface.Mapping.allCases, surface, \.mapping, "changeMapping")
                     ForEach(Surface.Parameter.allCases, id: \.self) { number($0, surface) }
                     if document.textLayer(layer) != nil {
                         WSSTextAreaPicker(
@@ -110,16 +117,30 @@ struct WSSMusicNotesSurfaceControls: View {
             })
     }
 
+    private func restore<T>(
+        _ key: WritableKeyPath<Surface, T>, _ standard: Surface, _ action: String
+    ) throws {
+        try document.changeMusicNotesSurface(layer, name: Surface.text(action)) {
+            $0[keyPath: key] = standard[keyPath: key]
+        }
+    }
+
     private func picker<T: RawRepresentable & Hashable>(
-        _ key: String, _ options: [T], _ selection: Binding<T>
+        _ key: String, _ options: [T], _ surface: Surface,
+        _ property: WritableKeyPath<Surface, T>, _ action: String
     ) -> some View where T.RawValue == String {
-        VStack(alignment: .leading, spacing: 3) {
+        let standard = Surface(image: surface.image)
+        return VStack(alignment: .leading, spacing: 3) {
             Text(Surface.text(key)).wupsyFont(.caption)
-            Picker(Surface.text(key), selection: selection) {
+            Picker(Surface.text(key), selection: binding(surface, property, action)) {
                 ForEach(options, id: \.self) { option in
                     Text(Surface.text(option.rawValue)).tag(option)
                 }
             }.labelsHidden().frame(maxWidth: .infinity)
+                .wssReset(
+                    resets, Surface.text(key), "wss.musicNotes.surface.reset." + key,
+                    isStandard: surface[keyPath: property] == standard[keyPath: property]
+                ) { try restore(property, standard, action) }
         }
     }
 
@@ -141,7 +162,7 @@ struct WSSMusicNotesSurfaceControls: View {
             finishEditing: document.finishEditing, perform: perform)
     }
 
-    private func intensity(_ percent: Double) -> some View {
+    private func intensity(_ percent: Double, standard: Double) -> some View {
         let title = Surface.text("intensity") + " (%)"
         return VStack(alignment: .leading, spacing: 4) {
             HStack {
@@ -153,6 +174,10 @@ struct WSSMusicNotesSurfaceControls: View {
                     commitExact: { try document.setMusicNotesIntensity(layer, percent: $0) },
                     commit: { _ in }
                 ).wupsyControlFrame(width: 85)
+                    .wssFieldReset(
+                        resets, title, "wss.musicNotes.surface.reset.intensity",
+                        isStandard: percent == standard
+                    ) { try document.setMusicNotesIntensity(layer, percent: standard) }
             }
             Slider(
                 value: Binding(

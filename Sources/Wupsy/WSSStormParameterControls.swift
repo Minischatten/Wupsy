@@ -7,6 +7,12 @@ struct WSSStormParameterControls: View {
     @State private var name = ""
     @State private var error: String?
     @State private var colorEnd: Task<Void, Never>?
+    private var standard: WSSStormConfiguration {
+        .standard(canvas: document.state.workingModel.canvas)
+    }
+    private var resets: WSSResets {
+        .init(finishEditing: document.finishEditing, perform: perform)
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(WSSStormText.title).wupsyFont(.headline)
@@ -22,7 +28,12 @@ struct WSSStormParameterControls: View {
                         get: { storm.storm.boltEnabled },
                         set: { value in
                             perform { try document.setStormBoltEnabled(value, layer: layer) }
-                        }))
+                        })
+                )
+                .wssReset(
+                    resets, WSSStormText.boltEnabled, "wss.storm.reset.boltEnabled",
+                    isStandard: storm.storm.boltEnabled == standard.boltEnabled
+                ) { try document.setStormBoltEnabled(standard.boltEnabled, layer: layer) }
                 colorPicker(storm.storm, role: .bolt)
                 ForEach(
                     WSSStormParameter.allCases.filter { ![.red, .green, .blue].contains($0) },
@@ -57,6 +68,15 @@ struct WSSStormParameterControls: View {
                                         parameter, value: Double($0), layer: layer)
                                 }
                             ).wupsyControlFrame(width: 110)
+                                .wssFieldReset(
+                                    resets, parameter.title,
+                                    "wss.storm.reset." + parameter.rawValue,
+                                    isStandard: parameter.value(storm.storm)
+                                        == parameter.value(standard)
+                                ) {
+                                    try document.setStorm(
+                                        parameter, value: parameter.value(standard), layer: layer)
+                                }
                         }
                     }
                 }
@@ -69,7 +89,15 @@ struct WSSStormParameterControls: View {
                             perform {
                                 try document.setStormIlluminationEnabled(value, layer: layer)
                             }
-                        }))
+                        })
+                )
+                .wssReset(
+                    resets, WSSStormText.lightEnabled, "wss.storm.reset.lightEnabled",
+                    isStandard: storm.storm.illumination.enabled == standard.illumination.enabled
+                ) {
+                    try document.setStormIlluminationEnabled(
+                        standard.illumination.enabled, layer: layer)
+                }
                 colorPicker(storm.storm, role: .illumination)
                 ForEach(WSSStormIlluminationParameter.allCases, id: \.self) { parameter in
                     HStack {
@@ -91,10 +119,23 @@ struct WSSStormParameterControls: View {
                                     parameter, value: Double($0), layer: layer)
                             }
                         ).wupsyControlFrame(width: 110)
+                            .wssFieldReset(
+                                resets, parameter.title,
+                                "wss.storm.reset.light.\(parameter.rawValue)",
+                                isStandard: parameter.value(storm.storm.illumination)
+                                    == parameter.value(standard.illumination)
+                            ) {
+                                try document.setStormIllumination(
+                                    parameter, value: parameter.value(standard.illumination),
+                                    layer: layer)
+                            }
                     }
                 }
                 Text(WSSStormText.lightHelp).wupsyFont(.caption).foregroundStyle(.secondary)
                 Text(WSSStormText.help).wupsyFont(.caption).foregroundStyle(.secondary)
+            }
+            WSSEffectResetButton(identifier: "storm", perform: perform) {
+                try document.resetEffect(layer)
             }
             if let error { Text(error).wupsyFont(.caption).foregroundStyle(.red) }
         }
@@ -121,20 +162,17 @@ struct WSSStormParameterControls: View {
         } catch { self.error = EditorErrorPresentation.message(error) }
     }
     private func colorPicker(_ c: WSSStormConfiguration, role: WSSStormColorRole) -> some View {
+        let title = role == .bolt ? WSSStormText.color : WSSStormText.lightColor
+        let fresh = Self.stored(standard, role: role)
         let color =
             role == .bolt
             ? WSSTrailColor(r: Float(c.red), g: Float(c.green), b: Float(c.blue))
             : WSSTrailColor(
                 r: Float(c.illumination.red), g: Float(c.illumination.green),
                 b: Float(c.illumination.blue))
-        let stored =
-            role == .bolt
-            ? WSSClipboardColor(space: .linearSRGB, red: c.red, green: c.green, blue: c.blue)
-            : WSSClipboardColor(
-                space: .linearSRGB, red: c.illumination.red, green: c.illumination.green,
-                blue: c.illumination.blue)
+        let stored = Self.stored(c, role: role)
         return ColorPicker(
-            role == .bolt ? WSSStormText.color : WSSStormText.lightColor,
+            title,
             selection: Binding(
                 get: { Color(nsColor: WSSTrailColorAdapter.system(color)) },
                 set: { value in
@@ -156,6 +194,20 @@ struct WSSStormParameterControls: View {
         .wssColorClipboard(stored) { value in
             perform { try document.pasteStormColor(value, layer: layer, role: role) }
         }
+        .wssReset(
+            resets, title,
+            role == .bolt ? "wss.storm.reset.color" : "wss.storm.reset.lightColor",
+            isStandard: stored == fresh
+        ) { try document.pasteStormColor(fresh, layer: layer, role: role) }
+    }
+    private static func stored(_ c: WSSStormConfiguration, role: WSSStormColorRole)
+        -> WSSClipboardColor
+    {
+        role == .bolt
+            ? .init(space: .linearSRGB, red: c.red, green: c.green, blue: c.blue)
+            : .init(
+                space: .linearSRGB, red: c.illumination.red, green: c.illumination.green,
+                blue: c.illumination.blue)
     }
     private func rename() {
         do {

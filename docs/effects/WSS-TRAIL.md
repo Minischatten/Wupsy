@@ -1,5 +1,7 @@
 # Native WSS cursor trail
 
+Extent and kept content of "Reset to Defaults": [Common rules](COMMON.md#whole-effect).
+
 The native, texture-free cursorTrail layer is editable in Wupsy. Its mathematical geometry and historical provenance limits are described in [the curve contract](../CURSOR-TRAIL-CURVES.md). No reference images, video pixels, captured pointer tracks or external curve implementation are included.
 
 ## Parameter contract
@@ -13,7 +15,7 @@ It is used directly by the cursorTrail scene-layer grammar. All parameters are r
 | colors | 1–16 explicit linear RGB colors, components 0…1; uniformly spaced palette stops |
 | colorMode | sampleRandom: seeded scalar per emitted point, linearly sampled palette; ageGradient: palette sampled at age/lifetime |
 | width | full geometric ribbon width in logical canvas pixels; 0 < width ≤ 256 |
-| curveSmoothing | optional on input; finite Float 0…0.5, absent defaults to 0.15; UI: Kurvenauslenkung / Curve amount; reset to 0.15 |
+| curveSmoothing | optional on input; finite Float 0…0.5, absent defaults to 0.15; UI: Kurvenauslenkung / Curve amount; [reset button](COMMON.md#reset-to-defaults) |
 | maxLength | optional finite Float spatial history limit, >0…16384 logical canvas pixels; absent means unlimited; null rejected |
 | lifetime | seconds, 0 < lifetime ≤ 10 |
 | emissionRate | samples per active second, 1…512; subject to the scene-wide budget below |

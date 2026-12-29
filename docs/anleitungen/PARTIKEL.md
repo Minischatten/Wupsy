@@ -72,6 +72,10 @@ Aktiviere **Tiefenwechsel**. Wähle für eine Linie oder Kurve eine sichtbare Bi
 
 Der Mittelpunkt entscheidet für den ganzen Partikel samt Halo. Das Band wechselt genau an der Marke. Durch transparente Bildteile bleibt auch der hintere Abschnitt sichtbar. Fehlt ein geeignetes Ziel, gilt die Ebenenreihenfolge.
 
+## Auf Standardwerte zurücksetzen
+
+**Auf Standardwerte zurücksetzen** am Ende des Inspektors setzt alle Einstellungen der Partikelebene zurück und entfernt Farbverlauf, Lichtband und Perspektive. Die **Quellenart** und der **Seed** bleiben. Rechteck, Linie und Punkt kehren an ihren Anfangsplatz zurück. Eine gezeichnete Kurve bleibt mit Rahmen und Verknüpfung unverändert und läuft wieder vorwärts. Beim Tiefenwechsel bleiben Zielbild und Wechselpunkte. Ein **⌘Z** nimmt es zurück ([Details](EDITOR.de.md#einen-ganzen-effekt-zurücksetzen)).
+
 ## Grenzen und praktische Hinweise
 
 Pro Szene sind acht Partikelebenen und 4.096 Partikel möglich, auch ausgeblendete zählen. Wupsy schätzt die Summe der Zeichenflächen aller Partikel großzügig ab. Die Grenze liegt bei 24 Millionen quadratischen Szenenpixeln. Überlappungen zählen mehrfach. Große Sterne, Größenvariation, Halos und vergrößernde Perspektive verbrauchen besonders viel Fläche. Verringere bei einer Ablehnung zuerst Halogröße, Größe oder Anzahl.

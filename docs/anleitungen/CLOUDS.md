@@ -40,6 +40,10 @@ The values below are suggestions within the allowed ranges. Adjust them to your 
 3. Set **Horizontal speed (px/s)** to `10` and **Vertical speed (px/s)** to `0`.
 4. Set **Intensity** to about `0.4` and **Density** to about `0.5`, then adjust **Primary scale** until the clouds suit the picture. Check **Live Preview**.
 
+## Reset to defaults
+
+**Reset to Defaults** at the end of the inspector resets all values of this clouds effect. The mask and the **Seed** are kept, and so are the other effects of the image. A second cloud field from an older wallpaper is removed, because new clouds have none. One **⌘Z** undoes it ([details](EDITOR.md#reset-a-whole-effect)).
+
 ## Limits and good to know
 
 - Clouds, Ripple and Flow share the effect limits: up to 32 effects per image layer and 256 effect passes per wallpaper. Hidden layers count.

@@ -68,6 +68,10 @@ Die folgenden Werte sind Vorschläge innerhalb der zulässigen Bereiche. Passe s
 
 Wiederholte Blitze und eine starke Beleuchtung des ganzen Hintergrundbilds können unangenehm sein, besonders für Menschen, die empfindlich auf Lichtblitze reagieren. Wähle einen langen **Ereignisabstand (s)**, eine niedrige **Lichtintensität (EV)** und wenige Blitze unter **Aufflackern (1–3)**, oder schalte die **Gewitterbeleuchtung** aus. Wupsy prüft den Effekt nicht auf Lichtempfindlichkeit.
 
+## Auf Standardwerte zurücksetzen
+
+**Auf Standardwerte zurücksetzen** am Ende des Inspektors setzt Blitz, Rhythmus und Gewitterbeleuchtung samt Position zurück, auch wenn sie ausgeschaltet sind. Der **Seed** und der Ebenenname bleiben. Ein **⌘Z** nimmt es zurück ([Details](EDITOR.de.md#einen-ganzen-effekt-zurücksetzen)).
+
 ## Grenzen und Wissenswertes
 
 - Ein Hintergrundbild kann bis zu **8 Gewitterebenen** haben, ausgeblendete eingeschlossen.

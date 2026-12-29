@@ -18,6 +18,11 @@ struct WSSPerspectiveControls<Extra: View>: View {
     /// Shown below the shared controls while perspective is enabled.
     @ViewBuilder var extra: Extra
 
+    private let standard = WSSPathPerspective()
+    private var resets: WSSResets {
+        .init(finishEditing: document.finishEditing, perform: perform)
+    }
+
     private func text(_ key: String) -> String { WSSMusicNotesText.text(key) }
 
     var body: some View {
@@ -41,9 +46,13 @@ struct WSSPerspectiveControls<Extra: View>: View {
                         })
                 )
                 .accessibilityIdentifier(identifier + ".enabled")
+                .wssReset(
+                    resets, title, identifier + ".reset.enabled",
+                    isStandard: perspective.enabled == standard.enabled
+                ) { try change(title) { $0.enabled = standard.enabled } }
                 if perspective.enabled {
-                    field("perspectiveStart", perspective.start) { $0.start = $1 }
-                    field("perspectiveEnd", perspective.end) { $0.end = $1 }
+                    field("perspectiveStart", \.start)
+                    field("perspectiveEnd", \.end)
                     Button(text("perspectiveSwap")) {
                         perform {
                             guard document.finishEditing() else { return }
@@ -59,8 +68,9 @@ struct WSSPerspectiveControls<Extra: View>: View {
     }
 
     private func field(
-        _ key: String, _ value: Float, set: @escaping (inout WSSPathPerspective, Float) -> Void
+        _ key: String, _ property: WritableKeyPath<WSSPathPerspective, Float>
     ) -> some View {
+        let value = perspective[keyPath: property]
         let title = text(key)
         return HStack {
             Text(title).wupsyFont(.caption)
@@ -75,8 +85,19 @@ struct WSSPerspectiveControls<Extra: View>: View {
                     }
                 }
             ) { next in
-                try change(title) { set(&$0, next) }
+                try change(title) { $0[keyPath: property] = next }
             }.wupsyControlFrame(width: 100)
+                .wssFieldReset(
+                    resets, title, identifier + ".reset." + key,
+                    isStandard: value == standard[keyPath: property]
+                ) {
+                    do {
+                        try change(title) { $0[keyPath: property] = standard[keyPath: property] }
+                    } catch {
+                        guard let refused else { throw error }
+                        refused(error)
+                    }
+                }
         }
     }
 }

@@ -317,6 +317,10 @@ struct WSSMusicNotesReliefControls: View {
     @State private var error: Error?
     @State private var choosingPicture = false
 
+    private let standard = Relief()
+    private var resets: WSSResets {
+        .init(finishEditing: document.finishEditing, perform: perform)
+    }
     private var current: (any WSSMaterialLayer)? { document.materialLayer(layer) }
     private var subject: WSSMaterialSubject { current?.materialSubject ?? .notes }
 
@@ -428,6 +432,10 @@ struct WSSMusicNotesReliefControls: View {
         }
         .labelsHidden().frame(maxWidth: .infinity)
         .accessibilityIdentifier("wss.musicNotes.relief.profile")
+        .wssReset(
+            resets, subject.relief("profile"), "wss.musicNotes.relief.reset.profile",
+            isStandard: relief.profile == standard.profile
+        ) { try change("profile") { $0.choose(standard.profile) } }
     }
 
     @ViewBuilder private func clef(_ relief: Relief) -> some View {
@@ -441,6 +449,10 @@ struct WSSMusicNotesReliefControls: View {
         .help(subject.relief("clefHelp"))
         .accessibilityHint(subject.relief("clefHelp"))
         .accessibilityIdentifier("wss.musicNotes.relief.clef")
+        .wssReset(
+            resets, subject.relief("clef"), "wss.musicNotes.relief.reset.clef",
+            isStandard: relief.clef == standard.clef
+        ) { try change("clef") { $0.clef = standard.clef } }
     }
 
     @ViewBuilder private func pattern(_ value: any WSSMaterialLayer, _ relief: Relief) -> some View
@@ -468,6 +480,10 @@ struct WSSMusicNotesReliefControls: View {
             .labelsHidden().frame(maxWidth: .infinity)
             .accessibilityIdentifier("wss.musicNotes.relief.patternKind")
             .noteTexturePicker(isPresented: $choosingPicture, select: choosePicture)
+            .wssReset(
+                resets, subject.relief("patternKind"), "wss.musicNotes.relief.reset.patternKind",
+                isStandard: pattern.kind == WSSReliefPattern().kind
+            ) { try change("patternKind") { $0.pattern?.choose(WSSReliefPattern().kind) } }
             if pattern.kind == .custom {
                 picture(pattern)
             } else {
@@ -520,7 +536,9 @@ struct WSSMusicNotesReliefControls: View {
             }
             .accessibilityIdentifier("wss.musicNotes.relief.removePicture")
             hint("pictureHint")
-            form(picture.form) { $0.pattern?.picture?.form = $1 }
+            form(picture.form, standard: WSSReliefPattern.Picture.standardForm) {
+                $0.pattern?.picture?.form = $1
+            }
             if let relief = current?.sharedRelief {
                 number(.pictureStrength, relief)
                 number(.pictureSize, relief)
@@ -538,7 +556,7 @@ struct WSSMusicNotesReliefControls: View {
     }
 
     @ViewBuilder private func form(
-        _ value: WSSReliefPattern.Form,
+        _ value: WSSReliefPattern.Form, standard: WSSReliefPattern.Form,
         set: @escaping (inout Relief, WSSReliefPattern.Form) -> Void
     ) -> some View {
         caption("patternForm")
@@ -553,6 +571,10 @@ struct WSSMusicNotesReliefControls: View {
         .help(subject.relief("patternFormHelp"))
         .accessibilityHint(subject.relief("patternFormHelp"))
         .accessibilityIdentifier("wss.musicNotes.relief.patternForm")
+        .wssReset(
+            resets, subject.relief("patternForm"), "wss.musicNotes.relief.reset.patternForm",
+            isStandard: value == standard
+        ) { try change("patternForm") { set(&$0, standard) } }
     }
 
     @ViewBuilder private func presets(
@@ -567,7 +589,7 @@ struct WSSMusicNotesReliefControls: View {
                     .accessibilityIdentifier(
                         "wss.musicNotes.relief." + (ready ? "imageHint" : "imageMissing"))
             }
-            form(pattern.form) { $0.pattern?.form = $1 }
+            form(pattern.form, standard: pattern.kind.defaults.form) { $0.pattern?.form = $1 }
             number(.patternStrength, relief)
             if pattern.kind.hasGeometry {
                 number(.patternSize, relief)
@@ -625,7 +647,8 @@ struct WSSMusicNotesReliefControls: View {
     private func toggle(
         _ key: String, get: @escaping (Relief) -> Bool, set: @escaping (Bool) throws -> Void
     ) -> some View {
-        Toggle(
+        let shown = current?.sharedRelief.map(get) ?? false
+        return Toggle(
             subject.relief(key),
             isOn: Binding(
                 get: { current?.sharedRelief.map(get) ?? false },
@@ -641,6 +664,10 @@ struct WSSMusicNotesReliefControls: View {
         .help(subject.relief(key + "Help"))
         .accessibilityHint(subject.relief(key + "Help"))
         .accessibilityIdentifier("wss.musicNotes.relief." + key)
+        // Off in a new layer. The settings below keep their values.
+        .wssReset(
+            resets, subject.relief(key), "wss.musicNotes.relief.reset." + key, isStandard: !shown
+        ) { try set(false) }
     }
 
     private func choice<T: Equatable>(

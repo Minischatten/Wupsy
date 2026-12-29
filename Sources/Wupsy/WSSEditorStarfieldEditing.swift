@@ -1,5 +1,15 @@
 import Foundation
 
+extension WSSStarfieldConfiguration {
+    /// The settings of a new layer on this canvas, which a reset restores as well.
+    static func standard(canvas: WSSSceneDocumentV1.Canvas) -> Self {
+        var configuration = Self()
+        configuration.width = Double(canvas.width)
+        configuration.height = Double(canvas.height)
+        return configuration
+    }
+}
+
 extension WSSEditorDocument {
     func starfieldLayer(_ id: WSSLayerID) -> WSSStarfieldLayer? {
         guard let index = identity.layers.firstIndex(where: { $0.id == id }),
@@ -27,10 +37,8 @@ extension WSSEditorDocument {
     func modelAddingStarfield() throws -> WSSSceneDocumentV1 {
         var model = state.workingModel
         guard model.layers.count < 128 else { throw WSSImageImportError.layerLimit }
-        var c = WSSStarfieldConfiguration()
-        c.width = Double(model.canvas.width)
-        c.height = Double(model.canvas.height)
-        model.layers.append(.init(content: .starfield(.init(starfield: c))))
+        model.layers.append(
+            .init(content: .starfield(.init(starfield: .standard(canvas: model.canvas)))))
         _ = try model.explainingLimits { try model.encoded() }
         return model
     }

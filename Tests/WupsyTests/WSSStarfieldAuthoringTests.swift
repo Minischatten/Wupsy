@@ -38,8 +38,8 @@ import XCTest
         let reopened = try await WSSEditorProjectLoader().load(doc.project.handle.wallpaper)
         XCTAssertEqual(reopened.document, snapshot)
         XCTAssertNil(doc.starfieldColorDrag)
-        XCTAssertTrue(
-            WSSStaticComposition.model(snapshot).layers.allSatisfy { $0.imageTransform != nil })
+        // The canvas shows the same stars at rest.
+        XCTAssertEqual(doc.canvasModel.layers.last, snapshot.layers.last)
     }
     func testRepeatedColorsReachHostedPreviewAndMetal() async throws {
         let id = try XCTUnwrap(doc.selection?.layer)

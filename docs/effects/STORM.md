@@ -1,5 +1,7 @@
 # Storm: native lightning and global illumination
 
+Extent and kept content of "Reset to Defaults": [Common rules](COMMON.md#whole-effect).
+
 Original Swift/Metal implementation developed for Wupsy from the requested visual
 requirements. No Blender/Geometry Nodes implementation, shader or asset is used.
 No runtime dependencies or image resources are required.

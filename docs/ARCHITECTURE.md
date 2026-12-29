@@ -1309,10 +1309,30 @@ the preview. Three gaps are closed in `WSSEditorNativeWindow` and `WSSLayerVisib
 With macOS keyboard navigation off, the stops stay the list, the canvas and the text fields. With it on, the
 canvas has two stops: the SwiftUI wrapper and the native view.
 
-`WSSResettableNumber` moves the keyboard focus to its number field after a reset, because the button disappears.
-This happens when the button had the keyboard focus or VoiceOver runs, not after an ordinary mouse click.
+A reset button disappears with its focus, so the focus moves to the number field, color, picker or switch it belongs
+to. This happens when the button had the keyboard focus or VoiceOver runs, not after an ordinary mouse click.
 `WSSEditorKeyboardNavigationTests` send real Tab events. They run inside `NSApp.run` and replace the answers
 about the active app, the key window and the keyboard navigation setting.
+
+## Editor resets
+
+`WSSReset.swift` holds the button of single settings: `wssReset` after pickers and switches, `wssFieldReset` before
+number fields and colors. It keeps its place while hidden. Pressing it commits or rejects the open draft first, stores
+the default in one mutation and lets the inspector show its messages. `WSSResettableNumber` uses it for its numbers.
+
+Every button compares with the definition that also creates a new layer, for example
+`WSSRainEffect.standard(canvas:)`, `WSSBubblesConfiguration.standard(_:)` or `WSSAddableEffect.standard(_:)`. Do not
+write a default into an inspector. A new setting needs a button or an entry in the
+[list of exceptions](effects/COMMON.md#reset-to-defaults), and the global reset of its effect must cover it.
+
+`WSSLayerReset.swift` holds the reset of whole effects. A `restored` function per effect starts with the same definition
+and takes over only the [content to keep](effects/COMMON.md#whole-effect); it never runs the single buttons.
+`resetEffect(_:)`, `resetImageEffect(_:of:)` and `resetImageRotation(_:)` install the result in one mutation.
+Fog, Music Notes and Text keep their own functions. A new stored setting is covered without further work; new content
+of the user has to be taken over in `restored`.
+
+`WSSInspectorResetTests` opens every inspector, presses every button and compares the stored layer value by value. A
+stored value that no button restores fails unless the test names it.
 
 ## Editor sliders
 

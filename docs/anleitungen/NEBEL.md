@@ -13,7 +13,7 @@ Nebel ist eine Ebene aus ziehendem Dunst. Lege sie zwischen zwei Bildebenen, dan
 
 Nebel ohne Maske zeigt beim Auswählen eine Überlagerung mit voller Deckung, ohne eine Maske anzulegen. Der erste Strich beginnt bei voller Deckung, und nur ein Strich, der die Deckung ändert, erzeugt eine Maske. Nach **Maske entfernen** ist diese Ansicht wieder da.
 
-Das Menü **Maske** bietet Importieren, Füllen, Leeren und Entfernen der Maske. **Auf Standardwerte zurücksetzen** setzt die Nebelparameter zurück und erhält die Maske.
+Das Menü **Maske** bietet Importieren, Füllen, Leeren und Entfernen der Maske. **Auf Standardwerte zurücksetzen** setzt alle Nebelparameter zurück und erhält die Maske. Eine einzelne Einstellung hat einen eigenen kleinen [Knopf zum Zurücksetzen](EDITOR.de.md#einzelne-einstellungen-zurücksetzen).
 
 ## Die Lage in der Ebenenreihenfolge wählen
 

@@ -1,5 +1,7 @@
 # Slime
 
+Extent and kept content of "Reset to Defaults": [Common rules](COMMON.md#whole-effect).
+
 Slime is a sortable native WSS layer. The hanging filament stretches, releases
 one drop per cycle, and retracts to its anchor. Direct Drop grows and releases
 one drop from the same kind of anchor without forming a long filament.

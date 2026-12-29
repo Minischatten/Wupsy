@@ -388,6 +388,15 @@ Schalte **Spritzer erzeugen** ein (Vorgabe: aus). Den Schalter gibt es nur bei e
 
 Spritzer sind reine Zierde: Sie lösen keine weiteren Treffer oder Wellen aus. Sie dürfen über den Pfützenrand hinausfliegen. Bei dichtem Tropfen spritzt nicht jeder Treffer. Auf sehr dunklem oder stark durchsichtigem Material sind Wellen und Spritzer schwer zu erkennen. In sehr schmalen Teilen einer Form fallen Reaktionen schwach aus, und Wellen laufen auch an Löchern und Buchten geradlinig vorbei.
 
+## Auf Standardwerte zurücksetzen
+
+**Auf Standardwerte zurücksetzen** am Ende des Inspektors gibt es für Schleim und für die Schleimpfütze.
+
+- **Schleim:** Alle Einstellungen aller Modi kehren zurück, auch Position, Größe und Perspektive, und die Ebene zeigt wieder den Modus einer neuen Ebene. **Seed**, **Zyklusversatz**, Zielpfütze, Tiefenziel und Wechselpunkte bleiben. Der gezeichnete Pfad bleibt samt Verknüpfung gespeichert, ist aber erst wieder sichtbar, wenn du **Oberflächenfluss** wählst; er läuft dann vorwärts.
+- **Schleimpfütze:** Material, Spritzer und Abflusswerte kehren zurück, und die Pfütze zeigt wieder die **Generierte Form**. Der **Seed** bleibt, und Schleimebenen treffen sie weiterhin. Eine gemalte Form und ein gemalter Abfluss bleiben gespeichert und kommen mit **Individuelle Form** zurück. Hast du eine Form gemalt, bleiben auch Position, Größe und Drehung, denn ein anderer Rahmen würde die Malerei verzerren.
+
+Ein **⌘Z** nimmt es zurück ([Details](EDITOR.de.md#einen-ganzen-effekt-zurücksetzen)).
+
 ## Ebenen duplizieren, prüfen und Änderungen zurücknehmen
 
 - **Duplizieren:** Wähle im Kontextmenü der Ebene **Ebene duplizieren** oder drücke **⌘D** außerhalb eines Textfelds. Die Kopie erscheint in der Liste direkt über dem Original und ist ausgewählt. Sie hat eigene Einstellungen. Sie übernimmt aber auch **Seed** und **Zyklusversatz** und läuft deshalb zunächst deckungsgleich. Ändere den Zyklusversatz, den Seed (bei Variation) oder die Position. Bei einer Pfütze ergibt ein neuer Seed eine andere Form. Eine gemalte Maske ändert sich in der Kopie unabhängig vom Original.

@@ -384,6 +384,97 @@ import XCTest
         XCTAssertEqual(try XCTUnwrap(doc.musicNotesLayer(id)?.relief?.gloss), 0.12, accuracy: 1e-9)
     }
 
+    /// Menus, switches and colors get the focus of their reset button like numbers.
+    func testTheKeyboardResetMovesTheFocusToEveryKindOfControl() throws {
+        try run(theKeyboardResetMovesTheFocusToEveryKindOfControl)
+    }
+    private func theKeyboardResetMovesTheFocusToEveryKindOfControl() async throws {
+        try doc.changeMusicNotesRelief(id, name: "Change") {
+            $0.profile = .bevel
+            $0.outline = .init()
+            $0.outline?.enabled = true
+        }
+        try doc.changeMusicNotesPlacement(id, name: "Change") {
+            $0.notes.color = .init(red: 0.1, green: 0.2, blue: 0.3)
+        }
+        try await open()
+        for (reset, control) in [
+            ("wss.musicNotes.relief.reset.profile", "wss.musicNotes.relief.profile"),
+            ("wss.musicNotes.relief.reset.outline", "wss.musicNotes.relief.outline"),
+            ("wss.musicNotes.reset.color", nil),
+        ] as [(String, String?)] {
+            // A color has no identifier of its own; its well has the focus.
+            func reached() throws -> Bool {
+                guard let control else { return focused is NSColorWell }
+                return isFocused(try XCTUnwrap(element(control), control))
+            }
+            let list = try XCTUnwrap(views(NSOutlineView.self).first)
+            XCTAssertTrue(window.makeFirstResponder(list))
+            try await tab(to: element(reset))
+            let before = doc.state.workingModel
+            try await key(49, " ")
+            try await settle(6)
+            XCTAssertNotEqual(doc.state.workingModel, before, reset)
+            XCTAssertNil(element(reset), reset)
+            XCTAssertTrue(try reached(), "\(reset) \(String(describing: focused))")
+            let after = doc.state.workingModel
+            // Going on and back changes nothing.
+            try await tab()
+            try await tab(back: true)
+            XCTAssertTrue(try reached(), reset)
+            XCTAssertEqual(doc.state.workingModel, after, reset)
+        }
+    }
+
+    /// "Reset to Defaults" stays in place, so it keeps the focus and Tab goes on from there.
+    func testTheGlobalResetIsReachedByTabAndKeepsTheFocus() throws {
+        try run(theGlobalResetIsReachedByTabAndKeepsTheFocus)
+    }
+    private func theGlobalResetIsReachedByTabAndKeepsTheFocus() async throws {
+        try doc.addStarfield()
+        let stars = try XCTUnwrap(doc.identity.layers.last?.id)
+        try doc.changeStarfield(stars, name: "Change") { $0.starfield.milkyWay.width = 0.5 }
+        doc.select(.layer(stars))
+        let changed = doc.state.workingModel
+        try await open()
+        let name = "wss.starfield.resetAll"
+        let list = try XCTUnwrap(views(NSOutlineView.self).first)
+        XCTAssertTrue(window.makeFirstResponder(list))
+        try await tab(to: element(name))
+        XCTAssertEqual(
+            text(try XCTUnwrap(element(name)), "accessibilityRole"),
+            NSAccessibility.Role.button.rawValue)
+        doc.undoManager.removeAllActions()
+        try await key(49, " ")
+        try await settle(6)
+        XCTAssertNotEqual(doc.state.workingModel, changed)
+        XCTAssertTrue(isFocused(try XCTUnwrap(element(name))), "\(focused as Any)")
+        let after = doc.state.workingModel
+        try await tab(back: true)
+        try await tab()
+        XCTAssertTrue(isFocused(try XCTUnwrap(element(name))))
+        XCTAssertEqual(doc.state.workingModel, after)
+        doc.undoManager.undo()
+        XCTAssertEqual(doc.state.workingModel, changed)
+        XCTAssertFalse(doc.undoManager.canUndo)
+    }
+
+    func testARejectedEntryBlocksEveryReset() throws { try run(aRejectedEntryBlocksEveryReset) }
+    private func aRejectedEntryBlocksEveryReset() async throws {
+        try doc.changeMusicNotesRelief(id, name: "Change") { $0.profile = .bevel }
+        try await open()
+        let field = try field(.gloss)
+        XCTAssertTrue(window.makeFirstResponder(field))
+        try await enter("900")
+        let before = doc.state.workingModel
+        for name in ["profile", "gloss"] {
+            press(try XCTUnwrap(element("wss.musicNotes.relief.reset." + name)))
+            try await settle(4)
+            XCTAssertEqual(doc.state.workingModel, before, name)
+            XCTAssertEqual(field.stringValue, "900")
+        }
+    }
+
     func testVoiceOverResetMovesTheFocusAndAClickDoesNot() throws {
         try run(voiceOverResetMovesTheFocusAndAClickDoesNot)
     }

@@ -20,7 +20,7 @@ A new trail uses two colors, a cyan and an orange, that blend along its length.
 | **Length** | How long the trail can get. Click **Set Length Limit** to limit it, or choose **Unlimited** to let only the lifetime decide. |
 | **Lifetime** | How long a part of the trail stays visible, up to 10 seconds. Changing it also scales the fade-in and fade-out time. |
 | **Width** | How thick the ribbon is. |
-| **Curve amount** | How round the turns are. `0` keeps straight lines between points; higher values round the curves and can overshoot at sharp turns. The default is `0.15`. **Reset curve amount to 0.15** returns to it. It does not change how the trail fades. |
+| **Curve amount** | How round the turns are. `0` keeps straight lines between points; higher values round the curves and can overshoot at sharp turns. The default is `0.15`. The small [reset button](EDITOR.md#reset-single-settings) returns to it. It does not change how the trail fades. |
 
 If a trail comes from an older project with other colors, the inspector shows **Edit as Two-Color Gradient**. Until you click it, the existing palette and color mode stay as they are. Clicking it uses the first and last colors of the palette, and you can undo it.
 
@@ -34,6 +34,10 @@ The values below are suggestions within the allowed ranges. Adjust them to your 
 2. Set **Lifetime** to about `0.8` and **Width** to about `10`.
 3. Choose two related colors, for example a pale blue and a white, for **Color 1** and **Color 2**.
 4. Raise **Curve amount** slightly if the trail looks angular when you move quickly.
+
+## Reset to defaults
+
+**Reset to Defaults** at the end of the inspector resets all settings of the trail. For trails from older wallpapers this includes several colors and an unlimited length. One **⌘Z** undoes it ([details](EDITOR.md#reset-a-whole-effect)).
 
 ## Limits and good to know
 

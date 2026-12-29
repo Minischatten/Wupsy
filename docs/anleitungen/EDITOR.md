@@ -78,7 +78,7 @@ With X and Y, the image disappears when exactly edge-on (90° or 270°). Its bac
 | **Start angle (°)** | −180° to 180° relative to the base pose. Continuous rotation starts at this angle. For a pendulum it sets the midpoint. |
 | **Pendulum half range (°)** | Only available with **Pendulum**. Sets how far the image swings to either side of the midpoint, from 1° to 180°. Switching to **Pendulum** sets it to 35°. |
 
-Save the wallpaper to keep the rotation. Turning off **Enable rotation** removes the animation on the next save. Turning it back on resets the values to Y, **Continuous**, 8 seconds, **Positive (+)** and 0°. Use **⌘Z** to undo turning it off and recover the previous values. Wupsy 0.9.1 and earlier cannot open wallpapers with saved rotation.
+Save the wallpaper to keep the rotation. Turning off **Enable rotation** removes the animation on the next save. Turning it back on resets the values to Y, **Continuous**, 8 seconds, **Positive (+)** and 0°. Use **⌘Z** to undo turning it off and recover the previous values. **Reset to Defaults** sets the same values and leaves the rotation on. Wupsy 0.9.1 and earlier cannot open wallpapers with saved rotation.
 
 ### Three image rotation examples
 
@@ -277,6 +277,47 @@ Numeric fields keep their displayed spelling when focused. Empty/incomplete text
 
 Display rounding does not round persisted parameters. Focus without a text change preserves the original internal value even if the label is rounded. Slider/model updates refresh untouched fields; a modified draft remains editable while its cancellation baseline follows the newer model. Only real model changes enter document Undo/Redo. Save validates pending editing before publication.
 
+## Reset single settings
+
+In every effect inspector and in the image rotation, a small button with a circular arrow appears next to a setting that differs from its default. It resets only this setting. The button disappears as soon as the default is back; nothing else in the inspector moves. This works for numbers, colors, menus and switches.
+
+- **What the default is:** the value a newly added effect starts with. Some defaults depend on another setting. The numbers of **Bubbles**, for example, go back to the values of the chosen material, and the size of a frame goes back to that of your scene.
+- **Undo:** one **⌘Z** brings back the previous value.
+- **Keyboard and VoiceOver:** Tab reaches the button like any other control. Its name says which setting it resets. Afterwards the focus moves to that setting.
+- **Rejected input:** while a number field holds a rejected input, the button changes nothing. Correct the input first or press Escape.
+
+Some settings have no button on purpose, because there is no single default or because something of yours would be lost:
+
+- images, textures, masks, drawn curves, change points, linked paths and chosen target layers
+- your text, layer names and the **Seed**
+- choices that rebuild several settings at once: **Material Preset**, the type of **Bubbles**, the **Source** of Particles and the **Arrangement** of text
+- switches that discard their settings when turned off: **Enable rotation**, **Hover**, **Rocking** and **Spin** of text and the color gradient of Particles
+
+## Reset a whole effect
+
+Every effect inspector ends with **Reset to Defaults**. The button resets all settings of this effect at once, including those that are switched off, currently hidden or belong to another mode. Other layers and other effects of the same image layer do not change. One **⌘Z** brings everything back.
+
+Your content is kept: images, masks, drawn paths, change points, layer names and links to other layers. The **Seed** is kept as well; only Music Notes and Text reset it too.
+
+| Effect | Also kept |
+| --- | --- |
+| **Ripple**, **Clouds** | the mask |
+| **Flow** | the painted directions and their area |
+| **Rain** | the mask |
+| **Storm**, **Starfield**, **Cursor Trail** | nothing else |
+| **Bubbles** | the type, the painted birth places and the image layer for refraction |
+| **Particles** | the source type, the drawn curve with its frame and link, the depth target and the change points |
+| **Slime** | the drawn path with its link, the target puddle, the depth target, the change points and the **Cycle Offset** |
+| **Slime Puddle** | the painted shape and the painted drain; with a painted shape also position, size and rotation |
+| **Fog** | the mask |
+| **Music Notes** | the drawn curve with its frame |
+| **Text** | your text, its place and the drawn path |
+| **Image rotation** | the rotation stays switched on |
+
+- **Stored but not visible:** After the reset the basic setting of the effect applies again, and it does not show all content. A drawn curve appears again as soon as you choose the path for **Music Notes** or **Text**, or **Surface Flow** for **Slime**. The painted birth places of **Bubbles** and the custom shape of the **Slime Puddle** return with the matching choice. Paths then run forward.
+- **Question first:** Only **Text** with a linked path asks first, because the reset unlinks it.
+- **Refusal:** If the reset would exceed a limit, for example with rain or bubbles, nothing changes and the inspector says why.
+
 ## Copying and pasting colors
 
 Every color field of the inspector has a context menu (right-click or
@@ -343,7 +384,7 @@ Known behavior, unchanged:
 
 Use frame stepping for a frame-by-frame review of the paused preview. **Previous frame** and **Next frame** move scene time by one interval of the preview’s target frame rate. At 30 target FPS, each step is 1/30 second. The buttons flank playback in both the normal and expanded Live Preview. When the expanded Live Preview is active and paused, you can also press ← to step back one frame or → to step forward one frame. At the start of the scene, only the forward step is available. Every rapid click counts even if the preview skips some intermediate images. The first step that changes the time clears all Cursor Trail traces. Trails build again from new pointer input after playback resumes at the selected time.
 
-The static Edit Canvas shows image layout without image effects, Rain or Trail. Slime, Music Notes, Text, Particles and Bubbles appear there as a still picture. Live Preview renders the working native scene, using the same runtime as desktop playback. Pointer movement and preview time are not document edits. Parameter/structure changes can replace preview resources and clear transient trail history; pause/sleep/session gates do not rewrite the project.
+The static Edit Canvas shows image layout without image effects, Rain or Trail. Slime, Music Notes, Text, Particles, Bubbles and Starfield appear there as a still picture. Live Preview renders the working native scene, using the same runtime as desktop playback. Pointer movement and preview time are not document edits. Parameter/structure changes can replace preview resources and clear transient trail history; pause/sleep/session gates do not rewrite the project.
 
 ## Save, Save As and close
 

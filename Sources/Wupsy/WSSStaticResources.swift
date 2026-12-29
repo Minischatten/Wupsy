@@ -522,6 +522,7 @@ final class WSSStaticResources: @unchecked Sendable {
         flowOverride: WSSFlowResources? = nil,
         lightingOverride: WSSStormLightingRenderer? = nil,
         milkyWayOverride: WSSMilkyWayRenderer? = nil,
+        starfieldOverride: WSSStarfieldRenderer? = nil,
         musicNotesPaths: [Int: WSSMusicNotesRenderer.PreparedPath]? = nil,
         particlesOverride: WSSParticlesRenderer?? = nil,
         staffRenderer: WSSMusicNotesStaffRenderer? = nil,
@@ -543,7 +544,7 @@ final class WSSStaticResources: @unchecked Sendable {
         images = original.images
         trail = original.trail
         milkyWay = milkyWayOverride ?? original.milkyWay
-        starfield = original.starfield
+        starfield = starfieldOverride ?? original.starfield
         slime = original.slime
         slimePuddle = original.slimePuddle
         slimeRefraction = original.slimeRefraction
@@ -689,6 +690,7 @@ final class WSSStaticResources: @unchecked Sendable {
         var updated = scene
         var puddles = slimePuddles
         var texts = texts
+        var redistributesStars = false
         for index in previous.layers.indices {
             if case .slimePuddle = previous.layers[index].content,
                 case .slimePuddle(let new) = normalized.layers[index].content
@@ -759,9 +761,14 @@ final class WSSStaticResources: @unchecked Sendable {
             if case .starfield(let old) = previous.layers[index].content,
                 case .starfield(let new) = normalized.layers[index].content
             {
-                guard old.starfield.count == new.starfield.count,
-                    old.starfield.seed == new.starfield.seed
-                else { return nil }
+                if old.starfield.count != new.starfield.count
+                    || old.starfield.seed != new.starfield.seed
+                {
+                    // Another distribution needs only its own buffer on the canvas; the
+                    // images stay prepared. Playback prepares its scene anew.
+                    guard staticCanvas else { return nil }
+                    redistributesStars = true
+                }
                 try new.validate()
                 updated.layers[index] = .starfield(new)
                 normalized.layers[index].content = previous.layers[index].content
@@ -839,6 +846,12 @@ final class WSSStaticResources: @unchecked Sendable {
         let galaxy =
             updated.hasEffectiveMilkyWay && milkyWay == nil
             ? try WSSMilkyWayRenderer(device: device) : milkyWay
+        let stars =
+            try redistributesStars
+            ? starfield.map {
+                try WSSStarfieldRenderer(scene: updated, device: device, sharing: $0)
+            }
+            : starfield
         let paths = try WSSMusicNotesRenderer.preparePaths(
             scene: updated, device: device, previous: self)
         let particleRenderer = try WSSParticlesRenderer.prepare(
@@ -857,6 +870,7 @@ final class WSSStaticResources: @unchecked Sendable {
             ? try WSSSlimeFlowRenderer(device: device, depth: true) : slimeDepth
         return WSSStaticResources(
             scene: updated, sharing: self, lightingOverride: lighting, milkyWayOverride: galaxy,
+            starfieldOverride: stars,
             musicNotesPaths: paths, particlesOverride: .some(particleRenderer),
             staffRenderer: staffRenderer, staffs: staffs,
             slimeFlowRenderer: flowRenderer, slimeDepthRenderer: depthRenderer, puddles: puddles,

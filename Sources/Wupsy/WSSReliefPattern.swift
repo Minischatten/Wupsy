@@ -33,12 +33,13 @@ struct WSSReliefPattern: Codable, Equatable {
         static let sizeRange: ClosedRange<Double> = 0.1...2
         static let directionRange: ClosedRange<Double> = -180...180
         static let standard = (strength: 0.7, size: 0.4, direction: 0.0)
+        static let standardForm = Form.raised
 
         var image: WSSNativeImageDefinition
         // Only the project asset identifies the pixels. The ID is a localization hint.
         var displayName: String?
         var textureID: String?
-        var form = Form.raised
+        var form = standardForm
         var strength = standard.strength
         /// Height of the upright picture. Around it the picture repeats mirrored.
         var size = standard.size

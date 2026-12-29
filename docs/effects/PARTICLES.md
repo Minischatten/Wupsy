@@ -1,5 +1,7 @@
 # Native Particles layers
 
+Extent and kept content of "Reset to Defaults": [Common rules](COMMON.md#whole-effect).
+
 A sortable WSS v1 layer with deterministic particle placement and analytic motion. A visible
 layer draws at its position in painter order. The effect requires no scene image asset.
 The editor can create and edit particle layers through its independent-effect menu and inspector.

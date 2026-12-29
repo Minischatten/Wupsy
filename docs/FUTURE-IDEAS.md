@@ -186,12 +186,9 @@ three-dimensional or consist of several views. Example motif: a skull rotating i
 
 ### Reset buttons for single settings in all effect inspectors
 
-Noted on 2026-12-27, to follow after the extension of the Music Notes, which was accepted on 2026-12-28. The
-raised effect of the Music Notes has a reset button beside every number that differs from its default. All
-suitable settings of all effect inspectors should get one in the same way (`WSSResettableNumber`).
-
-At the same time, check that the global "Reset to Defaults" covers every setting of each effect, including
-those added by later extensions. Single and global reset should share one definition of the defaults.
+Implemented and accepted for 0.12.0 on 2026-12-29: reset buttons for single settings and "Reset to Defaults" for whole
+effects in all effect inspectors, with one shared definition of the defaults. The deliberate exceptions and the kept
+content are in the [contract](effects/COMMON.md#reset-to-defaults).
 
 ### Context help from the editor
 

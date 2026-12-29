@@ -58,6 +58,20 @@ enum WSSTrailParameter: CaseIterable {
     }
 }
 
+extension WSSTrailConfiguration {
+    /// The settings of a new layer on this canvas, which a reset restores as well.
+    static func standard(canvas: WSSSceneDocumentV1.Canvas) -> Self {
+        let dimension = Float(min(canvas.width, canvas.height))
+        var configuration = Self(colors: [
+            .init(r: 0, g: 0.7, b: 1), .init(r: 1, g: 0.25, b: 0),
+        ])
+        configuration.colorMode = .ageGradient
+        configuration.maxLength = min(4096, max(1, dimension * 0.25))
+        configuration.width = min(24, max(2, dimension / 180))
+        return configuration
+    }
+}
+
 extension WSSEditorDocument {
     func trailLayer(_ id: WSSLayerID) -> WSSTrailConfiguration? {
         guard let index = identity.layers.firstIndex(where: { $0.id == id }),
@@ -77,14 +91,8 @@ extension WSSEditorDocument {
     }
     func modelAddingTrail() throws -> WSSSceneDocumentV1 {
         var model = state.workingModel
-        let dimension = Float(min(model.canvas.width, model.canvas.height))
-        var configuration = WSSTrailConfiguration(colors: [
-            .init(r: 0, g: 0.7, b: 1), .init(r: 1, g: 0.25, b: 0),
-        ])
-        configuration.colorMode = .ageGradient
-        configuration.maxLength = min(4096, max(1, dimension * 0.25))
-        configuration.width = min(24, max(2, dimension / 180))
-        model.layers.append(.init(content: .trail(configuration, visible: true)))
+        model.layers.append(
+            .init(content: .trail(.standard(canvas: model.canvas), visible: true)))
         do {
             _ = try model.scene()
             _ = try model.encoded()

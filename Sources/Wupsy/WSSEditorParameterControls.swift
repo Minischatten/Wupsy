@@ -5,8 +5,18 @@ struct WSSEditorParameterControls: View {
     @ObservedObject var document: WSSEditorDocument
     let layerID: WSSLayerID
     let effectID: WSSEffectID
+    @State private var resetError: String?
     private var address: WSSEffectAddress? { document.identity.address(layerID, effect: effectID) }
+    private var resets: WSSResets {
+        .init(finishEditing: document.finishEditing) { action in
+            do {
+                try action()
+                resetError = nil
+            } catch { resetError = EditorErrorPresentation.message(error) }
+        }
+    }
     var body: some View {
+        WSSInputMessage(text: resetError)
         ForEach(WSSEditorParameter.allCases.filter { !$0.isAdvancedRipple }, id: \.self) {
             parameter in
             control(parameter)
@@ -69,6 +79,9 @@ struct WSSEditorParameterControls: View {
                 }.wupsyPadding(.top, 6)
             }.disabled(document.interactionLocked)
         }
+        WSSEffectResetButton(identifier: "effect", perform: resets.perform) {
+            try document.resetImageEffect(effectID, of: layerID)
+        }.disabled(document.interactionLocked)
     }
     @ViewBuilder private func control(_ parameter: WSSEditorParameter) -> some View {
         if let address,
@@ -76,6 +89,7 @@ struct WSSEditorParameterControls: View {
         {
             let sliderRange = parameter.sliderRange(
                 in: document.state.workingModel, at: address)
+            let standard = WSSAddableEffect.standard(parameter)
             VStack(alignment: .leading, spacing: 4) {
                 Text(parameter.title).wupsyFont(.caption).foregroundStyle(.secondary)
                 HStack {
@@ -119,6 +133,14 @@ struct WSSEditorParameterControls: View {
                             try document.setParameter(parameter, at: current, value: $0)
                         }
                     }.wupsyControlFrame(width: 85)
+                        .wssFieldReset(
+                            resets, parameter.title, "wss.effect.reset.\(parameter.rawValue)",
+                            isStandard: standard == nil || value == standard
+                        ) {
+                            if let standard, let current = self.address {
+                                try document.setParameter(parameter, at: current, value: standard)
+                            }
+                        }
                 }
             }.disabled(document.interactionLocked)
         }
@@ -326,8 +348,6 @@ struct WSSParameterTextField: NSViewRepresentable {
     /// then returns to the model value and may be left. Without it, or with false, the
     /// rejected draft stays. Other validation failures never reach it.
     var onRefusal: ((Error, String, Double) -> Bool)? = nil
-    /// Every new number moves the keyboard focus into the field.
-    var focusRequest = 0
     let commit: (Float) throws -> Void
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     func makeNSView(context: Context) -> NSStackView {
@@ -370,7 +390,7 @@ struct WSSParameterTextField: NSViewRepresentable {
             field.font = .systemFont(ofSize: metrics.points(NSFont.systemFontSize))
         }
         context.coordinator.hint?.font = .systemFont(ofSize: metrics.points(10))
-        context.coordinator.follow(focusRequest)
+        context.coordinator.follow(context.environment.wssFocusRequest)
     }
     final class Coordinator: NSObject, NSTextFieldDelegate {
         /// Return accepted the entry. Editing goes on, so AppKit reports no end.
@@ -400,10 +420,13 @@ struct WSSParameterTextField: NSViewRepresentable {
         }
         /// Set by typing only. Focusing and confirming does not set it.
         private var userEdited = false
-        private lazy var followedRequest = parent.focusRequest
+        private var followedRequest: Int?
         func follow(_ request: Int) {
-            guard request != followedRequest else { return }
-            followedRequest = request
+            guard let followedRequest, request != followedRequest else {
+                followedRequest = request
+                return
+            }
+            self.followedRequest = request
             // After the update that removes the control which had the focus. VoiceOver
             // follows the keyboard focus.
             DispatchQueue.main.async { [weak self] in

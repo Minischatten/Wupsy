@@ -1,5 +1,17 @@
 import Foundation
 
+extension WSSStormConfiguration {
+    /// The settings of a new layer on this canvas, which a reset restores as well.
+    static func standard(canvas: WSSSceneDocumentV1.Canvas) -> Self {
+        var configuration = Self()
+        configuration.x = Double(canvas.width) * 0.5
+        configuration.y = Double(canvas.height) * 0.95
+        configuration.length = max(1, Double(canvas.height) * 0.8)
+        configuration.spread = min(120, Double(canvas.width) * 0.1)
+        return configuration
+    }
+}
+
 extension WSSEditorDocument {
     func stormLayer(_ id: WSSLayerID) -> WSSStormLayer? {
         guard let index = identity.layers.firstIndex(where: { $0.id == id }),
@@ -10,12 +22,8 @@ extension WSSEditorDocument {
     func modelAddingStorm() throws -> WSSSceneDocumentV1 {
         var model = state.workingModel
         guard model.layers.count < 128 else { throw WSSImageImportError.layerLimit }
-        var configuration = WSSStormConfiguration()
-        configuration.x = Double(model.canvas.width) * 0.5
-        configuration.y = Double(model.canvas.height) * 0.95
-        configuration.length = max(1, Double(model.canvas.height) * 0.8)
-        configuration.spread = min(120, Double(model.canvas.width) * 0.1)
-        model.layers.append(.init(content: .storm(.init(storm: configuration))))
+        model.layers.append(
+            .init(content: .storm(.init(storm: .standard(canvas: model.canvas)))))
         _ = try model.explainingLimits { try model.encoded() }
         return model
     }

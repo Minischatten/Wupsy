@@ -83,7 +83,7 @@ Bei X und Y verschwindet das Bild, wenn du genau auf seine Kante schaust (90° o
 | **Startwinkel (°)** | −180° bis 180° relativ zur Grundstellung. Bei kontinuierlicher Drehung beginnt das Bild in diesem Winkel. Beim Pendeln ist er die Mittellage. |
 | **Pendelhalbspanne (°)** | Nur bei **Pendelnd**. Sie bestimmt den Ausschlag zu jeder Seite der Mittellage von 1° bis 180°. Beim Wechsel zu **Pendelnd** sind 35° voreingestellt. |
 
-Sichere das Wallpaper, um die Rotation zu behalten. Schaltest du **Rotation aktivieren** aus, entfällt die Animation beim nächsten Sichern. Erneutes Einschalten setzt die Werte auf Y, **Kontinuierlich**, 8 Sekunden, **Positiv (+)** und 0° zurück. Mit **⌘Z** kannst du das Ausschalten rückgängig machen und die vorherigen Werte zurückholen. Wupsy 0.9.1 und ältere Versionen können Wallpaper mit gespeicherter Rotation nicht öffnen.
+Sichere das Wallpaper, um die Rotation zu behalten. Schaltest du **Rotation aktivieren** aus, entfällt die Animation beim nächsten Sichern. Erneutes Einschalten setzt die Werte auf Y, **Kontinuierlich**, 8 Sekunden, **Positiv (+)** und 0° zurück. Mit **⌘Z** kannst du das Ausschalten rückgängig machen und die vorherigen Werte zurückholen. **Auf Standardwerte zurücksetzen** stellt dieselben Werte ein und lässt die Rotation eingeschaltet. Wupsy 0.9.1 und ältere Versionen können Wallpaper mit gespeicherter Rotation nicht öffnen.
 
 ### Drei Beispiele für die Bildrotation
 
@@ -291,6 +291,47 @@ Zahlenfelder behalten ihre angezeigte Schreibweise, solange sie den Fokus haben.
 
 Eine gerundete Anzeige rundet nicht die gespeicherten Parameter. Ein Fokuswechsel ohne Textänderung erhält den ursprünglichen internen Wert, auch wenn die Anzeige gerundet ist. Aktualisierungen durch Regler oder Modell aktualisieren unveränderte Felder; ein bearbeiteter Entwurf bleibt editierbar, während der beim Abbrechen wiederherzustellende Ausgangswert dem neueren Modell folgt. Nur tatsächliche Modelländerungen werden in den Rückgängig-/Wiederholen-Verlauf des Dokuments aufgenommen. Sichern prüft noch ausstehende Eingaben vor der Übernahme der Daten.
 
+## Einzelne Einstellungen zurücksetzen
+
+In jedem Effektinspektor und bei der Bildrotation erscheint neben einer Einstellung, die vom Standard abweicht, ein kleiner Knopf mit einem kreisförmigen Pfeil. Er setzt nur diese Einstellung zurück. Sobald der Standardwert wieder gilt, verschwindet der Knopf; sonst verschiebt sich im Inspektor nichts. Das gilt für Zahlen, Farben, Menüs und Schalter.
+
+- **Was der Standard ist:** der Wert, mit dem ein neu hinzugefügter Effekt beginnt. Manche Standardwerte hängen von einer anderen Einstellung ab. Die Zahlen der **Blasen** kehren zum Beispiel zu den Werten des gewählten Materials zurück, und die Größe eines Rahmens richtet sich nach deiner Szene.
+- **Widerrufen:** Ein **⌘Z** bringt den vorherigen Wert zurück.
+- **Tastatur und VoiceOver:** Mit Tab erreichst du den Knopf wie jedes andere Bedienelement. Sein Name sagt, welche Einstellung er zurücksetzt. Danach geht der Fokus zu dieser Einstellung.
+- **Abgelehnte Eingabe:** Solange in einem Zahlenfeld eine abgelehnte Eingabe steht, ändert der Knopf nichts. Korrigiere zuerst die Eingabe oder drücke Escape.
+
+Einige Einstellungen haben bewusst keinen Knopf, weil es keinen eindeutigen Standard gibt oder weil etwas von dir verloren ginge:
+
+- Bilder, Texturen, Masken, gezeichnete Kurven, Wechselpunkte, verknüpfte Pfade und gewählte Zielebenen
+- dein Text, Ebenennamen und der **Seed**
+- Auswahlen, die mehrere Einstellungen auf einmal ändern: **Materialvorlage**, die Art der **Blasen**, die **Quelle** der Partikel und die **Darstellung** der Schrift
+- Schalter, die beim Ausschalten ihre Einstellungen verwerfen: **Rotation aktivieren**, **Schweben**, **Schaukeln** und **Drehen** der Schrift sowie der Farbverlauf der Partikel
+
+## Einen ganzen Effekt zurücksetzen
+
+Am Ende jedes Effektinspektors steht **Auf Standardwerte zurücksetzen**. Der Knopf setzt alle Einstellungen dieses Effekts auf einmal zurück, auch ausgeschaltete, gerade ausgeblendete und die anderer Modi. Andere Ebenen und andere Effekte derselben Bildebene ändern sich nicht. Ein **⌘Z** bringt alles zurück.
+
+Deine Inhalte bleiben erhalten: Bilder, Masken, gezeichnete Pfade, Wechselpunkte, Ebenennamen und Verknüpfungen mit anderen Ebenen. Auch der **Seed** bleibt; nur Musiknoten und Schrift setzen ihn mit zurück.
+
+| Effekt | Bleibt außerdem erhalten |
+| --- | --- |
+| **Wellen**, **Wolken** | die Maske |
+| **Strömung** | die gemalten Richtungen und ihr Bereich |
+| **Regen** | die Maske |
+| **Gewitter**, **Sternenfeld**, **Maustrail** | nichts Weiteres |
+| **Blasen** | die Art, die gemalten Entstehungsflächen und die Bildebene für die Lichtbrechung |
+| **Partikel** | die Quellenart, die gezeichnete Kurve mit Rahmen und Verknüpfung, das Tiefenziel und die Wechselpunkte |
+| **Schleim** | der gezeichnete Pfad mit Verknüpfung, die Zielpfütze, das Tiefenziel, die Wechselpunkte und der **Zyklusversatz** |
+| **Schleimpfütze** | die gemalte Form und der gemalte Abfluss; mit gemalter Form auch Position, Größe und Drehung |
+| **Nebel** | die Maske |
+| **Musiknoten** | die gezeichnete Kurve mit Rahmen |
+| **Schrift** | dein Text, sein Platz und der gezeichnete Pfad |
+| **Bildrotation** | die Rotation bleibt eingeschaltet |
+
+- **Gespeichert, aber nicht sichtbar:** Nach dem Zurücksetzen gilt wieder die Grundeinstellung des Effekts, und die zeigt manche Inhalte nicht. Eine gezeichnete Kurve erscheint wieder, sobald du bei **Musiknoten** oder **Schrift** den Pfad oder bei **Schleim** den **Oberflächenfluss** wählst. Gemalte Entstehungsflächen der **Blasen** und die individuelle Form der **Schleimpfütze** kommen mit der passenden Auswahl zurück. Pfade laufen danach vorwärts.
+- **Rückfrage:** Nur **Schrift** mit einem verknüpften Pfad fragt vorher, weil das Zurücksetzen die Verknüpfung löst.
+- **Ablehnung:** Würde das Zurücksetzen eine Mengengrenze überschreiten, zum Beispiel bei Regen oder Blasen, ändert sich nichts, und im Inspektor steht der Grund.
+
 ## Farben kopieren und einfügen
 
 Jedes Farbfeld des Inspektors hat ein Kontextmenü (Rechtsklick oder
@@ -365,7 +406,7 @@ Unverändertes bekanntes Verhalten:
 
 Mit der Einzelbildsteuerung kannst du die pausierte Vorschau Bild für Bild prüfen. **Einzelbild zurück** und **Einzelbild vor** verschieben die Szenenzeit um je einen Schritt der Zielbildrate. Bei 30 Ziel-FPS sind das 1/30 Sekunde. Die Buttons stehen in der normalen und der vergrößerten Live-Vorschau jeweils neben Wiedergabe. In der aktiven, vergrößerten Live-Vorschau kannst du bei Pause auch mit ← ein Bild zurück und mit → ein Bild vor gehen. Am Szenenbeginn ist nur der Vorwärtsschritt verfügbar. Bei schnellen Klickfolgen zählt jeder Schritt, auch wenn die Vorschau einzelne Zwischenbilder überspringt. Beim ersten wirksamen Schritt wird jede Maustrail-Spur geleert. Nach dem Fortsetzen entsteht sie aus neuen Zeigereingaben. Die Wiedergabe setzt an der gewählten Zeitposition ein.
 
-Die statische Arbeitsfläche zeigt das Bildlayout ohne Bildeffekte, Regen oder Maustrail. Schleim, Musiknoten, Schrift, Partikel und Blasen erscheinen dort als unbewegte Darstellung. Die Live-Vorschau rendert die bearbeitete native Szene mit derselben Laufzeitumgebung wie die Desktop-Wiedergabe. Mauszeigerbewegungen und Vorschauzeit sind keine Dokumentänderungen. Parameter- oder Strukturänderungen können Vorschauressourcen ersetzen und den flüchtigen Maustrail-Verlauf zurücksetzen; Pausen-, Ruhezustands- und Sitzungssteuerung schreiben das Projekt nicht um.
+Die statische Arbeitsfläche zeigt das Bildlayout ohne Bildeffekte, Regen oder Maustrail. Schleim, Musiknoten, Schrift, Partikel, Blasen und Sternenfeld erscheinen dort als unbewegte Darstellung. Die Live-Vorschau rendert die bearbeitete native Szene mit derselben Laufzeitumgebung wie die Desktop-Wiedergabe. Mauszeigerbewegungen und Vorschauzeit sind keine Dokumentänderungen. Parameter- oder Strukturänderungen können Vorschauressourcen ersetzen und den flüchtigen Maustrail-Verlauf zurücksetzen; Pausen-, Ruhezustands- und Sitzungssteuerung schreiben das Projekt nicht um.
 
 ## Sichern, Sichern unter und schließen
 

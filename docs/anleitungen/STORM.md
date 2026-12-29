@@ -68,6 +68,10 @@ The values below are suggestions within the allowed ranges. Adjust them to your 
 
 Repeated flashes and strong illumination of the whole wallpaper can be uncomfortable, especially for people who are sensitive to flashing light. Use a long **Event interval (s)**, a low **Light intensity (EV)**, and few **Flashes (1–3)**, or turn **Storm illumination** off. Wupsy does not test the effect for photosensitivity.
 
+## Reset to defaults
+
+**Reset to Defaults** at the end of the inspector resets the bolt with its position, the rhythm and the storm lighting, even if they are switched off. The **Seed** and the layer name are kept. One **⌘Z** undoes it ([details](EDITOR.md#reset-a-whole-effect)).
+
 ## Limits and good to know
 
 - A wallpaper can have up to **8 Storm layers**, hidden ones included.

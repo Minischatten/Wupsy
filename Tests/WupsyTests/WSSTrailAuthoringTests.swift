@@ -398,10 +398,6 @@ final class WSSTrailLengthTests: XCTestCase {
             (.trailLength, "Length", "Länge"), (.trailLifetime, "Lifetime", "Lebenszeit"),
             (.trailWidth, "Width", "Dicke"),
             (.trailCurve, "Curve amount", "Kurvenauslenkung"),
-            (
-                .trailCurveReset, "Reset curve amount to 0.15",
-                "Kurvenauslenkung auf 0,15 zurücksetzen"
-            ),
             (.trailConvert, "Edit as Two-Color Gradient", "Als Zwei-Farben-Verlauf bearbeiten"),
         ] {
             XCTAssertEqual(resource.localized(language: "en"), en)

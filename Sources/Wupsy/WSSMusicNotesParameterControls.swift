@@ -61,7 +61,9 @@ extension WSSEditorDocument {
         layer.freePosition = nil
         layer.anchorPosition = nil
         layer.alignToPath = nil
+        // The drawn curve stays. Its running direction is a setting of the inspector.
         layer.path?.enabled = false
+        layer.path?.direction = .forward
         var model = state.workingModel
         model.layers[index].content = .musicNotes(layer)
         try mutate(model, name: WSSEffectReset.title)
@@ -156,6 +158,10 @@ struct WSSMusicNotesParameterControls: View {
     /// Opens the group for raised notes at the start; the inspector starts with it closed.
     var expandsRelief = false
     @State private var error: String?
+    private let standard = WSSMusicNotesLayer.Configuration()
+    private var resets: WSSResets {
+        .init(finishEditing: document.finishEditing, perform: perform)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -182,18 +188,34 @@ struct WSSMusicNotesParameterControls: View {
                         .id(layer)
                     field(
                         "count", value: Float(notes.count),
-                        range: 0...Float(WSSMusicNotesLayer.maximumCount), digits: 0
+                        range: 0...Float(WSSMusicNotesLayer.maximumCount), digits: 0,
+                        standard: Float(standard.count)
                     ) { notes, value in
                         guard value.rounded() == value else {
                             throw WSSSceneError.invalid("musicNotes count")
                         }
                         notes.count = Int(value)
                     }
-                    field("size", value: notes.size, range: WSSMusicNotesLayer.sizeRange) {
-                        $0.size = $1
-                    }
-                    field("opacity", value: notes.opacity, range: 0...1) { $0.opacity = $1 }
+                    field(
+                        "size", value: notes.size, range: WSSMusicNotesLayer.sizeRange,
+                        standard: standard.size
+                    ) { $0.size = $1 }
+                    field(
+                        "opacity", value: notes.opacity, range: 0...1, standard: standard.opacity
+                    ) { $0.opacity = $1 }
                     colorControls(value)
+                    let symbols = WSSMusicNotesText.text("symbols")
+                    // One setting: a single symbol could not always go back to its default,
+                    // because one of them has to stay.
+                    Text(symbols).wupsyFont(.caption)
+                        .wssReset(
+                            resets, symbols, "wss.musicNotes.reset.symbols",
+                            isStandard: notes.symbols == standard.symbols
+                        ) {
+                            try document.changeMusicNotes(layer, name: symbols) {
+                                $0.symbols = standard.symbols
+                            }
+                        }
                     ForEach(WSSMusicNoteSymbol.allCases, id: \.self) { symbol in
                         let selected = notes.symbols.contains(symbol)
                         let title = WSSMusicNotesText.text(symbol.rawValue)
@@ -225,12 +247,14 @@ struct WSSMusicNotesParameterControls: View {
                                 }
                             }
                         }
-                        field("direction", value: notes.direction, range: 0...360) {
-                            $0.direction = $1
-                        }
+                        field(
+                            "direction", value: notes.direction, range: 0...360,
+                            standard: standard.direction
+                        ) { $0.direction = $1 }
                     }
                     WSSMusicNotesSpeedControl(
-                        speed: notes.speed, begin: document.finishEditing,
+                        speed: notes.speed, standard: standard.speed, resets: resets,
+                        begin: document.finishEditing,
                         commit: { speed in
                             perform {
                                 try document.changeMusicNotes(
@@ -309,6 +333,15 @@ struct WSSMusicNotesParameterControls: View {
                         Text(WSSMusicNotesText.text("depthNotesOnly")).tag(false)
                         Text(WSSMusicNotesText.text("depthNotesAndStaff")).tag(true)
                     }
+                    .wssReset(
+                        resets, WSSMusicNotesText.text("depthAppliesTo"),
+                        "wss.musicNotes.reset.depthAppliesTo",
+                        isStandard: depth.includesStaff != true
+                    ) {
+                        try document.changeMusicNotesPlacement(
+                            layer, name: WSSMusicNotesText.text("depthAppliesTo")
+                        ) { $0.depth?.includesStaff = nil }
+                    }
                     .disabled(
                         document.musicNotesLayer(layer)?.staff?.enabled != true
                             || !targets.contains { $0.id == target && $0.visible })
@@ -335,11 +368,17 @@ struct WSSMusicNotesParameterControls: View {
         )
     }
 
+    /// The color a new layer has for the shown placement.
+    private func standardColor(_ value: WSSMusicNotesLayer) -> WSSFogConfiguration.Color {
+        value.singleSymbol == nil ? standard.color : WSSMusicNotesLayer.SingleSymbol().color
+    }
+
     /// The color of the notes or of the single symbol, or a gradient on each of them.
     private func colorControls(_ value: WSSMusicNotesLayer) -> some View {
         let title = WSSMusicNotesText.text("color")
         return WSSColorGradientControls(
-            gradient: value.gradient, shownColor: value.shownColor, colorTitle: title,
+            gradient: value.gradient, shownColor: value.shownColor,
+            standardColor: standardColor(value), colorTitle: title,
             subject: .notes, identifierPrefix: "wss.musicNotes.",
             finishEditing: document.finishEditing, perform: perform,
             setColor: { color in
@@ -387,9 +426,7 @@ struct WSSMusicNotesParameterControls: View {
                         if mode == .freeSingle && document.musicNotesPathEditLayer == layer {
                             document.leaveMusicNotesPathEditing(restoreTransform: true)
                         }
-                        try document.changeMusicNotesPlacement(
-                            layer, name: WSSMusicNotesText.text("placement")
-                        ) { $0.placement = mode == .animatedPath ? nil : mode }
+                        try setPlacement(mode)
                     }
                 })
         ) {
@@ -398,11 +435,22 @@ struct WSSMusicNotesParameterControls: View {
             }
         }
         .accessibilityIdentifier("wss.musicNotes.placement")
+        .wssReset(
+            resets, WSSMusicNotesText.text("placement"), "wss.musicNotes.reset.placement",
+            isStandard: value.placementMode == .animatedPath
+        ) { try setPlacement(.animatedPath) }
+    }
+
+    private func setPlacement(_ mode: WSSMusicNotesLayer.Placement) throws {
+        try document.changeMusicNotesPlacement(
+            layer, name: WSSMusicNotesText.text("placement")
+        ) { $0.placement = mode == .animatedPath ? nil : mode }
     }
 
     @ViewBuilder private func singleControls(_ value: WSSMusicNotesLayer) -> some View {
         if let symbol = value.singleSymbol {
             let free = value.placementMode == .freeSingle
+            let fresh = WSSMusicNotesLayer.SingleSymbol()
             Picker(
                 WSSMusicNotesText.text("singleSymbol"),
                 selection: Binding(
@@ -417,37 +465,61 @@ struct WSSMusicNotesParameterControls: View {
                     Text(WSSMusicNotesText.text(note.rawValue)).tag(note)
                 }
             }
-            singleField("size", value: symbol.size, range: WSSMusicNotesLayer.sizeRange) { next in
+            .wssReset(
+                resets, WSSMusicNotesText.text("singleSymbol"),
+                "wss.musicNotes.reset.singleSymbol", isStandard: symbol.symbol == fresh.symbol
+            ) { try changeSingle("singleSymbol", free: free) { $0.symbol = fresh.symbol } }
+            singleField(
+                "size", value: symbol.size, range: WSSMusicNotesLayer.sizeRange,
+                standard: fresh.size
+            ) { next in
                 try changeSingle("size", free: free) { $0.size = next }
             }
-            singleField("opacity", value: symbol.opacity, range: 0...1) { next in
+            singleField(
+                "opacity", value: symbol.opacity, range: 0...1, standard: fresh.opacity
+            ) { next in
                 try changeSingle("opacity", free: free) { $0.opacity = next }
             }
             colorControls(value)
             if free {
                 singleField(
                     "positionX", value: value.singleCenter.x,
-                    range: WSSMusicNotesLayer.singlePositionRange
-                ) { next in
-                    try document.changeMusicNotesPlacement(
-                        layer, name: WSSMusicNotesText.text("positionX")
-                    ) {
-                        $0.freePosition = SIMD2(next, $0.singleCenter.y)
-                    }
-                }
+                    range: WSSMusicNotesLayer.singlePositionRange,
+                    standard: value.regionCenter.x,
+                    reset: {
+                        try document.changeMusicNotesPlacement(
+                            layer, name: WSSMusicNotesText.text("positionX")
+                        ) { $0.placeSingle(at: SIMD2($0.regionCenter.x, $0.singleCenter.y)) }
+                    },
+                    commit: { next in
+                        try document.changeMusicNotesPlacement(
+                            layer, name: WSSMusicNotesText.text("positionX")
+                        ) {
+                            $0.freePosition = SIMD2(next, $0.singleCenter.y)
+                        }
+                    })
                 singleField(
                     "positionY", value: value.singleCenter.y,
-                    range: WSSMusicNotesLayer.singlePositionRange
-                ) { next in
-                    try document.changeMusicNotesPlacement(
-                        layer, name: WSSMusicNotesText.text("positionY")
-                    ) {
-                        $0.freePosition = SIMD2($0.singleCenter.x, next)
-                    }
-                }
+                    range: WSSMusicNotesLayer.singlePositionRange,
+                    standard: value.regionCenter.y,
+                    reset: {
+                        try document.changeMusicNotesPlacement(
+                            layer, name: WSSMusicNotesText.text("positionY")
+                        ) { $0.placeSingle(at: SIMD2($0.singleCenter.x, $0.regionCenter.y)) }
+                    },
+                    commit: { next in
+                        try document.changeMusicNotesPlacement(
+                            layer, name: WSSMusicNotesText.text("positionY")
+                        ) {
+                            $0.freePosition = SIMD2($0.singleCenter.x, next)
+                        }
+                    })
             } else if value.usesActivePath {
-                singleField("anchorPosition", value: value.anchorPosition ?? 50, range: 0...100) {
-                    next in
+                singleField(
+                    "anchorPosition",
+                    value: value.anchorPosition ?? WSSMusicNotesLayer.defaultAnchorPosition,
+                    range: 0...100, standard: WSSMusicNotesLayer.defaultAnchorPosition
+                ) { next in
                     try document.changeMusicNotesPlacement(
                         layer, name: WSSMusicNotesText.text("anchorPosition")
                     ) {
@@ -465,7 +537,16 @@ struct WSSMusicNotesParameterControls: View {
                                     layer, name: WSSMusicNotesText.text("alignToPath")
                                 ) { $0.alignToPath = align }
                             }
-                        }))
+                        })
+                )
+                .wssReset(
+                    resets, WSSMusicNotesText.text("alignToPath"),
+                    "wss.musicNotes.reset.alignToPath", isStandard: value.alignToPath != true
+                ) {
+                    try document.changeMusicNotesPlacement(
+                        layer, name: WSSMusicNotesText.text("alignToPath")
+                    ) { $0.alignToPath = nil }
+                }
             } else {
                 Text(WSSMusicNotesText.text("anchorNeedsPath"))
                     .wupsyFont(.caption).foregroundStyle(.secondary)
@@ -498,6 +579,10 @@ struct WSSMusicNotesParameterControls: View {
                 WSSMusicNotesLayer.SingleRotationMode.continuous)
         }
         .accessibilityIdentifier("wss.musicNotes.rotationMode")
+        .wssReset(
+            resets, WSSMusicNotesText.text("rotationMode"), "wss.musicNotes.reset.rotationMode",
+            isStandard: mode == .none
+        ) { try changeSingle("rotationMode", free: free) { $0.rotationMode = .some(.none) } }
 
         if mode == .rocking {
             motionControls(.rotationStrength, .rotationFrequency, notes: value.notes)
@@ -518,6 +603,10 @@ struct WSSMusicNotesParameterControls: View {
                 }
             }
             .accessibilityIdentifier("wss.musicNotes.spinAxis")
+            .wssReset(
+                resets, WSSMusicNotesText.text("spinAxis"), "wss.musicNotes.reset.spinAxis",
+                isStandard: (single.spinAxis ?? .imagePlane) == .imagePlane
+            ) { try changeSingle("spinAxis", free: free) { $0.spinAxis = nil } }
             let period = single.spinPeriod ?? WSSMusicNotesLayer.SingleSymbol.defaultSpinPeriod
             let range = WSSMusicNotesLayer.SingleSymbol.spinPeriodRange
             let title = WSSMusicNotesText.text("spinPeriod")
@@ -535,6 +624,10 @@ struct WSSMusicNotesParameterControls: View {
                     },
                     commit: { _ in }
                 ).wupsyControlFrame(width: 85)
+                    .wssFieldReset(
+                        resets, title, "wss.musicNotes.reset.spinPeriod",
+                        isStandard: period == WSSMusicNotesLayer.SingleSymbol.defaultSpinPeriod
+                    ) { try changeSingle("spinPeriod", free: free) { $0.spinPeriod = nil } }
             }
             Picker(
                 WSSMusicNotesText.text("spinDirection"),
@@ -555,6 +648,13 @@ struct WSSMusicNotesParameterControls: View {
                     Text(WSSMusicNotesText.text(direction.rawValue)).tag(direction)
                 }
             }
+            .wssReset(
+                resets, WSSMusicNotesText.text("spinDirection"),
+                "wss.musicNotes.reset.spinDirection",
+                isStandard: (single.spinDirection
+                    ?? WSSMusicNotesLayer.SingleSymbol.defaultSpinDirection)
+                    == WSSMusicNotesLayer.SingleSymbol.defaultSpinDirection
+            ) { try changeSingle("spinDirection", free: free) { $0.spinDirection = nil } }
         }
     }
 
@@ -569,8 +669,8 @@ struct WSSMusicNotesParameterControls: View {
     }
 
     private func singleField(
-        _ key: String, value: Float, range: ClosedRange<Float>,
-        commit: @escaping (Float) throws -> Void
+        _ key: String, value: Float, range: ClosedRange<Float>, standard: Float,
+        reset: (() throws -> Void)? = nil, commit: @escaping (Float) throws -> Void
     ) -> some View {
         let title = WSSMusicNotesText.text(key)
         return HStack {
@@ -579,6 +679,9 @@ struct WSSMusicNotesParameterControls: View {
             WSSParameterTextField(
                 value: value, range: range, title: title, maximumFractionDigits: 3, commit: commit
             ).wupsyControlFrame(width: 100)
+                .wssFieldReset(
+                    resets, title, "wss.musicNotes.reset." + key, isStandard: value == standard
+                ) { try reset?() ?? commit(standard) }
         }
     }
 
@@ -590,7 +693,7 @@ struct WSSMusicNotesParameterControls: View {
         ForEach([strength, frequency], id: \.self) { parameter in
             WSSMusicNotesMotionControl(
                 document: document, layer: layer, parameter: parameter,
-                value: parameter.value(in: notes), perform: perform)
+                value: parameter.value(in: notes), resets: resets)
         }
         .id(layer)
     }
@@ -611,6 +714,10 @@ struct WSSMusicNotesParameterControls: View {
                 Text(WSSMusicNotesText.text("linear")).tag(false)
                 Text(WSSMusicNotesText.text("path")).tag(true)
             }.pickerStyle(.segmented)
+                .wssReset(
+                    resets, WSSMusicNotesText.text("motionMode"),
+                    "wss.musicNotes.reset.motionMode", isStandard: !enabled
+                ) { try document.setMusicNotesPathEnabled(false, layer: layer) }
             WSSPathControls(
                 document: document, layer: layer, value: value,
                 showsDirection: value.placementMode == .animatedPath, perform: perform
@@ -625,6 +732,7 @@ struct WSSMusicNotesParameterControls: View {
 
     private func field(
         _ key: String, value: Float, range: ClosedRange<Float>, digits: Int = 3,
+        standard: Float,
         apply: @escaping (inout WSSMusicNotesLayer.Configuration, Float) throws -> Void
     ) -> some View {
         let title = WSSMusicNotesText.text(key)
@@ -636,6 +744,13 @@ struct WSSMusicNotesParameterControls: View {
             ) { value in
                 try document.changeMusicNotes(layer, name: title) { try apply(&$0, value) }
             }.wupsyControlFrame(width: 100)
+                .wssFieldReset(
+                    resets, title, "wss.musicNotes.reset." + key, isStandard: value == standard
+                ) {
+                    try document.changeMusicNotes(layer, name: title) {
+                        try apply(&$0, standard)
+                    }
+                }
         }
     }
 
@@ -655,7 +770,16 @@ struct WSSMusicNotesParameterControls: View {
                             $0[keyPath: property] = enabled
                         }
                     }
-                }))
+                })
+        )
+        .wssReset(
+            resets, title, "wss.musicNotes.reset." + key,
+            isStandard: notes[keyPath: property] == standard[keyPath: property]
+        ) {
+            try document.changeMusicNotes(layer, name: title) {
+                $0[keyPath: property] = standard[keyPath: property]
+            }
+        }
     }
 
     private func perform(_ action: () throws -> Void) {
@@ -669,6 +793,8 @@ struct WSSMusicNotesParameterControls: View {
 /// Label, range and numeric field above the slider, like the other slider rows.
 private struct WSSMusicNotesSpeedControl: View {
     let speed: Float
+    let standard: Float
+    let resets: WSSResets
     let begin: () -> Bool
     let commit: (Float) -> Void
     let commitField: (Float) throws -> Void
@@ -693,6 +819,9 @@ private struct WSSMusicNotesSpeedControl: View {
                     value: shown, range: range, title: "\(title) (\(bounds))",
                     maximumFractionDigits: 3
                 ) { try commitField($0) }.wupsyControlFrame(width: 85)
+                    .wssFieldReset(
+                        resets, title, "wss.musicNotes.reset.speed", isStandard: speed == standard
+                    ) { try commitField(standard) }
             }
             WSSFineSlider(
                 position: Binding(
@@ -729,7 +858,7 @@ private struct WSSMusicNotesMotionControl: View {
     let layer: WSSLayerID
     let parameter: WSSMusicNotesLayer.MotionParameter
     let value: Double
-    let perform: (() throws -> Void) -> Void
+    let resets: WSSResets
     @State private var rejectsDrag = false
 
     var body: some View {
@@ -753,6 +882,13 @@ private struct WSSMusicNotesMotionControl: View {
                     },
                     commit: { _ in }
                 ).wupsyControlFrame(width: 85)
+                    .wssFieldReset(
+                        resets, title, "wss.musicNotes.reset." + parameter.rawValue,
+                        isStandard: value == parameter.defaultValue
+                    ) {
+                        try document.setMusicNotesMotion(
+                            parameter, value: parameter.defaultValue, layer: layer)
+                    }
             }
             Slider(
                 value: Binding(
@@ -762,7 +898,7 @@ private struct WSSMusicNotesMotionControl: View {
                         if document.musicNotesMotionDrag == nil, !document.finishEditing() {
                             return
                         }
-                        perform {
+                        resets.perform {
                             try document.setMusicNotesMotion(parameter, value: next, layer: layer)
                         }
                     }),

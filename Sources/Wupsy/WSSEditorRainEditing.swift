@@ -74,6 +74,21 @@ enum WSSRainParameter: Hashable, CaseIterable {
     }
 }
 
+extension WSSRainEffect {
+    /// The settings of a new layer on this canvas, which a reset restores as well.
+    static func standard(canvas: WSSSceneDocumentV1.Canvas) throws -> Self {
+        var rain = Self(profiles: authoredProfiles, density: 150)
+        // Keep the general default except where rounding would produce no drops.
+        let area = Double(canvas.width) * Double(canvas.height)
+        if (Double(rain.density) * area / 1_000_000).rounded() == 0 {
+            let minimum = Float(1_000_000 / area)
+            guard minimum <= 2000 else { throw WSSRainAuthoringError.smallRegion }
+            rain.density = minimum
+        }
+        return rain
+    }
+}
+
 extension WSSEditorDocument {
     func rainLayer(_ id: WSSLayerID) -> WSSSceneDocumentV1.RainLayer? {
         guard let index = identity.layers.firstIndex(where: { $0.id == id }),
@@ -103,14 +118,7 @@ extension WSSEditorDocument {
     func modelAddingRain() throws -> WSSSceneDocumentV1 {
         var model = state.workingModel
         guard model.layers.count < 128 else { throw WSSImageImportError.layerLimit }
-        var rain = WSSRainEffect(profiles: WSSRainEffect.authoredProfiles, density: 150)
-        // Keep the general default except where rounding would produce no drops.
-        let area = Double(model.canvas.width) * Double(model.canvas.height)
-        if (Double(rain.density) * area / 1_000_000).rounded() == 0 {
-            let minimum = Float(1_000_000 / area)
-            guard minimum <= 2000 else { throw WSSRainAuthoringError.smallRegion }
-            rain.density = minimum
-        }
+        let rain = try WSSRainEffect.standard(canvas: model.canvas)
         model.layers.append(
             .init(
                 content: .rain(
@@ -137,17 +145,21 @@ extension WSSEditorDocument {
     func setRainSeed(_ seed: UInt32, layer id: WSSLayerID) throws {
         guard permitsStructureEditing,
             let index = identity.layers.firstIndex(where: { $0.id == id }),
-            case .rain(var rain) = state.workingModel.layers[index].content
+            case .rain(let rain) = state.workingModel.layers[index].content
         else { return }
         var effect = rain.rain.effect
         guard effect.seed != seed else { return }
         endRainSlider()
         effect.seed = seed
+        try installRain(effect, at: index, name: WSSSeedText.title)
+    }
+    func installRain(_ effect: WSSRainEffect, at index: Int, name: String) throws {
+        guard case .rain(var rain) = state.workingModel.layers[index].content else { return }
         rain.rain = .init(effect: effect)
         var model = state.workingModel
         model.layers[index].content = .rain(rain)
         try validateRainCandidate(model)
-        try mutate(model, name: WSSSeedText.title)
+        try mutate(model, name: name)
     }
     /// The model after the change, validated over the real padded population of all layers.
     func modelSettingRain(_ parameter: WSSRainParameter, value: Float, layer: WSSLayerID) throws

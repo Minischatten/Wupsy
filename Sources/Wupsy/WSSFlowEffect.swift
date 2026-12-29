@@ -7,7 +7,8 @@ struct WSSFlowEffect: Sendable, Equatable {
     var speed: Float = 40
     var strength: Float = 12
     enum EdgeProtectionMode: String, Codable, Sendable { case imageBounds, region }
-    var edgeProtectionPixels: Float = 0
+    static let defaultEdgeProtection: Float = 0
+    var edgeProtectionPixels = Self.defaultEdgeProtection
     var edgeProtectionMode: EdgeProtectionMode = .imageBounds
     var flowRegion: WSSAssetID? = nil
     func validate() throws {

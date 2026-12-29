@@ -162,7 +162,10 @@ enum WSSEditorParameter: String, CaseIterable {
             case .image(let image) = model.layers[address.layerIndex].content,
             image.effects.indices.contains(address.effectIndex)
         else { return nil }
-        switch (self, image.effects[address.effectIndex].native) {
+        return value(of: image.effects[address.effectIndex].native)
+    }
+    func value(of effect: WSSImageEffect) -> Float? {
+        switch (self, effect) {
         case (.flowSpeed, .flow(let f)): return f.speed
         case (.flowStrength, .flow(let f)): return f.strength
         case (.flowEdgeProtection, .flow(let f)): return f.edgeProtectionPixels

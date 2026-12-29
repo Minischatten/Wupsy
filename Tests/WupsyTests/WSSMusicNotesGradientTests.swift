@@ -719,15 +719,19 @@ final class WSSMusicNotesGradientRenderingTests: XCTestCase {
             let standard: Set = [
                 "gradient", "gradientSwap", "gradientKind", "slider.gradientAngle",
                 "slider.gradientPosition",
+                // A new layer has no gradient.
+                "reset.gradient",
             ]
             XCTAssertEqual(shown(), standard)
             try doc.changeMusicNotesPlacement(id, name: "Kind") { $0.gradient?.kind = .radial }
             try await settle()
-            XCTAssertEqual(shown(), standard.subtracting(["slider.gradientAngle"]))
+            XCTAssertEqual(
+                shown(),
+                standard.subtracting(["slider.gradientAngle"]).union(["reset.gradientKind"]))
             try doc.changeMusicNotesPlacement(id, name: "Kind") { $0.gradient?.kind = .mirrored }
             try doc.setMusicNotesGradient(.angle, value: 45, layer: id)
             try await settle()
-            XCTAssertEqual(shown(), standard.union(["reset.gradientAngle"]))
+            XCTAssertEqual(shown(), standard.union(["reset.gradientAngle", "reset.gradientKind"]))
             // VoiceOver reads the number in its unit.
             let slider = try XCTUnwrap(element("slider.gradientAngle"))
             let spoken = text(slider, "accessibilityValueDescription")

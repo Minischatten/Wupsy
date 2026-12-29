@@ -1,5 +1,7 @@
 # Rain
 
+Extent and kept content of "Reset to Defaults": [Common rules](COMMON.md#whole-effect).
+
 Model defaults describe native constructors; required JSON fields must still be supplied. Slider ranges may be narrower than valid stored ranges.
 
 Rain is a procedural layer in painter order, not an image effect. A rectangular region in lower-left canvas coordinates determines density and clipping. Direction is 0° down, 90° right, 180° up and 270° left for Rain; out-of-range angles are rejected, not wrapped: velocity = speed × (sin(angle), −cos(angle)) in canvas coordinates. This differs from image-effect angles because image Y points downward.

@@ -31,23 +31,41 @@ final class WSSStarfieldRenderer {
         var prepared: [Int: Prepared] = [:]
         for (index, node) in scene.layers.enumerated() {
             guard case .starfield(let layer) = node else { continue }
-            let c = layer.starfield
-            let population = try WSSStarfieldPopulation(count: c.count, seed: c.seed)
-            let buffer: MTLBuffer?
-            if population.instances.isEmpty {
-                buffer = nil
-            } else {
-                buffer = population.instances.withUnsafeBytes {
-                    device.makeBuffer(
-                        bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared)
-                }
-                guard buffer != nil else {
-                    throw WSSSceneError.invalid("starfield buffer allocation")
-                }
-            }
-            prepared[index] = Prepared(count: c.count, seed: c.seed, buffer: buffer)
+            prepared[index] = try Self.population(layer.starfield, device: device)
         }
         layers = prepared
+    }
+    /// Shares the pipelines and every population that still fits the scene.
+    init(scene: WSSScene, device: MTLDevice, sharing previous: WSSStarfieldRenderer) throws {
+        pipeline = previous.pipeline
+        meteorPipeline = previous.meteorPipeline
+        var prepared: [Int: Prepared] = [:]
+        for (index, node) in scene.layers.enumerated() {
+            guard case .starfield(let layer) = node else { continue }
+            let c = layer.starfield
+            if let old = previous.layers[index], old.count == c.count, old.seed == c.seed {
+                prepared[index] = old
+            } else {
+                prepared[index] = try Self.population(c, device: device)
+            }
+        }
+        layers = prepared
+    }
+    private static func population(
+        _ c: WSSStarfieldConfiguration, device: MTLDevice
+    ) throws -> Prepared {
+        let population = try WSSStarfieldPopulation(count: c.count, seed: c.seed)
+        var buffer: MTLBuffer?
+        if !population.instances.isEmpty {
+            buffer = population.instances.withUnsafeBytes {
+                device.makeBuffer(
+                    bytes: $0.baseAddress!, length: $0.count, options: .storageModeShared)
+            }
+            guard buffer != nil else {
+                throw WSSSceneError.invalid("starfield buffer allocation")
+            }
+        }
+        return Prepared(count: c.count, seed: c.seed, buffer: buffer)
     }
     func encode(
         index: Int, layer: WSSStarfieldLayer, encoder: MTLRenderCommandEncoder,

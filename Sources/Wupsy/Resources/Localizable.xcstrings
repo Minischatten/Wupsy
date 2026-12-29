@@ -13126,6 +13126,23 @@
         }
       }
     },
+    "editor.musicNotes.symbols": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbols"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbole"
+          }
+        }
+      }
+    },
     "editor.musicNotes.speed": {
       "extractionState": "manual",
       "localizations": {
@@ -21289,6 +21306,91 @@
         }
       }
     },
+    "editor.effect.resetHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sets all settings of this effect to their defaults, including hidden and switched-off ones. Your own content, links to other layers and the seed are kept."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Setzt alle Einstellungen dieses Effekts auf ihre Standardwerte, auch ausgeblendete und ausgeschaltete. Eigene Inhalte, Verknüpfungen mit anderen Ebenen und der Seed bleiben erhalten."
+          }
+        }
+      }
+    },
+    "editor.effect.resetKeeps.bubblesType": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The type of the bubbles stays; its values are the defaults."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Art der Blasen bleibt; ihre Werte sind die Standardwerte."
+          }
+        }
+      }
+    },
+    "editor.effect.resetKeeps.particlesSource": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The source type stays."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Quellenart bleibt."
+          }
+        }
+      }
+    },
+    "editor.effect.resetKeeps.puddleFrame": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With a painted custom shape, position, size and rotation stay as well."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit einer gemalten individuellen Form bleiben auch Position, Größe und Drehung."
+          }
+        }
+      }
+    },
+    "editor.effect.resetKeeps.rotation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rotation stays switched on."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Rotation bleibt eingeschaltet."
+          }
+        }
+      }
+    },
     "editor.effectFlow": {
       "comment": "Editor effects/paint (12.4C.2): effectFlow. Presentation only; technical IDs and paint semantics stay unchanged.",
       "extractionState": "manual",
@@ -26855,23 +26957,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "0 hält die Mittellinie zwischen Punkten gerade. Höhere Werte runden Kurven und können überschwingen. Das Ausklingen bleibt unverändert."
-          }
-        }
-      }
-    },
-    "editor.trailCurveReset": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reset curve amount to 0.15"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kurvenauslenkung auf 0,15 zurücksetzen"
           }
         }
       }

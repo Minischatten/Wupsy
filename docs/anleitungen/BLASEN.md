@@ -92,6 +92,10 @@ Eine neue Blasenebene bekommt einen zufälligen Seed. Das Feld **Seed** nimmt je
   Dreht sich das Quellbild, folgt die Linse seiner dargestellten Lage. Beim Durchgang durch die Kantenstellung blendet die Brechung aus und wieder ein.
 - **Darunterliegende Szene** verzerrt alles, was unter der Blasenebene gezeichnet wird, auch andere Effekte. Das braucht zusätzlichen Grafikspeicher und Rechenzeit; nutze es dort, wo du den Effekt willst.
 
+## Auf Standardwerte zurücksetzen
+
+**Auf Standardwerte zurücksetzen** am Ende des Inspektors setzt alle Einstellungen der Blasenebene zurück. Die Zahlen, der Farbfilm und die Lichtbrechung kehren zu den Werten der gewählten **Art** zurück; die Art selbst bleibt. Der **Seed**, gemalte Entstehungsflächen und die Bildebene für die Lichtbrechung bleiben gespeichert, auch wenn die Grundeinstellung sie nicht zeigt. Ein **⌘Z** nimmt es zurück ([Details](EDITOR.de.md#einen-ganzen-effekt-zurücksetzen)).
+
 ## Grenzen und Gutes zu wissen
 
 - Ein Hintergrundbild enthält bis zu **8** Blasenebenen und zusammen **512** Blasenplätze. Eine Meldung nennt die Grenze, wenn eine Änderung sie überschreiten würde.

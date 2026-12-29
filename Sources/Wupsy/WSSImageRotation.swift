@@ -24,6 +24,13 @@ struct WSSImageRotation: Codable, Equatable, Sendable {
 
     init() {}
 
+    /// Only a pendulum has a deflection. It starts with its default.
+    mutating func choose(_ next: Mode) {
+        guard mode != next else { return }
+        mode = next
+        halfRangeDegrees = next == .pendulum ? Self.defaultHalfRange : nil
+    }
+
     init(from decoder: Decoder) throws {
         try decoder.fields(CodingKeys.allCases.map(\.rawValue))
         let c = try decoder.container(keyedBy: CodingKeys.self)

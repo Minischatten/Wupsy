@@ -8,7 +8,7 @@ Starfield adds a night sky of stars to your wallpaper. The stars can twinkle and
 
 1. Open your wallpaper in the editor. Click **+** next to **Layers / Effects** and choose **Starfield**. It needs no selection.
 2. The new layer covers the whole scene with a rectangle of stars. Under **Layer name**, enter a name and confirm it with Return or **Rename**.
-3. Watch **Live Preview**. The stars appear in Live Preview and during desktop playback. The Edit Canvas shows only your images and the frame.
+3. The Edit Canvas shows the stars and the Milky Way as a still picture, without twinkle, drift or shooting stars. Every change to their look appears there at once. **Live Preview** shows the motion.
 
 ## Place the sky
 
@@ -61,6 +61,10 @@ The values below are suggestions within the allowed ranges. Adjust them to your 
 2. Turn on **Twinkling** and set **Twinkle intensity** to about `0.3`.
 3. Turn on **Milky Way**, set **Band angle (°)** to about `30` and **Intensity** low.
 4. Turn on **Shooting stars** and set **Shooting stars per 10 minutes** to `3`.
+
+## Reset to defaults
+
+**Reset to Defaults** at the end of the inspector resets stars, twinkling, shooting stars, the Milky Way and the area, including sections that are switched off. Both **Seeds** and the layer name are kept. One **⌘Z** undoes it ([details](EDITOR.md#reset-a-whole-effect)).
 
 ## Limits and good to know
 

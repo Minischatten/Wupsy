@@ -186,6 +186,10 @@ struct WSSFogParameterControls: View {
     @ObservedObject var document: WSSEditorDocument
     let layer: WSSLayerID
     @State private var error: String?
+    private let standard = WSSFogConfiguration.defaults
+    private var resets: WSSResets {
+        .init(finishEditing: document.finishEditing, perform: perform)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -218,6 +222,16 @@ struct WSSFogParameterControls: View {
                                 $0[keyPath: parameter.keyPath] = newValue
                             }
                         }.wupsyControlFrame(width: 100)
+                            .wssFieldReset(
+                                resets, title, "wss.fog.reset." + parameter.rawValue,
+                                isStandard: value[keyPath: parameter.keyPath]
+                                    == standard[keyPath: parameter.keyPath]
+                            ) {
+                                try document.changeFog(layer, name: title) {
+                                    $0[keyPath: parameter.keyPath] =
+                                        standard[keyPath: parameter.keyPath]
+                                }
+                            }
                     }
                 }
                 HStack {
@@ -227,6 +241,14 @@ struct WSSFogParameterControls: View {
                     WSSNativeSDRColorWell(color: value.color, title: title) { color in
                         perform { try document.changeFog(layer, name: title) { $0.color = color } }
                     }.wupsyControlFrame(width: 50, height: 24)
+                        .wssFieldReset(
+                            resets, title, "wss.fog.reset.color",
+                            isStandard: value.color == standard.color
+                        ) {
+                            try document.changeFog(layer, name: title) {
+                                $0.color = standard.color
+                            }
+                        }
                 }
                 Button(WSSEffectReset.title) { perform { try document.resetFog(layer) } }
                 if let error { Text(error).wupsyFont(.caption).foregroundStyle(.red) }
@@ -351,6 +373,7 @@ private struct WSSNativeSDRColorWellHost: NSViewRepresentable {
             srgbRed: CGFloat(color.red), green: CGFloat(color.green), blue: CGFloat(color.blue),
             alpha: 1)
         if well.color != selected { well.color = selected }
+        context.coordinator.follow(context.environment.wssFocusRequest, to: well)
     }
 
     static func dismantleNSView(_ well: NSColorWell, coordinator: Coordinator) {
@@ -359,7 +382,18 @@ private struct WSSNativeSDRColorWellHost: NSViewRepresentable {
 
     final class Coordinator: NSObject {
         var change: (WSSFogConfiguration.Color) -> Void
+        private var followedRequest: Int?
         init(change: @escaping (WSSFogConfiguration.Color) -> Void) { self.change = change }
+
+        /// After the update that disables the reset button which had the focus.
+        func follow(_ request: Int, to well: NSColorWell) {
+            defer { followedRequest = request }
+            guard let followedRequest, request != followedRequest else { return }
+            DispatchQueue.main.async { [weak well] in
+                guard let well, well.isEnabled else { return }
+                well.window?.makeFirstResponder(well)
+            }
+        }
 
         @objc func update(_ well: NSColorWell) {
             guard let color = well.color.usingColorSpace(.sRGB) else { return }

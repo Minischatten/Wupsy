@@ -6,12 +6,26 @@ struct WSSRainParameterControls: View {
     @State private var error: String?
     /// The refused slider change behind `error`; it goes away when that change would succeed.
     @State private var rejection: (message: String, parameter: WSSRainParameter, value: Float)?
+    /// None on a canvas that is too small for rain.
+    private var standard: WSSRainEffect? {
+        try? .standard(canvas: document.state.workingModel.canvas)
+    }
+    private var resets: WSSResets {
+        .init(finishEditing: document.finishEditing) { action in
+            do {
+                try action()
+                error = nil
+                rejection = nil
+            } catch { self.error = EditorErrorPresentation.message(error) }
+        }
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(EditorText.effectRain.text).wupsyFont(.headline)
             ForEach(WSSRainParameter.allCases, id: \.self) { parameter in
                 if let rain = document.rainLayer(layer) {
                     let value = parameter.value(rain.rain.effect)
+                    let standard = standard.map { parameter.value($0) }
                     VStack(alignment: .leading, spacing: 4) {
                         Text(parameter.title).wupsyFont(.caption).foregroundStyle(.secondary)
                         HStack {
@@ -57,6 +71,15 @@ struct WSSRainParameterControls: View {
                             ) {
                                 try document.setRain(parameter, value: $0, layer: layer)
                             }.wupsyControlFrame(width: 85)
+                                .wssFieldReset(
+                                    resets, parameter.title, "wss.rain.reset.\(parameter.key)",
+                                    isStandard: standard == nil || value == standard
+                                ) {
+                                    if let standard {
+                                        try document.setRain(
+                                            parameter, value: standard, layer: layer)
+                                    }
+                                }
                         }
                     }
                 }
@@ -76,6 +99,9 @@ struct WSSRainParameterControls: View {
                     })
             }
             Text(EditorText.rainLayerHelp.text).wupsyFont(.caption).foregroundStyle(.secondary)
+            WSSEffectResetButton(identifier: "rain", perform: resets.perform) {
+                try document.resetEffect(layer)
+            }
             if let error { Text(error).wupsyFont(.caption).foregroundStyle(.red) }
         }.disabled(document.interactionLocked)
             .onChange(of: document.state.workingRevision) { _, _ in
@@ -94,6 +120,16 @@ struct WSSRainParameterControls: View {
 
 // Display policy only. Persisted parameter ranges and values remain untouched.
 extension WSSRainParameter {
+    /// For identifiers.
+    var key: String {
+        switch self {
+        case .density: return "density"
+        case .speed: return "speed"
+        case .slant: return "slant"
+        case .length(let index): return "length\(index + 1)"
+        case .width(let index): return "width\(index + 1)"
+        }
+    }
     var displayFractionDigits: Int {
         if case .width = self { return 2 }
         return 1

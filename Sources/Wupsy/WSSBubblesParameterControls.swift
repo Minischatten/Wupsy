@@ -33,6 +33,9 @@ struct WSSBubblesParameterControls: View {
                 group("film") { film(bubbles) }
                 group("refraction") { refraction(bubbles) }
                 group("life") { life(bubbles) }
+                WSSEffectResetButton(identifier: "bubbles", keeps: .bubblesType, perform: perform) {
+                    try document.resetEffect(layer)
+                }
                 if let error { Text(error).wupsyFont(.caption).foregroundStyle(.red) }
             }
         }
@@ -76,7 +79,7 @@ struct WSSBubblesParameterControls: View {
             .fixedSize(horizontal: false, vertical: true)
         count(
             "slots", value: c.slots, range: Configuration.slotRange,
-            sliderLimit: document.availableBubbleSlots(for: layer)
+            sliderLimit: document.availableBubbleSlots(for: layer), standard: standard.slots
         ) { $0.slots = $1 }
         // Hint and error share one area of fixed height, so nothing below moves when a
         // message appears or goes.
@@ -104,6 +107,10 @@ struct WSSBubblesParameterControls: View {
             roll: { perform { try document.rerollBubblesSeed(layer) } },
             invalid: { WSSSlimeTimingError.seed })
         toggle("emptyStart", c.emptyStart) { $0.emptyStart = $1 }
+            .wssReset(
+                resets, WSSBubblesText.text("emptyStart"), "wss.bubbles.reset.emptyStart",
+                isStandard: c.emptyStart == standard.emptyStart
+            ) { try reset("emptyStart", \.emptyStart) }
     }
 
     @ViewBuilder private func source(_ c: Configuration) -> some View {
@@ -113,7 +120,12 @@ struct WSSBubblesParameterControls: View {
             selection: enumBinding(\.source, WSSBubblesSource.allCases),
             options: WSSBubblesSource.allCases.enumerated().map {
                 (WSSBubblesText.text("source." + $0.element.rawValue), $0.offset)
-            })
+            }
+        )
+        .wssReset(
+            resets, WSSBubblesText.text("sourceType"), "wss.bubbles.reset.source",
+            isStandard: c.source == standard.source
+        ) { try reset("sourceType", \.source) }
         switch c.source {
         case .scene: EmptyView()
         case .mask: WSSBubblesMaskHint(document: document, layer: layer)
@@ -173,6 +185,18 @@ struct WSSBubblesParameterControls: View {
                     }
                 }
             }.wupsyControlFrame(width: 50, height: 24)
+                .wssFieldReset(
+                    resets, title, "wss.bubbles.reset.color",
+                    isStandard: c.red == standard.red && c.green == standard.green
+                        && c.blue == standard.blue
+                ) {
+                    let fresh = standard
+                    try document.changeBubbles(layer, name: title) {
+                        $0.red = fresh.red
+                        $0.green = fresh.green
+                        $0.blue = fresh.blue
+                    }
+                }
         }
         ForEach(
             [
@@ -189,7 +213,12 @@ struct WSSBubblesParameterControls: View {
             "filmMode", selection: enumBinding(\.film, WSSBubblesFilm.allCases),
             options: WSSBubblesFilm.allCases.enumerated().map {
                 (WSSBubblesText.text("film." + $0.element.rawValue), $0.offset)
-            })
+            }
+        )
+        .wssReset(
+            resets, WSSBubblesText.text("filmMode"), "wss.bubbles.reset.film",
+            isStandard: c.film == standard.film
+        ) { try reset("filmMode", \.film) }
         if c.film != .off {
             ForEach(["filmGain", "filmThickness", "filmSpeed", "filmGradient"], id: \.self) {
                 number($0, c)
@@ -211,7 +240,12 @@ struct WSSBubblesParameterControls: View {
                 }),
             options: WSSBubblesRefraction.allCases.enumerated().map {
                 (WSSBubblesText.text("refractionOption." + $0.element.rawValue), $0.offset)
-            })
+            }
+        )
+        .wssReset(
+            resets, WSSBubblesText.text("refractionMode"), "wss.bubbles.reset.refraction",
+            isStandard: c.refraction == standard.refraction
+        ) { try document.setBubblesRefraction(layer, standard.refraction) }
         if c.refraction != .none {
             number("refractionStrength", c)
             caption("lens")
@@ -219,7 +253,12 @@ struct WSSBubblesParameterControls: View {
                 "lens", selection: enumBinding(\.lens, WSSBubblesLens.allCases),
                 options: WSSBubblesLens.allCases.enumerated().map {
                     (WSSBubblesText.text("lens." + $0.element.rawValue), $0.offset)
-                })
+                }
+            )
+            .wssReset(
+                resets, WSSBubblesText.text("lens"), "wss.bubbles.reset.lens",
+                isStandard: c.lens == standard.lens
+            ) { try reset("lens", \.lens) }
         }
         if c.refraction == .image { imagePicker(c) }
         if c.refraction == .scene {
@@ -261,14 +300,20 @@ struct WSSBubblesParameterControls: View {
             "end", selection: enumBinding(\.end, WSSBubblesEnd.allCases),
             options: WSSBubblesEnd.allCases.enumerated().map {
                 (WSSBubblesText.text("end." + $0.element.rawValue), $0.offset)
-            })
+            }
+        )
+        .wssReset(
+            resets, WSSBubblesText.text("end"), "wss.bubbles.reset.end",
+            isStandard: c.end == standard.end
+        ) { try reset("end", \.end) }
         if c.end.pops { number("popShare", c) }
         if c.end.pops { number("popDuration", c) }
         if c.end != .leave && (c.end == .fade || c.popShare < 1) { number("fadeFraction", c) }
         if c.end == .tearDroplets {
             count(
                 "dropletCount", value: c.dropletCount, range: Configuration.dropletRange,
-                sliderLimit: Configuration.dropletRange.upperBound
+                sliderLimit: Configuration.dropletRange.upperBound,
+                standard: standard.dropletCount
             ) { $0.dropletCount = $1 }
         }
     }
@@ -276,6 +321,18 @@ struct WSSBubblesParameterControls: View {
     // MARK: Rows
 
     private var current: Configuration { document.bubblesLayer(layer)?.bubbles ?? .init() }
+    /// Resetting single settings keeps the material, so its own values are the defaults.
+    private var standard: Configuration { .standard(current.type) }
+    private var resets: WSSResets {
+        .init(finishEditing: document.finishEditing, perform: perform)
+    }
+
+    private func reset<T>(_ key: String, _ property: WritableKeyPath<Configuration, T>) throws {
+        let value = standard[keyPath: property]
+        try document.changeBubbles(layer, name: WSSBubblesText.text(key)) {
+            $0[keyPath: property] = value
+        }
+    }
 
     private func caption(_ key: String) -> some View {
         Text(WSSBubblesText.text(key)).wupsyFont(.caption)
@@ -359,6 +416,10 @@ struct WSSBubblesParameterControls: View {
                             }
                         }
                     ).wupsyControlFrame(width: 100)
+                        .wssFieldReset(
+                            resets, title, "wss.bubbles.reset." + name,
+                            isStandard: value == standard[keyPath: field.keyPath]
+                        ) { try resetNumber(name, field.keyPath, shown: value) }
                 }
                 WSSFieldNoticeView(document: document, layer: layer, field: title)
                 if !Self.typedOnly.contains(name) {
@@ -394,10 +455,26 @@ struct WSSBubblesParameterControls: View {
         }
     }
 
+    /// The two sizes depend on each other: a refused default is handled like a typed one.
+    private func resetNumber(
+        _ name: String, _ property: WritableKeyPath<Configuration, Double>, shown: Double
+    ) throws {
+        do { try reset(name, property) } catch {
+            let wanted = standard[keyPath: property]
+            guard name == "sizeMin" || name == "sizeMax",
+                document.resolveBubblesSizeRefusal(
+                    layer: layer, title: WSSBubblesText.text(name), shown: shown,
+                    entry: WSSParameterNumberPresentation().display(wanted), typed: wanted,
+                    field: name == "sizeMin" ? .minimum : .maximum)
+            else { throw error }
+        }
+    }
+
     /// A whole number with the same typed field and slider as the other values. The slider
     /// covers the whole range but stops at `sliderLimit`, the part the scene still has free.
     private func count(
         _ name: String, value: Int, range: ClosedRange<Int>, sliderLimit: Int,
+        standard: Int,
         _ set: @escaping (inout Configuration, Int) -> Void
     ) -> some View {
         let title = WSSBubblesText.text(name)
@@ -423,6 +500,9 @@ struct WSSBubblesParameterControls: View {
                     rangeMessage: name == "slots" ? WSSBubblesText.text("slotsRange") : nil,
                     commit: { try commit(Double($0)) }
                 ).wupsyControlFrame(width: 100)
+                    .wssFieldReset(
+                        resets, title, "wss.bubbles.reset." + name, isStandard: value == standard
+                    ) { try commit(Double(standard)) }
             }
             WSSFineSlider(
                 position: Binding(

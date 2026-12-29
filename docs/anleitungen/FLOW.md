@@ -44,6 +44,10 @@ The values below are suggestions within the allowed ranges. Adjust them to your 
 3. Try **Speed** at about `30` and **Strength** at about `10`, and check **Live Preview**.
 4. Raise **Edge protection (px)** if the outer borders of the picture move. It protects only the borders of the picture. A shore inside the picture stays calm because you did not paint it. If the shore still moves, erase the strokes near it with **Option**.
 
+## Reset to defaults
+
+**Reset to Defaults** at the end of the inspector resets speed, strength and edge protection. The painted directions are kept. One **⌘Z** undoes it ([details](EDITOR.md#reset-a-whole-effect)).
+
 ## Limits and good to know
 
 - The painted directions are stored with your wallpaper and are shared with a duplicated layer until you change them.

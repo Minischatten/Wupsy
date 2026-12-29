@@ -99,6 +99,7 @@ struct WSSSlimeTargetControls: View {
         let slime = document.slimeLayer(layer)
         let stored = slime?.configuration.targetPuddle
         let link = document.targetLink(for: layer)
+        let standard = WSSSlimeConfiguration().targetPerspective
         let selected = options.first { stored != nil && $0.puddleID == stored }?.id
         VStack(alignment: .leading, spacing: 6) {
             Text(WSSSlimeText.text("targetTitle")).wupsyFont(.headline)
@@ -135,6 +136,15 @@ struct WSSSlimeTargetControls: View {
                 .help(WSSSlimeText.text("targetPerspectiveHelp"))
                 .accessibilityIdentifier("wss.slime.targetPerspective")
                 .accessibilityHint(WSSSlimeText.text("targetPerspectiveHelp"))
+                .wssReset(
+                    .init(finishEditing: document.finishEditing, perform: perform),
+                    WSSSlimeText.text("targetPerspective"), "wss.slime.reset.targetPerspective",
+                    isStandard: slime.configuration.targetPerspective == standard
+                ) {
+                    try document.changeSlime(
+                        layer, name: WSSSlimeText.text("targetPerspective")
+                    ) { $0.configuration.targetPerspective = standard }
+                }
             }
             switch link {
             case .none: EmptyView()

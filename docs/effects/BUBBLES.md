@@ -1,5 +1,7 @@
 # Bubbles
 
+Extent and kept content of "Reset to Defaults": [Common rules](COMMON.md#whole-effect).
+
 `bubbles` is a native layer type (additive WSS v1 extension) for air bubbles in water and soap
 bubbles. It has no textures of its own: the material is procedural and every bubble is a pure
 function of the settings, the seed and the scene time.

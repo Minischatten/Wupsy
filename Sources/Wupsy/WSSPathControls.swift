@@ -157,6 +157,16 @@ struct WSSPathControls<Hint: View>: View {
                     Text(WSSMusicNotesText.text("reverse")).tag(
                         WSSMusicNotesPath.Direction.reverse)
                 }.pickerStyle(.segmented)
+                    .wssReset(
+                        .init(finishEditing: document.finishEditing, perform: perform),
+                        WSSMusicNotesText.text("pathDirection"),
+                        "wss.\(value.pathSubject).reset.pathDirection",
+                        isStandard: path.direction == .forward
+                    ) {
+                        try document.changeMusicNotesPath(
+                            layer, name: WSSMusicNotesText.text("pathDirection")
+                        ) { $0?.direction = .forward }
+                    }
             }
             Button(WSSMusicNotesText.text(editing ? "finishPath" : "editPath")) {
                 if editing {

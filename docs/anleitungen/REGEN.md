@@ -41,6 +41,10 @@ Die folgenden Werte sind Vorschläge innerhalb der zulässigen Bereiche. Passe s
 3. Stelle **Neigung (°)** auf etwa `10`, damit der Regen leicht nach rechts fällt.
 4. Erhöhe die **Menge**, bis es nach gleichmäßigem Regen aussieht, und prüfe die **Live-Vorschau**.
 
+## Auf Standardwerte zurücksetzen
+
+**Auf Standardwerte zurücksetzen** am Ende des Inspektors setzt alle Regenwerte zurück. Maske und **Seed** bleiben. Ein **⌘Z** nimmt es zurück ([Details](EDITOR.de.md#einen-ganzen-effekt-zurücksetzen)).
+
 ## Grenzen und Wissenswertes
 
 - Ein Hintergrundbild kann insgesamt bis zu **8192 Regentropfen** enthalten. Alle Regenebenen zählen mit, auch ausgeblendete und der Randbereich knapp außerhalb ihrer Flächen. Würde eine Änderung die Grenze überschreiten, lehnt Wupsy sie ab und bittet dich, Menge, Tropfengröße oder Anzahl der Regenebenen zu verringern.

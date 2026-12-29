@@ -285,6 +285,18 @@ Also accepted for 0.12.0 (M7, 2026-12-29): [color gradients](docs/effects/MUSIC-
 Notes, sharing calculation and controls with text. The personal check included preview, pause, single frame steps and
 editing an existing wallpaper with notes. No complete host regression has run since.
 
+Also accepted for 0.12.0 and complete (R1 to R1.2, 2026-12-29):
+
+- [Reset buttons for single settings](docs/effects/COMMON.md#reset-to-defaults) in all effect inspectors, with one
+  definition of the defaults for new layers, single and global resets.
+- ["Reset to Defaults" for whole effects](docs/effects/COMMON.md#whole-effect) in all effect inspectors and the image
+  rotation. The documented exceptions and the protection of drawn, painted, imported and linked content are deliberate.
+- Starfield and Milky Way as a [still picture](docs/effects/STARFIELD.md#still-picture-on-the-editing-canvas) on the
+  large editing canvas.
+
+The targeted regression of R1.2 passed: 233 test classes, 2166 tests passed, 25 skipped, none failed, no new compiler
+warnings. It is not a complete host regression.
+
 Wupsy 0.11.1 and earlier reject scenes with [note gradients](docs/formats/WSS-SCENE-FORMAT.md#music-notes-gradient),
 [raised notes](docs/formats/WSS-SCENE-FORMAT.md#music-notes-relief) or
 [text layers](docs/formats/WSS-SCENE-FORMAT.md#text).
@@ -304,8 +316,8 @@ Each item requires a separate order and explicit maintainer approval.
 - Before 0.12.0 is approved for release, for note gradients: open such a scene with the published 0.11.1 app. The
   rejection was run only with the development state before M7 and follows for 0.11.1 from its source. Check the display
   on the desktop, which the automated checks did not cover separately, and listen to the controls with VoiceOver.
-- [Reset buttons for single
-  settings](docs/FUTURE-IDEAS.md#reset-buttons-for-single-settings-in-all-effect-inspectors) in all effect inspectors.
+- For the release check of 0.12.0: `testArrowKeysMoveOneStep` (`WSSFineSliderTests`) was skipped repeatedly, because its
+  test window got no keyboard focus. Run it with an active window and record a pass.
 - [Parametric spirals](docs/FUTURE-IDEAS.md#easier-bézier-path-editing), further path tools and
   [context help](docs/FUTURE-IDEAS.md#context-help-from-the-editor) await a decision.
 - Consider a specific restore message when the failure cause is certain. Keep the general fallback

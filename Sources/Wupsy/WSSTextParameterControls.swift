@@ -8,6 +8,10 @@ struct WSSTextParameterControls: View {
     @State private var error: Error?
     /// Why the last input was refused, and the layer it was refused for. Any change ends it.
     @State private var refusedInput: (error: Error, value: WSSTextLayer)?
+    private var standard: WSSTextLayer { .standard(canvas: document.state.workingModel.canvas) }
+    private var resets: WSSResets {
+        .init(finishEditing: document.finishEditing, perform: perform)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -102,15 +106,24 @@ struct WSSTextParameterControls: View {
     @ViewBuilder private func setting(_ value: WSSTextLayer) -> some View {
         let arrangement = value.motion.arrangement
         if arrangement == .block || arrangement == .copies {
-            picker("alignment", WSSTextLayer.Alignment.allCases, value.text.alignment) {
-                $0.text.alignment = $1
-            }
+            picker(
+                "alignment", WSSTextLayer.Alignment.allCases, value.text.alignment,
+                standard: standard.text.alignment
+            ) { $0.text.alignment = $1 }
             .pickerStyle(.segmented)
             number(.lineSpacing, value)
         }
         if arrangement != .characters {
             number(.tracking, value)
             toggle("ligatures", value.text.ligatures) { $0.text.ligatures = $1 }
+                .wssReset(
+                    resets, WSSTextStrings.text("ligatures"), "wss.text.reset.ligatures",
+                    isStandard: value.text.ligatures == standard.text.ligatures
+                ) {
+                    try document.changeText(layer, name: WSSTextStrings.text("ligatures")) {
+                        $0.text.ligatures = standard.text.ligatures
+                    }
+                }
         }
     }
 
@@ -159,9 +172,10 @@ struct WSSTextParameterControls: View {
             WSSPathControls(
                 document: document, layer: layer, value: value, perform: perform
             ) { EmptyView() }
-            picker("letters", WSSTextLayer.Motion.Letters.allCases, value.motion.letters) {
-                $0.motion.letters = $1
-            }
+            picker(
+                "letters", WSSTextLayer.Motion.Letters.allCases, value.motion.letters,
+                standard: standard.motion.letters
+            ) { $0.motion.letters = $1 }
             number(.position, value)
             number(.speed, value)
             WSSPerspectiveControls(
@@ -197,13 +211,15 @@ struct WSSTextParameterControls: View {
         }
         toggle("spin", motion.spin != nil) { $0.motion.spin = $1 ? .init() : nil }
         if let spin = motion.spin {
-            shared("spinAxis", WSSMusicNotesLayer.SpinAxis.allCases, spin.axis) {
-                $0.motion.spin?.axis = $1
-            }
+            let fresh = WSSTextLayer.Motion.Spin()
+            shared(
+                "spinAxis", WSSMusicNotesLayer.SpinAxis.allCases, spin.axis, standard: fresh.axis
+            ) { $0.motion.spin?.axis = $1 }
             number(.spinPeriod, value)
-            shared("spinDirection", WSSMusicNotesLayer.SpinDirection.allCases, spin.direction) {
-                $0.motion.spin?.direction = $1
-            }
+            shared(
+                "spinDirection", WSSMusicNotesLayer.SpinDirection.allCases, spin.direction,
+                standard: fresh.direction
+            ) { $0.motion.spin?.direction = $1 }
         }
     }
 
@@ -235,7 +251,8 @@ struct WSSTextParameterControls: View {
     }
 
     private func picker<T: RawRepresentable & Hashable>(
-        _ key: String, _ options: [T], _ value: T, set: @escaping (inout WSSTextLayer, T) -> Void
+        _ key: String, _ options: [T], _ value: T, standard: T,
+        set: @escaping (inout WSSTextLayer, T) -> Void
     ) -> some View where T.RawValue == String {
         VStack(alignment: .leading, spacing: 4) {
             Text(WSSTextStrings.text(key)).wupsyFont(.caption)
@@ -246,18 +263,35 @@ struct WSSTextParameterControls: View {
             }
             .labelsHidden().frame(maxWidth: .infinity)
             .accessibilityIdentifier("wss.text." + key)
+            .wssReset(
+                resets, WSSTextStrings.text(key), "wss.text.reset." + key,
+                isStandard: value == standard
+            ) {
+                try document.changeText(layer, name: WSSTextStrings.text(key)) {
+                    set(&$0, standard)
+                }
+            }
         }
     }
 
     /// A choice named like that of a single note.
     private func shared<T: RawRepresentable & Hashable>(
-        _ key: String, _ options: [T], _ value: T, set: @escaping (inout WSSTextLayer, T) -> Void
+        _ key: String, _ options: [T], _ value: T, standard: T,
+        set: @escaping (inout WSSTextLayer, T) -> Void
     ) -> some View where T.RawValue == String {
         Picker(WSSMusicNotesText.text(key), selection: binding(key, value, set)) {
             ForEach(options, id: \.self) { Text(WSSMusicNotesText.text($0.rawValue)).tag($0) }
         }
         .accessibilityLabel(WSSMusicNotesText.text(key))
         .accessibilityIdentifier("wss.text." + key)
+        .wssReset(
+            resets, WSSMusicNotesText.text(key), "wss.text.reset." + key,
+            isStandard: value == standard
+        ) {
+            try document.changeText(layer, name: WSSTextStrings.text(key)) {
+                set(&$0, standard)
+            }
+        }
     }
 
     private func binding<T: Equatable>(
@@ -347,6 +381,9 @@ struct WSSTextColorControls: View {
             Text(WSSTextStrings.text("colorSection")).wupsyFont(.headline)
             WSSColorGradientControls(
                 gradient: value.gradient, shownColor: value.text.color,
+                standardColor: WSSTextLayer.standard(
+                    canvas: document.state.workingModel.canvas
+                ).text.color,
                 colorTitle: WSSTextStrings.text("color"), subject: .letters,
                 identifierPrefix: "wss.text.", finishEditing: document.finishEditing,
                 perform: perform,
@@ -405,6 +442,7 @@ struct WSSTextAreaPicker: View {
     var body: some View {
         if let value = document.textLayer(layer), value.motion.arrangement != .characters {
             let title = WSSTextStrings.text("area." + use.rawValue)
+            let standard = use.area(in: .standard(canvas: document.state.workingModel.canvas))
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).wupsyFont(.caption)
                 Picker(
@@ -428,6 +466,11 @@ struct WSSTextAreaPicker: View {
                 .help(WSSTextStrings.text("areaHelp"))
                 .accessibilityHint(WSSTextStrings.text("areaHelp"))
                 .accessibilityIdentifier("wss.text.area." + use.rawValue)
+                .wssReset(
+                    .init(finishEditing: document.finishEditing, perform: perform), title,
+                    "wss.text.reset.area." + use.rawValue,
+                    isStandard: use.area(in: value) == standard
+                ) { try document.changeText(layer, name: title) { use.set(standard, in: &$0) } }
             }
         }
     }
@@ -463,6 +506,15 @@ struct WSSTextEdgeWidth: View {
             .help(WSSTextStrings.text("edgeAutomaticHelp"))
             .accessibilityHint(WSSTextStrings.text("edgeAutomaticHelp"))
             .accessibilityIdentifier("wss.text.edgeAutomatic")
+            .wssReset(
+                .init(finishEditing: document.finishEditing, perform: perform),
+                WSSTextStrings.text("edgeAutomatic"), "wss.text.reset.edgeAutomatic",
+                isStandard: relief.width == nil
+            ) {
+                try document.changeText(layer, name: WSSTextStrings.text("edgeAutomatic")) {
+                    $0.relief?.width = nil
+                }
+            }
             if relief.width != nil {
                 WSSTextNumber(
                     document: document, layer: layer, parameter: .edgeWidth, value: value,

@@ -68,7 +68,8 @@ gradient replaces the text color as the base color, below material, light, image
 - On the canvas still text is moved, scaled by its corners (font size) and turned by the round handle of images. The
   frame turns with it. Copies and characters show their movement
   rectangle, path text the shared path tools without depth.
-- Every number has its own reset button. "Reset to Defaults" keeps text, place and path.
+- Single settings follow the [shared reset rules](COMMON.md#reset-to-defaults). "Reset to Defaults" keeps text, place
+  and path; the path direction returns to forward.
 - Relief, surface and pattern use the inspector controls of Music Notes through `WSSMaterialLayer`.
 
 ## Path link

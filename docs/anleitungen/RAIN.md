@@ -41,6 +41,10 @@ The values below are suggestions within the allowed ranges. Adjust them to your 
 3. Set **Slant (°)** to about `10`, so the rain leans a little to the right.
 4. Raise **Amount** until it looks like steady rain, and check **Live Preview**.
 
+## Reset to defaults
+
+**Reset to Defaults** at the end of the inspector resets all rain values. The mask and the **Seed** are kept. One **⌘Z** undoes it ([details](EDITOR.md#reset-a-whole-effect)).
+
 ## Limits and good to know
 
 - A wallpaper can hold up to **8,192 raindrops** in total. All rain layers count, including hidden ones and the margin just outside their areas. If a change would exceed it, Wupsy refuses it and asks you to reduce the amount, the drop size or the number of rain layers.

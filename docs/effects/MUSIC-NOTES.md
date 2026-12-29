@@ -101,7 +101,8 @@ editing Canvas shows the notes at rest, and the Live Preview shows their motion
 ([static Canvas display](#static-canvas-display)).
 
 Reset to Defaults restores the notes and staff settings and switches to linear movement.
-It retains the movement rectangle, layer order, visibility and any saved curve.
+It retains the movement rectangle, layer order, visibility and any saved curve, whose direction returns to forward.
+Single settings follow the [shared rules](COMMON.md#reset-to-defaults).
 
 ## Surface rendering
 
@@ -220,7 +221,7 @@ outline settings only while the option is on. The same applies to the surface pa
 direction show only for patterns that have them.
 
 Shares appear in percent of the stored value. Every number has a field, a reset button while it differs
-from its default, and a slider except for the light direction, which has the direction grid.
+from its default (the edge width from that of its profile), and a slider except for the light direction, which has the direction grid.
 
 | Setting | Range | Default |
 |---|---|---|
@@ -470,8 +471,8 @@ Open or Closed and select Forward or Reverse. The first activation creates an
 editable horizontal line with two anchors within the movement rectangle.
 Linear keeps the saved curve,
 and activating Path restores it. Delete Path removes the saved curve as a
-separate undoable action. Reset to Defaults selects linear motion and preserves
-the curve.
+separate undoable action. Reset to Defaults selects linear motion and forward
+direction and preserves the curve.
 
 A selected visible layer with an active path shows a passive curve alongside
 the normal transform handles. Linear movement hides that curve.

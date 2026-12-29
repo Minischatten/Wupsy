@@ -92,6 +92,10 @@ A new Bubbles layer gets a random seed. The **Seed** field takes any whole numbe
   When the source image rotates, the lens follows its projected pose. The refraction fades out and back in as the image turns through its edge.
 - **Scene underneath** bends everything drawn below the bubble layer, including other effects. It needs additional graphics memory and processing time; use it where you want the effect.
 
+## Reset to defaults
+
+**Reset to Defaults** at the end of the inspector resets all settings of the bubbles layer. The numbers, the color film and the refraction return to the values of the chosen **Type**; the type itself stays. The **Seed**, painted birth places and the image layer for refraction stay stored, even if the basic setting does not show them. One **⌘Z** undoes it ([details](EDITOR.md#reset-a-whole-effect)).
+
 ## Limits and good to know
 
 - A wallpaper holds up to **8** Bubbles layers and **512** bubble slots together. A message names the limit when a change would exceed it.

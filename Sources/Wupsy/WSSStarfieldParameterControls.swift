@@ -7,6 +7,12 @@ struct WSSStarfieldParameterControls: View {
     @State private var name = ""
     @State private var error: String?
     @State private var colorEnd: Task<Void, Never>?
+    private var standard: WSSStarfieldConfiguration {
+        .standard(canvas: document.state.workingModel.canvas)
+    }
+    private var resets: WSSResets {
+        .init(finishEditing: document.finishEditing, perform: perform)
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(WSSStarfieldText.title).wupsyFont(.headline)
@@ -53,6 +59,17 @@ struct WSSStarfieldParameterControls: View {
                 ) { color in
                     perform { try document.pasteStarfieldColor(color, layer: layer) }
                 }
+                .wssReset(
+                    resets, WSSStarfieldText.text("color"), "wss.starfield.reset.color",
+                    isStandard: value.starfield.red == standard.red
+                        && value.starfield.green == standard.green
+                        && value.starfield.blue == standard.blue
+                ) {
+                    try document.pasteStarfieldColor(
+                        .init(
+                            space: .linearSRGB, red: standard.red, green: standard.green,
+                            blue: standard.blue), layer: layer)
+                }
                 Toggle(
                     WSSStarfieldText.text("twinkleEnabled"),
                     isOn: Binding(
@@ -63,7 +80,18 @@ struct WSSStarfieldParameterControls: View {
                                     layer, name: WSSStarfieldText.text("twinkleEnabled")
                                 ) { $0.starfield.twinkleEnabled = enabled }
                             }
-                        }))
+                        })
+                )
+                .wssReset(
+                    resets, WSSStarfieldText.text("twinkleEnabled"),
+                    "wss.starfield.reset.twinkleEnabled",
+                    isStandard: value.starfield.twinkleEnabled == standard.twinkleEnabled
+                ) {
+                    let enabled = standard.twinkleEnabled
+                    try document.changeStarfield(
+                        layer, name: WSSStarfieldText.text("twinkleEnabled")
+                    ) { $0.starfield.twinkleEnabled = enabled }
+                }
                 ForEach(WSSStarfieldParameter.allCases, id: \.self) { parameter in
                     if parameter == .seed {
                         WSSSeedField(
@@ -94,6 +122,15 @@ struct WSSStarfieldParameterControls: View {
                                         parameter, value: Double($0), layer: layer)
                                 }
                             ).wupsyControlFrame(width: 110)
+                                .wssFieldReset(
+                                    resets, parameter.title,
+                                    "wss.starfield.reset." + parameter.rawValue,
+                                    isStandard: parameter.value(value.starfield)
+                                        == parameter.value(standard)
+                                ) {
+                                    try document.setStarfield(
+                                        parameter, value: parameter.value(standard), layer: layer)
+                                }
                         }
                     }
                 }
@@ -107,7 +144,17 @@ struct WSSStarfieldParameterControls: View {
                         get: { value.starfield.shootingStars.enabled },
                         set: { enabled in
                             perform { try document.setShootingStarsEnabled(enabled, layer: layer) }
-                        }))
+                        })
+                )
+                .wssReset(
+                    resets, WSSStarfieldText.text("shootingStars.enabled"),
+                    "wss.starfield.reset.shootingStars.enabled",
+                    isStandard: value.starfield.shootingStars.enabled
+                        == standard.shootingStars.enabled
+                ) {
+                    try document.setShootingStarsEnabled(
+                        standard.shootingStars.enabled, layer: layer)
+                }
                 Text(WSSStarfieldText.text("shootingStars.color.help")).wupsyFont(.caption)
                     .foregroundStyle(.secondary)
                 ForEach(WSSShootingStarParameter.allCases, id: \.self) { parameter in
@@ -140,6 +187,16 @@ struct WSSStarfieldParameterControls: View {
                                     parameter, value: Double($0), layer: layer)
                             }
                         ).wupsyControlFrame(width: 110)
+                            .wssFieldReset(
+                                resets, parameter.title,
+                                "wss.starfield.reset.shootingStars." + parameter.rawValue,
+                                isStandard: parameter.value(value.starfield.shootingStars)
+                                    == parameter.value(standard.shootingStars)
+                            ) {
+                                try document.setShootingStars(
+                                    parameter, value: parameter.value(standard.shootingStars),
+                                    layer: layer)
+                            }
                     }
                     if parameter == .frequency {
                         Text(WSSStarfieldText.text("shootingStars.frequency.help")).wupsyFont(
@@ -156,6 +213,9 @@ struct WSSStarfieldParameterControls: View {
                 }
                 Text(WSSStarfieldText.text("shootingStars.drift.help")).wupsyFont(.caption)
                     .foregroundStyle(.secondary)
+            }
+            WSSEffectResetButton(identifier: "starfield", perform: perform) {
+                try document.resetEffect(layer)
             }
             if let error { Text(error).wupsyFont(.caption).foregroundStyle(.red) }
         }

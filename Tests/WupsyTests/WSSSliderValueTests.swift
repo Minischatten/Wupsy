@@ -257,9 +257,14 @@ import XCTest
             try await check(host, "\(name) \(row.label) undone", { rows(host) }, line: line)
             while document.undoManager.canRedo { document.undoManager.redo() }
             try await check(host, "\(name) \(row.label) redone", { rows(host) }, line: line)
+            // The button of this number: beside its field, not that of another setting.
+            func middle(_ object: NSObject) -> CGFloat {
+                ((object.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue ?? .zero).midY
+            }
             let reset = nodes(host).first {
                 role($0) == "AXButton"
                     && (read($0, "accessibilityIdentifier") as? String ?? "").contains("reset.")
+                    && abs(middle($0) - middle(row.field)) < 8
             }
             if let reset {
                 _ = reset.perform(#selector(NSAccessibilityProtocol.accessibilityPerformPress))
@@ -267,6 +272,13 @@ import XCTest
                 resets += 1
             }
             while document.undoManager.canUndo { document.undoManager.undo() }
+            // A reset can hide other sliders, which Undo brings back: wait until they are drawn.
+            for _ in 0..<60 where rows(host).count != first.count {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            XCTAssertEqual(
+                rows(host).map(\.label), first.map(\.label), "\(name) \(row.label) end",
+                line: line)
             try await check(host, "\(name) \(row.label) end", { rows(host) }, line: line)
         }
         if let reset = nodes(host).first(where: {

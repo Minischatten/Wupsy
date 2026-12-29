@@ -5,6 +5,11 @@ struct WSSImageRotationControls: View {
     let layer: WSSLayerID
     let animation: WSSImageRotation?
 
+    private let standard = WSSImageRotation()
+    private var resets: WSSResets {
+        .init(finishEditing: document.finishEditing, perform: { try? $0() })
+    }
+
     var body: some View {
         WSSInputDisclosureGroup(title: EditorText.imageAnimation.text, fullWidthHeader: true) {
             VStack(alignment: .leading, spacing: 8) {
@@ -21,7 +26,9 @@ struct WSSImageRotationControls: View {
                                     $0 = nil
                                 }
                             }
-                        }))
+                        })
+                )
+                .accessibilityIdentifier("wss.image.animation")
                 if let animation {
                     Picker(
                         EditorText.imageRotationAxis.text,
@@ -31,17 +38,16 @@ struct WSSImageRotationControls: View {
                             Text(verbatim: $0.rawValue.uppercased()).tag($0)
                         }
                     }
+                    .wssReset(
+                        resets, EditorText.imageRotationAxis.text, "wss.image.rotation.reset.axis",
+                        isStandard: animation.axis == standard.axis
+                    ) { try restore(.imageRotationAxis) { $0.axis = standard.axis } }
                     Picker(
                         EditorText.imageRotationMode.text,
                         selection: Binding(
                             get: { animation.mode },
                             set: { mode in
-                                change(.imageRotationMode) {
-                                    guard $0.mode != mode else { return }
-                                    $0.mode = mode
-                                    $0.halfRangeDegrees =
-                                        mode == .pendulum ? WSSImageRotation.defaultHalfRange : nil
-                                }
+                                change(.imageRotationMode) { $0.choose(mode) }
                             })
                     ) {
                         Text(EditorText.imageRotationContinuous.text).tag(
@@ -49,8 +55,13 @@ struct WSSImageRotationControls: View {
                         Text(EditorText.imageRotationPendulum.text).tag(
                             WSSImageRotation.Mode.pendulum)
                     }
+                    .wssReset(
+                        resets, EditorText.imageRotationMode.text, "wss.image.rotation.reset.mode",
+                        isStandard: animation.mode == standard.mode
+                    ) { try restore(.imageRotationMode) { $0.choose(standard.mode) } }
                     field(
-                        .imageRotationPeriod, animation.periodSeconds, WSSImageRotation.periodRange
+                        .imageRotationPeriod, animation.periodSeconds,
+                        WSSImageRotation.periodRange, standard: standard.periodSeconds
                     ) {
                         $0.periodSeconds = $1
                     }
@@ -63,21 +74,33 @@ struct WSSImageRotationControls: View {
                         Text(EditorText.imageRotationNegative.text).tag(
                             WSSImageRotation.Direction.negative)
                     }
+                    .wssReset(
+                        resets, EditorText.imageRotationDirection.text,
+                        "wss.image.rotation.reset.direction",
+                        isStandard: animation.direction == standard.direction
+                    ) { try restore(.imageRotationDirection) { $0.direction = standard.direction } }
                     field(
                         .imageRotationStartAngle, animation.startAngleDegrees,
-                        WSSImageRotation.startAngleRange
+                        WSSImageRotation.startAngleRange, standard: standard.startAngleDegrees
                     ) {
                         $0.startAngleDegrees = $1
                     }
                     if let halfRange = animation.halfRangeDegrees {
-                        field(.imageRotationHalfRange, halfRange, WSSImageRotation.halfRange) {
+                        field(
+                            .imageRotationHalfRange, halfRange, WSSImageRotation.halfRange,
+                            standard: WSSImageRotation.defaultHalfRange
+                        ) {
                             if $0.mode == .pendulum { $0.halfRangeDegrees = $1 }
                         }
+                    }
+                    WSSEffectResetButton(
+                        identifier: "image.rotation", keeps: .rotation, perform: resets.perform
+                    ) {
+                        try document.resetImageRotation(layer)
                     }
                 }
             }.wupsyPadding(.top, 6)
         }
-        .accessibilityIdentifier("wss.image.animation")
     }
 
     private func selection<Value>(
@@ -93,7 +116,13 @@ struct WSSImageRotationControls: View {
 
     private func change(_ title: EditorText, _ apply: (inout WSSImageRotation) -> Void) {
         guard document.finishEditing() else { return }
-        try? document.editImageRotation(layer, name: title) { value in
+        try? restore(title, apply)
+    }
+
+    private func restore(
+        _ title: EditorText, _ apply: (inout WSSImageRotation) -> Void
+    ) throws {
+        try document.editImageRotation(layer, name: title) { value in
             guard var rotation = value else { return }
             apply(&rotation)
             value = rotation
@@ -102,6 +131,7 @@ struct WSSImageRotationControls: View {
 
     private func field(
         _ title: EditorText, _ value: Float, _ range: ClosedRange<Float>,
+        standard: Float,
         apply: @escaping (inout WSSImageRotation, Float) -> Void
     ) -> some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -117,6 +147,10 @@ struct WSSImageRotationControls: View {
                     value = rotation
                 }
             }
+            .wssFieldReset(
+                resets, title.text, "wss.image.rotation.reset." + title.rawValue,
+                isStandard: value == standard
+            ) { try restore(title) { apply(&$0, standard) } }
         }
     }
 }

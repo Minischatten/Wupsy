@@ -159,7 +159,6 @@ enum EditorText: String, CaseIterable {
     case trailWidth = "editor.trailWidth"
     case trailCurve = "editor.trailCurve"
     case trailCurveHelp = "editor.trailCurveHelp"
-    case trailCurveReset = "editor.trailCurveReset"
     case trailConvert = "editor.trailConvert"
     case trailLegacy = "editor.trailLegacy"
     case trailPreviewHelp = "editor.trailPreviewHelp"

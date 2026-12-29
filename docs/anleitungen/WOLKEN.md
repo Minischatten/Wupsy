@@ -40,6 +40,10 @@ Die folgenden Werte sind Vorschläge innerhalb der zulässigen Bereiche. Passe s
 3. Stelle **Horizontalgeschwindigkeit (px/s)** auf `10` und **Vertikalgeschwindigkeit (px/s)** auf `0`.
 4. Stelle **Intensität** auf etwa `0,4` und **Dichte** auf etwa `0,5` und passe dann die **Primärskalierung** an, bis die Wolken zum Bild passen. Prüfe die **Live-Vorschau**.
 
+## Auf Standardwerte zurücksetzen
+
+**Auf Standardwerte zurücksetzen** am Ende des Inspektors setzt alle Werte dieses Wolkeneffekts zurück. Maske und **Seed** bleiben, ebenso die anderen Effekte des Bildes. Ein zweites Wolkenfeld aus einem älteren Hintergrundbild wird entfernt, weil neue Wolken keines haben. Ein **⌘Z** nimmt es zurück ([Details](EDITOR.de.md#einen-ganzen-effekt-zurücksetzen)).
+
 ## Grenzen und Wissenswertes
 
 - Wolken, Wellen und Strömung teilen sich die Effektgrenzen: bis zu 32 Effekte je Bildebene und 256 Effektdurchläufe je Hintergrundbild. Ausgeblendete Ebenen zählen mit.

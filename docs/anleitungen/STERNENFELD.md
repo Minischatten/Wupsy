@@ -8,7 +8,7 @@ Das Sternenfeld fügt deinem Hintergrundbild einen Nachthimmel aus Sternen hinzu
 
 1. Öffne dein Hintergrundbild im Editor. Klicke neben **Ebenen / Effekte** auf **+** und wähle **Sternenfeld**. Dafür brauchst du keine Auswahl.
 2. Die neue Ebene bedeckt die ganze Szene mit einem Rechteck aus Sternen. Gib unter **Ebenenname** einen Namen ein und übernimm ihn mit der Eingabetaste oder **Umbenennen**.
-3. Schau in die **Live-Vorschau**. Die Sterne erscheinen in der Live-Vorschau und bei der Desktop-Wiedergabe. Die Arbeitsfläche zeigt nur deine Bilder und den Rahmen.
+3. Die Arbeitsfläche zeigt Sterne und Milchstraße als unbewegtes Bild: ohne Funkeln, Drift und Sternschnuppen. Jede Änderung am Aussehen siehst du dort sofort. Die Bewegung zeigt die **Live-Vorschau**.
 
 ## Den Himmel platzieren
 
@@ -61,6 +61,10 @@ Die folgenden Werte sind Vorschläge innerhalb der zulässigen Bereiche. Passe s
 2. Schalte **Funkeln** ein und stelle die **Funkelintensität** auf etwa `0,3`.
 3. Schalte die **Milchstraße** ein, stelle den **Bandwinkel (°)** auf etwa `30` und die **Intensität** niedrig.
 4. Schalte **Sternschnuppen** ein und stelle **Sternschnuppen pro 10 Minuten** auf `3`.
+
+## Auf Standardwerte zurücksetzen
+
+**Auf Standardwerte zurücksetzen** am Ende des Inspektors setzt Sterne, Funkeln, Sternschnuppen, Milchstraße und die Fläche zurück, auch ausgeschaltete Bereiche. Beide **Seeds** und der Ebenenname bleiben. Ein **⌘Z** nimmt es zurück ([Details](EDITOR.de.md#einen-ganzen-effekt-zurücksetzen)).
 
 ## Grenzen und Wissenswertes
 

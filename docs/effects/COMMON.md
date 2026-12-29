@@ -28,6 +28,59 @@ Fog uses a fixed internal seed.
 
 Adding a layer, a Ripple or a Clouds effect through the "+" menu draws random seeds (`addLayerFromMenu`, `addEffectFromMenu`; Bubbles in `addBubbles`); a new CursorTrail keeps the default. Model defaults, decoders, renderers, duplication, Undo/Redo and presets never draw one. Reset to Defaults of Music Notes also resets its seed.
 
+## Reset to defaults
+
+The default of a setting is what a new layer or effect stores, from the same definition for adding, the reset of one setting and "Reset to Defaults" ([technique](../ARCHITECTURE.md#editor-resets)). The button shows while the stored value differs at stored precision, not while the display does. An absent optional value equals its default.
+
+Defaults that depend on something else:
+
+| Settings | Default |
+| --- | --- |
+| Positions, sizes and frames | from the scene size |
+| Bubbles numbers, film, refraction | from the stored material preset |
+| Relief edge width | from the profile |
+| Relief pattern numbers | from the kind of pattern |
+| Gradient start color | the current color of the notes or the text |
+| Particles end color | the base color |
+| Slime depending on mode | as set when the mode is chosen |
+
+Settings without a button:
+
+| Setting | Reason |
+| --- | --- |
+| Imported images, textures, masks, drawn curves, open or closed curve, depth change points, text, layer names | content made by the user |
+| Path links, depth target, target puddle, refracted image | refer to another layer |
+| Seeds, Slime cycle offset | chosen for each layer, no fixed default |
+| Bubbles type, relief material preset | set several values at once |
+| Particles source, text arrangement | rebuild or discard other settings |
+| Image rotation, Particles gradient, text hover, rocking and spin on or off | off discards the settings |
+| Fog speed and direction | derived from both drift values, which have buttons |
+| Clouds secondary velocity, palette and unlimited length of older trails | only in older scenes or without a control |
+
+### Whole effect
+
+"Reset to Defaults" ends every effect inspector and the image rotation. It covers every stored setting, also hidden, switched-off, other modes and those without a control, in one Undo step. It keeps visibility, layer name, the content below and, except for Music Notes and Text, the seed. A refusal by a limit changes nothing and shows the existing message.
+
+| Effect | Kept besides, special values |
+| --- | --- |
+| Ripple, Clouds | mask; only this effect of the image; the second field of older Clouds goes |
+| Flow | direction field, flow region and the edge mode that belongs to it |
+| Image rotation | stays on |
+| Rain | mask and region; older rain gets the current three drop profiles |
+| Storm, Starfield | nothing else; both Starfield seeds stay |
+| Cursor Trail | nothing else; palette and unlimited length of older trails go |
+| Bubbles | type, whose preset gives the defaults; birth mask, refracted image |
+| Particles | source type; a curve with frame, open or closed state and path link; depth target and change points. Other sources get the starting geometry of their type |
+| Slime | target puddle, cycle offset, curve with flow region and path link, depth target and change points. Mode and transform go back |
+| Slime Puddle | target identity, painted shape and drain. The shape goes back to generated; the transform stays while a painted shape is stored, because the painting is stretched over it |
+| Fog | mask |
+| Music Notes | region and curve; the seed goes back, surface, gradient, relief, depth and perspective go |
+| Text | text, place, frame and curve; the seed goes back |
+
+Kept content can be out of sight afterwards, because the mode that shows it went back: the curve of Music Notes, Text and Slime, the birth mask of Bubbles and the painted puddle. A kept curve runs forward. Kept depth settings are on and start in front, like a new target.
+
+Only the reset of linked text has to unlink a path; it asks first. All other effects keep their link and need no question.
+
 ## Ordered stacks
 
 An image's effects array accepts arbitrary order, repetition and mixtures of Flow, Ripple and Clouds within budgets. Each active stage receives the previous stage's completed image. Array positions identify stages; equal parameters do not merge them. Layer painter order independently determines image/Rain/Trail occlusion.

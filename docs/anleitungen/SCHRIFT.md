@@ -140,9 +140,9 @@ Bei Schrift ist Folgendes anders:
 
 ## Werte zurücksetzen
 
-- **Ein Wert:** Neben jeder Zahl, die vom Standard abweicht, erscheint ein kleiner Knopf, der nur diesen Wert zurücksetzt.
+- **Eine Einstellung:** Neben jeder Einstellung, die vom Standard abweicht, erscheint ein kleiner Knopf, der nur diese Einstellung zurücksetzt ([Details](EDITOR.de.md#einzelne-einstellungen-zurücksetzen)).
 - **Plastische Wirkung zurücksetzen** betrifft nur diesen Bereich. Farbe, Farbverlauf, Bild und Bewegung bleiben.
-- **Auf Standardwerte zurücksetzen** betrifft die ganze Ebene. Dein Text, sein Platz und ein gezeichneter Pfad bleiben erhalten. Bei einem [verknüpften Pfad](#pfad-mit-anderen-ebenen-verknüpfen) fragt Wupsy zuerst.
+- **Auf Standardwerte zurücksetzen** betrifft die ganze Ebene. Dein Text, sein Platz und ein gezeichneter Pfad bleiben erhalten; der Pfad läuft wieder vorwärts. Bei einem [verknüpften Pfad](#pfad-mit-anderen-ebenen-verknüpfen) fragt Wupsy zuerst.
 
 Jedes Zurücksetzen lässt sich mit **⌘Z** widerrufen.
 

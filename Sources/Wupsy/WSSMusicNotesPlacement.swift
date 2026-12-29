@@ -72,6 +72,7 @@ extension WSSMusicNotesLayer {
         }
     }
 
+    static let defaultAnchorPosition: Float = 50
     static let singlePositionRange: ClosedRange<Float> = -1_000_000...1_000_000
     var placementMode: Placement { placement ?? .animatedPath }
     var drawsStaff: Bool { visible && placementMode == .animatedPath }
@@ -80,6 +81,10 @@ extension WSSMusicNotesLayer {
         SIMD2(region.x + region.width / 2, region.y + region.height / 2)
     }
     var singleCenter: SIMD2<Float> { freePosition ?? regionCenter }
+    /// In the middle of the region the symbol belongs to it again, as in a new layer.
+    mutating func placeSingle(at center: SIMD2<Float>) {
+        freePosition = center == regionCenter ? nil : center
+    }
 
     var singleSymbol: SingleSymbol? {
         switch placementMode {

@@ -24,20 +24,11 @@ extension WSSEditorDocument {
         guard seeds.count < WSSSlimePuddleLayer.maximumLayers else {
             throw WSSSlimePuddleError.sceneCapacity
         }
-        let canvas = SIMD2(Float(model.canvas.width), Float(model.canvas.height))
-        let range = WSSSlimePuddleLayer.sizeRange
-        let width = min(480, max(range.lowerBound * 2, canvas.x * 0.4))
-        var configuration = WSSSlimePuddleConfiguration()
-        configuration.seed =
+        var layer = WSSSlimePuddleLayer.standard(canvas: model.canvas)
+        layer.configuration.seed =
             (1...UInt32(WSSSlimePuddleLayer.maximumLayers + 1))
             .first { !seeds.contains($0) } ?? 1
-        // Scene coordinates have Y up.
-        let transform = WSSSceneDocumentV1.Transform(
-            center: [canvas.x / 2, canvas.y / 4], size: [width, width / 2])
-        model.layers.append(
-            .init(
-                content: .slimePuddle(
-                    .init(transform: transform, configuration: configuration))))
+        model.layers.append(.init(content: .slimePuddle(layer)))
         return model
     }
     /// A puddle in the lower part of the canvas. Without a seed it takes one not yet in use.
@@ -75,6 +66,28 @@ extension WSSEditorDocument {
     }
 }
 
+extension WSSSlimePuddleLayer {
+    /// A new puddle on this canvas; a reset restores its values as well.
+    static func standard(canvas: WSSSceneDocumentV1.Canvas) -> Self {
+        let width = min(480, max(sizeRange.lowerBound * 2, Float(canvas.width) * 0.4))
+        // Scene coordinates have Y up.
+        return .init(
+            transform: .init(
+                center: [Float(canvas.width) / 2, Float(canvas.height) / 4],
+                size: [width, width / 2]),
+            configuration: .init())
+    }
+
+    /// The shown width (0) or height (1). Setting it leaves the other side as it is.
+    subscript(side axis: Int) -> Float {
+        get { size[axis] }
+        set {
+            transform.size[axis] = newValue
+            transform.scale[axis] = 1
+        }
+    }
+}
+
 struct WSSSlimePuddleParameterControls: View {
     @ObservedObject var document: WSSEditorDocument
     @ObservedObject private var maskCanvas: WSSMaskCanvasSession
@@ -90,6 +103,27 @@ struct WSSSlimePuddleParameterControls: View {
     // How much empty room one step adds, in scene pixels; not part of the file.
     @State private var paintAreaStep: Double = 100
 
+    private var standard: WSSSlimePuddleLayer {
+        .standard(canvas: document.state.workingModel.canvas)
+    }
+    private var resets: WSSResets {
+        .init(finishEditing: document.finishEditing) { action in
+            do {
+                try action()
+                editError = nil
+            } catch { editError = EditorErrorPresentation.message(error) }
+        }
+    }
+    private func isStandard<T: Equatable>(_ property: KeyPath<WSSSlimePuddleLayer, T>) -> Bool {
+        document.slimePuddleLayer(layer)?[keyPath: property] == standard[keyPath: property]
+    }
+    private func restore<T>(_ title: String, _ property: WritableKeyPath<WSSSlimePuddleLayer, T>)
+        throws
+    {
+        let value = standard[keyPath: property]
+        try document.changeSlimePuddle(layer, name: title) { $0[keyPath: property] = value }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let puddle = document.slimePuddleLayer(layer) {
@@ -98,20 +132,21 @@ struct WSSSlimePuddleParameterControls: View {
                 ForEach(0..<2, id: \.self) { axis in
                     field(
                         axis == 0 ? "positionX" : "positionY", puddle.transform.center[axis],
-                        -1_000_000...1_000_000
+                        -1_000_000...1_000_000,
+                        resets: \.transform.center[axis]
                     ) { $0.transform.center[axis] = $1 }
                 }
                 ForEach(0..<2, id: \.self) { axis in
                     field(
                         axis == 0 ? "width" : "height", puddle.size[axis],
-                        WSSSlimePuddleLayer.sizeRange
-                    ) {
-                        $0.transform.size[axis] = $1
-                        $0.transform.scale[axis] = 1
-                    }
+                        WSSSlimePuddleLayer.sizeRange, resets: \.[side: axis]
+                    ) { $0[side: axis] = $1 }
                 }
                 // The file keeps radians; an untouched value is never rewritten.
-                field("rotation", puddle.transform.rotation * 180 / .pi, -360...360, unit: "°") {
+                field(
+                    "rotation", puddle.transform.rotation * 180 / .pi, -360...360, unit: "°",
+                    resets: \.transform.rotation
+                ) {
                     $0.transform.rotation = $1 * .pi / 180
                 }
                 shapeControls(puddle)
@@ -130,8 +165,11 @@ struct WSSSlimePuddleParameterControls: View {
                 ForEach([WSSSlimePuddleConfiguration.Value.opacity, .gloss], id: \.self) {
                     parameter in
                     titledField(
-                        WSSSlimeText.text(parameter.rawValue),
-                        puddle.configuration[keyPath: parameter.keyPath], parameter.range, unit: nil
+                        parameter.rawValue, WSSSlimeText.text(parameter.rawValue),
+                        puddle.configuration[keyPath: parameter.keyPath], parameter.range,
+                        unit: nil,
+                        resets: (\WSSSlimePuddleLayer.configuration).appending(
+                            path: parameter.keyPath)
                     ) { $0.configuration[keyPath: parameter.keyPath] = $1 }
                 }
                 refractionControls(puddle.configuration)
@@ -139,6 +177,11 @@ struct WSSSlimePuddleParameterControls: View {
                 Text(WSSSlimePuddleText.text("help")).wupsyFont(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                WSSEffectResetButton(
+                    identifier: "slimePuddle", keeps: .puddleFrame, perform: resets.perform
+                ) {
+                    try document.resetEffect(layer)
+                }
                 if let editError { Text(editError).wupsyFont(.caption).foregroundStyle(.red) }
             }
         }
@@ -163,6 +206,10 @@ struct WSSSlimePuddleParameterControls: View {
         .pickerStyle(.segmented)
         .accessibilityLabel(WSSSlimePuddleText.text("shapeMode"))
         .accessibilityIdentifier("wss.slimePuddle.shape")
+        .wssReset(
+            resets, WSSSlimePuddleText.text("shapeMode"), "wss.slimePuddle.reset.shapeMode",
+            isStandard: isStandard(\.shape)
+        ) { try restore(WSSSlimePuddleText.text("shapeMode"), \.shape) }
         if puddle.shape == .generated {
             valueField(.irregularity, puddle, percent: true)
         } else if let mask = puddle.mask {
@@ -194,6 +241,10 @@ struct WSSSlimePuddleParameterControls: View {
             }
         }
         .accessibilityIdentifier("wss.slimePuddle.drainMotion")
+        .wssReset(
+            resets, WSSSlimePuddleText.text("drainMotion"), "wss.slimePuddle.reset.drainMotion",
+            isStandard: isStandard(\.drain.motion)
+        ) { try restore(WSSSlimePuddleText.text("drainMotion"), \.drain.motion) }
         Picker(
             WSSSlimePuddleText.text("drainField"),
             selection: Binding(
@@ -208,23 +259,30 @@ struct WSSSlimePuddleParameterControls: View {
             }
         }
         .accessibilityIdentifier("wss.slimePuddle.drainField")
+        .wssReset(
+            resets, WSSSlimePuddleText.text("drainField"), "wss.slimePuddle.reset.drainField",
+            isStandard: isStandard(\.drain.field)
+        ) { try restore(WSSSlimePuddleText.text("drainField"), \.drain.field) }
         let lowering = WSSSlimePuddleDrain.Value.lowering
         titledField(
-            WSSSlimePuddleText.text("drainLowering"), puddle.drain.lowering * 100,
-            lowering.range.lowerBound * 100...lowering.range.upperBound * 100, unit: "%"
+            "drainLowering", WSSSlimePuddleText.text("drainLowering"), puddle.drain.lowering * 100,
+            lowering.range.lowerBound * 100...lowering.range.upperBound * 100, unit: "%",
+            resets: \.drain.lowering
         ) { $0.drain.lowering = $1 / 100 }
         if puddle.drain.motion != .none {
             let speed = WSSSlimePuddleDrain.Value.speed
             titledField(
-                WSSSlimePuddleText.text("drainSpeed"), puddle.drain.speed, speed.range,
-                unit: "px/s"
+                "drainSpeed", WSSSlimePuddleText.text("drainSpeed"), puddle.drain.speed,
+                speed.range,
+                unit: "px/s", resets: \.drain.speed
             ) { $0.drain.speed = $1 }
         }
         if puddle.drain.motion == .detail {
             let detail = WSSSlimePuddleDrain.Value.detail
             titledField(
-                WSSSlimePuddleText.text("drainDetail"), puddle.drain.detail * 100,
-                detail.range.lowerBound * 100...detail.range.upperBound * 100, unit: "%"
+                "drainDetail", WSSSlimePuddleText.text("drainDetail"), puddle.drain.detail * 100,
+                detail.range.lowerBound * 100...detail.range.upperBound * 100, unit: "%",
+                resets: \.drain.detail
             ) { $0.drain.detail = $1 / 100 }
         }
         Text(WSSSlimePuddleText.text("drainHelp")).wupsyFont(.caption)
@@ -303,6 +361,13 @@ struct WSSSlimePuddleParameterControls: View {
         )
         .help(WSSSlimePuddleText.text("impactReactionsHelp"))
         .accessibilityIdentifier("wss.slimePuddle.reactions")
+        .wssReset(
+            resets, WSSSlimePuddleText.text("impactReactions"),
+            "wss.slimePuddle.reset.impactReactions",
+            isStandard: isStandard(\.configuration.impactReactions)
+        ) {
+            try restore(WSSSlimePuddleText.text("impactReactions"), \.configuration.impactReactions)
+        }
         if puddle.configuration.impactReactions {
             Picker(
                 WSSSlimePuddleText.text("reaction"),
@@ -319,6 +384,10 @@ struct WSSSlimePuddleParameterControls: View {
                     Text(WSSSlimePuddleText.text(reaction.rawValue)).tag(reaction)
                 }
             }
+            .wssReset(
+                resets, WSSSlimePuddleText.text("reaction"), "wss.slimePuddle.reset.reaction",
+                isStandard: isStandard(\.configuration.reaction)
+            ) { try restore(WSSSlimePuddleText.text("reaction"), \.configuration.reaction) }
             valueField(.reactionStrength, puddle, percent: true)
             valueField(.wavePerspective, puddle, percent: true)
             splashControls(puddle)
@@ -348,10 +417,15 @@ struct WSSSlimePuddleParameterControls: View {
                 }
             }
             .accessibilityIdentifier("wss.slimePuddle.splashStyle")
+            .wssReset(
+                resets, WSSSlimePuddleText.text("splashStyle"), "wss.slimePuddle.reset.splashStyle",
+                isStandard: isStandard(\.configuration.splashStyle)
+            ) { try restore(WSSSlimePuddleText.text("splashStyle"), \.configuration.splashStyle) }
             let range = WSSSlimePuddleConfiguration.Value.splashStrength.range
             field(
                 "splashStrength", puddle.configuration.splashStrength * 100,
-                range.lowerBound * 100...range.upperBound * 100
+                range.lowerBound * 100...range.upperBound * 100,
+                resets: \.configuration.splashStrength
             ) { $0.configuration.splashStrength = $1 / 100 }
             toggle(
                 "splashAdapts", \.splashAdapts, identifier: "wss.slimePuddle.splashAdapts")
@@ -375,10 +449,14 @@ struct WSSSlimePuddleParameterControls: View {
         .help(WSSSlimeText.text("refractionHelp"))
         .accessibilityIdentifier("wss.slimePuddle.refraction")
         .accessibilityHint(WSSSlimeText.text("refractionHelp"))
+        .wssReset(
+            resets, title, "wss.slimePuddle.reset.refraction",
+            isStandard: isStandard(\.configuration.refraction)
+        ) { try restore(title, \.configuration.refraction) }
         titledField(
-            WSSSlimeText.text("refractionStrength"),
+            "refractionStrength", WSSSlimeText.text("refractionStrength"),
             (configuration.refractionStrength * 100).rounded(),
-            0...100, unit: nil
+            0...100, unit: nil, resets: \.configuration.refractionStrength
         ) { $0.configuration.refractionStrength = $1.rounded() / 100 }
         .disabled(!configuration.refraction)
     }
@@ -402,6 +480,10 @@ struct WSSSlimePuddleParameterControls: View {
         )
         .help(WSSSlimePuddleText.text(key + "Help"))
         .accessibilityIdentifier(identifier)
+        .wssReset(
+            resets, title, "wss.slimePuddle.reset." + key,
+            isStandard: isStandard((\WSSSlimePuddleLayer.configuration).appending(path: property))
+        ) { try restore(title, (\WSSSlimePuddleLayer.configuration).appending(path: property)) }
     }
 
     private func change(_ name: String, _ update: (inout WSSSlimePuddleLayer) -> Void) {
@@ -421,20 +503,24 @@ struct WSSSlimePuddleParameterControls: View {
         return field(
             parameter.rawValue, puddle.configuration[keyPath: parameter.keyPath] * factor,
             parameter.range.lowerBound * factor...parameter.range.upperBound * factor,
-            unit: percent ? "%" : nil
+            unit: percent ? "%" : nil,
+            resets: (\WSSSlimePuddleLayer.configuration).appending(path: parameter.keyPath)
         ) { $0.configuration[keyPath: parameter.keyPath] = $1 / factor }
     }
 
     private func field(
         _ key: String, _ value: Float, _ range: ClosedRange<Float>, unit: String? = nil,
+        resets property: WritableKeyPath<WSSSlimePuddleLayer, Float>,
         change: @escaping (inout WSSSlimePuddleLayer, Float) -> Void
     ) -> some View {
         titledField(
-            WSSSlimePuddleText.text(key), value, range, unit: unit, change: change)
+            key, WSSSlimePuddleText.text(key), value, range, unit: unit, resets: property,
+            change: change)
     }
 
     private func titledField(
-        _ title: String, _ value: Float, _ range: ClosedRange<Float>, unit: String?,
+        _ key: String, _ title: String, _ value: Float, _ range: ClosedRange<Float>, unit: String?,
+        resets property: WritableKeyPath<WSSSlimePuddleLayer, Float>,
         change: @escaping (inout WSSSlimePuddleLayer, Float) -> Void
     ) -> some View {
         HStack {
@@ -445,6 +531,10 @@ struct WSSSlimePuddleParameterControls: View {
             ) { newValue in
                 try document.changeSlimePuddle(layer, name: title) { change(&$0, newValue) }
             }.wupsyControlFrame(width: 100)
+                .wssFieldReset(
+                    resets, title, "wss.slimePuddle.reset." + key,
+                    isStandard: isStandard(property)
+                ) { try restore(title, property) }
             if let unit { Text(unit).wupsyFont(.caption) }
         }
     }
@@ -487,6 +577,14 @@ struct WSSSlimePuddleParameterControls: View {
                     editError = EditorErrorPresentation.message(error)
                 }
             }.wupsyControlFrame(width: 50, height: 24)
+                .wssFieldReset(
+                    resets, title, "wss.slimePuddle.reset." + key,
+                    isStandard: isStandard(
+                        (\WSSSlimePuddleLayer.configuration).appending(path: property))
+                ) {
+                    try restore(
+                        title, (\WSSSlimePuddleLayer.configuration).appending(path: property))
+                }
         }
     }
 }

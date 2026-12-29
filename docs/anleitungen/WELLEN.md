@@ -50,6 +50,10 @@ Die folgenden Werte sind Vorschläge innerhalb der zulässigen Bereiche. Passe s
 3. Klicke auf **Pinsel** und male nur das Wasser. Halte den Pinsel an den Brückenpfeilern weich.
 4. Erhöhe in der **Live-Vorschau** die **Wellenstärke** langsam, bis das Wasser lebendig wirkt, die Pfeiler aber ruhig bleiben.
 
+## Auf Standardwerte zurücksetzen
+
+**Auf Standardwerte zurücksetzen** am Ende des Inspektors setzt alle Werte dieses Welleneffekts zurück, auch die erweiterten. Maske und **Seed** bleiben, ebenso die anderen Effekte des Bildes. Ein **⌘Z** nimmt es zurück ([Details](EDITOR.de.md#einen-ganzen-effekt-zurücksetzen)).
+
 ## Grenzen und Wissenswertes
 
 - Wellen, Wolken und Strömung teilen sich die Effektgrenzen: bis zu 32 Effekte je Bildebene und 256 Effektdurchläufe je Hintergrundbild. Ausgeblendete Ebenen zählen mit.

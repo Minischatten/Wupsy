@@ -120,9 +120,9 @@ Both images count toward the scene memory limit. If an image is too large, Wupsy
 
 ### Reset values
 
-- **One value:** A small button appears next to every number that differs from its default. It resets only that value. With the keyboard or VoiceOver, the focus then moves to the number field of that value.
+- **One setting:** A small button appears next to every setting that differs from its default. It resets only that setting ([details](EDITOR.md#reset-single-settings)).
 - **Reset Raised Effect** restores all values of this section and removes the pattern and its image. Color, gradient, surface, and motion stay.
-- **Reset to Defaults** resets the whole Music Notes layer and removes the gradient, the surface, and the raised effect.
+- **Reset to Defaults** resets the whole Music Notes layer, including settings that are turned off or belong to another placement, and removes the gradient, the surface, and the raised effect.
 
 You can undo every reset with **⌘Z**.
 
@@ -360,6 +360,6 @@ The start and end refer to the curve as drawn. In **Reverse**, the notes travel 
 - **The restart at the end of the path looks abrupt.** On a short path at high speed, the fade can be hard to see. Reduce **Speed** or lengthen the path. **Closed** paths have no end fade. Different depths at the start and end can still cause a visible change at the join.
 - **The depth-change target is missing.** Choose an eligible, visible image layer. If the selected target is hidden or missing, the usual layer order applies. Single symbols have no **Depth changes** or **Perspective** controls.
 - **A note briefly disappears while turning.** With **Vertical Axis (2.5D)**, even a raised note has no real thickness. Seen from the side, it becomes a line.
-- **I want to start over.** **Reset to Defaults** restores the default settings and switches to **Linear**. It keeps the curve you drew and the movement frame. Use **Save** to keep your finished scene.
+- **I want to start over.** **Reset to Defaults** restores the default settings and switches to **Linear**. It keeps the curve you drew and the movement frame; the curve runs forward again. Use **Save** to keep your finished scene.
 
 [Back to the English editor guide](EDITOR.md) · [Technical documentation for Music Notes](../effects/MUSIC-NOTES.md)

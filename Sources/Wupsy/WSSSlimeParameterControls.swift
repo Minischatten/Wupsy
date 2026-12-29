@@ -16,6 +16,29 @@ extension WSSSceneDocumentV1 {
     }
 }
 
+extension WSSSlimeLayer {
+    /// A new source on this canvas; a reset restores its values as well.
+    static func standard(canvas: WSSSceneDocumentV1.Canvas) -> Self {
+        .init(
+            transform: .init(
+                center: [
+                    Float(canvas.width) * 0.5,
+                    Float(canvas.height) * (1 - 83.0 / 360.0),
+                ],
+                size: [newSourceSize, newSourceSize]),
+            configuration: .init())
+    }
+
+    /// The shown width (0) or height (1). Setting it leaves the other side as it is.
+    subscript(side axis: Int) -> Float {
+        get { transform.size[axis] * transform.scale[axis] }
+        set {
+            transform.size[axis] = newValue
+            transform.scale[axis] = 1
+        }
+    }
+}
+
 extension WSSEditorDocument {
     func slimeLayer(_ id: WSSLayerID) -> WSSSlimeLayer? {
         guard let index = identity.layers.firstIndex(where: { $0.id == id }),
@@ -31,24 +54,13 @@ extension WSSEditorDocument {
         guard model.slimeLayerCount < WSSSlimeLayer.maximumLayers else {
             throw WSSSlimeTimingError.layerCapacity
         }
-        let size = WSSSlimeLayer.newSourceSize
-        let transform = WSSSceneDocumentV1.Transform(
-            center: [
-                Float(model.canvas.width) * 0.5,
-                Float(model.canvas.height) * (1 - 83.0 / 360.0),
-            ],
-            size: [size, size])
         let phases = model.layers.compactMap { node -> Float? in
             guard case .slime(let layer) = node.content else { return nil }
             return layer.configuration.cycleOffset
         }
-        var configuration = WSSSlimeConfiguration()
-        configuration.cycleOffset = WSSSlimeConfiguration.nextCycleOffset(occupied: phases)
-        model.layers.append(
-            .init(
-                content: .slime(
-                    .init(
-                        transform: transform, configuration: configuration))))
+        var layer = WSSSlimeLayer.standard(canvas: model.canvas)
+        layer.configuration.cycleOffset = WSSSlimeConfiguration.nextCycleOffset(occupied: phases)
+        model.layers.append(.init(content: .slime(layer)))
         return model
     }
     /// Without a seed the new layer keeps the model's default.
@@ -99,6 +111,32 @@ struct WSSSlimeParameterControls: View {
     @State private var editError: String?
     @State private var revealsInterval = false
 
+    private var standard: WSSSlimeLayer {
+        .standard(canvas: document.state.workingModel.canvas)
+    }
+    private var resets: WSSResets {
+        .init(finishEditing: document.finishEditing) { action in
+            do {
+                try action()
+                editError = nil
+            } catch { editError = EditorErrorPresentation.message(error) }
+        }
+    }
+    private func isStandard<T: Equatable>(_ property: KeyPath<WSSSlimeLayer, T>) -> Bool {
+        document.slimeLayer(layer)?[keyPath: property] == standard[keyPath: property]
+    }
+    private func restore<T>(_ title: String, _ property: WritableKeyPath<WSSSlimeLayer, T>) throws {
+        let value = standard[keyPath: property]
+        try document.changeSlime(layer, name: title) { $0[keyPath: property] = value }
+    }
+    /// A choice with dependent settings goes the same way as in its picker.
+    private func finish(_ outcome: WSSChoiceOutcome) {
+        switch outcome {
+        case .applied, .handled: editError = nil
+        case .failed(let message): editError = message
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let slime = document.slimeLayer(layer) {
@@ -121,6 +159,13 @@ struct WSSSlimeParameterControls: View {
                         Text(WSSSlimeText.text(mode.rawValue)).tag(mode)
                     }
                 }
+                .wssReset(
+                    resets, WSSSlimeText.text("mode"), "wss.slime.reset.mode",
+                    isStandard: isStandard(\.configuration.mode)
+                ) {
+                    let mode = standard.configuration.mode
+                    finish(document.requestSlimeMode(layer, to: mode))
+                }
                 refusalNotice(for: WSSSlimeText.text("mode"))
                 if slime.flows {
                     flowTimingControls(slime)
@@ -135,6 +180,9 @@ struct WSSSlimeParameterControls: View {
                     "cycleOffset", min(99, slime.configuration.cycleOffset * 100), 0...99, unit: "%"
                 ) {
                     $0.configuration.cycleOffset = $1 / 100
+                }
+                WSSEffectResetButton(identifier: "slime", perform: resets.perform) {
+                    try document.resetEffect(layer)
                 }
                 if let editError { Text(editError).wupsyFont(.caption).foregroundStyle(.red) }
             }
@@ -184,7 +232,10 @@ struct WSSSlimeParameterControls: View {
         .id(layer)
         flowField(.flowSpeed, slime.configuration)
         flowField(.flowWidth, slime.configuration)
-        field("widthVariation", slime.configuration.sizeVariation * 100, 0...50) {
+        field(
+            "widthVariation", slime.configuration.sizeVariation * 100, 0...50,
+            resets: \.configuration.sizeVariation, factor: 100
+        ) {
             $0.configuration.sizeVariation = $1 / 100
         }
         if slime.configuration.variesSize {
@@ -205,7 +256,9 @@ struct WSSSlimeParameterControls: View {
             "reflectionColor", slime.configuration.reflectionColor, property: \.reflectionColor)
         ForEach([WSSSlimeConfiguration.Value.opacity, .gloss], id: \.self) { parameter in
             field(
-                parameter.rawValue, slime.configuration[keyPath: parameter.keyPath], parameter.range
+                parameter.rawValue, slime.configuration[keyPath: parameter.keyPath],
+                parameter.range,
+                resets: (\WSSSlimeLayer.configuration).appending(path: parameter.keyPath)
             ) {
                 $0.configuration[keyPath: parameter.keyPath] = $1
             }
@@ -255,6 +308,15 @@ struct WSSSlimeParameterControls: View {
                     )
                 )
                 .accessibilityIdentifier("wss.slime.perspective.attenuation")
+                .wssReset(
+                    resets, WSSSlimeText.text("perspectiveAttenuation"),
+                    "wss.slime.reset.perspectiveAttenuation",
+                    isStandard: isStandard(\.configuration.perspectiveAttenuation)
+                ) {
+                    try restore(
+                        WSSSlimeText.text("perspectiveAttenuation"),
+                        \.configuration.perspectiveAttenuation)
+                }
                 caption("perspectiveAttenuationHelp")
                 caption("perspectiveHelp")
             })
@@ -284,10 +346,17 @@ struct WSSSlimeParameterControls: View {
                 Text(WSSSlimeText.text(end.rawValue)).tag(end)
             }
         }
+        .wssReset(
+            resets, WSSSlimeText.text("flowEnd"), "wss.slime.reset.flowEnd",
+            isStandard: isStandard(\.configuration.flowEnd)
+        ) {
+            try restore(WSSSlimeText.text("flowEnd"), \.configuration.flowEnd)
+        }
         if slime.configuration.flowEnd == .drip {
             field(
                 "dropSize", slime.configuration.dropSize,
-                WSSSlimeConfiguration.Value.dropSize.range
+                WSSSlimeConfiguration.Value.dropSize.range,
+                resets: \.configuration.dropSize
             ) {
                 $0.configuration.dropSize = $1
             }
@@ -297,7 +366,8 @@ struct WSSSlimeParameterControls: View {
             }
             field(
                 "direction", slime.configuration.direction,
-                WSSSlimeConfiguration.Value.direction.range
+                WSSSlimeConfiguration.Value.direction.range,
+                resets: \.configuration.direction
             ) {
                 $0.configuration.direction = $1
             }
@@ -305,7 +375,8 @@ struct WSSSlimeParameterControls: View {
                 "flowDistance", slime.configuration.distance,
                 WSSSlimeConfiguration.Value.distance.range
                     .lowerBound...slime.distanceInspectorLimit(
-                        canvas: document.state.workingModel.canvas)
+                        canvas: document.state.workingModel.canvas),
+                resets: \.configuration.distance
             ) {
                 $0.configuration.distance = $1
             }
@@ -346,12 +417,21 @@ struct WSSSlimeParameterControls: View {
             Text(WSSSlimeText.text("fixedFlowInterval")).tag(
                 WSSSlimeConfiguration.Timing.fixedInterval)
         }
+        .wssReset(
+            resets, WSSSlimeText.text("timing"), "wss.slime.reset.timing",
+            isStandard: isStandard(\.configuration.timing)
+        ) {
+            let timing = standard.configuration.timing
+            finish(document.requestSlimeTiming(layer, to: timing))
+            revealsInterval = false
+        }
         refusalNotice(for: WSSSlimeText.text("timing"))
         let fixed = slime.configuration.timing == .fixedInterval
         if fixed || revealsInterval {
             field(
                 "emissionInterval", slime.configuration.dropInterval,
-                WSSSlimeConfiguration.intervalRange
+                WSSSlimeConfiguration.intervalRange,
+                resets: \.configuration.dropInterval
             ) {
                 $0.configuration.dropInterval = $1
             }
@@ -365,7 +445,10 @@ struct WSSSlimeParameterControls: View {
             }
         }
         if fixed {
-            field("intervalVariation", slime.configuration.intervalVariation * 100, 0...50) {
+            field(
+                "intervalVariation", slime.configuration.intervalVariation * 100, 0...50,
+                resets: \.configuration.intervalVariation, factor: 100
+            ) {
                 $0.configuration.intervalVariation = $1 / 100
             }
             if slime.configuration.variesTiming {
@@ -376,7 +459,8 @@ struct WSSSlimeParameterControls: View {
         } else {
             intervalHint(nil)
             field(
-                "extraWait", slime.configuration.extraWait, WSSSlimeConfiguration.extraWaitRange
+                "extraWait", slime.configuration.extraWait, WSSSlimeConfiguration.extraWaitRange,
+                resets: \.configuration.extraWait
             ) {
                 $0.configuration.extraWait = $1
             }
@@ -393,7 +477,9 @@ struct WSSSlimeParameterControls: View {
         let factor: Float = percent ? 100 : 1
         return field(
             parameter.rawValue, configuration[keyPath: parameter.keyPath] * factor,
-            parameter.range.lowerBound * factor...parameter.range.upperBound * factor
+            parameter.range.lowerBound * factor...parameter.range.upperBound * factor,
+            resets: (\WSSSlimeLayer.configuration).appending(path: parameter.keyPath),
+            factor: factor
         ) {
             $0.configuration[keyPath: parameter.keyPath] = $1 / factor
         }
@@ -420,16 +506,25 @@ struct WSSSlimeParameterControls: View {
                 Text(WSSSlimeText.text(timing.rawValue)).tag(timing)
             }
         }
+        .wssReset(
+            resets, WSSSlimeText.text("timing"), "wss.slime.reset.timing",
+            isStandard: isStandard(\.configuration.timing)
+        ) {
+            let timing = standard.configuration.timing
+            finish(document.requestSlimeTiming(layer, to: timing))
+        }
         refusalNotice(for: WSSSlimeText.text("timing"))
         if slime.configuration.timing == .fixedInterval {
             field(
                 "dropInterval", slime.configuration.dropInterval,
-                WSSSlimeConfiguration.intervalRange
+                WSSSlimeConfiguration.intervalRange,
+                resets: \.configuration.dropInterval
             ) {
                 $0.configuration.dropInterval = $1
             }
             field(
-                "intervalVariation", slime.configuration.intervalVariation * 100, 0...50
+                "intervalVariation", slime.configuration.intervalVariation * 100, 0...50,
+                resets: \.configuration.intervalVariation, factor: 100
             ) {
                 $0.configuration.intervalVariation = $1 / 100
             }
@@ -450,7 +545,8 @@ struct WSSSlimeParameterControls: View {
             intervalHint(nil)
             field(
                 "extraWait", slime.configuration.extraWait,
-                WSSSlimeConfiguration.extraWaitRange
+                WSSSlimeConfiguration.extraWaitRange,
+                resets: \.configuration.extraWait
             ) {
                 $0.configuration.extraWait = $1
             }
@@ -467,18 +563,23 @@ struct WSSSlimeParameterControls: View {
         colorField(
             "reflectionColor", slime.configuration.reflectionColor,
             property: \.reflectionColor)
-        field("anchorX", slime.transform.center[0], -1_000_000...1_000_000) {
+        field(
+            "anchorX", slime.transform.center[0], -1_000_000...1_000_000,
+            resets: \.transform.center[0]
+        ) {
             $0.transform.center[0] = $1
         }
-        field("anchorY", slime.transform.center[1], -1_000_000...1_000_000) {
+        field(
+            "anchorY", slime.transform.center[1], -1_000_000...1_000_000,
+            resets: \.transform.center[1]
+        ) {
             $0.transform.center[1] = $1
         }
         ForEach(0..<2, id: \.self) { axis in
-            let size = slime.transform.size[axis] * slime.transform.scale[axis]
-            field(axis == 0 ? "sizeX" : "sizeY", size, WSSSlimeLayer.sizeRange) {
-                $0.transform.size[axis] = $1
-                $0.transform.scale[axis] = 1
-            }
+            field(
+                axis == 0 ? "sizeX" : "sizeY", slime[side: axis], WSSSlimeLayer.sizeRange,
+                resets: \.[side: axis]
+            ) { $0[side: axis] = $1 }
         }
         if slime.configuration.mode == .hangingThread {
             anchorToggle
@@ -496,13 +597,15 @@ struct WSSSlimeParameterControls: View {
                     ? parameter.range
                         .lowerBound...slime.distanceInspectorLimit(
                             canvas: document.state.workingModel.canvas)
-                    : parameter.range
+                    : parameter.range,
+                resets: (\WSSSlimeLayer.configuration).appending(path: parameter.keyPath)
             ) {
                 $0.configuration[keyPath: parameter.keyPath] = $1
             }
             if parameter == .dropSize {
                 field(
-                    "sizeVariation", slime.configuration.sizeVariation * 100, 0...50
+                    "sizeVariation", slime.configuration.sizeVariation * 100, 0...50,
+                    resets: \.configuration.sizeVariation, factor: 100
                 ) {
                     $0.configuration.sizeVariation = $1 / 100
                 }
@@ -546,8 +649,15 @@ struct WSSSlimeParameterControls: View {
         .help(WSSSlimeText.text("refractionHelp"))
         .accessibilityIdentifier("wss.slime.refraction")
         .accessibilityHint(WSSSlimeText.text("refractionHelp"))
+        .wssReset(
+            resets, WSSSlimeText.text("refraction"), "wss.slime.reset.refraction",
+            isStandard: isStandard(\.configuration.refraction)
+        ) {
+            try restore(WSSSlimeText.text("refraction"), \.configuration.refraction)
+        }
         field(
-            "refractionStrength", (configuration.refractionStrength * 100).rounded(), 0...100
+            "refractionStrength", (configuration.refractionStrength * 100).rounded(), 0...100,
+            resets: \.configuration.refractionStrength, factor: 100
         ) {
             $0.configuration.refractionStrength = $1.rounded() / 100
         }
@@ -575,6 +685,12 @@ struct WSSSlimeParameterControls: View {
         .help(WSSSlimeText.text("showAnchorHelp"))
         .accessibilityIdentifier("wss.slime.showAnchor")
         .accessibilityHint(WSSSlimeText.text("showAnchorHelp"))
+        .wssReset(
+            resets, WSSSlimeText.text("showAnchor"), "wss.slime.reset.showAnchor",
+            isStandard: isStandard(\.configuration.showsAnchor)
+        ) {
+            try restore(WSSSlimeText.text("showAnchor"), \.configuration.showsAnchor)
+        }
     }
 
     @ViewBuilder private func spawnRegionControls(_ configuration: WSSSlimeConfiguration)
@@ -602,11 +718,23 @@ struct WSSSlimeParameterControls: View {
                 Text(WSSSlimeText.text(region.rawValue)).tag(region)
             }
         }
+        .wssReset(
+            resets, WSSSlimeText.text("spawnRegion"), "wss.slime.reset.spawnRegion",
+            isStandard: isStandard(\.configuration.spawnRegion)
+        ) {
+            try restore(WSSSlimeText.text("spawnRegion"), \.configuration.spawnRegion)
+        }
         if configuration.spawnsInRectangle {
-            field("regionWidth", configuration.regionWidth, WSSSlimeConfiguration.regionRange) {
+            field(
+                "regionWidth", configuration.regionWidth, WSSSlimeConfiguration.regionRange,
+                resets: \.configuration.regionWidth
+            ) {
                 $0.configuration.regionWidth = $1
             }
-            field("regionHeight", configuration.regionHeight, WSSSlimeConfiguration.regionRange) {
+            field(
+                "regionHeight", configuration.regionHeight, WSSSlimeConfiguration.regionRange,
+                resets: \.configuration.regionHeight
+            ) {
                 $0.configuration.regionHeight = $1
             }
             formationsField(configuration.formations)
@@ -624,10 +752,11 @@ struct WSSSlimeParameterControls: View {
     // Shared by every setting; there is nothing to set per formation.
     private func formationsField(_ formations: Int) -> some View {
         let title = WSSSlimeText.text("formations")
+        let help = WSSSlimeText.text("formationsHelp")
         let range = WSSSlimeFormation.range
         return VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(title).wupsyFont(.caption)
+                Text(title).wupsyFont(.caption).help(help)
                 Spacer()
                 WSSParameterTextField(
                     value: Float(formations),
@@ -653,11 +782,25 @@ struct WSSSlimeParameterControls: View {
                     },
                     commit: { _ in throw WSSSlimeTimingError.formations }
                 ).wupsyControlFrame(width: 110)
+                    .help(help)
+                    .accessibilityIdentifier("wss.slime.formations")
+                    .wssFieldReset(
+                        resets, title, "wss.slime.reset.formations",
+                        isStandard: isStandard(\.configuration.formations)
+                    ) {
+                        do { try restore(title, \.configuration.formations) } catch {
+                            let wanted = standard.configuration.formations
+                            guard
+                                document.resolveSlimeRefusal(
+                                    layer: layer, title: title, shown: Double(formations),
+                                    entry: String(wanted), typed: Double(wanted), error: error,
+                                    edit: { $0.configuration.formations = wanted })
+                            else { throw error }
+                        }
+                    }
             }
             refusalNotice(for: title)
         }
-        .help(WSSSlimeText.text("formationsHelp"))
-        .accessibilityIdentifier("wss.slime.formations")
     }
 
     private func seedField(_ seed: UInt32) -> some View {
@@ -698,11 +841,35 @@ struct WSSSlimeParameterControls: View {
                     editError = EditorErrorPresentation.message(error)
                 }
             }.wupsyControlFrame(width: 50, height: 24)
+                .wssFieldReset(
+                    resets, title, "wss.slime.reset." + key,
+                    isStandard: isStandard((\WSSSlimeLayer.configuration).appending(path: property))
+                ) {
+                    try restore(title, (\WSSSlimeLayer.configuration).appending(path: property))
+                }
+        }
+    }
+
+    /// A default that timing or budgets refuse is handled like the same value typed.
+    private func resetNumber(
+        _ title: String, _ property: WritableKeyPath<WSSSlimeLayer, Float>, shown: Float,
+        factor: Float
+    ) throws {
+        do { try restore(title, property) } catch {
+            let wanted = standard[keyPath: property]
+            let typed = Double(wanted * factor)
+            guard
+                document.resolveSlimeRefusal(
+                    layer: layer, title: title, shown: Double(shown),
+                    entry: WSSParameterNumberPresentation().display(typed), typed: typed,
+                    error: error, edit: { $0[keyPath: property] = wanted })
+            else { throw error }
         }
     }
 
     private func field(
         _ key: String, _ value: Float, _ range: ClosedRange<Float>, unit: String? = nil,
+        resets property: WritableKeyPath<WSSSlimeLayer, Float>? = nil, factor: Float = 1,
         change: @escaping (inout WSSSlimeLayer, Float) -> Void
     ) -> some View {
         let title = WSSSlimeText.text(key)
@@ -721,6 +888,14 @@ struct WSSSlimeParameterControls: View {
                     newValue in
                     try document.changeSlime(layer, name: title) { change(&$0, newValue) }
                 }.wupsyControlFrame(width: 100)
+                    .wssFieldReset(
+                        resets, title, "wss.slime.reset." + key,
+                        isStandard: property.map(isStandard) ?? true
+                    ) {
+                        if let property {
+                            try resetNumber(title, property, shown: value, factor: factor)
+                        }
+                    }
                 if let unit { Text(unit).wupsyFont(.caption) }
             }
             refusalNotice(for: title)

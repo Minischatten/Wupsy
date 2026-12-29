@@ -13,7 +13,7 @@ Fog is a layer of drifting mist. Place it between two image layers and it veils 
 
 Selecting fog that has no mask shows a full-coverage overlay without creating a mask. The first stroke starts from full coverage, and only a stroke that changes the coverage creates a mask. **Remove Mask** brings that view back.
 
-The **Mask** menu offers importing, filling, clearing and removing the mask. **Reset to Defaults** restores the fog settings and keeps the mask.
+The **Mask** menu offers importing, filling, clearing and removing the mask. **Reset to Defaults** restores all fog settings and keeps the mask. A single setting has its own small [reset button](EDITOR.md#reset-single-settings).
 
 ## Choose where fog lies in the layer order
 

@@ -20,7 +20,7 @@ Ein neuer Trail verwendet zwei Farben, ein Cyan und ein Orange, die entlang sein
 | **Länge** | Wie lang der Trail werden kann. Mit **Länge begrenzen** begrenzt du sie, mit **Unbegrenzt** entscheidet allein die Lebenszeit. |
 | **Lebenszeit** | Wie lange ein Teil des Trails sichtbar bleibt, bis zu 10 Sekunden. Eine Änderung skaliert auch die Ein- und Ausblendzeit. |
 | **Dicke** | Wie dick das Band ist. |
-| **Kurvenauslenkung** | Wie rund die Kurven sind. `0` hält gerade Linien zwischen den Punkten; höhere Werte runden die Kurven und können bei scharfen Wendungen überschwingen. Die Vorgabe ist `0,15`. **Kurvenauslenkung auf 0,15 zurücksetzen** kehrt dorthin zurück. Das Ausklingen bleibt unverändert. |
+| **Kurvenauslenkung** | Wie rund die Kurven sind. `0` hält gerade Linien zwischen den Punkten; höhere Werte runden die Kurven und können bei scharfen Wendungen überschwingen. Die Vorgabe ist `0,15`. Der kleine [Knopf zum Zurücksetzen](EDITOR.de.md#einzelne-einstellungen-zurücksetzen) kehrt dorthin zurück. Das Ausklingen bleibt unverändert. |
 
 Stammt ein Trail aus einem älteren Projekt mit anderen Farben, zeigt der Inspektor **Als Zwei-Farben-Verlauf bearbeiten**. Bis du darauf klickst, bleiben die vorhandene Palette und der Farbmodus unverändert. Ein Klick verwendet die erste und die letzte Farbe der Palette und lässt sich rückgängig machen.
 
@@ -34,6 +34,10 @@ Die folgenden Werte sind Vorschläge innerhalb der zulässigen Bereiche. Passe s
 2. Stelle **Lebenszeit** auf etwa `0,8` und **Dicke** auf etwa `10`.
 3. Wähle für **Farbe 1** und **Farbe 2** zwei verwandte Farben, zum Beispiel ein helles Blau und ein Weiß.
 4. Erhöhe die **Kurvenauslenkung** leicht, wenn der Trail bei schnellen Bewegungen eckig wirkt.
+
+## Auf Standardwerte zurücksetzen
+
+**Auf Standardwerte zurücksetzen** am Ende des Inspektors setzt alle Einstellungen des Trails zurück. Bei Trails aus älteren Hintergrundbildern gilt das auch für mehrere Farben und eine unbegrenzte Länge. Ein **⌘Z** nimmt es zurück ([Details](EDITOR.de.md#einen-ganzen-effekt-zurücksetzen)).
 
 ## Grenzen und Wissenswertes
 

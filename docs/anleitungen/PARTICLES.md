@@ -72,6 +72,10 @@ Enable **Depth changes**. For a line or curve choose a visible image layer in No
 
 Each particle’s center determines the side for the whole particle and halo. The band switches at the mark itself. The rear section remains visible through transparent areas. Without an eligible target, layer order applies.
 
+## Reset to defaults
+
+**Reset to Defaults** at the end of the inspector resets all settings of the particles layer and removes the color gradient, the light band and the perspective. The **Source Type** and the **Seed** stay. A rectangle, line or point returns to its starting place. A drawn curve keeps its frame and link and runs forward again. The depth change keeps its target image and change points. One **⌘Z** undoes it ([details](EDITOR.md#reset-a-whole-effect)).
+
 ## Limits and tips
 
 A scene allows eight particle layers and 4,096 particles, including hidden layers. Wupsy conservatively estimates the total drawing area of all particles. The limit is 24 million square scene pixels. Overlaps count repeatedly. Large stars, size variation, halos and enlarging perspective take up more area. If an edit is rejected, reduce halo radius, size or count first.

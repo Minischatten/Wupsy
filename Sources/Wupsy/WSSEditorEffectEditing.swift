@@ -14,6 +14,27 @@ enum WSSAddableEffect: String, CaseIterable {
         }
     }
     var requiresVectorField: Bool { self == .flow }
+    private static let flowSpeed: Float = 40
+    private static let flowStrength: Float = 12
+    /// The value of a new effect, which a reset restores as well. A second cloud motion has
+    /// none: only older wallpapers contain it.
+    static func standard(_ parameter: WSSEditorParameter) -> Float? {
+        switch parameter {
+        case .flowSpeed: return flowSpeed
+        case .flowStrength: return flowStrength
+        case .flowEdgeProtection: return WSSFlowEffect.defaultEdgeProtection
+        case .cloudsSecondaryVelocityX, .cloudsSecondaryVelocityY: return nil
+        default:
+            let fresh = [WSSImageEffect.ripple(.init()), .clouds(.init())]
+            return fresh.lazy.compactMap(parameter.value(of:)).first
+        }
+    }
+    /// A new flow effect over these painted directions.
+    static func standardFlow(map: WSSAssetID, region: WSSAssetID?) -> WSSFlowEffect {
+        .init(
+            flowMap: map, speed: flowSpeed, strength: flowStrength,
+            edgeProtectionMode: region == nil ? .imageBounds : .region, flowRegion: region)
+    }
     func definition(field: WSSAssetID? = nil, region: WSSAssetID? = nil) throws
         -> WSSSceneDocumentV1.Effect
     {
@@ -23,11 +44,7 @@ enum WSSAddableEffect: String, CaseIterable {
         case .clouds: native = .clouds(WSSCloudsEffect())
         case .flow:
             guard let field else { throw WSSVectorFieldEditError.invalid }
-            native = .flow(
-                WSSFlowEffect(
-                    flowMap: field, speed: 40, strength: 12,
-                    edgeProtectionMode: region == nil ? .imageBounds : .region, flowRegion: region))
-
+            native = .flow(Self.standardFlow(map: field, region: region))
         }
         let descriptor: WSSSceneDocumentV1.Effect.FlowMap?
         if requiresVectorField, let field {

@@ -41,6 +41,7 @@ struct WSSColorGradientControls<Number: View>: View {
     typealias Color = WSSColorGradient.Color
     let gradient: WSSColorGradient?
     let shownColor: Color
+    let standardColor: Color
     let colorTitle: String
     let subject: WSSMaterialSubject
     let identifierPrefix: String
@@ -51,10 +52,13 @@ struct WSSColorGradientControls<Number: View>: View {
     let change: (String, (inout WSSColorGradient?) -> Void) throws -> Void
     @ViewBuilder let number: (WSSColorGradient.Parameter) -> Number
 
+    private let standard = WSSColorGradient()
+    private var resets: WSSResets { .init(finishEditing: finishEditing, perform: perform) }
+
     var body: some View {
         let active = gradient.flatMap { $0.enabled ? $0 : nil }
         if active == nil {
-            well(colorTitle, shownColor, set: setColor)
+            well("color", colorTitle, shownColor, standard: standardColor, set: setColor)
         }
         Toggle(
             subject.gradient("gradient"),
@@ -63,10 +67,7 @@ struct WSSColorGradientControls<Number: View>: View {
                 set: { enabled in
                     edit("gradient") {
                         // The first one starts with the color it replaces.
-                        if $0 == nil {
-                            $0 = .init()
-                            $0?.start = shownColor
-                        }
+                        if $0 == nil { $0 = .init(replacing: shownColor) }
                         $0?.enabled = enabled
                     }
                 })
@@ -74,9 +75,16 @@ struct WSSColorGradientControls<Number: View>: View {
         .help(subject.gradient("gradientHelp"))
         .accessibilityHint(subject.gradient("gradientHelp"))
         .accessibilityIdentifier(identifierPrefix + "gradient")
+        .wssReset(
+            resets, subject.gradient("gradient"), identifierPrefix + "reset.gradient",
+            isStandard: active == nil
+        ) { try change(subject.gradient("gradient")) { $0?.enabled = false } }
         if let active {
-            color("gradientStart", active.start) { $0?.start = $1 }
-            color("gradientEnd", active.end) { $0?.end = $1 }
+            color(
+                "gradientStart", active.start,
+                standard: WSSColorGradient(replacing: shownColor).start
+            ) { $0?.start = $1 }
+            color("gradientEnd", active.end, standard: standard.end) { $0?.end = $1 }
             Button(subject.gradient("gradientSwap")) {
                 edit("gradientSwap") {
                     guard var next = $0 else { return }
@@ -102,6 +110,11 @@ struct WSSColorGradientControls<Number: View>: View {
                 }
                 .labelsHidden().frame(maxWidth: .infinity)
                 .accessibilityIdentifier(identifierPrefix + "gradientKind")
+                .wssReset(
+                    resets, subject.gradient("gradientKind"),
+                    identifierPrefix + "reset.gradientKind",
+                    isStandard: active.kind == standard.kind
+                ) { try change(subject.gradient("gradientKind")) { $0?.kind = standard.kind } }
             }
             if active.kind.usesAngle { number(.angle) }
             number(.position)
@@ -109,14 +122,18 @@ struct WSSColorGradientControls<Number: View>: View {
     }
 
     private func color(
-        _ key: String, _ value: Color, set: @escaping (inout WSSColorGradient?, Color) -> Void
+        _ key: String, _ value: Color, standard: Color,
+        set: @escaping (inout WSSColorGradient?, Color) -> Void
     ) -> some View {
         let title = subject.gradient(key)
-        return well(title, value) { color in try change(title) { set(&$0, color) } }
+        return well(key, title, value, standard: standard) { color in
+            try change(title) { set(&$0, color) }
+        }
     }
 
     private func well(
-        _ title: String, _ value: Color, set: @escaping (Color) throws -> Void
+        _ key: String, _ title: String, _ value: Color, standard: Color,
+        set: @escaping (Color) throws -> Void
     ) -> some View {
         HStack {
             Text(title).wupsyFont(.caption)
@@ -124,6 +141,10 @@ struct WSSColorGradientControls<Number: View>: View {
             WSSNativeSDRColorWell(color: value, title: title) { color in
                 perform { try set(color) }
             }.wupsyControlFrame(width: 50, height: 24)
+                .wssFieldReset(
+                    resets, title, identifierPrefix + "reset." + key,
+                    isStandard: value == standard
+                ) { try set(standard) }
         }
     }
 

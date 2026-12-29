@@ -1,5 +1,7 @@
 # Starfield: native seeded stars and optional shooting stars
 
+Extent and kept content of "Reset to Defaults": [Common rules](COMMON.md#whole-effect).
+
 Original Swift/Metal implementation for Wupsy; no downloaded shaders, textures,
 assets or runtime dependencies. The seeded population uses the existing native
 SplitMix64 implementation with a separate STAR stream (see RAIN-RANDOM.md).
@@ -59,8 +61,9 @@ Periodicity remains perceptible if observed for a complete travel cycle.
 Without effective twinkle, drift or shooting stars this layer does not mark the
 scene animated; other layers may still animate the scene. Zero star count/brightness
 suppresses background stars; black base RGB also suppresses shooting stars.
-The static editing canvas retains its image-only behavior, with a movable,
-scalable frame from a session-only adapter. Rotation is neither shown nor accepted.
+The static editing canvas shows the stars [at rest](#still-picture-on-the-editing-canvas),
+with a movable, scalable frame from a session-only adapter. Rotation is neither shown
+nor accepted.
 Gestures and coalesced native color edits follow existing Undo/Save boundaries.
 
 ## Optional shooting stars (stage 2)
@@ -134,7 +137,7 @@ GPU commands retain resources through completion using the existing player contr
 The inspector uses the crash-safe parameter transaction boundary from stage 1:
 finish gestures/coalesced Undo without recursively resigning the committing field.
 Numeric edits, toggle, Undo/Redo, Save/Reopen and Preview reuse follow existing rules.
-The editing canvas continues to show images and the position frame only.
+The editing canvas never shows shooting stars.
 
 Synthetic shooting-star scene:
 [WSS-Starfield-Shooting-Stars-v1](../../Test-Wallpaper/WSS-Starfield-Shooting-Stars-v1/README.md).
@@ -214,7 +217,7 @@ The inspector uses numeric position/angle/width/intensity/structure/dust/seed fi
 and a native independent ColorPicker. Both color roles share the existing coalesced
 Undo boundary while keeping distinct RGB fields; switching roles ends the previous
 transaction. Numeric commits retain the crash-safe interaction-only completion.
-No additional Canvas handles. The static canvas remains images plus region frame.
+No additional Canvas handles.
 
 Synthetic black/sky/transparent-foreground acceptance project:
 [WSS-Starfield-Milky-Way-v1](../../Test-Wallpaper/WSS-Starfield-Milky-Way-v1/README.md).
@@ -244,3 +247,23 @@ showed color-change notifications without a call of either Starfield color
 binding setter, while the preview kept rendering other scene revisions. Window
 and focus changes and shooting-star toggles are possible triggers. None is
 confirmed and the cause is unknown.
+
+## Still picture on the editing canvas
+
+The large editing canvas draws stars and Milky Way with the playback renderers. Only its
+own copy of the scene differs: `WSSStaticComposition` switches off twinkle, drift and
+shooting stars, so that nothing in the layer depends on time. Every star rests at its
+seeded place in full brightness. The picture equals a playback frame of the same layer
+without these motions; the stored scene and the time calculation of playback stay
+untouched.
+
+- Changing a motion setting leaves the canvas scene equal, so nothing is drawn again.
+- Look, region and Milky Way changes share the prepared star buffer. Another star seed or
+  count renews only the buffer of that layer, on the canvas only; images, pipelines and
+  other layers' stars stay prepared. Playback still prepares its scene anew for these.
+- The canvas keeps its own star buffer of 32 bytes per star, at most 512 KiB per layer and
+  2 MiB per scene. The Milky Way adds a pipeline and no buffer or texture. Everything is
+  released with the layer or the editor.
+- The canvas draws on demand at the size it is shown, at most 2560 pixels on its longest
+  edge. Very small stars and the fine grain of the Milky Way therefore look slightly
+  different at other zoom levels and resolutions, as they do in playback.

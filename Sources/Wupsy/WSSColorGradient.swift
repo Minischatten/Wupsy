@@ -44,6 +44,9 @@ struct WSSColorGradient: Codable, Equatable {
 
     init() {}
 
+    /// A new gradient begins with the color it replaces.
+    init(replacing color: Color) { start = color }
+
     init(from decoder: Decoder) throws {
         try decoder.fields(CodingKeys.allCases.map(\.rawValue))
         let c = try decoder.container(keyedBy: CodingKeys.self)

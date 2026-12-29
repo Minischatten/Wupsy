@@ -652,9 +652,10 @@ import XCTest
                 let now = model(editor)
                 XCTAssertNil(now.layers[0].pathLink)
                 XCTAssertEqual(editor.textLayer(ids[0])?.motion.arrangement, arrangement)
-                // The path itself stays for a later return.
-                XCTAssertEqual(
-                    editor.textLayer(ids[0])?.path, original.layers[0].content.storedPath)
+                // The path itself stays for a later return. The reset turns its direction back.
+                var path = original.layers[0].content.storedPath
+                if operation == .resetText { path?.direction = .forward }
+                XCTAssertEqual(editor.textLayer(ids[0])?.path, path)
                 XCTAssertEqual(Array(now.layers[1...]), Array(original.layers[1...]))
                 assertOneStep(editor, original, now)
                 try assertPersists(editor)

@@ -6,6 +6,12 @@ struct WSSMilkyWayParameterControls: View {
     let layer: WSSLayerID
     @State private var error: String?
     @State private var colorEnd: Task<Void, Never>?
+    private var standard: WSSMilkyWay {
+        WSSStarfieldConfiguration.standard(canvas: document.state.workingModel.canvas).milkyWay
+    }
+    private var resets: WSSResets {
+        .init(finishEditing: document.finishEditing, perform: perform)
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Divider()
@@ -21,7 +27,18 @@ struct WSSMilkyWayParameterControls: View {
                                     layer, name: WSSStarfieldText.text("milkyWay.enabled")
                                 ) { $0.starfield.milkyWay.enabled = enabled }
                             }
-                        }))
+                        })
+                )
+                .wssReset(
+                    resets, WSSStarfieldText.text("milkyWay.enabled"),
+                    "wss.starfield.reset.milkyWay.enabled",
+                    isStandard: m.enabled == standard.enabled
+                ) {
+                    let enabled = standard.enabled
+                    try document.changeStarfield(
+                        layer, name: WSSStarfieldText.text("milkyWay.enabled")
+                    ) { $0.starfield.milkyWay.enabled = enabled }
+                }
                 ColorPicker(
                     WSSStarfieldText.text("milkyWay.color"),
                     selection: Binding(
@@ -58,6 +75,17 @@ struct WSSMilkyWayParameterControls: View {
                         try document.pasteStarfieldColor(color, layer: layer, role: .milkyWay)
                     }
                 }
+                .wssReset(
+                    resets, WSSStarfieldText.text("milkyWay.color"),
+                    "wss.starfield.reset.milkyWay.color",
+                    isStandard: m.red == standard.red && m.green == standard.green
+                        && m.blue == standard.blue
+                ) {
+                    try document.pasteStarfieldColor(
+                        .init(
+                            space: .linearSRGB, red: standard.red, green: standard.green,
+                            blue: standard.blue), layer: layer, role: .milkyWay)
+                }
                 ForEach(WSSMilkyWayParameter.allCases, id: \.self) { parameter in
                     if parameter == .seed {
                         WSSSeedField(
@@ -87,6 +115,14 @@ struct WSSMilkyWayParameterControls: View {
                                         parameter, value: Double($0), layer: layer)
                                 }
                             ).wupsyControlFrame(width: 110)
+                                .wssFieldReset(
+                                    resets, parameter.title,
+                                    "wss.starfield.reset.milkyWay." + parameter.rawValue,
+                                    isStandard: parameter.value(m) == parameter.value(standard)
+                                ) {
+                                    try document.setMilkyWay(
+                                        parameter, value: parameter.value(standard), layer: layer)
+                                }
                         }
                     }
                 }

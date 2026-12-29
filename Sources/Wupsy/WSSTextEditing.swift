@@ -332,7 +332,8 @@ extension WSSEditorDocument {
         }
     }
 
-    /// Everything but the written text, its place and a drawn path. The text then stands at a
+    /// Everything but the written text, its place and a drawn curve. The running direction is a
+    /// setting and goes back. The text then stands at a
     /// fixed place, so a linked layer needs `unlinking`, the explicitly confirmed combined
     /// operation in one Undo step. Without it `WSSPathLinkRefusal` (`.linked`) is thrown.
     func resetText(_ id: WSSLayerID, unlinking: Bool = false) throws {
@@ -345,6 +346,7 @@ extension WSSEditorDocument {
             fresh.text.string = $0.text.string
             fresh.region = $0.region
             fresh.path = $0.path
+            fresh.path?.direction = .forward
             $0 = fresh
         }
     }
