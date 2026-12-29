@@ -6,6 +6,86 @@ import os
 
 @testable import Wupsy
 
+/// How many draws one paused frame may use. See "Paused editor frame and visibility"
+/// in docs/METAL-PRESENTATION.md: three attempts, and more only for a window that is
+/// revealed after they were used up without a confirmed presentation.
+struct PausedFrameBudget: Equatable {
+    private(set) var allowed = 3
+    private(set) var draws = 0
+    /// Reveals that allowed further draws.
+    private(set) var grants = 0
+    private var grantedForOutstandingDraw = false
+
+    /// False for a draw that nothing allows.
+    mutating func draw() -> Bool {
+        draws += 1
+        return draws <= allowed
+    }
+
+    /// `pending`: no presentation is confirmed yet. `outstanding`: the last draw still
+    /// waits for its report.
+    mutating func reveal(pending: Bool, outstanding: Bool) {
+        guard pending, draws >= allowed else { return }
+        if outstanding {
+            guard !grantedForOutstandingDraw else { return }
+            grantedForOutstandingDraw = true
+            allowed = draws + 1
+        } else {
+            // A fresh request with its own three attempts.
+            grantedForOutstandingDraw = false
+            allowed = draws + 3
+        }
+        grants += 1
+    }
+}
+
+/// Follows the draws of one paused frame and the reveals macOS reports for its window.
+@MainActor private final class PausedFrameObserver {
+    private(set) var budget = PausedFrameBudget()
+    private(set) var times: [Double] = []
+    private(set) var excess = 0
+    private let player: WSSStaticPlayer
+    private let previous: ((Double, MTLCommandBuffer, MTLTexture) -> Void)?
+    private var token: (any NSObjectProtocol)?
+    var onDraw: ((Int) -> Void)?
+
+    init(_ player: WSSStaticPlayer, in window: NSWindow) {
+        self.player = player
+        let previous = player.onFrameEncoded
+        self.previous = previous
+        player.onFrameEncoded = { [weak self] time, command, texture in
+            previous?(time, command, texture)
+            guard let self else { return }
+            times.append(time)
+            if !budget.draw() { excess += 1 }
+            onDraw?(budget.draws)
+        }
+        token = NotificationCenter.default.addObserver(
+            forName: NSWindow.didChangeOcclusionStateNotification, object: window, queue: .main
+        ) { [weak self, weak window] _ in
+            MainActor.assumeIsolated {
+                guard let self, window?.occlusionState.contains(.visible) == true else { return }
+                self.budget.reveal(
+                    pending: self.player.hasPendingEditorFrame,
+                    outstanding: self.player.editorSubmission != nil)
+            }
+        }
+    }
+
+    func detach() {
+        if let token { NotificationCenter.default.removeObserver(token) }
+        token = nil
+        player.onFrameEncoded = previous
+    }
+
+    var summary: String {
+        "draws=\(budget.draws) allowed=\(budget.allowed) reveals=\(budget.grants) "
+            + "pending=\(player.hasPendingEditorFrame) "
+            + "completions=\(player.performanceSnapshot()?.completions.frames ?? -1) "
+            + "status=\(player.rendererStatus)"
+    }
+}
+
 @MainActor final class WSSPreviewFrameStepTests: XCTestCase {
     private let fixture = WSSEditorLivePreviewTests()
 
@@ -198,8 +278,84 @@ import os
         try await exercisePresentation("WSS-Ripple-v1", release: 1.25, rotation: true)
     }
 
+    func testFrameBudgetAllowsFurtherDrawsOnlyAfterARelevantReveal() {
+        // Without a reveal a fourth draw is always one too many.
+        var budget = PausedFrameBudget()
+        XCTAssertEqual((1...4).map { _ in budget.draw() }, [true, true, true, false])
+
+        // Reveals before the last attempt and after a confirmed presentation add nothing.
+        budget = PausedFrameBudget()
+        for _ in 0..<2 {
+            XCTAssertTrue(budget.draw())
+            budget.reveal(pending: true, outstanding: true)
+            budget.reveal(pending: true, outstanding: false)
+        }
+        XCTAssertTrue(budget.draw())
+        budget.reveal(pending: false, outstanding: false)
+        XCTAssertEqual(budget.grants, 0)
+        XCTAssertFalse(budget.draw())
+
+        // During the last outstanding attempt exactly one more, however often it is reported.
+        budget = PausedFrameBudget()
+        for _ in 0..<3 { XCTAssertTrue(budget.draw()) }
+        for _ in 0..<4 { budget.reveal(pending: true, outstanding: true) }
+        XCTAssertTrue(budget.draw())
+        budget.reveal(pending: true, outstanding: true)
+        XCTAssertFalse(budget.draw())
+
+        // After the attempts a fresh request, three at most.
+        budget = PausedFrameBudget()
+        for _ in 0..<3 { XCTAssertTrue(budget.draw()) }
+        for _ in 0..<4 { budget.reveal(pending: true, outstanding: false) }
+        XCTAssertEqual((1...4).map { _ in budget.draw() }, [true, true, true, false])
+    }
+
+    /// The window is revealed after the third draw and before the frame settled.
+    func testRevealWhileThePausedFrameSettlesDrawsItAgain() async throws {
+        try await exercisePresentation(
+            "WSS-Slime-Spawn-Region-v1", release: 2.7, reveal: .afterThirdDraw)
+    }
+
+    /// The window is revealed after three unconfirmed attempts have already ended.
+    func testRevealAfterThePausedFrameSettledDrawsItAgain() async throws {
+        try await exercisePresentation(
+            "WSS-Slime-Spawn-Region-v1", release: 2.7, reveal: .afterSettling)
+    }
+
+    private enum Reveal { case afterThirdDraw, afterSettling }
+
+    /// A window that really covers `window` until it is ordered out. Both lie above the
+    /// raised windows of other test processes, so only this test decides about the reveal.
+    private func cover(_ window: NSWindow) async throws -> NSWindow {
+        window.level = .statusBar
+        let frame = window.frame.insetBy(dx: -20, dy: -20)
+        let cover = NSWindow(
+            contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+        cover.isReleasedWhenClosed = false
+        cover.backgroundColor = .darkGray
+        cover.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
+        cover.setFrame(frame, display: true)
+        cover.orderFrontRegardless()
+        try await waitProcessingEvents(
+            for: { !window.occlusionState.contains(.visible) },
+            "The window was not covered: \(PresentationWindowState.of(window).summary)")
+        return cover
+    }
+
+    private func waitProcessingEvents(
+        for predicate: () -> Bool, _ message: @autoclosure () -> String,
+        file: StaticString = #filePath, line: UInt = #line
+    ) async throws {
+        for _ in 0..<250 {
+            PresentationWindows.processEvents()
+            if predicate() { return }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTFail(message(), file: file, line: line)
+    }
+
     private func exercisePresentation(
-        _ name: String, release: Double, rotation: Bool = false
+        _ name: String, release: Double, rotation: Bool = false, reveal: Reveal? = nil
     ) async throws {
         var project = try await fixture.project(name)
         if rotation {
@@ -288,24 +444,66 @@ import os
             await requirePresentation(windows, observer, "forward in the expanded preview")
         }
         player.stopMeasuring()
+        let cover = reveal == nil ? nil : try await cover(window)
+        defer { cover?.close() }
         host.restore()
+        cover?.orderFrontRegardless()
+        let frame = PausedFrameObserver(player, in: window)
+        defer { frame.detach() }
         XCTAssertTrue(host.surface.player === player)
         XCTAssertTrue(player.resources === resources)
         XCTAssertTrue(player.view.isPaused)
         let target = player.elapsed
         _ = player.startMeasuring()
+        if reveal == .afterThirdDraw {
+            frame.onDraw = { if $0 == 3 { cover?.orderOut(nil) } }
+            try await waitProcessingEvents(
+                for: { frame.budget.grants == 1 },
+                "No reveal after the third draw: \(frame.summary)")
+        }
         // Without a confirmed presentation the paused frame is redrawn up to three
-        // times. Wait for that request to end before requiring silence.
-        try await wait(
-            for: { player.isEditorFrameSettled },
-            "Paused frame did not settle: pending=\(player.hasPendingEditorFrame) "
-                + "completions=\(player.performanceSnapshot()?.completions.frames ?? -1) "
-                + "status=\(player.rendererStatus)",
-            attempts: 250)
-        let count = try XCTUnwrap(player.performanceSnapshot()).completions.frames
-        XCTAssertTrue((1...3).contains(count), "Paused frame used \(count) draws")
-        try await Task.sleep(for: .milliseconds(420))
-        XCTAssertEqual(player.performanceSnapshot()?.completions.frames, count)
+        // times, and again only when its window is revealed after that. Wait for that
+        // request to end before requiring silence. A reveal during the silence starts
+        // another request, which has to end and stay silent too.
+        var silent = false
+        for round in 0..<5 where !silent {
+            try await waitProcessingEvents(
+                for: { player.isEditorFrameSettled },
+                "Paused frame did not settle: \(frame.summary)")
+            if round == 0, reveal == .afterSettling {
+                XCTAssertEqual(frame.budget.draws, 3, frame.summary)
+                XCTAssertEqual(frame.budget.grants, 0, frame.summary)
+                XCTAssertTrue(player.hasPendingEditorFrame, frame.summary)
+                cover?.orderOut(nil)
+                try await waitProcessingEvents(
+                    for: { frame.budget.grants == 1 },
+                    "No reveal after the frame settled: \(frame.summary)")
+                continue
+            }
+            let count = try XCTUnwrap(player.performanceSnapshot()).completions.frames
+            let reveals = frame.budget.grants
+            XCTAssertGreaterThanOrEqual(count, 1, frame.summary)
+            try await Task.sleep(for: .milliseconds(420))
+            PresentationWindows.processEvents()
+            guard frame.budget.grants == reveals else { continue }
+            XCTAssertEqual(
+                player.performanceSnapshot()?.completions.frames, count,
+                "Paused frame was drawn again without a reveal: \(frame.summary)")
+            silent = true
+        }
+        XCTAssertTrue(silent, "Paused frame never became silent: \(frame.summary)")
+        XCTAssertEqual(frame.excess, 0, "Paused frame used too many draws: \(frame.summary)")
+        XCTAssertEqual(
+            player.performanceSnapshot()?.completions.frames, frame.budget.draws, frame.summary)
+        XCTAssertTrue(frame.times.allSatisfy { $0 == target }, "\(frame.times) \(target)")
+        if reveal != nil {
+            XCTAssertGreaterThan(frame.budget.draws, 3, "No draw after the reveal")
+        }
+        // Only a visible window can confirm its picture.
+        if strict, window.occlusionState.contains(.visible) {
+            XCTAssertFalse(player.hasPendingEditorFrame, "No picture shown: \(frame.summary)")
+        }
+        frame.detach()
         XCTAssertEqual(player.elapsed, target)
         XCTAssertFalse(document.isDirty)
         XCTAssertFalse(document.undoManager.canUndo)

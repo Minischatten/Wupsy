@@ -386,8 +386,55 @@ Clarify before the release:
 | A1 | Four failing editor and restore tests | macOS 15, also 0.11.1 | Reproduce in the app, find the cause |
 | A2 | Tab stops twice, one navigation test does not end | macOS 15 | Reproduce in the app, find the cause |
 | A3 | `testTooManyFieldsAreAllDrawnCoarserAndFitTheBudget` | Virtual Macs, probably CI | Decision before the CI run |
-| A4 | Three `WSSPreviewFrameStepTests` failed once | Development Mac | Investigate under controlled load |
-| A5 | `testArrowKeysMoveOneStep` always skipped | All | Record a pass; a test change needs approval |
+| A4 | Three `WSSPreviewFrameStepTests` failed once. Test error: a covered and then revealed window rightly draws again. Corrected in V2a.1, accepted on 2026-12-29 | Development Mac | Check on macOS 26 and 15 (V5) and in CI (V8) |
+| A5 | `testArrowKeysMoveOneStep` skipped in every kept log. Test error; the arrow keys work. Corrected in V2a.1, accepted on 2026-12-29 | All | Check on macOS 26 and 15 (V5) and in CI (V8), see [below](#keyboard-test-a5) |
+| A6 | `WSSPreviewTransferTests` fail next to window tests of other processes, among them `testMusicNotesTransferKeepsPlayer`. Test error, cause proven in V2a.1: a covered window rightly keeps the old view. Corrected in V2a.2, accepted on 2026-12-29: the tests always establish visible windows | Development Mac | Check on macOS 26 and 15 (V5) and in CI (V8) |
+
+Closing checks of A4 to A6 on the development Mac (V2a.2, accepted on 2026-12-29), without a failure:
+
+- `WSSPreviewTransferTests`: 3 runs alone, 1 with required presentation; next to window tests of other processes 8 runs,
+  5 with required presentation. 9 tests each.
+- All three classes together with their neighbors: 103 passed and 1 skipped with required presentation, 124 passed and
+  6 skipped without it. The skips are the tests' own conditions.
+- The test build shows only the two accepted deprecation warnings.
+
+Limits: covering is the proven cause of the reproduced A4 and A6 failures and only the probable cause of the earlier
+ones. Floating windows of other tests can still cover a window; `WSSPreviewTransferTests` then report a failed
+presentation precondition. [Limit of A4](../METAL-PRESENTATION.md#paused-editor-frame-and-visibility): a missing drawable.
+
+#### Keyboard test A5
+
+History, from Git, documents and kept logs:
+
+- 2026-11-14 to 17, a different test: a focus check in `PlaylistButtonHitAreaTests` depended on macOS keyboard
+  navigation. A controlled comparison in the macOS 26 VM proved this; the check became a separate test that is skipped
+  when the setting is off. It still is.
+- 2026-12-04 (`8a4e474`): `testArrowKeysMoveOneStep` was added with its skip condition from the start. It needed a real
+  key window, which a test process in the background does not get, and keyboard navigation in System Settings.
+- 2026-12-06 (`9bcddad`): the number field moved in front of the slider. Shift+Tab was then the wrong direction, which
+  the skip hid.
+- GitHub runner: kept logs show both tests skipped. For the playlist test the reason was keyboard navigation being off.
+  For the arrow key test the log does not say which of its two conditions was missing. No kept record shows a failure of
+  either test there. The project maintainer remembers keyboard tests failing with keyboard navigation off, and probably
+  on the runner too; the runner part is not confirmed.
+
+The corrected test needs no active app, key window or system setting. It replaces four answers of AppKit within the test
+process, sends real key events to its window and restores the answers afterwards. It also passed with the answer for
+keyboard navigation forced to off, while the playlist test was skipped. All four answers were restored after the test.
+This was a simulation in the test process; the real setting was on and was not changed.
+
+Known risk: `WSSEditorKeyboardNavigationTests` replace the same answers and four of them fail on macOS 15 (A2). Whether
+A5 is affected there is open.
+
+To confirm in V5 (macOS 26 and 15) and V8 (GitHub runner):
+
+- The test passes reliably and is not skipped, on the runner too.
+- V5: it passes with macOS keyboard navigation on and off.
+- No personal or system setting changes unintentionally, all replaced answers are restored, and later keyboard tests are
+  not affected.
+
+If it fails again, include this history in the analysis. Do not bring back the skip condition as a precaution. Changing
+personal macOS settings needs prior approval.
 
 Check before the release:
 
@@ -423,8 +470,8 @@ Accepted deviations, unchanged:
   is [moved to the next development phase](../FUTURE-IDEAS.md#next-development-phase).
 - [Known limitations](../../PROJECT.md#known-limitations), coverage gaps and accepted compiler warnings.
 
-Watch in the complete regression: `testBubbleGroupsToggleOverTheirWholeRow` and `testMusicNotesTransferKeepsPlayer`.
-Investigate them if they fail again, like the other [open observations](../../PROJECT.md#open-observations).
+Watch in the complete regression: `testBubbleGroupsToggleOverTheirWholeRow`, and `testMusicNotesTransferKeepsPlayer`
+(A6). Investigate them if they fail again, like the other [open observations](../../PROJECT.md#open-observations).
 
 Only during or after publication:
 
@@ -437,15 +484,18 @@ Only during or after publication:
 ### Steps
 
 1. **V1** Documentation and inventory: done.
-2. **V2** Clarify A1 to A5: A4 and A5 on the development Mac, A1 and A2 in the macOS 15 VM, a proposal for A3. Results
-   are causes and proposals, no fixes.
+2. **V2** Clarify A1 to A5: A4 and A5 on the development Mac (V2a; test corrections in V2a.1, A6 and closing checks in
+   V2a.2), A1 and A2 in the macOS 15 VM, a proposal for A3. Results are causes and proposals, no fixes apart from the
+   approved test corrections.
 3. **V3** Approved fixes only, with targeted tests.
 4. **V4** Release documents and candidate (B9 to B11).
-5. **V5** Compatibility of the candidate (B1 to B3). Areas checked in V2 and unchanged since are not repeated.
+5. **V5** Compatibility of the candidate (B1 to B3) and A4 to A6, with the [keyboard points](#keyboard-test-a5). Areas
+   checked in V2 and unchanged since are not repeated.
 6. **V6** Personal checks (B4 to B6), representative, no repetition of all development acceptances.
-7. **V7** Complete regression (B7), once after all fixes. Heavy image comparisons run in the [optimized test
-   build](../../CONTRIBUTING.md#optimized-test-build).
-8. **V8** CI (B8), started by the project maintainer after V5 and V7 have passed.
+7. **V7** Complete regression (B7), once after all fixes. Heavy image comparisons run in the
+   [optimized test build](../../CONTRIBUTING.md#optimized-test-build).
+8. **V8** CI (B8) with A4 to A6 and the [keyboard points](#keyboard-test-a5), started by the project maintainer after
+   V5 and V7 have passed.
 9. **V9** Artifact acceptance (B12, B13) within the seven days the artifact is kept.
 10. **V10** Signature and publication (B14, B15) by the project maintainer.
 11. **V11** First automatic update, website, record and closing.

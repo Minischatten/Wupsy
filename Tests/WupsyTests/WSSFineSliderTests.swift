@@ -9,7 +9,24 @@ import XCTest
 @MainActor final class WSSFineSliderTests: XCTestCase {
     private enum Kind: CaseIterable { case musicNotes, fog }
 
+    private var restore: [() -> Void] = []
+
     override func setUp() async throws { _ = NSApplication.shared }
+    override func tearDown() async throws {
+        for undo in restore.reversed() { undo() }
+        restore = []
+    }
+
+    /// The test process is never the active app, and the system setting must not decide
+    /// about the result (as in `WSSEditorKeyboardNavigationTests`).
+    private func answerTrue(_ type: AnyClass, _ name: String) throws {
+        let method = try XCTUnwrap(
+            class_getInstanceMethod(type, NSSelectorFromString(name)), "\(name) is missing")
+        let old = method_getImplementation(method)
+        let block: @convention(block) (AnyObject) -> Bool = { _ in true }
+        method_setImplementation(method, imp_implementationWithBlock(block))
+        restore.append { method_setImplementation(method, old) }
+    }
 
     private struct Editor {
         let fixtures: WSSEditorLivePreviewTests
@@ -299,18 +316,17 @@ import XCTest
         }
     }
 
-    /// Needs a key window, which a test process started in the background does not
-    /// get; the test is skipped then.
+    /// The keys go through the window to the control with the focus, which Tab reaches
+    /// from the number field above the slider.
     func testArrowKeysMoveOneStep() async throws {
         enableEnhancedUserInterface()
+        try answerTrue(NSApplication.self, "isActive")
+        try answerTrue(NSApplication.self, "isFullKeyboardAccessEnabled")
+        try answerTrue(NSWindow.self, "isKeyWindow")
+        try answerTrue(NSWindow.self, "_allowsAnyValidResponder")
         for kind in Kind.allCases {
             try await withEditor(kind) { editor in
                 let window = editor.window
-                NSApp.activate(ignoringOtherApps: true)
-                try await settle()
-                try XCTSkipUnless(
-                    window.isKeyWindow && NSApp.isFullKeyboardAccessEnabled,
-                    "keyboard focus needs a key window and keyboard navigation")
                 try editor.setSpeed(2)
                 try await settle()
                 @MainActor func fields(_ view: NSView) -> [NSTextField] {
@@ -341,20 +357,33 @@ import XCTest
                     window.sendEvent(event)
                     try await settle()
                 }
-                try await key(48, "\u{19}", .shift)
+                try await key(48, "\t", [])
+                let focus = try XCTUnwrap(window.firstResponder as? NSView)
+                let focusFrame = window.convertToScreen(focus.convert(focus.bounds, to: nil))
+                let slider = try XCTUnwrap(
+                    value(speedSlider(editor), "accessibilityFrame") as? NSValue
+                ).rectValue
+                XCTAssertTrue(
+                    abs(focusFrame.midX - slider.midX) < 3 && abs(focusFrame.midY - slider.midY) < 3
+                        && abs(focusFrame.width - slider.width) < 6,
+                    "Tab reached \(type(of: focus)) \(focusFrame), slider \(slider)")
                 editor.document.undoManager.removeAllActions()
                 var position = editor.position(of: editor.speed)
+                var before = editor.speed
                 for (code, character, up): (UInt16, String, Bool) in [
                     (124, "\u{f703}", true), (126, "\u{f700}", true),
                     (123, "\u{f702}", false), (125, "\u{f701}", false),
                 ] {
                     position = WSSFineSliderPosition.stepped(position, up: up)
+                    before = editor.speed
                     try await key(code, character, [.numericPad, .function])
                     XCTAssertEqual(editor.speed, editor.speed(at: position), accuracy: 1e-5)
+                    XCTAssertEqual(editor.speed > before, up, "\(before) \(editor.speed)")
+                    XCTAssertNotEqual(editor.speed, before)
                 }
                 let end = editor.speed
                 editor.document.undoManager.undo()
-                XCTAssertNotEqual(editor.speed, end)
+                XCTAssertEqual(editor.speed, before)
                 editor.document.undoManager.redo()
                 XCTAssertEqual(editor.speed, end)
             }

@@ -1430,9 +1430,9 @@ sliders with the percentage beside them; what VoiceOver finally says is a manual
 
 `WSSFineSliderTests` covers rounding, limits, the logarithmic mapping,
 accessibility adjustments, Undo and Redo and unchanged stored values. Its arrow
-key test needs a key window and the macOS keyboard navigation setting and skips
-otherwise; mouse dragging, a physical
-keyboard and VoiceOver itself are manual checks.
+key test sends real key events and replaces the answers about the active app, the
+key window and the keyboard navigation setting, so it needs neither; mouse dragging,
+a physical keyboard and VoiceOver itself are manual checks.
 
 Limits of the verification, accepted on 2026-12-04:
 

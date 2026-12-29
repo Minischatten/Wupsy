@@ -109,6 +109,21 @@ unaffected. After the correction the forced order recovered 3 of 3 with a really
 covered test window; real system notifications recovered 6 of 6, as before.
 Accepted manually on 2026-12-05.
 
+Tests that count the draws of a paused frame therefore have to follow the visibility of
+their window, because windows of other test processes can cover and reveal it.
+`PausedFrameBudget` in `WSSPreviewFrameStepTests` allows three draws, and more only when macOS
+reports the window visible after they were used up without a confirmed presentation:
+
+- One more, once per request, while the last draw still waits for its report.
+- A fresh request with three at most, when the attempts had already ended.
+
+Silence is still required after the last request. Two tests cover the window really and
+reveal it at both moments. They need no confirmed presentation; with the strict setting a
+visible window must also confirm its picture.
+
+Known limit: a missing drawable uses up an attempt without a draw. Together with a reveal
+the budget could then be too strict. This has not been observed.
+
 ## Benchmarks
 
 A run without confirmed presentation stays invalid. The app's `--benchmark` report

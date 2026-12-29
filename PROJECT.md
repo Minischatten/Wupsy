@@ -304,10 +304,14 @@ close them.
   than it then uses. The estimate is only too high there, so the budget holds. To be decided before the next CI run.
 - Three tests of `WSSPreviewFrameStepTests` failed once on the development Mac during M7, with one drawn frame too many:
   `testRotatingImageStepsInBothWindowsAndResumesAtSelectedTime`, `testSeveralFlowSegmentsStepPresentInBothWindowsAndResume`
-  and `testSpawnRegionStepsPresentInBothWindowsAndResumeAtSelectedTime`. Parallel load as the cause is an unproven
-  assumption.
-- `testArrowKeysMoveOneStep` (`WSSFineSliderTests`) was always skipped so far. It needs an active window and the macOS
-  keyboard navigation setting. Record a pass.
+  and `testSpawnRegionStepsPresentInBothWindowsAndResumeAtSelectedTime`. Test error: windows of other
+  test processes cover the preview, and its reveal rightly adds draws ([rule](docs/METAL-PRESENTATION.md#paused-editor-frame-and-visibility)).
+  Corrected and accepted; check on macOS 26, macOS 15 and in CI.
+- `testArrowKeysMoveOneStep` (`WSSFineSliderTests`) was skipped in every kept log. Test error; the arrow keys themselves
+  work. Corrected and accepted; check on macOS 26, macOS 15 and in CI
+  ([history and points](docs/releases/DISTRIBUTION.md#keyboard-test-a5)).
+- `WSSPreviewTransferTests` fail when windows of other test processes cover the preview: it then rightly keeps its old
+  view until it is visible. Test error, corrected and accepted; same checks outstanding.
 
 Checks:
 
@@ -349,7 +353,8 @@ Investigate only on recurrence or explicit request. Causes remain unconfirmed.
 - Canvas move mode getting stuck, invalid SwiftUI view geometry and a disappearing web cache file on removal.
 - Isolated Starfield authoring failure and window minimization timeouts in large test runs.
 - `testBubbleGroupsToggleOverTheirWholeRow` and `testMusicNotesTransferKeepsPlayer` failed once during M5 and passed later.
-  Watch them in the complete regression.
+  Watch them in the complete regression. The second one is explained by covered windows (see
+  `WSSPreviewTransferTests` above), although the M5 run itself cannot be proven.
 - Library window missing after wake or a return to the previous Space after **Open Editors**
   ([windows](docs/ARCHITECTURE.md#windows-and-activation)).
 

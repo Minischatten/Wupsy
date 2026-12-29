@@ -128,8 +128,9 @@ import XCTest
             host.shutdown()
             window.close()
         }
-        let presents = PresentationWindows.isRequired
-        if presents { await windows.establish(window, "normal preview") }
+        // A running preview gets its new view only in a visible window, so visibility is a
+        // precondition with and without required presentation.
+        await windows.establish(window, "normal preview")
         for _ in 0..<100 where host.surface.player?.view.isPaused != false {
             try await Task.sleep(for: .milliseconds(10))
         }
@@ -180,7 +181,7 @@ import XCTest
             let time = original.elapsed
             let started = ProcessInfo.processInfo.systemUptime
             action()
-            if presents { await windows.establish(host.expandedWindow ?? window, "transfer") }
+            await windows.establish(host.expandedWindow ?? window, "transfer")
             for _ in 0..<120 where original.view === oldView {
                 PresentationWindows.processEvents()
                 try await Task.sleep(for: .milliseconds(20))
