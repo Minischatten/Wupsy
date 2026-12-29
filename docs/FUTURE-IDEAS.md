@@ -1,30 +1,14 @@
 # Future ideas
 
-Feature ideas and noted tasks that are not implemented. Except for the sections for 0.12.0 below, nothing here
-is part of the current release scope: the ordered next work and the approval rules are in the
+Feature ideas and noted tasks that are not implemented. Nothing here is part of the current release scope
+without its own order: the ordered next work and the approval rules are in the
 [open work](../PROJECT.md#open-work). Deferred does not mean fixed, discarded or forgotten.
 
-## First development section of 0.12.0
+## Next development phase
 
-### External links and navigation in the manual
-
-Binding decision of 2026-12-25: this is the first development section of 0.12.0 and comes
-before the extension of the Music Notes surfaces. Version 0.11.1 shows external links as
-plain text.
-
-- Implemented and accepted on 2026-12-27: external HTTPS links open in the default browser, and a
-  chapter opened after a jump to a section starts at its beginning. The latter was the open navigation
-  finding of the 0.11.1 manual check.
-- Implemented and accepted on 2026-12-27: operating the reading area with the keyboard and VoiceOver
-  (see "Operating the reading area" in the manual documentation).
-
-The current contract is in the [manual documentation](MANUAL.md).
-
-## Also noted for 0.12.0, without priority
-
-Recorded on 2026-12-25 after the VM checks for 0.11.1. They come after the manual improvements above and
-the extended Music Notes surfaces and need their own order. The first two change tests only, for different reasons:
-one is a timing problem on HFS+ and APFS, the other concerns volumes without clone support.
+Recorded on 2026-12-25 after the VM checks for 0.11.1 and moved from 0.12.0 on 2026-12-29. Not implemented; each needs
+its own order, and until then the existing tests stay part of the regression. Both change tests only, for
+different reasons: one is a timing problem on HFS+ and APFS, the other concerns volumes without clone support.
 
 ### Interrupt a running copy without timing
 
@@ -46,13 +30,13 @@ HFS+, the [contract](WSS-RESOURCE-CLEANUP.md#securing-files-for-undo) keeps them
 - With clones, all assertions stay as they are. Without them, exactly the expected files stay unchanged, and they
   are gone after the editor has closed, except files that are protected on purpose.
 
-### Number of wallpapers in the playlist overview
-
-Convenience idea of 2026-12-26, not decided: show the total number of wallpapers in the playlist overview.
-
 ## Later versions
 
 Optional, without a scheduled version.
+
+### Number of wallpapers in the playlist overview
+
+Convenience idea of 2026-12-26, not decided: show the total number of wallpapers in the playlist overview.
 
 ### Clearer message for a failed update download
 
@@ -119,10 +103,8 @@ coupled grips, freehand drawing with curve fitting, and parametric path generato
 for spatial movement, such as an open spiral around an arm or another elongated
 object (start and end, width at both, number and sense of turns, generated anchors
 and depth changes), then editable with the existing tools, possibly shared by
-Slime and Music Notes and within the anchor and depth change limits. The parametric
-spiral generator for spatial Bézier paths is the planned order after the air and
-soap bubbles ([open work](../PROJECT.md#open-work)); the other points stay
-open.
+Slime and Music Notes and within the anchor and depth change limits. All points await a
+decision ([open work](../PROJECT.md#open-work)).
 
 ### Extended slime drain
 
@@ -133,14 +115,9 @@ variants of the drain geometry remain deferred.
 
 A possible optional design setting for each wallpaper.
 
-### Seed reroll button
-
-For all native effects with a numeric seed, designed uniformly, with manual entry
-retained.
-
 ### Text and letter layers
 
-Implemented and accepted for 0.12.0, including the editor and the path link ([contract](effects/TEXT.md)). Noted on 2026-12-28 as later extensions, each needing its own order:
+Later extensions of the [text layers](effects/TEXT.md), noted on 2026-12-28, each needing its own order:
 
 - Depth changes along the path, as for Music Notes.
 - The color gradient for further effects. Its calculation does not depend on the motif; text and Music Notes use it.
@@ -183,12 +160,6 @@ the first of these effects is built.
 
 Long-term idea, recorded on 2026-12-28; no implementation approval. To examine: motifs that are truly
 three-dimensional or consist of several views. Example motif: a skull rotating in space.
-
-### Reset buttons for single settings in all effect inspectors
-
-Implemented and accepted for 0.12.0 on 2026-12-29: reset buttons for single settings and "Reset to Defaults" for whole
-effects in all effect inspectors, with one shared definition of the defaults. The deliberate exceptions and the kept
-content are in the [contract](effects/COMMON.md#reset-to-defaults).
 
 ### Context help from the editor
 

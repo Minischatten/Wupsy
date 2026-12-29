@@ -366,16 +366,16 @@ Mac and CI and replaces neither.
   is logged in and the screen unlocked; an Aqua session run gave the same results.
 - Only the project maintainer starts and shuts down the VM. Several agents or
   contributors may use it, never the same working copy at the same time.
-- Known limitation under macOS 26.6.2 (VM): `WebImportRenderingTests`
+- Known limitation under macOS 26.6.2 and 26.7.4 (VM): `WebImportRenderingTests`
   (`testStandaloneFileRendersAndCannotReadSiblingFolders`,
   `testProjectFolderRendersLocalResourcesFromManagedCopy`) fail deterministically,
   also alone. A web page loaded with `loadFileURL(_:allowingReadAccessTo:)` can then
-  read a file outside the allowed folder. A minimal program without XCTest is
-  restricted correctly on the same system, and a small XCTest package without Wupsy
-  code reproduces the failure there but not on macOS 27.2.1. The CI (macOS 26.7.3) and
-  the physical Mac pass. The cause inside the XCTest process is unknown, and it is
-  not checked yet with the real `Wupsy.app` under 26.6.2 (open, part of the release
-  artifact check, synthetic files only). Do not change or skip the tests for it.
+  read a file outside the allowed folder, but only in the temporary folder of the user
+  (`$TMPDIR`), where the tests keep their files. This does not depend on XCTest or
+  Wupsy code. In Application Support, from where Wupsy loads its managed copies, the
+  limit works, also with the real `Wupsy.app` (checked for 0.10.0 on macOS 26.7.4). The
+  CI (macOS 26.7.3) and the physical Mac pass; why the CI differs from the VM is
+  unknown. Do not change or skip the tests for it.
 
 ### Source synchronization
 

@@ -371,6 +371,87 @@ CI uses no signing secrets, neither for Apple nor for updates. It uploads develo
 
 See [third-party notices](../../THIRD-PARTY-NOTICES.md) for current attribution and historical provenance limits. No personal wallpaper media is included. Branding reuse is separately described in [German](../../BRANDING.md) and [English](../../BRANDING.en.md), subject to existing rights.
 
+## Release plan for 0.12.0
+
+Accepted on 2026-12-29, feature freeze since `a812c95`. Every step needs its own approval. Remove this section after
+the release. Findings and their details are in [PROJECT.md](../../PROJECT.md#before-the-release-of-0120), standing
+rules in [releases](../../PROJECT.md#releases) and [testing](../../PROJECT.md#testing-and-github-ci).
+
+### Open points
+
+Clarify before the release:
+
+| No. | Finding | Affects | Needed |
+| --- | --- | --- | --- |
+| A1 | Four failing editor and restore tests | macOS 15, also 0.11.1 | Reproduce in the app, find the cause |
+| A2 | Tab stops twice, one navigation test does not end | macOS 15 | Reproduce in the app, find the cause |
+| A3 | `testTooManyFieldsAreAllDrawnCoarserAndFitTheBudget` | Virtual Macs, probably CI | Decision before the CI run |
+| A4 | Three `WSSPreviewFrameStepTests` failed once | Development Mac | Investigate under controlled load |
+| A5 | `testArrowKeysMoveOneStep` always skipped | All | Record a pass; a test change needs approval |
+
+Check before the release:
+
+| No. | Check | Step |
+| --- | --- | --- |
+| B1 | [Compiler and formatter compatibility](../../CONTRIBUTING.md#compiler-compatibility-check) with the CI toolchain | V5 |
+| B2 | Targeted tests on macOS 26: everything after the path link and the bubble and particle counts | V5 |
+| B3 | Targeted tests on macOS 15: everything after the overall check of the text layers (S5), including the path link | V5 |
+| B4 | Open scenes and backups with note gradients (also turned off), raised notes and text in the published 0.11.1 | V6 |
+| B5 | Note gradients on the desktop; short look at very fine slanted rims of raised notes for a dot pattern | V6 |
+| B6 | Representative VoiceOver checks of the candidate, see below | V6 |
+| B7 | Complete unfiltered regression with confirmed presentation, the three desktop tests and A5 | V7 |
+| B8 | Complete CI run with release gate | V8 |
+| B9 | System requirements and hardware recommendations; name what is not verified | V4 |
+| B10 | Release information, both READMEs, third-party notices, version 0.12.0 (Build 10), checklist | V4 |
+| B11 | Built-in manual of the candidate (`--require-manual`) | V4 |
+| B12 | Artifact check and manual acceptance on macOS 26 | V9 |
+| B13 | [Artifact check on macOS 15](../../CONTRIBUTING.md#macos-15-artifact-check), decided for 0.12.0 too | V9 |
+| B14 | `scripts/test-update-release.py` before the signature | V10 |
+| B15 | Backup check of the signing key, recommended, maintainer only | V10 |
+
+VoiceOver, checked personally by the project maintainer during development and not to be repeated in full: keyboard
+navigation, value entry and single reset in the shared number fields, text layers with the rotation control, spoken
+values of the editor sliders and the widget size sliders, single and global resets, and the reading area of the manual.
+No personal VoiceOver check is recorded for the controls of the note gradients and the messages of a failed update
+check. V6 covers these two and a few representative samples of the rest on the candidate.
+
+Accepted deviations, unchanged:
+
+- `WebImportRenderingTests` and the three desktop slider tests in the VMs ([rules](../../CONTRIBUTING.md#macos-26-test-vm)).
+- `testKilledInTheMiddleOfACopy` can miss the copy on HFS+ and occasionally on APFS in the VM. Nine
+  `WSSResourceCleanupTests` fail on volumes without clone support. Both stay part of the regression; their improvement
+  is [moved to the next development phase](../FUTURE-IDEAS.md#next-development-phase).
+- [Known limitations](../../PROJECT.md#known-limitations), coverage gaps and accepted compiler warnings.
+
+Watch in the complete regression: `testBubbleGroupsToggleOverTheirWholeRow` and `testMusicNotesTransferKeepsPlayer`.
+Investigate them if they fail again, like the other [open observations](../../PROJECT.md#open-observations).
+
+Only during or after publication:
+
+- First automatic update from an installed 0.11.1 (mandatory), with the release notes in the update window in German
+  and English.
+- Check of the published files and feed, then "up to date" in the app.
+- Website in both languages: version and number of effects.
+- Status in `PROJECT.md` and `docs/effects/TEXT.md`, release record, build folder check.
+
+### Steps
+
+1. **V1** Documentation and inventory: done.
+2. **V2** Clarify A1 to A5: A4 and A5 on the development Mac, A1 and A2 in the macOS 15 VM, a proposal for A3. Results
+   are causes and proposals, no fixes.
+3. **V3** Approved fixes only, with targeted tests.
+4. **V4** Release documents and candidate (B9 to B11).
+5. **V5** Compatibility of the candidate (B1 to B3). Areas checked in V2 and unchanged since are not repeated.
+6. **V6** Personal checks (B4 to B6), representative, no repetition of all development acceptances.
+7. **V7** Complete regression (B7), once after all fixes. Heavy image comparisons run in the [optimized test
+   build](../../CONTRIBUTING.md#optimized-test-build).
+8. **V8** CI (B8), started by the project maintainer after V5 and V7 have passed.
+9. **V9** Artifact acceptance (B12, B13) within the seven days the artifact is kept.
+10. **V10** Signature and publication (B14, B15) by the project maintainer.
+11. **V11** First automatic update, website, record and closing.
+
+If product code changes after V7, reassess the affected checks and repeat the regression on the final state.
+
 ## Distribution branding
 
 The build is self-contained. scripts/make-icon.swift converts Brand/Wupsy-Logo-v2.png into the app icon; build-app.sh copies Brand/Wupsy-MenuBar-Icon-v1.png as the template menu icon. scripts/dmg-background.swift uses Brand/WSS_Logo.png for the disk-image background. No sibling project checkout is read.

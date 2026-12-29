@@ -251,95 +251,92 @@ check](docs/UPDATE-CHECKLISTE.md#nach-der-veröffentlichung-bauordner-prüfen).
 
 ## Current state
 
-[Wupsy 0.11.1 (Build 9)](https://github.com/Minischatten/Wupsy/releases/tag/v0.11.1) is the current
-release, published 2026-12-26 at `f30a46d6f65452e861d2a94e19003df8d57f25c8`. It brings [update
-installation](docs/ARCHITECTURE.md#update-installation) with Sparkle 2.11.1 and its
-[limitations](docs/ARCHITECTURE.md#update-limitations), [automatic editor drafts](docs/EDITOR-DRAFTS.md) and
-[cleanup of unused resources and orphaned folders](docs/WSS-RESOURCE-CLEANUP.md). Completed for this release:
-full local regression on a physical Mac, complete CI run with release gate, macOS 15 artifact check, artifact and
-personal acceptance on macOS 26, signature, public files and update feed, and the manual change from 0.11.0 on a
-physical Mac. Linked paths and Music Notes surfaces use WSS version 1.
-Preserve the [backup compatibility rules](docs/formats/BACKUP-FORMAT.md) when changing storage.
-Report coverage gaps. macOS 14 has no practical verification. macOS 15 coverage is limited to the artifact
-checks of [0.10.0 and 0.11.1](CONTRIBUTING.md#macos-15-artifact-check) and development builds, including editor
-drafts and update installation with Sparkle 2.11.0. Real update installations with Sparkle 2.11.1 ran with Wupsy on macOS 26.
-Older Swift builds are outside the [supported toolchain](CONTRIBUTING.md#development-and-checks).
-See also [accepted compiler warnings](CONTRIBUTING.md#compiler-warnings).
+Released: [Wupsy 0.11.1 (Build 9)](https://github.com/Minischatten/Wupsy/releases/tag/v0.11.1), 2026-12-26, commit
+`f30a46d6f65452e861d2a94e19003df8d57f25c8`.
 
-Accepted for 0.12.0 and not yet released: [links and navigation in the manual](docs/MANUAL.md), [raised Music
-Notes](docs/effects/MUSIC-NOTES.md#raised-notes) with material, light, surface patterns and custom pattern images,
-[keyboard navigation of the editor](docs/ARCHITECTURE.md#editor-keyboard-navigation) and the focus in [number fields
-after Return](docs/ARCHITECTURE.md#numeric-editing). [Text layers](docs/effects/TEXT.md) with their [user
-guide](docs/anleitungen/TEXT.md) and the path link with other layers. All sections S1 to S6.5 are personally accepted,
-with a passed complete host regression. Three later syntax corrections in tests (S6.6) were checked on their own.
-Included beyond text:
+Next: 0.12.0. All planned sections are accepted and pushed; the feature freeze applies since `a812c95` (2026-12-29).
+Not yet released:
 
-- [Single steps of sliders](docs/ARCHITECTURE.md#editor-sliders) reach every value, also where the
-  effect rounds.
-- Every editor slider and the widget size sliders give VoiceOver their value with its unit.
-- Number fields use the notation of the language, accept comma and point, refuse invalid entries instead of reading them
-  as another number, and keep the stored precision when left unchanged. This includes brush size and opacity, the added
-  room of the Slime Puddle and the height of the custom widget.
-
-Also accepted for 0.12.0 (M7, 2026-12-29): [color gradients](docs/effects/MUSIC-NOTES.md#color-gradient) for Music
-Notes, sharing calculation and controls with text. The personal check included preview, pause, single frame steps and
-editing an existing wallpaper with notes. No complete host regression has run since.
-
-Also accepted for 0.12.0 and complete (R1 to R1.2, 2026-12-29):
-
-- [Reset buttons for single settings](docs/effects/COMMON.md#reset-to-defaults) in all effect inspectors, with one
-  definition of the defaults for new layers, single and global resets.
-- ["Reset to Defaults" for whole effects](docs/effects/COMMON.md#whole-effect) in all effect inspectors and the image
-  rotation. The documented exceptions and the protection of drawn, painted, imported and linked content are deliberate.
+- [Links, navigation and keyboard operation of the manual](docs/MANUAL.md).
+- Music Notes: [raised notes](docs/effects/MUSIC-NOTES.md#raised-notes) with surface patterns and custom pattern images,
+  and [color gradients](docs/effects/MUSIC-NOTES.md#color-gradient).
+- [Text layers](docs/effects/TEXT.md) with gradients and the path link.
+- Editor: [keyboard navigation](docs/ARCHITECTURE.md#editor-keyboard-navigation), [number
+  fields](docs/ARCHITECTURE.md#numeric-editing), [slider steps and spoken values](docs/ARCHITECTURE.md#editor-sliders).
+- [Reset buttons and global resets](docs/effects/COMMON.md#reset-to-defaults) in all effect inspectors.
 - Starfield and Milky Way as a [still picture](docs/effects/STARFIELD.md#still-picture-on-the-editing-canvas) on the
   large editing canvas.
+- [Causes of a failed update check](docs/ARCHITECTURE.md#causes-of-a-failed-search).
 
-The targeted regression of R1.2 passed: 233 test classes, 2166 tests passed, 25 skipped, none failed, no new compiler
-warnings. It is not a complete host regression.
+The last complete host regression (S6.5, 2026-12-29) passed before the note gradients, resets, still picture and update
+messages; those had targeted tests only. No complete CI run since 0.11.1.
 
-Also accepted for 0.12.0 and complete (U4, 2026-12-29): a failed update check that the user started [names its
-cause](docs/ARCHITECTURE.md#causes-of-a-failed-search) where the error proves it.
+Preserve the [backup compatibility rules](docs/formats/BACKUP-FORMAT.md) when changing storage. Wupsy 0.11.1 and earlier
+reject scenes with [note gradients](docs/formats/WSS-SCENE-FORMAT.md#music-notes-gradient), [raised
+notes](docs/formats/WSS-SCENE-FORMAT.md#music-notes-relief) or [text layers](docs/formats/WSS-SCENE-FORMAT.md#text).
 
-- Seven distinguishable messages in German and English: six causes, and a neutral one for everything else.
-- 252 tests passed, none skipped or failed, no new compiler warnings. The checks with the real Sparkle 2.11.1 and a
-  local HTTPS test server passed.
-- Unchanged: security and installation mechanisms, and automatic background checks, which stay silent when they fail.
-  Wupsy makes no additional network requests.
-- Limits: the HTTP status comes from Sparkle's fixed error text, so `SparkleFeedErrorTests` is
-  [mandatory for every Sparkle update](CONTRIBUTING.md#recheck-after-every-sparkle-update). An unreachable server and
-  some local connection problems cannot be told apart.
-- Not covered: the offline error was simulated, and an automatic check with a real timeout was not run separately. U4
-  included no real update installation, no VM and no complete host regression.
-
-Wupsy 0.11.1 and earlier reject scenes with [note gradients](docs/formats/WSS-SCENE-FORMAT.md#music-notes-gradient),
-[raised notes](docs/formats/WSS-SCENE-FORMAT.md#music-notes-relief) or
-[text layers](docs/formats/WSS-SCENE-FORMAT.md#text).
+Report coverage gaps. macOS 14 has no practical verification. macOS 15 is covered by the [artifact
+checks](CONTRIBUTING.md#macos-15-artifact-check) of 0.10.0 and 0.11.1 and by partial test runs of development builds.
+Update installations with Sparkle 2.11.1 ran with Wupsy only on macOS 26; the macOS 15 ones used 2.11.0. For the
+update check messages, being offline was only simulated, and an automatic check with a real timeout was not run.
+Older Swift builds are outside the [supported toolchain](CONTRIBUTING.md#development-and-checks).
+See also [accepted compiler warnings](CONTRIBUTING.md#compiler-warnings).
 
 ## Open work
 
 Each item requires a separate order and explicit maintainer approval.
 
-- Release preparation of 0.12.0: state the system requirements and hardware recommendations more precisely.
-- Release information of 0.12.0: state that Wupsy 0.11.1 and earlier cannot open wallpapers or restore backups with
-  note gradients, even turned off ones, as for raised notes and text layers.
-- Depth changes for [text layers](docs/effects/TEXT.md) are [deferred](docs/FUTURE-IDEAS.md#text-and-letter-layers).
-- Before 0.12.0 is approved for release, in separate sections: the open observations below on macOS 15 and virtual
-  Macs, and the checks of the final state on macOS 26 and macOS 15. macOS 26 was last checked in part with
-  the path link and the bubble and particle counts, macOS 15 before the path link. The spoken values, the number
-  field changes and the note gradients ran on neither.
-- Before 0.12.0 is approved for release, for note gradients: open such a scene with the published 0.11.1 app. The
-  rejection was run only with the development state before M7 and follows for 0.11.1 from its source. Check the display
-  on the desktop, which the automated checks did not cover separately, and listen to the controls with VoiceOver.
-- For the release check of 0.12.0: `testArrowKeysMoveOneStep` (`WSSFineSliderTests`) was skipped repeatedly, because its
-  test window got no keyboard focus. Run it with an active window and record a pass.
+### Before the release of 0.12.0
+
+The accepted [release plan](docs/releases/DISTRIBUTION.md#release-plan-for-0120) holds all open checks and the steps V1 to
+V11. Each step needs its own approval; V1 is done.
+
+Findings to clarify. Causes and effects on the app are unconfirmed unless stated; a later passing run alone does not
+close them.
+
+- Four tests fail on macOS 15, also with 0.11.1: `testControlsWorkAfterTheDraftIsCorrected`,
+  `testPickersThatRemoveFieldsAreRefusedAndKeepShowingTheModel`, `testTheContextMenuLinksAndUnlinksTheClickedRow`
+  and `testCompletionIconIsCenteredWithoutMovingTextOrResizing`.
+- Keyboard navigation in the editor on macOS 15: Tab stops at some controls twice, and
+  `testSettingsThatAppearAndDisappearKeepTheFocusAndTheOrder` does not reach its control and does not end. Four tests of
+  `WSSEditorKeyboardNavigationTests` fail there, the three without text layers also at 0703aa5.
+- `testTooManyFieldsAreAllDrawnCoarserAndFitTheBudget` fails on virtual Macs: their GPU reports more memory per texture
+  than it then uses. The estimate is only too high there, so the budget holds. To be decided before the next CI run.
+- Three tests of `WSSPreviewFrameStepTests` failed once on the development Mac during M7, with one drawn frame too many:
+  `testRotatingImageStepsInBothWindowsAndResumesAtSelectedTime`, `testSeveralFlowSegmentsStepPresentInBothWindowsAndResume`
+  and `testSpawnRegionStepsPresentInBothWindowsAndResumeAtSelectedTime`. Parallel load as the cause is an unproven
+  assumption.
+- `testArrowKeysMoveOneStep` (`WSSFineSliderTests`) was always skipped so far. It needs an active window and the macOS
+  keyboard navigation setting. Record a pass.
+
+Checks:
+
+- The final state on macOS 26 and macOS 15, including the build with the CI toolchain. macOS 26 was last checked in part
+  with the path link and the bubble and particle counts, macOS 15 before the path link. Everything later ran on neither.
+- Open scenes with note gradients in the published 0.11.1 app. So far only the development state before M7 rejected them.
+- Note gradients on the desktop, and their controls with VoiceOver.
+- Raised Music Notes: very fine slanted rims can possibly show a dot pattern, found while examining text, which is lit
+  more finely there. Short personal look in V6, no change as a precaution.
+
+Release work, besides the standing [release rules](#releases):
+
+- State the system requirements and hardware recommendations more precisely.
+- State in the release information that Wupsy 0.11.1 and earlier cannot open wallpapers or restore backups with note
+  gradients, even turned off ones, as for raised notes and text layers.
+- **Mandatory for this release:** the first automatic update installation between two published versions, from an
+  installed 0.11.1. It was not possible for 0.11.1, because 0.11.0 has no Sparkle (accepted exception).
+- With that update, view the release notes in the update window in German and English, also carried over from 0.11.1.
+
+### Later
+
 - [Parametric spirals](docs/FUTURE-IDEAS.md#easier-bézier-path-editing), further path tools and
   [context help](docs/FUTURE-IDEAS.md#context-help-from-the-editor) await a decision.
+- Depth changes for [text layers](docs/effects/TEXT.md) are [deferred](docs/FUTURE-IDEAS.md#text-and-letter-layers).
 - Consider a specific restore message when the failure cause is certain. Keep the general fallback
   for ambiguous failures.
 - Defer general memory work, further Slime measurements, [editor temporary file hardening](docs/EDITOR-TEMPORARY-FILES.md#deferred-hardening-options),
   widget timer and window observer frequency, automatic fullscreen pause and GIF decoding stage 2.
-- **Mandatory for the next release:** the first automatic update installation between two published versions, from
-  an installed 0.11.1. It was not possible for 0.11.1, because 0.11.0 has no Sparkle (accepted exception).
+- GIF asynchronous apply validation and source reuse remain deferred ([limits](docs/GIF-PLAYBACK.md#verbleibende-einschränkungen)).
 - See [future ideas](docs/FUTURE-IDEAS.md). Developer ID and notarization require a business decision.
 
 ### Open observations
@@ -351,29 +348,15 @@ Investigate only on recurrence or explicit request. Causes remain unconfirmed.
   ([look-ahead](docs/ARCHITECTURE.md#playlist-video-look-ahead), [cache](docs/ARCHITECTURE.md#video-cache-exports)).
 - Canvas move mode getting stuck, invalid SwiftUI view geometry and a disappearing web cache file on removal.
 - Isolated Starfield authoring failure and window minimization timeouts in large test runs.
+- `testBubbleGroupsToggleOverTheirWholeRow` and `testMusicNotesTransferKeepsPlayer` failed once during M5 and passed later.
+  Watch them in the complete regression.
 - Library window missing after wake or a return to the previous Space after **Open Editors**
   ([windows](docs/ARCHITECTURE.md#windows-and-activation)).
-- Three tests of `WSSPreviewFrameStepTests` failed once on the development Mac during M7, with one drawn frame too many:
-  `testRotatingImageStepsInBothWindowsAndResumesAtSelectedTime`, `testSeveralFlowSegmentsStepPresentInBothWindowsAndResume`
-  and `testSpawnRegionStepsPresentInBothWindowsAndResumeAtSelectedTime`. Five test classes and an app build ran at the
-  same time. Run alone, the class passed twice. That the parallel load is the cause is an unproven assumption. To be
-  examined in the release check.
-- Four tests fail on macOS 15, also with 0.11.1: `testControlsWorkAfterTheDraftIsCorrected`,
-  `testPickersThatRemoveFieldsAreRefusedAndKeepShowingTheModel`, `testTheContextMenuLinksAndUnlinksTheClickedRow`
-  and `testCompletionIconIsCenteredWithoutMovingTextOrResizing`. Whether the app itself is affected is not examined.
-- Keyboard navigation in the editor on macOS 15: Tab stops at some controls twice, and
-  `testSettingsThatAppearAndDisappearKeepTheFocusAndTheOrder` does not reach its control and does not end. Four tests of
-  `WSSEditorKeyboardNavigationTests` fail there, the three without text layers also at 0703aa5. Not examined further.
-- `testTooManyFieldsAreAllDrawnCoarserAndFitTheBudget` fails on virtual Macs: their GPU reports more memory per texture
-  than it then uses. The estimate is only too high there, so the budget holds. To be decided before the next CI run.
-- The three [separate desktop tests](CONTRIBUTING.md#split-test-run-and-resource-log-in-ci) of
-  `WSSInspectorNoticeSliderTests` fail in the VMs and pass on a physical Mac, known since 0.11.0.
-- Raised Music Notes: very fine slanted rims can possibly show a dot pattern, found while examining text, which is lit
-  more finely there. The notes were deliberately left unchanged.
-- GIF asynchronous apply validation and source reuse remain deferred ([limits](docs/GIF-PLAYBACK.md#verbleibende-einschränkungen)).
 
 ## Known limitations
 
+- The three [separate desktop tests](CONTRIBUTING.md#split-test-run-and-resource-log-in-ci) of
+  `WSSInspectorNoticeSliderTests` fail in the VMs and pass on a physical Mac, known since 0.11.0.
 - The native path source submenu omits chain symbols. Respect [particle budgets](docs/effects/PARTICLES.md#limits-and-preparation)
   and known rendering limits at tight turns, retraces and depth changes.
 - Wired setups with several physical displays beyond the tested HDMI setup are only simulated in tests
