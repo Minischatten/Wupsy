@@ -13364,23 +13364,6 @@
         }
       }
     },
-    "updates.network": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The update service could not be reached. Check your internet connection and try again later."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Updatedienst ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es später erneut."
-          }
-        }
-      }
-    },
     "updates.download": {
       "extractionState": "manual",
       "localizations": {
@@ -13858,6 +13841,108 @@
       }
     },
     "updates.install.searchFailedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy could not check for updates. The exact cause is not known. Please try again later."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy konnte nicht nach Updates suchen. Die genaue Ursache ist nicht bekannt. Bitte versuche es später erneut."
+          }
+        }
+      }
+    },
+    "updates.install.searchOffline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS reports that there is no internet connection. Check your connection and try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS meldet, dass keine Internetverbindung besteht. Prüfe deine Verbindung und versuche es erneut."
+          }
+        }
+      }
+    },
+    "updates.install.searchUnreachable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The update server could not be reached. The cause can be your connection or the server. Please try again later."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Update-Server konnte nicht erreicht werden. Das kann an deiner Verbindung oder am Server liegen. Bitte versuche es später erneut."
+          }
+        }
+      }
+    },
+    "updates.install.searchTimedOut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The update server did not respond in time. Please try again later."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Update-Server hat nicht rechtzeitig geantwortet. Bitte versuche es später erneut."
+          }
+        }
+      }
+    },
+    "updates.install.searchMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server currently has no update information. Wupsy therefore cannot tell whether there is a new version. Please try again later or have a look at the download page."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem Server fehlen zurzeit die Updateinformationen. Wupsy kann deshalb nicht feststellen, ob es eine neue Version gibt. Bitte versuche es später erneut oder sieh auf der Downloadseite nach."
+          }
+        }
+      }
+    },
+    "updates.install.searchServerError": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The update server reports a problem. Please try again later."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Update-Server meldet eine Störung. Bitte versuche es später erneut."
+          }
+        }
+      }
+    },
+    "updates.install.searchUnreadable": {
       "extractionState": "manual",
       "localizations": {
         "en": {

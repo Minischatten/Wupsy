@@ -40,7 +40,23 @@ struct UpdateReleaseNotes: Equatable, Sendable {
     }
 }
 
+/// Why the update information could not be loaded or read. Only causes the error proves;
+/// everything else stays a general failure.
+enum UpdateSearchFailure: Equatable {
+    /// macOS itself reports that there is no internet connection.
+    case offline
+    case serverUnreachable, timedOut
+    /// The server answers, but has no update information (HTTP 404 or 410).
+    case missing
+    /// HTTP 5xx.
+    case serverError
+    /// Loaded, but not usable as update information.
+    case unreadable
+}
+
 enum UpdateEngineFailure: Error, Equatable {
+    /// Only while searching, never for the download or the installation.
+    case search(UpdateSearchFailure)
     case notAuthentic, network, unsuitableLocation, authorizationDeclined, notWritable
     /// The installer ended unexpectedly.
     case installerLost

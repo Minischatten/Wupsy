@@ -172,7 +172,7 @@ import XCTest
         search()
         engine.sessionFailed(sparkle(.appcastParseError), acknowledgement: note("ok"))
         updater.end(sparkle(.appcastParseError))
-        XCTAssertEqual(events, [.upToDate, .failed(.other(1000))])
+        XCTAssertEqual(events, [.upToDate, .failed(.search(.unreadable))])
         XCTAssertTrue(engine.isIdle)
     }
     func testRefusedStartIsReportedAndTriedAgain() {
@@ -698,6 +698,91 @@ import XCTest
         ]
         for (error, expected) in cases {
             XCTAssertEqual(SparkleUpdateEngine.failure(for: error), expected, "\(error)")
+        }
+    }
+    private func url(_ code: Int, _ underlying: Error? = nil) -> NSError {
+        NSError(
+            domain: NSURLErrorDomain, code: code,
+            userInfo: underlying.map { [NSUnderlyingErrorKey: $0] } ?? [:])
+    }
+    /// Sparkle's own form of a refused request.
+    private func http(_ status: Int, _ text: String? = nil) -> NSError {
+        let text =
+            text
+            ?? "A network error occurred while downloading https://localhost/feed.xml. any (\(status))"
+        return NSError(
+            domain: SUSparkleErrorDomain, code: Int(SUError.downloadError.rawValue),
+            userInfo: [NSLocalizedDescriptionKey: text])
+    }
+    /// As deep as Sparkle nests the errors of a feed that could not be loaded.
+    private func feed(_ cause: NSError) -> NSError {
+        sparkle(.downloadError, sparkle(.downloadError, cause))
+    }
+    func testSearchNamesOnlyProvenCauses() {
+        let system = NSError(domain: "kCFErrorDomainCFNetwork", code: -1004)
+        let cases: [(NSError, UpdateEngineFailure)] = [
+            (feed(url(NSURLErrorNotConnectedToInternet)), .search(.offline)),
+            (url(NSURLErrorNotConnectedToInternet), .search(.offline)),
+            (feed(url(NSURLErrorCannotFindHost)), .search(.serverUnreachable)),
+            (feed(url(NSURLErrorDNSLookupFailed)), .search(.serverUnreachable)),
+            (feed(url(NSURLErrorCannotConnectToHost, system)), .search(.serverUnreachable)),
+            (feed(url(NSURLErrorTimedOut)), .search(.timedOut)),
+            (feed(http(404)), .search(.missing)), (feed(http(410)), .search(.missing)),
+            (feed(http(500)), .search(.serverError)), (feed(http(503)), .search(.serverError)),
+            (sparkle(.appcastParseError), .search(.unreadable)),
+            (
+                sparkle(.appcastParseError, NSError(domain: XMLParser.errorDomain, code: 4)),
+                .search(.unreadable)
+            ),
+            // Not proven, so nothing is claimed.
+            (feed(url(NSURLErrorNetworkConnectionLost)), .network),
+            (feed(url(NSURLErrorSecureConnectionFailed)), .network),
+            (feed(url(NSURLErrorServerCertificateUntrusted)), .network),
+            (feed(http(403)), .network), (feed(http(429)), .network),
+            (feed(system), .network), (sparkle(.downloadError), .network),
+            (sparkle(.resumeAppcastError), .other(1004)),
+            (NSError(domain: "x", code: 404), .other(404)),
+            (NSError(domain: "x", code: NSURLErrorTimedOut), .other(NSURLErrorTimedOut)),
+            // Numbers in other texts or errors are no status.
+            (feed(http(404, "Not found (404)")), .network),
+            (feed(http(404, "Die Adresse wurde nicht gefunden (404)")), .network),
+            (
+                feed(http(0, "A network error occurred while downloading http://a/(404). any (0)")),
+                .network
+            ),
+            (sparkle(.appcastError, http(404)), .search(.missing)),
+            // Security and location keep their own messages, whatever else is in the chain.
+            (sparkle(.appcastParseError, sparkle(.validationError)), .notAuthentic),
+            (sparkle(.signatureError, feed(url(NSURLErrorTimedOut))), .notAuthentic),
+            (sparkle(.runningTranslocated), .unsuitableLocation),
+            (sparkle(.installationWriteNoPermissionError), .notWritable),
+        ]
+        for (error, expected) in cases {
+            XCTAssertEqual(SparkleUpdateEngine.searchFailure(for: error), expected, "\(error)")
+        }
+    }
+    /// The same errors after the offer belong to the download.
+    func testCausesOfTheSearchAreNotUsedForTheDownload() throws {
+        let errors = [
+            feed(url(NSURLErrorNotConnectedToInternet)), feed(url(NSURLErrorTimedOut)),
+            feed(http(404)), feed(http(503)),
+        ]
+        for error in errors {
+            for reachesDriver in [true, false] {
+                events = []
+                search()
+                if reachesDriver { engine.sessionFailed(error, acknowledgement: {}) }
+                updater.end(error)
+                XCTAssertEqual(
+                    events, [.failed(SparkleUpdateEngine.searchFailure(for: error))])
+                XCTAssertNotEqual(events, [.failed(.network)])
+                events = []
+                try download()
+                if reachesDriver { engine.sessionFailed(error, acknowledgement: {}) }
+                updater.end(error)
+                XCTAssertEqual(events.last, .failed(.network))
+                XCTAssertTrue(engine.isIdle)
+            }
         }
     }
     func testFeedAddressOfTheAppWinsOverSettings() throws {

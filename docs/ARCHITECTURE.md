@@ -1179,8 +1179,41 @@ Paths are descriptor-relative/no-follow where required. Reject symlink traversal
 - The feed address comes from the delegate and wins over user defaults. The engine refuses every Sparkle check it did not start itself, so Sparkle's own automatic settings have no effect.
 - Sparkle answers replies later. The engine remembers a withdrawal and carries it out at the next callback that allows it. After the approval it ends the session and cancels the waiting installer in a second session. It is idle only without a Sparkle session and without a running helper from this app's Sparkle framework (`UpdateHelperProcess`).
 - An installer left over from an earlier operation is never offered; it is cancelled, then the search runs again once.
-- Unit tests use a fake updater. Check changes to the engine with real updates between two test builds, including a withdrawal followed by an ordinary quit.
+- Unit tests use a fake updater, except `SparkleFeedErrorTests`, which searches with the real Sparkle on a local server and installs nothing. Check changes to the engine with real updates between two test builds, including a withdrawal followed by an ordinary quit.
 - `UpdateReleaseNotes` holds separate German and English plain texts from the engine, read from the feed elements `wupsy:releaseNotesGerman` and `wupsy:releaseNotesEnglish`. The feed must declare the prefix `wupsy` literally. Sparkle loads no other notes. The resolved app language selects one; the other one appears only, with a hint, if the needed one is missing.
+
+### Causes of a failed search
+
+Only while it is searching, `SparkleUpdateEngine` translates Sparkle's error with `searchFailure(for:)` into an
+`UpdateSearchFailure`. From the offer on, `failure(for:)` applies as before, so a failed download, check or
+installation never gets one of these messages. The first matching row wins:
+
+| Evidence in the error chain | Message (`updates.install.…`) |
+| --- | --- |
+| Sparkle 3001 or 3002 (signature), also inside a feed error | `notAuthenticDetail`, unchanged |
+| Sparkle 1003, 1005 or 4012 (location) | location messages, unchanged |
+| `NSURLErrorDomain` -1009 | `searchOffline`, the only one that speaks of a missing connection |
+| `NSURLErrorDomain` -1003, -1004, -1006 | `searchUnreachable` |
+| `NSURLErrorDomain` -1001 | `searchTimedOut` |
+| HTTP 404, 410 | `searchMissing` |
+| HTTP 500 to 599 | `searchServerError` |
+| Sparkle 1000 (feed cannot be parsed or belongs to another app) | `searchUnreadable` |
+| anything else | `searchFailedDetail`, says that the cause is not known |
+
+- **Nesting.** A feed that cannot be loaded arrives as Sparkle 2001 > 2001 > 2001 > `NSURLErrorDomain` >
+  `kCFErrorDomainCFNetwork`, a refused request as 2001 > 2001 > 2001. The engine follows `NSUnderlyingErrorKey`;
+  Sparkle does not use the key for several underlying errors here.
+- **HTTP status.** Sparkle 2.11.1 does not pass on the response or a structured status. The number exists only at the
+  end of a fixed, untranslated text of `SPUDownloader`. `httpStatus(_:)` accepts exactly this form, only from the
+  innermost Sparkle error 2001; anything else leads to the neutral message. `SparkleFeedErrorTests` runs the
+  embedded Sparkle against a local server and fails if a new version changes the form.
+- **Not distinguishable.** An unreachable server and a fault of the own connection or name resolution look the same,
+  so that message names both. Lost connections, TLS errors and other HTTP codes such as 403 and 429 stay neutral. A
+  page that replaces the feed, for example a login page of a public network, has no valid signature and therefore
+  gets the security message.
+- **No extra requests.** The cause comes only from the error Sparkle already has. Sparkle logs its texts; Wupsy adds the
+  result and all domains and codes to the category `updates` of its own subsystem, also for automatic searches,
+  whose failures otherwise stay silent. These entries contain no personal data.
 
 ### Update limitations
 

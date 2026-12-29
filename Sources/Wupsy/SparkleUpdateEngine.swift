@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 import Sparkle
+import os
 
 /// The part of `SPUUpdater` the engine needs. Tests replace it.
 @MainActor protocol SparkleUpdating: AnyObject {
@@ -24,6 +25,8 @@ extension SPUUpdater: SparkleUpdating {}
     /// language of a repeated element.
     static let germanNotes = "wupsy:releaseNotesGerman"
     static let englishNotes = "wupsy:releaseNotesEnglish"
+    private static let log = Logger(
+        subsystem: ProductIdentity.bundleIdentifier, category: "updates")
     private static let refusal = "com.wirdschonsoftware.wupsy.update-refusal"
 
     var onEvent: ((UUID, UpdateEngineEvent) -> Void)?
@@ -225,7 +228,7 @@ extension SPUUpdater: SparkleUpdating {}
         }
         // Some errors, such as a declined authorization, reach only the delegate.
         if phase != .resuming, !withdrawing {
-            report(.failed(error.map(Self.failure) ?? .other(0)))
+            report(.failed(error.map(failure) ?? .other(0)))
         }
         let wasResuming = phase == .resuming
         finish()
@@ -344,7 +347,7 @@ extension SPUUpdater: SparkleUpdating {}
         if phase != .none, phase != .resuming, !waitingForSession {
             report(
                 (error as NSError).domain == Self.refusal
-                    ? .upToDate : .failed(Self.failure(for: error)))
+                    ? .upToDate : .failed(failure(error)))
         }
         // Without it the session would never end.
         acknowledgement()
@@ -355,6 +358,19 @@ extension SPUUpdater: SparkleUpdating {}
     }
 
     // MARK: Translation
+
+    /// The original error goes to the log: Sparkle writes its texts there, Wupsy the codes.
+    private func failure(_ error: Error) -> UpdateEngineFailure {
+        let failure =
+            phase == .searching ? Self.searchFailure(for: error) : Self.failure(for: error)
+        if !reported {
+            let codes = Self.chain(error).map { "\($0.domain) \($0.code)" }
+            Self.log.error(
+                "\(String(describing: failure), privacy: .public): \(codes.joined(separator: " > "), privacy: .public)"
+            )
+        }
+        return failure
+    }
 
     static func build(version: String, build: String) -> UpdateBuild? {
         guard !build.isEmpty, build.utf8.allSatisfy({ (48...57).contains($0) }),
@@ -367,16 +383,63 @@ extension SPUUpdater: SparkleUpdating {}
             german: properties[germanNotes] as? String,
             english: properties[englishNotes] as? String)
     }
+    /// The error and its underlying errors, outermost first.
+    private static func chain(_ error: Error) -> [NSError] {
+        var errors = [error as NSError]
+        while errors.count < 12,
+            let next = errors.last?.userInfo[NSUnderlyingErrorKey] as? NSError
+        { errors.append(next) }
+        return errors
+    }
+    /// Names the cause of a failed search only if the error proves it. Everything that is
+    /// not about loading or reading the feed keeps its meaning, above all `notAuthentic`.
+    static func searchFailure(for error: Error) -> UpdateEngineFailure {
+        let failure = failure(for: error)
+        switch failure {
+        case .network, .other: break
+        default: return failure
+        }
+        let errors = chain(error)
+        if let network = errors.last(where: { $0.domain == NSURLErrorDomain }) {
+            switch network.code {
+            case NSURLErrorNotConnectedToInternet: return .search(.offline)
+            case NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed,
+                NSURLErrorCannotConnectToHost:
+                return .search(.serverUnreachable)
+            case NSURLErrorTimedOut: return .search(.timedOut)
+            default: return failure
+            }
+        }
+        if let status = errors.last.flatMap(httpStatus) {
+            switch status {
+            case 404, 410: return .search(.missing)
+            case 500...599: return .search(.serverError)
+            default: return failure
+            }
+        }
+        let unreadable = errors.contains {
+            $0.domain == SUSparkleErrorDomain
+                && $0.code == Int(SUError.appcastParseError.rawValue)
+        }
+        return unreadable ? .search(.unreadable) : failure
+    }
+    /// Sparkle 2.11.1 passes a refused request on without the response: the status exists only
+    /// at the end of this fixed, never translated text of `SPUDownloader`. Any other text
+    /// gives no status. `SparkleFeedErrorTests` shows whether a new Sparkle keeps it.
+    static func httpStatus(_ error: NSError) -> Int? {
+        guard error.domain == SUSparkleErrorDomain,
+            error.code == Int(SUError.downloadError.rawValue),
+            let text = error.userInfo[NSLocalizedDescriptionKey] as? String,
+            text.hasPrefix("A network error occurred while downloading "),
+            let end = text.range(of: #"\([1-5][0-9]{2}\)$"#, options: .regularExpression)
+        else { return nil }
+        return Int(text[end].dropFirst().dropLast())
+    }
     /// Sparkle wraps the actual cause, so the whole chain counts.
     static func failure(for error: Error) -> UpdateEngineFailure {
-        var codes: [OSStatus] = []
-        var isNetwork = false
-        var next: NSError? = error as NSError
-        while let error = next, codes.count < 12 {
-            if error.domain == SUSparkleErrorDomain { codes.append(OSStatus(error.code)) }
-            if error.domain == NSURLErrorDomain { isNetwork = true }
-            next = error.userInfo[NSUnderlyingErrorKey] as? NSError
-        }
+        let errors = chain(error)
+        let codes = errors.filter { $0.domain == SUSparkleErrorDomain }.map { OSStatus($0.code) }
+        let isNetwork = errors.contains { $0.domain == NSURLErrorDomain }
         func has(_ values: SUError...) -> Bool { values.contains { codes.contains($0.rawValue) } }
         if has(.validationError, .signatureError) { return .notAuthentic }
         if has(.downgradeError) { return .olderVersion }

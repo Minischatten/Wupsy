@@ -297,6 +297,19 @@ Back up your library **before updating**. When Wupsy installs an update itself, 
 
 **Wupsy cannot be updated in its location.** Wupsy is on a disk image, or you are not allowed to change its folder. Quit Wupsy, move it to **Applications** and open it from there, see [Install and update](#install-and-update).
 
+**Checking for updates does not work.** After a check that you started yourself, the message names the cause if Wupsy knows it for certain. Nothing was downloaded or changed. You can check again or open the download page from the message. Automatic checks stay silent when they fail.
+
+| Message | What you can do |
+|---|---|
+| macOS reports that there is no internet connection. | Check your connection, then check again. |
+| The update server could not be reached. | Open another web page. If that works, try again later. |
+| The update server did not respond in time. | Try again later. |
+| The server currently has no update information. | There may still be a new version. Try again later or look at the download page. |
+| The update server reports a problem. | Try again later; you cannot do anything about it. |
+| The update information could not be read. | Try again later. |
+| The exact cause is not known. | Try again later. If it stays that way, use the download page. |
+| Wupsy could not confirm that the update comes unmodified from the developer. | Only download Wupsy from the official download page. |
+
 **macOS blocks Wupsy at the first start.** Approve it in **System Settings → Privacy & Security**, see [Install and update](#install-and-update).
 
 **Where is my data?** In `~/Library/Application Support/Wupsy` (wallpapers, playlists) and `~/Library/Caches/Wupsy` (optimized videos and thumbnails). Use a [backup](#backup-and-restore) rather than copying these folders.

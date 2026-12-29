@@ -54,12 +54,12 @@ Convenience idea of 2026-12-26, not decided: show the total number of wallpapers
 
 Optional, without a scheduled version.
 
-### Clearer message for a missing update feed
+### Clearer message for a failed update download
 
-Recorded on 2026-12-26 during the acceptance of 0.11.1, without priority. If the latest release contains no
-`appcast.xml`, GitHub answers with 404, and Wupsy reports that the update service cannot be reached. That sounds like
-a connection problem. A later version could name the missing update information instead, in German and English.
-The update installation itself is not affected.
+Recorded on 2026-12-29 during U4, without priority. If the download of an offered update fails, Wupsy always advises
+checking the internet connection, even if the server answered with an error such as 404. A later version could name the
+cause as [the update check does](ARCHITECTURE.md#causes-of-a-failed-search), in German and English. The update
+installation itself is not affected.
 
 ### Library changes by several Wupsy processes
 

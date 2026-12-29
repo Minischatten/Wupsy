@@ -359,6 +359,7 @@ final class UpdateReminderTests: XCTestCase {
 
         for event in [
             UpdateEngineEvent.upToDate, .failed(.network), .failed(.notAuthentic),
+            .failed(.search(.offline)), .failed(.search(.missing)),
         ] {
             presentation.offerAutomatically(try ReleaseVersion("0.14.0"))
             engine.send(event)
@@ -636,6 +637,63 @@ final class UpdateReminderTests: XCTestCase {
             }
         }
     }
+    /// Fixed texts: only the proven cause is named, and only one message speaks of a missing
+    /// internet connection.
+    func testSearchFailuresHaveTheirOwnMessages() throws {
+        let again = "Bitte versuche es später erneut."
+        let later = "Please try again later."
+        let cases: [(UpdateEngineFailure, String, String)] = [
+            (
+                .search(.offline),
+                "macOS meldet, dass keine Internetverbindung besteht. Prüfe deine Verbindung und versuche es erneut.",
+                "macOS reports that there is no internet connection. Check your connection and try again."
+            ),
+            (
+                .search(.serverUnreachable),
+                "Der Update-Server konnte nicht erreicht werden. Das kann an deiner Verbindung oder am Server liegen. "
+                    + again,
+                "The update server could not be reached. The cause can be your connection or the server. "
+                    + later
+            ),
+            (
+                .search(.timedOut), "Der Update-Server hat nicht rechtzeitig geantwortet. " + again,
+                "The update server did not respond in time. " + later
+            ),
+            (
+                .search(.missing),
+                "Auf dem Server fehlen zurzeit die Updateinformationen. Wupsy kann deshalb nicht feststellen, ob es eine neue Version gibt. Bitte versuche es später erneut oder sieh auf der Downloadseite nach.",
+                "The server currently has no update information. Wupsy therefore cannot tell whether there is a new version. Please try again later or have a look at the download page."
+            ),
+            (
+                .search(.serverError), "Der Update-Server meldet eine Störung. " + again,
+                "The update server reports a problem. " + later
+            ),
+            (
+                .search(.unreadable),
+                "Die Updateinformationen konnten nicht gelesen werden. " + again,
+                "The update information could not be read. " + later
+            ),
+        ]
+        let neutral = (
+            "Wupsy konnte nicht nach Updates suchen. Die genaue Ursache ist nicht bekannt. "
+                + again,
+            "Wupsy could not check for updates. The exact cause is not known. " + later
+        )
+        let unknown = [UpdateEngineFailure.network, .other(0), .other(1), .installerLost]
+        for (failure, german, english) in cases + unknown.map({ ($0, neutral.0, neutral.1) }) {
+            for (language, text) in ["de": german, "en": english, "fr": english] {
+                let content = try XCTUnwrap(
+                    UpdateWindowContent(
+                        .failed(failure), reached: .searching, installed: "0.11.0",
+                        folder: "/Test", language: language))
+                XCTAssertEqual(content.title, UpdateText.failed.text(language: language))
+                XCTAssertEqual(content.detail, text, "\(failure)")
+                XCTAssertEqual(content.actions, [.downloadPage, .searchAgain])
+                XCTAssertEqual(content.dismiss, .close)
+                XCTAssertEqual(content.form, .message)
+            }
+        }
+    }
     func testEveryNoticeHasItsMessageAndActions() throws {
         typealias Notice = UpdateInstallCoordinator.Notice
         let again: [UpdateWindowAction] = [.downloadPage, .searchAgain]
@@ -894,6 +952,12 @@ final class UpdateReminderTests: XCTestCase {
                 (.backupFailed(.archive, Broken()), .offered),
                 (.failed(.notAuthentic), .downloading), (.failed(.network), .downloading),
                 (.failed(.other(1)), .approved), (.failed(.other(1)), .searching),
+                (.failed(.search(.offline)), .searching),
+                (.failed(.search(.serverUnreachable)), .searching),
+                (.failed(.search(.timedOut)), .searching),
+                (.failed(.search(.missing)), .searching),
+                (.failed(.search(.serverError)), .searching),
+                (.failed(.search(.unreadable)), .searching),
             ] as [(UpdateInstallCoordinator.Notice, UpdateInstallCoordinator.Stage)] {
                 contents.append(
                     try XCTUnwrap(

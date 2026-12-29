@@ -112,8 +112,9 @@ extension UpdateWindowContent {
                 switch failure {
                 case .notAuthentic:
                     self = searchFailed(text(.notAuthenticDetail), [.downloadPage])
-                case .network:
-                    self = searchFailed(UpdateText.network.text(language: language), again)
+                case .search(let cause):
+                    self = searchFailed(
+                        UpdateInstallText(cause).text(language: language), again)
                 default: self = searchFailed(text(.searchFailedDetail), again)
                 }
             case .approved:
@@ -152,6 +153,19 @@ extension UpdateWindowContent {
                 detail: UpdateInstallText.notCompletedDetail.format(
                     installed, version, language: language),
                 dismiss: .close, actions: [.downloadPage, .searchAgain])
+        }
+    }
+}
+
+extension UpdateInstallText {
+    init(_ cause: UpdateSearchFailure) {
+        switch cause {
+        case .offline: self = .searchOffline
+        case .serverUnreachable: self = .searchUnreachable
+        case .timedOut: self = .searchTimedOut
+        case .missing: self = .searchMissing
+        case .serverError: self = .searchServerError
+        case .unreadable: self = .searchUnreadable
         }
     }
 }

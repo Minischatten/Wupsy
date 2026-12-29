@@ -297,6 +297,19 @@ Erstelle **vor einem Update** eine Sicherung deiner Mediathek. Installiert Wupsy
 
 **Wupsy kann an seinem Ort nicht aktualisiert werden.** Wupsy liegt auf einem Diskimage, oder du darfst seinen Ordner nicht ändern. Beende Wupsy, bewege es in **Programme** und öffne es von dort, siehe [Installieren und aktualisieren](#installieren-und-aktualisieren).
 
+**Die Suche nach Updates klappt nicht.** Hast du die Prüfung selbst gestartet, nennt die Meldung die Ursache, wenn Wupsy sie sicher kennt. Es wurde nichts geladen oder verändert. Aus der Meldung heraus kannst du erneut suchen oder die Downloadseite öffnen. Automatische Prüfungen bleiben still, wenn sie fehlschlagen.
+
+| Meldung | Was du tun kannst |
+|---|---|
+| macOS meldet, dass keine Internetverbindung besteht. | Prüfe deine Verbindung und suche dann erneut. |
+| Der Update-Server konnte nicht erreicht werden. | Öffne eine andere Webseite. Klappt das, versuche es später erneut. |
+| Der Update-Server hat nicht rechtzeitig geantwortet. | Versuche es später erneut. |
+| Auf dem Server fehlen zurzeit die Updateinformationen. | Es kann trotzdem eine neue Version geben. Versuche es später erneut oder sieh auf der Downloadseite nach. |
+| Der Update-Server meldet eine Störung. | Versuche es später erneut, du selbst kannst nichts daran ändern. |
+| Die Updateinformationen konnten nicht gelesen werden. | Versuche es später erneut. |
+| Die genaue Ursache ist nicht bekannt. | Versuche es später erneut. Bleibt es dabei, nutze die Downloadseite. |
+| Wupsy konnte nicht bestätigen, dass das Update unverändert vom Entwickler stammt. | Lade Wupsy nur von der offiziellen Downloadseite. |
+
 **macOS blockiert Wupsy beim ersten Start.** Gib es unter **Systemeinstellungen → Datenschutz & Sicherheit** frei, siehe [Installieren und aktualisieren](#installieren-und-aktualisieren).
 
 **Wo liegen meine Daten?** In `~/Library/Application Support/Wupsy` (Hintergrundbilder, Playlists) und `~/Library/Caches/Wupsy` (optimierte Videos und Vorschaubilder). Nutze eine [Sicherung](#sichern-und-wiederherstellen), statt diese Ordner zu kopieren.

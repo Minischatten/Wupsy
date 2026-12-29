@@ -297,6 +297,20 @@ Also accepted for 0.12.0 and complete (R1 to R1.2, 2026-12-29):
 The targeted regression of R1.2 passed: 233 test classes, 2166 tests passed, 25 skipped, none failed, no new compiler
 warnings. It is not a complete host regression.
 
+Also accepted for 0.12.0 and complete (U4, 2026-12-29): a failed update check that the user started [names its
+cause](docs/ARCHITECTURE.md#causes-of-a-failed-search) where the error proves it.
+
+- Seven distinguishable messages in German and English: six causes, and a neutral one for everything else.
+- 252 tests passed, none skipped or failed, no new compiler warnings. The checks with the real Sparkle 2.11.1 and a
+  local HTTPS test server passed.
+- Unchanged: security and installation mechanisms, and automatic background checks, which stay silent when they fail.
+  Wupsy makes no additional network requests.
+- Limits: the HTTP status comes from Sparkle's fixed error text, so `SparkleFeedErrorTests` is
+  [mandatory for every Sparkle update](CONTRIBUTING.md#recheck-after-every-sparkle-update). An unreachable server and
+  some local connection problems cannot be told apart.
+- Not covered: the offline error was simulated, and an automatic check with a real timeout was not run separately. U4
+  included no real update installation, no VM and no complete host regression.
+
 Wupsy 0.11.1 and earlier reject scenes with [note gradients](docs/formats/WSS-SCENE-FORMAT.md#music-notes-gradient),
 [raised notes](docs/formats/WSS-SCENE-FORMAT.md#music-notes-relief) or
 [text layers](docs/formats/WSS-SCENE-FORMAT.md#text).

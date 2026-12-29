@@ -340,6 +340,8 @@ update installations between two isolated test builds:
 3. Lose the write access at 100 % and enter the administrator password (in a VM).
 4. Search and install again right after a late cancel, and cancel late several times in a row.
 5. Read Sparkle's source for the points named under update limitations.
+6. Run `SparkleFeedErrorTests`: it shows whether the [causes of a failed
+   search](docs/ARCHITECTURE.md#causes-of-a-failed-search) are still recognized.
 
 Any deviation stops the change of the Sparkle version.
 
