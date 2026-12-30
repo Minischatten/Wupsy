@@ -58,7 +58,7 @@ Brichst du bei einer angebotenen Version ab, bietet Wupsy sie frühestens nach s
 
 **Ein Update abbrechen oder unterbrechen.** Während des Ladens und Vorbereitens kannst du abbrechen, und Wupsy nimmt das Update dann zurück. Lässt sich das nicht bestätigen, sagt Wupsy es dir: Das Update wird beim Beenden dann möglicherweise noch installiert. Auch wenn Wupsy kurz vor der Installation unerwartet endet, kann das Update installiert werden. Wurde ein Update nicht abgeschlossen, suche erneut nach Updates oder installiere die neue Version von Hand.
 
-**Speicherort der App.** Wupsy kann sich nur in einem Ordner aktualisieren, den du ändern darfst, nicht auf dem Diskimage. Normalerweise braucht ein Update kein Administratorpasswort. Ändern sich die Rechte während des Updates, kann macOS danach fragen, und Wupsy reagiert erst wieder, wenn du geantwortet hast.
+**Speicherort der App.** Wupsy kann sich nur in einem Ordner aktualisieren, den du ändern darfst, nicht auf dem Diskimage. Normalerweise braucht ein Update kein Administratorpasswort. Ändern sich die Rechte während des Updates, kann macOS trotzdem danach fragen, und Wupsy reagiert erst wieder, wenn du geantwortet hast. Brich diese Abfrage ab und gib kein Passwort ein. Lade die neue Version stattdessen von der offiziellen Downloadseite und ersetze Wupsy selbst. Wupsy zeigt dir nach dem Abbruch einen Knopf für diese Seite.
 
 Liegt Wupsy auf einem externen Laufwerk, kann macOS beim Aktualisieren nach dem Zugriff auf Wechselmedien fragen. Beantworte die Frage, damit das Update weitergeht. Am einfachsten aktualisierst du Wupsy im Ordner „Programme“ auf dem internen Laufwerk.
 

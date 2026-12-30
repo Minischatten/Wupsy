@@ -93,6 +93,8 @@ extension UpdateWindowContent {
         case .maintenanceActive, .backupUnavailable: self = busy
         case .location(.readOnlyVolume), .location(.translocated): self = move
         case .location(.notWritable), .location(.otherOwner): self = rights
+        case .location(.runningAsRoot):
+            self.init(title: text(.busyTitle), detail: text(.rootDetail), dismiss: .close)
         case .conditionsChanged: self = unchanged(text(.changedDetail), [.searchAgain])
         case .attemptNotRecorded: self = unchanged(text(.recordDetail), again)
         case .quitRefused:

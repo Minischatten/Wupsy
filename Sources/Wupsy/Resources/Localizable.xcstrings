@@ -14197,6 +14197,23 @@
         }
       }
     },
+    "updates.install.rootDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy is running with administrator rights (root) and does not install updates this way. Quit Wupsy and open it normally in Finder."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wupsy läuft mit Administratorrechten (root) und installiert so keine Updates. Beende Wupsy und öffne es normal im Finder."
+          }
+        }
+      }
+    },
     "updates.install.updatedTitle": {
       "extractionState": "manual",
       "localizations": {

@@ -58,7 +58,7 @@ After you cancel an offered version, Wupsy offers it automatically again after s
 
 **Cancel or interrupt an update.** You can cancel during the download and preparation, and Wupsy then withdraws the update. If Wupsy cannot confirm this, it tells you: the update might still be installed when you quit. If Wupsy ends unexpectedly shortly before the installation, the update can be installed as well. If an update was not completed, check for updates again or install the new version by hand.
 
-**Location of the app.** Wupsy can update itself only in a folder that you are allowed to change, not on the disk image. An update normally needs no administrator password. If the permissions change during the update, macOS may ask for one, and Wupsy does not respond until you answer.
+**Location of the app.** Wupsy can update itself only in a folder that you are allowed to change, not on the disk image. An update normally needs no administrator password. If the permissions change during the update, macOS may still ask for one, and Wupsy does not respond until you answer. Cancel that prompt and do not enter a password. Download the new version from the official download page instead and replace Wupsy yourself. After you cancel, Wupsy shows a button for that page.
 
 If Wupsy is on an external drive, macOS may ask for access to removable volumes during an update. Answer the question so the update can continue. Updating is easiest when Wupsy is in the Applications folder on the internal drive.
 

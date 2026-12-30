@@ -33,6 +33,8 @@ extension SPUUpdater: SparkleUpdating {}
     private let installed: () throws -> UpdateBuild
     private let feed: String?
     private let helperIsRunning: () -> Bool
+    private let installers: () -> [UpdateInstallerProcess?]
+    private let ownUsers: Set<uid_t>
     private let makeUpdater: (SparkleUpdateEngine) -> any SparkleUpdating
     private let leftoverDelay: Duration
     private var updater: (any SparkleUpdating)?
@@ -50,6 +52,10 @@ extension SPUUpdater: SparkleUpdating {}
     private var installerWasStarted = false
     /// Sparkle has handed the installer to the system. It can start any time from now on.
     private var installerWasLaunched = false
+    /// Installers from before the download; none of them belongs to this update.
+    private var earlierInstallers: [UpdateInstallerProcess] = []
+    /// The installer of this update, seen while it unpacked the archive.
+    private var unpackingInstaller: UpdateInstallerProcess?
     private var expectedLength: UInt64 = 0
     private var receivedLength: UInt64 = 0
     private var sentProgress = 0.0
@@ -64,12 +70,16 @@ extension SPUUpdater: SparkleUpdating {}
 
     init(
         installed: @escaping () throws -> UpdateBuild, feed: String?,
-        helperIsRunning: @escaping () -> Bool, leftoverDelay: Duration = .seconds(3),
+        helperIsRunning: @escaping () -> Bool,
+        installers: @escaping () -> [UpdateInstallerProcess?],
+        ownUsers: Set<uid_t> = [getuid(), geteuid()], leftoverDelay: Duration = .seconds(3),
         makeUpdater: @escaping (SparkleUpdateEngine) -> any SparkleUpdating
     ) {
         self.installed = installed
         self.feed = feed
         self.helperIsRunning = helperIsRunning
+        self.installers = installers
+        self.ownUsers = ownUsers
         self.leftoverDelay = leftoverDelay
         self.makeUpdater = makeUpdater
     }
@@ -78,6 +88,7 @@ extension SPUUpdater: SparkleUpdating {}
             installed: { try .installed(in: bundle) },
             feed: bundle.infoDictionary?["SUFeedURL"] as? String,
             helperIsRunning: { UpdateHelperProcess.isRunning(for: bundle.bundleURL) },
+            installers: { UpdateHelperProcess.installers(for: bundle.bundleURL) },
             makeUpdater: {
                 SPUUpdater(
                     hostBundle: bundle, applicationBundle: bundle, userDriver: $0, delegate: $0)
@@ -90,6 +101,27 @@ extension SPUUpdater: SparkleUpdating {}
         phase == .none && updater?.sessionInProgress != true && !installerIsActive
     }
     var installerIsActive: Bool { helperIsRunning() }
+    var installerHasOwnRights: Bool {
+        let found = installers()
+        let refused: String
+        if found.count != 1 {
+            refused = "\(found.count) installers"
+        } else if let installer = found[0] {
+            if earlierInstallers.contains(where: installer.isSame)
+                || unpackingInstaller.map(installer.isSame) == false
+            {
+                refused = "not the installer of this update"
+            } else if ownUsers.count != 1 || ownUsers.contains(0) || installer.users != ownUsers {
+                refused = "other user rights"
+            } else {
+                return true
+            }
+        } else {
+            refused = "unreadable installer"
+        }
+        Self.log.error("Update not approved: \(refused, privacy: .public)")
+        return false
+    }
 
     func search(_ operation: UUID) {
         guard phase == .none else {
@@ -105,6 +137,7 @@ extension SPUUpdater: SparkleUpdating {}
         discardedDownload = false
         installerWasStarted = false
         installerWasLaunched = false
+        unpackingInstaller = nil
         if updater == nil {
             let updater = makeUpdater(self)
             // Refused without a key or with a damaged configuration.
@@ -120,6 +153,7 @@ extension SPUUpdater: SparkleUpdating {}
     func download() {
         guard phase == .offered, let answer = take(&answer) else { return }
         phase = .downloading
+        earlierInstallers = installers().compactMap { $0 }
         expectedLength = 0
         receivedLength = 0
         sentProgress = 0
@@ -327,6 +361,12 @@ extension SPUUpdater: SparkleUpdating {}
     func extractionLaunched() {
         if phase == .extracting { installerWasLaunched = true }
     }
+    /// The installer itself reports this progress, so it is running now.
+    func extractionReported() {
+        guard phase == .extracting, unpackingInstaller == nil else { return }
+        let found = installers()
+        if found.count == 1 { unpackingInstaller = found[0] }
+    }
     func readyToInstall(reply: @escaping (SPUUserUpdateChoice) -> Void) {
         guard phase == .extracting || phase == .downloading else {
             reply(.skip)
@@ -423,7 +463,7 @@ extension SPUUpdater: SparkleUpdating {}
         }
         return unreadable ? .search(.unreadable) : failure
     }
-    /// Sparkle 2.11.1 passes a refused request on without the response: the status exists only
+    /// Sparkle 2.11.2 passes a refused request on without the response: the status exists only
     /// at the end of this fixed, never translated text of `SPUDownloader`. Any other text
     /// gives no status. `SparkleFeedErrorTests` shows whether a new Sparkle keeps it.
     static func httpStatus(_ error: NSError) -> Int? {
@@ -489,7 +529,7 @@ extension SparkleUpdateEngine: SPUUserDriver {
     }
     func showDownloadDidReceiveData(ofLength length: UInt64) { downloadReceived(length) }
     func showDownloadDidStartExtractingUpdate() { extractionBegan() }
-    func showExtractionReceivedProgress(_ progress: Double) {}
+    func showExtractionReceivedProgress(_ progress: Double) { extractionReported() }
     func showReady(toInstallAndRelaunch reply: @escaping (SPUUserUpdateChoice) -> Void) {
         readyToInstall(reply: reply)
     }
@@ -542,18 +582,68 @@ extension SparkleUpdateEngine: SPUUpdaterDelegate {
     ) { sessionEnded(error) }
 }
 
+/// Sparkle's program that replaces the app. The start time tells it from a later process
+/// with the same number.
+struct UpdateInstallerProcess: Equatable {
+    let id: pid_t
+    let startSeconds: Int
+    let startMicroseconds: Int32
+    /// Effective, real and saved user.
+    let users: Set<uid_t>
+
+    func isSame(as other: Self) -> Bool {
+        id == other.id && startSeconds == other.startSeconds
+            && startMicroseconds == other.startMicroseconds
+    }
+    /// Readable for processes of every user. Nil if there is no such process.
+    init?(id: pid_t) {
+        var name = [CTL_KERN, KERN_PROC, KERN_PROC_PID, id]
+        var info = kinfo_proc()
+        var size = MemoryLayout<kinfo_proc>.size
+        guard sysctl(&name, UInt32(name.count), &info, &size, nil, 0) == 0,
+            size == MemoryLayout<kinfo_proc>.size, info.kp_proc.p_pid == id
+        else { return nil }
+        let start = info.kp_proc.p_un.__p_starttime
+        self.init(
+            id: id, startSeconds: start.tv_sec, startMicroseconds: start.tv_usec,
+            users: [
+                info.kp_eproc.e_ucred.cr_uid, info.kp_eproc.e_pcred.p_ruid,
+                info.kp_eproc.e_pcred.p_svuid,
+            ])
+    }
+    init(id: pid_t, startSeconds: Int, startMicroseconds: Int32, users: Set<uid_t>) {
+        self.id = id
+        self.startSeconds = startSeconds
+        self.startMicroseconds = startMicroseconds
+        self.users = users
+    }
+}
+
 /// Sparkle's helper programs inside the given app. Other apps have their own.
 enum UpdateHelperProcess {
-    static func isRunning(for app: URL) -> Bool {
-        guard let resolved = realpath(app.path, nil) else { return false }
+    static func isRunning(for app: URL) -> Bool { !running(for: app).isEmpty }
+    /// Every running installer of the app; nil for one that cannot be read reliably.
+    static func installers(for app: URL) -> [UpdateInstallerProcess?] {
+        running(for: app).filter { $0.path.hasSuffix("/Autoupdate") }.map { found in
+            // The path has to belong to the same process as the rights.
+            guard let before = UpdateInstallerProcess(id: found.id),
+                running(for: app).contains(where: { $0 == found }),
+                UpdateInstallerProcess(id: found.id) == before
+            else { return nil }
+            return before
+        }
+    }
+    private static func running(for app: URL) -> [(id: pid_t, path: String)] {
+        guard let resolved = realpath(app.path, nil) else { return [] }
         defer { free(resolved) }
         let folder = String(cString: resolved) + "/Contents/Frameworks/Sparkle.framework/"
         var ids = [pid_t](repeating: 0, count: Int(max(0, proc_listallpids(nil, 0))) + 64)
         let count = proc_listallpids(&ids, Int32(ids.count * MemoryLayout<pid_t>.size))
         var path = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
-        return ids.prefix(Int(max(0, count))).contains { id in
-            proc_pidpath(id, &path, UInt32(path.count)) > 0
-                && String(cString: path).hasPrefix(folder)
+        return ids.prefix(Int(max(0, count))).compactMap { id in
+            guard proc_pidpath(id, &path, UInt32(path.count)) > 0 else { return nil }
+            let path = String(cString: path)
+            return path.hasPrefix(folder) ? (id, path) : nil
         }
     }
 }

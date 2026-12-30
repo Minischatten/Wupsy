@@ -10,6 +10,7 @@ import XCTest
     var onEvent: ((UUID, UpdateEngineEvent) -> Void)?
     var isIdle = true
     var installerIsActive = false
+    var installerHasOwnRights = true
     var calls: [String] = []
     /// Withdrawal requests that never take effect.
     var stuck = false
@@ -661,6 +662,45 @@ import XCTest
         assertWithdrawn()
         let later = await quit()
         XCTAssertTrue(later)
+    }
+    func testInstallerWithoutProvenOwnRightsIsWithdrawnAndNotApproved() async throws {
+        try await reach(.preparing)
+        engine.installerHasOwnRights = false
+        engine.send(.ready)
+        XCTAssertEqual(updates.state, .withdrawing)
+        XCTAssertEqual(engine.calls.last, "withdrawPrepared")
+        try await wait(.idle)
+        XCTAssertFalse(engine.calls.contains("approve"))
+        guard case .failed(.installerRights)? = updates.notice else {
+            return XCTFail("wrong reason")
+        }
+        assertWithdrawn()
+        // An update after that starts from the beginning and is approved again.
+        engine.installerHasOwnRights = true
+        try await reach(.approved)
+        XCTAssertEqual(engine.calls.last, "approve")
+    }
+    func testRightsLostBeforeTheApprovalWithdrawThePreparedUpdate() async throws {
+        for lost in [UpdateInstallLocation.Problem.notWritable, .otherOwner, .readOnlyVolume] {
+            try await reach(.preparing)
+            problem = lost
+            engine.send(.ready)
+            XCTAssertEqual(engine.calls.last, "withdrawPrepared")
+            try await wait(.idle)
+            guard case .location(lost)? = updates.notice else { return XCTFail("no notice") }
+            XCTAssertFalse(engine.calls.contains("approve"))
+            assertWithdrawn()
+            problem = nil
+        }
+    }
+    func testRootNeverReachesTheEngine() {
+        problem = .runningAsRoot
+        updates.start()
+        XCTAssertEqual(updates.state, .idle)
+        XCTAssertEqual(engine.calls, [])
+        guard case .location(.runningAsRoot)? = updates.notice else {
+            return XCTFail("no notice")
+        }
     }
     func testLostInstallerIsNotApproved() async throws {
         try await reach(.preparing)

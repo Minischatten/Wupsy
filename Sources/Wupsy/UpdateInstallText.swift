@@ -12,6 +12,7 @@ enum UpdateInstallText: String, CaseIterable {
     case errorDetail, unclearDetail, changedDetail, quitRefusedDetail, recordDetail
     case authorizationDetail
     case busyTitle, busyDetail, locationTitle, moveDetail, rightsDetail
+    case rootDetail
     case updatedTitle, updatedDetail, notCompletedTitle, notCompletedDetail
     case damagedTitle, damagedDetail
 

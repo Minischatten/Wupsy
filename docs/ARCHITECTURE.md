@@ -1203,7 +1203,7 @@ installation never gets one of these messages. The first matching row wins:
 - **Nesting.** A feed that cannot be loaded arrives as Sparkle 2001 > 2001 > 2001 > `NSURLErrorDomain` >
   `kCFErrorDomainCFNetwork`, a refused request as 2001 > 2001 > 2001. The engine follows `NSUnderlyingErrorKey`;
   Sparkle does not use the key for several underlying errors here.
-- **HTTP status.** Sparkle 2.11.1 does not pass on the response or a structured status. The number exists only at the
+- **HTTP status.** Sparkle 2.11.2 does not pass on the response or a structured status. The number exists only at the
   end of a fixed, untranslated text of `SPUDownloader`. `httpStatus(_:)` accepts exactly this form, only from the
   innermost Sparkle error 2001; anything else leads to the neutral message. `SparkleFeedErrorTests` runs the
   embedded Sparkle against a local server and fails if a new version changes the form.
@@ -1223,8 +1223,17 @@ installation never gets one of these messages. The first matching row wins:
   download progress event and cancels the download. This reduces the risk and does not remove it: a cancel no
   longer stops the installer once the download has ended, so rights lost at the very end still lead to the
   prompt. Wupsy does not react until it is answered, and only its own Cancel button ends it. Accepted by the
-  project maintainer.
-- **Late withdrawal.** A cancel at the very end of the download can come too late: Sparkle 2.11.1 then still
+  project maintainer. The user guides advise to cancel the prompt and to install the new version by hand.
+- **Rights of the installer.** Right before the approval the coordinator repeats the location check and the engine
+  reads the running installer anew (`installerHasOwnRights`). Approved is only a single `Autoupdate` from the
+  framework of this app that did not exist before the download, is the one seen while unpacking, and whose
+  effective, real and saved user are the user of Wupsy. Number and start time together identify the process. Anything
+  else, also anything unreadable, withdraws the update. This does not prevent the start of an installer with
+  administrator rights: such an installer exists until it is withdrawn, could be attacked in that time, and would
+  install the update if Wupsy crashed. The withdrawal of a real one is unchecked with Sparkle 2.11.2.
+- **Wupsy as root.** `UpdateInstallLocation` refuses every update, before the search and so before any installer, if the
+  real or effective user is root. An automatic search only writes this to the log category `updates`.
+- **Late withdrawal.** A cancel at the very end of the download can come too late: Sparkle 2.11.2 then still
   launches the installer although the session has ended, and that installer would install the update when Wupsy
   quits. The engine relies on observed behavior that Sparkle does not document:
   - Sparkle's cancel closure owns the driver that still reports the prepared update. The engine keeps the used

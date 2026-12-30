@@ -61,6 +61,8 @@ enum UpdateEngineFailure: Error, Equatable {
     /// The installer ended unexpectedly.
     case installerLost
     case olderVersion
+    /// Not provably the installer of this update with the rights of the user.
+    case installerRights
     case other(Int)
 }
 
@@ -83,6 +85,9 @@ enum UpdateEngineEvent: Equatable {
     /// this app is left. A later quit then installs nothing.
     var isIdle: Bool { get }
     var installerIsActive: Bool { get }
+    /// Whether the only running installer belongs to this update and has exactly the rights
+    /// of the user. False in every unclear case. Read anew each time.
+    var installerHasOwnRights: Bool { get }
     func search(_ operation: UUID)
     func download()
     /// Final approval. The installer then asks the app to quit and reopens it.

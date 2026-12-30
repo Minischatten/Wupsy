@@ -277,7 +277,8 @@ notes](docs/formats/WSS-SCENE-FORMAT.md#music-notes-relief) or [text layers](doc
 
 Report coverage gaps. macOS 14 has no practical verification. macOS 15 is covered by the [artifact
 checks](CONTRIBUTING.md#macos-15-artifact-check) of 0.10.0 and 0.11.1 and by partial test runs of development builds.
-Update installations with Sparkle 2.11.1 ran with Wupsy only on macOS 26; the macOS 15 ones used 2.11.0. For the
+Update installations with Sparkle 2.11.1 ran with Wupsy only on macOS 26; the macOS 15 ones used 2.11.0. With the
+embedded 2.11.2 they ran on macOS 15, 26 and 27, all between isolated test builds. For the
 update check messages, being offline was only simulated, and an automatic check with a real timeout was not run.
 Older Swift builds are outside the [supported toolchain](CONTRIBUTING.md#development-and-checks).
 See also [accepted compiler warnings](CONTRIBUTING.md#compiler-warnings).
@@ -289,7 +290,7 @@ Each item requires a separate order and explicit maintainer approval.
 ### Before the release of 0.12.0
 
 The accepted [release plan](docs/releases/DISTRIBUTION.md#release-plan-for-0120) holds all open checks and the steps V1 to
-V11. Each step needs its own approval; V1, V2, V3a to V3d and V3c.1 are done.
+V11. Each step needs its own approval; V1 to V3 are done.
 
 Findings to clarify. Causes and effects on the app are unconfirmed unless stated; a later passing run alone does not
 close them.
@@ -300,8 +301,9 @@ close them.
 - On macOS 15 and 26 the layer list of the editor shifts with every added layer until it is scrolled once, also in the
   editor of 0.11.1. Cause proven in macOS; corrected for systems before macOS 27 and accepted; check in CI
   ([details](docs/releases/DISTRIBUTION.md#layer-list-a8)).
-- Sparkle 2.11.1 has a published security flaw. The update to 2.11.2 is planned as V3e, before V4, and needs its own
-  approval ([details](docs/releases/DISTRIBUTION.md#sparkle-security-update-v3e)).
+- Sparkle 2.11.1 has a published security flaw. The update to 2.11.2 with a small correction (V3e.2) and its
+  checks with real updates (V3e.3) are done and accepted; the first public update from 0.11.1 stays to be checked
+  ([details](docs/releases/DISTRIBUTION.md#sparkle-security-update-v3e)).
 - Keyboard navigation in the editor on macOS 15 had two product errors: the inspector did not scroll to a checkbox or
   disclosure triangle reached by Tab, and after Space on one of them the next Tab could jump. Corrected before macOS 26
   only and accepted; check in CI ([details](docs/releases/DISTRIBUTION.md#macos-15-findings-a1-and-a2)).

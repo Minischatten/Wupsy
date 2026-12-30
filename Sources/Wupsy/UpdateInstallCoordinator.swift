@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import OSLog
 
 /// Runs one update from the search to the approval. Every decision comes before the
 /// download; a prepared update is approved or withdrawn at once and never waits for
@@ -100,6 +101,8 @@ import Combine
     @Published private(set) var reached = Stage.none
     /// Reused when quitting for the update, so that nothing is asked twice.
     private(set) var editorApproval: WSSEditorApproval?
+    private static let log = Logger(
+        subsystem: ProductIdentity.bundleIdentifier, category: "updates")
     private let engine: any UpdateEngine
     private let environment: Environment
     private let maintenance: MaintenanceCoordinator
@@ -152,6 +155,8 @@ import Combine
             return
         }
         if let problem = environment.locationProblem() {
+            // An automatic search shows nothing.
+            if problem == .runningAsRoot { Self.log.error("Updates refused: running as root") }
             notice = .location(problem)
             return
         }
@@ -316,6 +321,16 @@ import Combine
         attempt?.stage = .approved
         guard let attempt, (try? attempts.save(attempt)) != nil else {
             withdraw(.attemptNotRecorded)
+            return
+        }
+        // Last of all, both read anew: rights lost during the download can have started the
+        // installer with administrator rights. It must not get the approval.
+        if let problem = environment.locationProblem() {
+            withdraw(.location(problem))
+            return
+        }
+        guard engine.installerHasOwnRights else {
+            withdraw(.failed(.installerRights))
             return
         }
         stage = .approved

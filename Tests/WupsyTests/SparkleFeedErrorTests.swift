@@ -111,7 +111,7 @@ private final class FeedServer: @unchecked Sendable {
         let installed = UpdateBuild(version: try ReleaseVersion("0.11.0"), build: 8)
         engine = SparkleUpdateEngine(
             installed: { installed }, feed: "http://127.0.0.1:\(server.port)/feed.xml",
-            helperIsRunning: { false },
+            helperIsRunning: { false }, installers: { [] },
             makeUpdater: {
                 SPUUpdater(
                     hostBundle: bundle, applicationBundle: bundle, userDriver: $0, delegate: $0)

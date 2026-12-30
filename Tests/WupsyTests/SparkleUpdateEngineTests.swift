@@ -37,6 +37,7 @@ import XCTest
     private var events: [UpdateEngineEvent] = []
     private var operations: Set<UUID> = []
     private var helper = false
+    private var installers: [UpdateInstallerProcess?] = []
     private var startError: Error?
     private let id = UUID()
     private var log: [String] = []
@@ -45,7 +46,9 @@ import XCTest
         let installed = UpdateBuild(version: try ReleaseVersion("0.11.0"), build: 8)
         engine = SparkleUpdateEngine(
             installed: { installed }, feed: "https://localhost:1/feed.xml",
-            helperIsRunning: { [unowned self] in helper }, leftoverDelay: .milliseconds(10),
+            helperIsRunning: { [unowned self] in helper },
+            installers: { [unowned self] in installers }, ownUsers: [501],
+            leftoverDelay: .milliseconds(10),
             makeUpdater: { [unowned self] in
                 updater = FakeUpdater($0)
                 updater.startError = startError
@@ -97,6 +100,72 @@ import XCTest
         engine.readyToInstall(reply: reply("ready"))
     }
 
+    private func installer(
+        _ id: pid_t = 70, start: Int = 1000, micro: Int32 = 5, users: Set<uid_t> = [501]
+    ) -> UpdateInstallerProcess {
+        .init(id: id, startSeconds: start, startMicroseconds: micro, users: users)
+    }
+    func testOnlyTheSingleInstallerWithOwnRightsMayBeApproved() throws {
+        try ready()
+        installers = [installer()]
+        XCTAssertTrue(engine.installerHasOwnRights)
+        let refused: [(String, [UpdateInstallerProcess?])] = [
+            ("root", [installer(users: [0])]), ("other user", [installer(users: [502])]),
+            ("effective root", [installer(users: [0, 501])]), ("unreadable", [nil]),
+            ("none", []), ("two", [installer(), installer(71)]),
+            ("one unreadable", [installer(), nil]),
+        ]
+        for (name, found) in refused {
+            installers = found
+            XCTAssertFalse(engine.installerHasOwnRights, name)
+        }
+        // An earlier success counts for nothing, an earlier refusal neither.
+        installers = [installer()]
+        XCTAssertTrue(engine.installerHasOwnRights)
+        XCTAssertEqual(log, ["offer install"], "Checking approves nothing.")
+    }
+    func testInstallerFromBeforeTheDownloadIsRefused() throws {
+        try offer()
+        installers = [installer()]
+        engine.download()
+        engine.extractionBegan()
+        engine.readyToInstall(reply: reply("ready"))
+        XCTAssertFalse(engine.installerHasOwnRights)
+        // The same number, but a later process.
+        installers = [installer(start: 1001)]
+        XCTAssertTrue(engine.installerHasOwnRights)
+    }
+    func testReplacedInstallerIsRefused() throws {
+        for other in [installer(71), installer(start: 1001), installer(micro: 6)] {
+            try setUpSession()
+            engine.extractionReported()
+            installers = [installer()]
+            engine.extractionReported()
+            installers = [other]
+            engine.extractionReported()
+            engine.readyToInstall(reply: reply("ready"))
+            XCTAssertFalse(engine.installerHasOwnRights, "\(other)")
+            installers = [installer()]
+            XCTAssertTrue(engine.installerHasOwnRights)
+            engine.withdrawPrepared()
+            updater.end()
+        }
+        XCTAssertFalse(log.contains("ready install"))
+    }
+    private func setUpSession() throws {
+        installers = []
+        try download()
+        engine.extractionBegan()
+    }
+    func testRootAsOwnUserNeverPasses() throws {
+        for own in [[0], [0, 501], [501, 502]] as [Set<uid_t>] {
+            let engine = SparkleUpdateEngine(
+                installed: { try .installed() }, feed: nil, helperIsRunning: { true },
+                installers: { [unowned self] in [installer(users: own)] }, ownUsers: own,
+                makeUpdater: { FakeUpdater($0) })
+            XCTAssertFalse(engine.installerHasOwnRights, "\(own)")
+        }
+    }
     func testWholeUpdateInOrder() throws {
         XCTAssertTrue(engine.isIdle)
         try offer()
@@ -830,6 +899,15 @@ import XCTest
         try process.run()
         defer { process.terminate() }
         XCTAssertTrue(UpdateHelperProcess.isRunning(for: app))
+        let found = UpdateHelperProcess.installers(for: app)
+        XCTAssertEqual(found.count, 1)
+        XCTAssertEqual(found.first??.id, process.processIdentifier)
+        XCTAssertEqual(found.first??.users, [getuid()])
+        XCTAssertEqual(
+            UpdateHelperProcess.installers(for: folder.appendingPathComponent("B.app")), [])
+        // A process of root is readable without its rights; a missing one gives nothing.
+        XCTAssertEqual(UpdateInstallerProcess(id: 1)?.users, [0])
+        XCTAssertNil(UpdateInstallerProcess(id: 999_999))
         XCTAssertFalse(UpdateHelperProcess.isRunning(for: folder.appendingPathComponent("B.app")))
         process.terminate()
         process.waitUntilExit()

@@ -329,7 +329,7 @@ the approval of the project maintainer. All other rules stay in force.
 ## Recheck after every Sparkle update
 
 Binding for every change of the embedded Sparkle version, also for minor versions. The late withdrawal
-depends on [observed behavior of Sparkle 2.11.1](docs/ARCHITECTURE.md#update-limitations), and unit tests
+depends on [observed behavior of Sparkle 2.11.2](docs/ARCHITECTURE.md#update-limitations), and unit tests
 cannot show whether a new version keeps it. Before such a change is accepted, repeat these checks with real
 update installations between two isolated test builds:
 
@@ -344,6 +344,11 @@ update installations between two isolated test builds:
    search](docs/ARCHITECTURE.md#causes-of-a-failed-search) are still recognized.
 
 Any deviation stops the change of the Sparkle version.
+
+Single exception, decided by the project maintainer on 2026-12-30 and only for 2.11.2: in step 3 the prompt is cancelled
+instead of answered with a password. The code of the withdrawal and of the connections did not change from 2.11.1. The
+withdrawal of a real installer with root rights is therefore unchecked with 2.11.2. Step 3 applies in full to every
+later version.
 
 ## macOS 26 test VM
 

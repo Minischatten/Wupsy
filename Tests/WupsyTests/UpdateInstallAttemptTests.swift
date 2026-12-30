@@ -155,6 +155,10 @@ import XCTest
         let app = folder.appendingPathComponent("Wupsy.app")
         try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
         XCTAssertNil(UpdateInstallLocation.problem(of: app))
+        // Simulated: real, effective or both.
+        for users in [[0], [0, 501]] as [Set<uid_t>] {
+            XCTAssertEqual(UpdateInstallLocation.problem(of: app, users: users), .runningAsRoot)
+        }
         for locked in [folder, app] {
             try FileManager.default.setAttributes(
                 [.posixPermissions: 0o555], ofItemAtPath: locked.path)

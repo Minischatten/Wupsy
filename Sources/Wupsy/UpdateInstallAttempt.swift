@@ -132,8 +132,13 @@ enum UpdateLaunchReview {
 
 /// Whether the app can be replaced without administrator rights.
 enum UpdateInstallLocation {
-    enum Problem: Equatable { case readOnlyVolume, translocated, notWritable, otherOwner }
-    static func problem(of app: URL) -> Problem? {
+    enum Problem: Equatable {
+        case readOnlyVolume, translocated, notWritable, otherOwner
+        /// Sparkle's installer would run as root, too.
+        case runningAsRoot
+    }
+    static func problem(of app: URL, users: Set<uid_t> = [getuid(), geteuid()]) -> Problem? {
+        if users.contains(0) { return .runningAsRoot }
         let app = app.resolvingSymlinksInPath()
         if app.pathComponents.contains("AppTranslocation") { return .translocated }
         var volume = statfs()

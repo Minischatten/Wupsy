@@ -162,7 +162,7 @@ final class UpdateReminderTests: XCTestCase {
         var updater: FakeUpdater!
         let engine = SparkleUpdateEngine(
             installed: { installed }, feed: nil, helperIsRunning: { false },
-            leftoverDelay: .milliseconds(5),
+            installers: { [] }, leftoverDelay: .milliseconds(5),
             makeUpdater: {
                 updater = FakeUpdater($0)
                 return updater
@@ -709,6 +709,8 @@ final class UpdateReminderTests: XCTestCase {
                 (.location(.translocated), .none, .locationTitle, [], false),
                 (.location(.notWritable), .none, .locationTitle, [.downloadPage], false),
                 (.location(.otherOwner), .none, .locationTitle, [.downloadPage], false),
+                (.location(.runningAsRoot), .none, .busyTitle, [], false),
+                (.failed(.installerRights), .ready, .failedTitle, again, true),
                 (.failed(.unsuitableLocation), .searching, .locationTitle, [], false),
                 (.failed(.notWritable), .preparing, .locationTitle, [.downloadPage], false),
                 (.failed(.olderVersion), .preparing, .failedTitle, again, true),
@@ -949,6 +951,7 @@ final class UpdateReminderTests: XCTestCase {
                 (.upToDate, .searching), (.quitRefused, .approved), (.maintenanceActive, .none),
                 (.conditionsChanged, .ready), (.attemptNotRecorded, .offered),
                 (.location(.translocated), .none), (.location(.otherOwner), .none),
+                (.location(.runningAsRoot), .none), (.failed(.installerRights), .ready),
                 (.backupFailed(.archive, Broken()), .offered),
                 (.failed(.notAuthentic), .downloading), (.failed(.network), .downloading),
                 (.failed(.other(1)), .approved), (.failed(.other(1)), .searching),

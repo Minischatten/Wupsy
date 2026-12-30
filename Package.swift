@@ -13,8 +13,8 @@ let package = Package(
         .binaryTarget(
             name: "Sparkle",
             url:
-                "https://github.com/sparkle-project/Sparkle/releases/download/2.11.1/Sparkle-for-Swift-Package-Manager.zip",
-            checksum: "a2117a9371eae8058cee212525e16c0613b553ab068e66e70642e3b0a3ef9628"),
+                "https://github.com/sparkle-project/Sparkle/releases/download/2.11.2/Sparkle-for-Swift-Package-Manager.zip",
+            checksum: "0510ce38ba0f7404ea1898c90eb6126990f995fca74e6d0e6145651e5896fa68"),
         .executableTarget(
             name: "Wupsy", dependencies: ["CArchive", "WupsyObjC", "Sparkle"],
             resources: [.process("Resources"), .copy("Manual")]),

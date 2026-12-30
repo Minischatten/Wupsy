@@ -19,7 +19,7 @@ The DMG contains `Wupsy.app` and an `Applications` symlink to `/Applications`, w
 
 ### Embedded Sparkle framework
 
-The app embeds the official [Sparkle](https://sparkle-project.org/) 2.11.1 package, which installs updates from the [signed feed](#signed-updates).
+The app embeds the official [Sparkle](https://sparkle-project.org/) 2.11.2 package, which installs updates from the [signed feed](#signed-updates).
 
 - `Package.swift` names the address and SHA-256 checksum of the release archive. SwiftPM stops the build on any other content. The archive is not part of the repository, so the first build needs network access.
 - `build-app.sh` copies the framework unchanged into `Contents/Frameworks` and signs only the app afterwards. Sparkle's own ad-hoc signatures stay. `verify-app.py` compares every file, link and executable bit with a pinned digest and allows no other native code, library or search path.
@@ -52,7 +52,7 @@ Personal steps are in the [checklist](../UPDATE-CHECKLISTE.md) (German).
 - The private key lives in the maintainer's login keychain (account `wupsy`), with an encrypted copy as an
   attachment in KeePassXC and the separately stored backups of that database. It never goes to GitHub, the
   repository, project files, logs, chats or build output. Only the public key is versioned.
-- `scripts/update-key.sh` creates, backs up, checks and restores it with the official Sparkle 2.11.1 tools and
+- `scripts/update-key.sh` creates, backs up, checks and restores it with the official Sparkle 2.11.2 tools and
   `keepassxc-cli`. The key passes only through memory and pipes. Do not use `generate_keys -x`: it writes the
   key unencrypted to disk.
 - Choose **Allow**, not **Always Allow**, in the keychain prompts. A signature then always needs the password.
@@ -103,7 +103,7 @@ Checked in steps 1 to 3, besides the [artifact checks](#release-artifact-checks)
 - version **and** build higher than in the published DMG, which must be the latest release on GitHub;
 - Info.plist equal to the one the sources generate: bundle ID, version, build, minimum macOS, production key,
   feed address and all strict settings (S9d: a feed that promises another version than the DMG contains);
-- the pinned Sparkle 2.11.1 framework file by file, and the code signature of the app, the framework and each
+- the pinned Sparkle 2.11.2 framework file by file, and the code signature of the app, the framework and each
   helper for all architectures (C2: damaged embedded helper);
 - arm64, minimum macOS in the executable, license files equal to the sources, no test addresses, key files, logs
   or other unexpected content;
@@ -392,7 +392,7 @@ Clarify before the release:
 | A7 | `WidgetSliderValueTests.testMouse` fails: the widget size slider ignores synthetic dragging, as ordinary system sliders without Wupsy code do there. With a real mouse it works, checked by the project maintainer. Accepted on 2026-12-30 as a limit of synthetic mouse events in the VM | macOS 15 VM | Nothing; the unchanged test stays in the regression on the development Mac |
 | A8 | The layer list of the editor shifts with every added layer until it is scrolled once; the top rows are cut off although there is room. Product error, cause proven in macOS itself, see [below](#layer-list-a8) | macOS 15 and 26, also the editor of 0.11.1; not macOS 27; 14 unchecked | Corrected in V3d for systems before macOS 27, accepted on 2026-12-30. Check in CI (V8) |
 | A9 | `WSSPlainNumberFieldTests` fails at changing places next to other test processes. Test error, cause proven in V3c; the fields work, see [below](#number-field-hint-a9) | macOS 15 VM under load, possibly CI | Corrected in V3c.1, passes on all three systems, on macOS 15 also under load. Check in CI (V8) |
-| A10 | Embedded Sparkle 2.11.1 has a published security flaw, fixed in 2.11.2, see [below](#sparkle-security-update-v3e) | All, also 0.11.1 | Update in V3e, before V4; needs its own approval |
+| A10 | Embedded Sparkle 2.11.1 has a published security flaw, fixed in 2.11.2, see [below](#sparkle-security-update-v3e) | All, also 0.11.1 | Done: updated with an additional correction (V3e.2) and checked without a deviation (V3e.3), accepted on 2026-12-30 |
 
 Closing checks of A4 to A6 on the development Mac (V2a.2, accepted on 2026-12-29), without a failure:
 
@@ -556,8 +556,9 @@ scrolled inspector.
 
 #### Sparkle security update V3e
 
-Binding section, to be finished after the other corrections and before V4. The feature freeze does not apply to it. So
-far it is only planned: its implementation needs its own approval.
+Binding section, finished after the other corrections and before V4. The feature freeze does not apply to it.
+Done: the analysis V3e.1, the update V3e.2 and the checks V3e.3, without a deviation, are accepted on 2026-12-30,
+including the remaining risks and limits below.
 
 Advisory [GHSA-x8vx-9cjg-vr2f](https://github.com/sparkle-project/Sparkle/security/advisories/GHSA-x8vx-9cjg-vr2f),
 published on 2026-12-30, severity high: up to 2.11.1 another program on the same Mac can gain administrator rights
@@ -566,42 +567,81 @@ with administrator rights, and the other program is already running and waits fo
 limitation remains: if the installer runs with administrator rights and the user can rename a folder in the path of the
 app, the app folder is still open to attack.
 
-First assessment from the existing code, without a trial:
+Result for Wupsy, from the source code of both versions, without a trial:
 
-- The first condition applies: Wupsy embeds Sparkle unchanged with its ad-hoc signatures, also in 0.11.1.
+- The first condition applies: Wupsy embeds Sparkle unchanged with its ad-hoc signatures, also in 0.11.1. The EdDSA
+  signatures do not protect against this flaw.
 - The second one normally does not. Wupsy refuses an update if the app or its folder is not writable or belongs to
   someone else, and repeats this check during the download. The exclusion is **not complete**: if the rights are lost at
   the very end of the download, Sparkle still asks for an administrator password
-  ([limitation](../ARCHITECTURE.md#update-limitations)). A program of the same user could cause this on purpose. Wupsy
-  also does not refuse an update when it runs as root itself and the app belongs to root.
-- For 0.11.1 no immediate change of the published files follows from this; the release and its files stay unchanged. A
-  regular update asks for no password. Whoever sees an administrator prompt during an update should cancel it.
-- The update from 0.11.1 to 0.12.0 still runs with the Sparkle version inside 0.11.1. Whether the release notes and the
-  website should name the advice on the prompt is up to the project maintainer.
+  ([limitation](../ARCHITECTURE.md#update-limitations)). A program of the same user could cause this on purpose.
+- In the current flow no public interface of Sparkle refuses administrator rights. Only its silent automatic mode does,
+  which has no progress and no cancellation and contradicts the accepted rules.
+- The feed offers nothing newer, so 0.11.1 starts no installer until the next release.
 
-Security-relevant and open, to be settled in V3e:
+Decisions of the project maintainer on 2026-12-30:
 
-- The remaining way to an administrator prompt described above.
-- Decisions of the project maintainer: a public security notice, a possible separate security release, and checks with
-  administrator rights.
+- **E1** Update to 2.11.2 with the corrections below.
+- **E2** Regular publication with 0.12.0, no separate security release. A note in both languages in the update
+  information of 0.12.0, which 0.11.1 shows before the installation. No general advice to install manually; only whoever
+  sees an administrator prompt cancels it and installs manually.
+- **E3** The same note on the website in both languages, with the release of 0.12.0 and not before.
+- **E4** Single exception from entering an administrator password in the
+  [recheck](../../CONTRIBUTING.md#recheck-after-every-sparkle-update), only for 2.11.2. The rule stays for later
+  versions.
+- **E5** The silent automatic mode stays a possible later development and is not implemented.
 
-Scope:
+Approved note for the update information (V4) and the website (V11), not published yet:
 
-1. Analyze the advisory and the change in Sparkle for Wupsy's integration, including the remaining limitation.
-2. Check that installations with administrator rights are reliably excluded, and propose a correction if not.
-3. Update to 2.11.2 from the official source. Check origin and integrity of the framework and the tools; new address,
-   checksum and `SPARKLE_DIGEST`.
-4. Regression of the automatic update, with the [binding
-   recheck](../../CONTRIBUTING.md#recheck-after-every-sparkle-update) and real installations between two isolated test
-   builds: the path from 2.11.1 to 2.11.2, valid and invalid signatures, optional library backup, late cancellation,
-   missing write permission and quarantine.
-5. Check the [error messages of a failed search](../ARCHITECTURE.md#causes-of-a-failed-search) (U4) again with real
-   Sparkle errors.
-6. Update the third-party notices and the technical documentation.
+> Sicherheitshinweis: Wupsy braucht für dieses Update kein Administratorpasswort. Erscheint trotzdem eine
+> Passwortabfrage, brich sie ab und lade Wupsy von der Downloadseite. Diese Version enthält eine Sicherheitskorrektur
+> der Updatekomponente Sparkle.
+
+> Security note: Wupsy needs no administrator password for this update. If you are asked for one anyway, cancel and
+> download Wupsy from the download page. This version contains a security fix for the Sparkle update component.
+
+V3e.2, done:
+
+1. Framework and tools 2.11.2 from the one official package, checked by checksum. `sign_update` and `generate_keys` are
+   byte-identical to those of 2.11.1. No change of the update configuration.
+2. Right before the approval, Wupsy withdraws an update whose installer is not provably its own and running with exactly
+   the rights of the user, and repeats the location check. It refuses updates when it runs as root itself
+   ([details](../ARCHITECTURE.md#update-limitations)).
+3. User guides: cancel an administrator prompt during an update and install manually.
+
+Remaining risks:
+
+- The administrator prompt stays possible in the short time at the end of the download.
+- An installer started with administrator rights is not approved, but exists until it is withdrawn. 2.11.2 makes an
+  attack on it harder and does not rule it out: the usual places of Wupsy fall under the remaining limitation.
+- The first update from 0.11.1 to 0.12.0 still runs with Sparkle 2.11.1 and without the new checks.
+- The withdrawal of a real installer with root rights was not tried with 2.11.2 (E4).
+
+V3e.3, done on 2026-12-30 with isolated test builds, test keys and test data, all as expected:
+
+| Check | System | Result |
+| --- | --- | --- |
+| Real installation from 2.11.1 (source of 0.11.1) to 2.11.2, then a second one from 2.11.2 | macOS 27.3.1, 26.7.4, 15.8.4 | Both installed and restarted, app byte-identical to the offered build, library unchanged, no prompt |
+| Valid feed; invalid feed signature, changed archive, missing archive signature | macOS 27.3.1 | Installed; the three others refused, app unchanged |
+| Cancel at 50, 90 and 100 %, after the download, before the extraction, each also with a busy main thread | macOS 27.3.1 | Never installed, no helper left. The old engine as counter-check installs the cancelled update, as expected |
+| Quit after a late cancel, six late cancels in a row, new search and installation | macOS 27.3.1, one run each of cancel and quit on 26.7.4 | As above, the new installation works |
+| Approved update, quitting refused | macOS 27.3.1 | Withdrawn |
+| No write permission before the update, lost at 25 and 90 % | macOS 26.7.4 | Refused or withdrawn with the right message, no prompt |
+| Write permission lost after the last check, administrator prompt cancelled | macOS 26.7.4 | Prompt cancelled, right message, app and library unchanged, no helper left, next installation works |
+| Library backup before the update, release notes in both languages | macOS 26.7.4 | Backup complete, notes in the language of the app, no quarantine on the installed app |
+| App replaced by another copy after the preparation | macOS 27.3.1 | Before the approval Wupsy withdraws; after it Sparkle 2.11.2 refuses the installation |
+| Test disk image, `test-update-release.py`, versions of framework and tools | macOS 27.3.1 | All eleven parts pass |
+
+Limits of V3e.3:
+
+- The [exception E4](../../CONTRIBUTING.md#recheck-after-every-sparkle-update) applies: no password was entered.
+- If the app is replaced after the approval, Wupsy has already quit. Sparkle writes the reason to the system log only.
+- A start from quarantine (App Translocation) and macOS 14 were not checked.
+- The first public update from 0.11.1 to 0.12.0 stays mandatory after the publication.
 
 Limits: do not run published exploit scripts on the development Mac or the existing virtual machines, and request no
-administrator rights for checks. Step 3 of the recheck enters an administrator password; decide with the approval of V3e
-how to cover it. Use only isolated test data and the intended test keys. The production signing key stays untouched.
+administrator rights for checks. Use only isolated test data and the intended test keys. The production signing key
+stays untouched.
 
 #### macOS 15 checks already done
 
@@ -689,7 +729,7 @@ Only during or after publication:
 - First automatic update from an installed 0.11.1 (mandatory), with the release notes in the update window in German
   and English.
 - Check of the published files and feed, then "up to date" in the app.
-- Website in both languages: version and number of effects.
+- Website in both languages: version, number of effects and the [security note](#sparkle-security-update-v3e).
 - Status in `PROJECT.md` and `docs/effects/TEXT.md`, release record, build folder check.
 
 ### Steps
@@ -697,9 +737,8 @@ Only during or after publication:
 1. **V1** Documentation and inventory: done.
 2. **V2** Clarify A1 to A5: A4 and A5 on the development Mac (V2a; test corrections in V2a.1, A6 and closing checks in
    V2a.2), A1, A2 and A5 in the macOS 15 VM (V2b), A3 (V2c). All causes and proposals are there, accepted on 2026-12-30.
-3. **V3** Approved fixes only, with targeted tests, in [parts](#corrections-in-v3): V3a to V3d and V3c.1 are done. V3e
-   awaits approval. V3e, the [Sparkle security update](#sparkle-security-update-v3e), comes last and has to be finished
-   before V4.
+3. **V3** Approved fixes only, with targeted tests, in [parts](#corrections-in-v3): done. V3a to V3d, V3c.1 and
+   V3e, the [Sparkle security update](#sparkle-security-update-v3e), are accepted.
 4. **V4** Release documents and candidate (B9 to B11).
 5. **V5** Compatibility of the candidate (B1 to B3) and A4 to A6, with the [keyboard points](#keyboard-test-a5). Areas
    checked in V2 and unchanged since are not repeated.
