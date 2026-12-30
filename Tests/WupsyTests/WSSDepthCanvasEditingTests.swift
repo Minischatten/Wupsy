@@ -20,8 +20,9 @@ import simd
         test.addTeardownBlock { @MainActor in await self.close() }
     }
 
-    func showEditor() throws -> NSWindow {
-        let controller = WSSEditorWindowController(document: document, onClose: {})
+    func showEditor(appearance: WupsyAppearance? = nil) throws -> NSWindow {
+        let controller = WSSEditorWindowController(
+            document: document, onClose: {}, appearance: appearance)
         self.controller = controller
         controller.showWindow(nil)
         opened = controller.window

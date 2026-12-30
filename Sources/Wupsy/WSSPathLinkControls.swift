@@ -256,8 +256,9 @@ struct WSSPathLinkContextItems: View {
                                 }
                             } label: {
                                 if source.group != nil {
+                                    // macOS 15 leaves out the icon otherwise, and macOS 27 hides it.
                                     Label(source.label, systemImage: "link")
-
+                                        .labelStyle(.titleAndIcon)
                                 } else {
                                     Text(source.label)
                                 }

@@ -1329,7 +1329,7 @@ manual checks.
 ## Editor keyboard navigation
 
 Tab follows the key view loop of AppKit through the layer list, the canvas with its tools, the inspector and
-the preview. Three gaps are closed in `WSSEditorNativeWindow` and `WSSLayerVisibilityControl`:
+the preview. These gaps are closed in `WSSEditorNativeWindow` and `WSSLayerVisibilityControl`:
 
 - From a list, Tab enters the controls of the selected row. SwiftUI does not link that row with the window, so
   the eye symbol had no successor and Tab started again at the top. The control now names the list as its
@@ -1338,6 +1338,13 @@ the preview. Three gaps are closed in `WSSEditorNativeWindow` and `WSSLayerVisib
   therefore uses `selectNextKeyView` and `selectPreviousKeyView`. Lists and text input keep their own handling.
 - Nothing scrolls to the control that Tab reaches. The window does it after the focus change; scrolling during
   the change mixes up the order. Clicks and programmatic focus changes do not scroll.
+- Before macOS 26 checkboxes and disclosure triangles have the focus through a view of SwiftUI beside the scrolled
+  content (`KeyViewProxy`), or through the whole inspector after a reset. One such view serves several controls, and
+  its position is outdated. AppKit sorts the key view loop by position again after every change, so Tab jumped after
+  Space. From these views SwiftUI moves the focus itself. Behind the last control it would start again at the first
+  one; there the window goes on along the loop of AppKit. For scrolling the window takes the view with the focus ring
+  (`designatedFocusRingView`, not public). If macOS does not answer it, the inspector does not scroll to these controls,
+  and Tab does not leave it behind such a control at its end.
 
 With macOS keyboard navigation off, the stops stay the list, the canvas and the text fields. With it on, the
 canvas has two stops: the SwiftUI wrapper and the native view.
@@ -1345,7 +1352,8 @@ canvas has two stops: the SwiftUI wrapper and the native view.
 A reset button disappears with its focus, so the focus moves to the number field, color, picker or switch it belongs
 to. This happens when the button had the keyboard focus or VoiceOver runs, not after an ordinary mouse click.
 `WSSEditorKeyboardNavigationTests` send real Tab events. They run inside `NSApp.run` and replace the answers
-about the active app, the key window and the keyboard navigation setting.
+about the active app, the key window and the keyboard navigation setting. Before macOS 26 they identify a control
+with such a focus view by accessibility, not by its position.
 
 ## Editor resets
 

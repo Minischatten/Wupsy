@@ -120,6 +120,22 @@ struct WSSStructureRowContent: View, Equatable {
     }
 }
 
+/// Before macOS 27, List inserts a row with an assumed height and then scrolls by the
+/// difference to the real one: every added layer moved the list, although it had room.
+struct WSSLayerRowHeight: ViewModifier {
+    let metrics: WupsyMetrics
+    /// The visibility button and the 4 points that List adds above and below, in full points.
+    var height: CGFloat { (metrics.target(26) + 8).rounded(.up) }
+
+    func body(content: Content) -> some View {
+        if #available(macOS 27, *) {
+            content
+        } else {
+            content.environment(\.defaultMinListRowHeight, height)
+        }
+    }
+}
+
 /// Tab in a list enters the controls of the selected row. SwiftUI does not connect that row
 /// with the rest of the window: without a successor Tab started again at the top of the
 /// window, and nothing below the list could be reached.

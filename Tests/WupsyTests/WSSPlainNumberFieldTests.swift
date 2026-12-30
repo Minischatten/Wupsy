@@ -60,6 +60,19 @@ import XCTest
             try await Task.sleep(for: .milliseconds(40))
             window.contentView?.layoutSubtreeIfNeeded()
         }
+        /// SwiftUI shows and removes the hint in a later update, which can take longer on a busy
+        /// system.
+        func expectMessage(_ shown: Bool, _ step: String) async throws {
+            let start = ContinuousClock.now
+            while message != shown, ContinuousClock.now - start < .seconds(10) {
+                try await settle()
+            }
+            // The next steps say nothing any more, and each would wait for its limit.
+            guard message == shown else {
+                XCTFail("hint \(shown ? "missing" : "left"): \(step)")
+                throw CancellationError()
+            }
+        }
         enum End { case confirm, tab, leave, cancel, none }
         /// Types over the whole number, or changes nothing without a text.
         func type(_ text: String?, _ end: End) async throws {
@@ -129,11 +142,11 @@ import XCTest
                 XCTAssertEqual(try entry.stored, precise, "\(name) \(text)")
                 XCTAssertEqual(try entry.field.stringValue, text, "\(name) keeps the entry")
                 XCTAssertNotNil(try entry.field.currentEditor(), "\(name) \(text) \(end)")
-                XCTAssertTrue(entry.message, "\(name) \(text) \(end)")
+                try await entry.expectMessage(true, "\(name) \(text) \(end)")
                 try await entry.type(nil, .cancel)
                 XCTAssertEqual(try entry.field.stringValue, entry.shown(precise), name)
                 XCTAssertEqual(try entry.stored.bitPattern, precise.bitPattern, name)
-                XCTAssertFalse(entry.message, "\(name) \(text)")
+                try await entry.expectMessage(false, "\(name) \(text)")
             }
         }
         // Escape drops a valid entry too.

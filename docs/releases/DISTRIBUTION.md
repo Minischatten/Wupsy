@@ -383,12 +383,16 @@ Clarify before the release:
 
 | No. | Finding | Affects | Needed |
 | --- | --- | --- | --- |
-| A1 | Four failing editor and restore tests | macOS 15, also 0.11.1 | Reproduce in the app, find the cause |
-| A2 | Tab stops twice, one navigation test does not end | macOS 15 | Reproduce in the app, find the cause |
-| A3 | `testTooManyFieldsAreAllDrawnCoarserAndFitTheBudget` | Virtual Macs, probably CI | Decision before the CI run |
+| A1 | Four failing editor and restore tests. Causes found in V2b: test errors, the flows work in the app; one cosmetic difference, see [below](#macos-15-findings-a1-and-a2) | macOS 15, also 0.11.1 | Corrected in V3a, all four pass on macOS 15, accepted on 2026-12-30. Check, also of the chain symbol, on macOS 26 (V5) and in CI (V8) |
+| A2 | Tab does not stop twice, the tests misread the position. Behind it are two product errors on macOS 15, confirmed in the app in V2b, see [below](#macos-15-findings-a1-and-a2) | macOS 15 | Corrected in V3b for systems before macOS 26, accepted on 2026-12-30. Check in CI (V8) |
+| A3 | `testTooManyFieldsAreAllDrawnCoarserAndFitTheBudget`. Test error, cause proven in V2c; the budget holds, see [below](#text-field-budget-a3) | Virtual Macs, probably CI | Corrected in V3c, passes on all three systems, accepted on 2026-12-30. Check in CI (V8) |
 | A4 | Three `WSSPreviewFrameStepTests` failed once. Test error: a covered and then revealed window rightly draws again. Corrected in V2a.1, accepted on 2026-12-29 | Development Mac | Check on macOS 26 and 15 (V5) and in CI (V8) |
-| A5 | `testArrowKeysMoveOneStep` skipped in every kept log. Test error; the arrow keys work. Corrected in V2a.1, accepted on 2026-12-29 | All | Check on macOS 26 and 15 (V5) and in CI (V8), see [below](#keyboard-test-a5) |
+| A5 | `testArrowKeysMoveOneStep` skipped in every kept log. Test error; the arrow keys work. Corrected in V2a.1, accepted on 2026-12-29, on macOS 15 on 2026-12-30 | All | Check on macOS 26 (V5) and in CI (V8), see [below](#keyboard-test-a5) |
 | A6 | `WSSPreviewTransferTests` fail next to window tests of other processes, among them `testMusicNotesTransferKeepsPlayer`. Test error, cause proven in V2a.1: a covered window rightly keeps the old view. Corrected in V2a.2, accepted on 2026-12-29: the tests always establish visible windows | Development Mac | Check on macOS 26 and 15 (V5) and in CI (V8) |
+| A7 | `WidgetSliderValueTests.testMouse` fails: the widget size slider ignores synthetic dragging, as ordinary system sliders without Wupsy code do there. With a real mouse it works, checked by the project maintainer. Accepted on 2026-12-30 as a limit of synthetic mouse events in the VM | macOS 15 VM | Nothing; the unchanged test stays in the regression on the development Mac |
+| A8 | The layer list of the editor shifts with every added layer until it is scrolled once; the top rows are cut off although there is room. Product error, cause proven in macOS itself, see [below](#layer-list-a8) | macOS 15 and 26, also the editor of 0.11.1; not macOS 27; 14 unchecked | Corrected in V3d for systems before macOS 27, accepted on 2026-12-30. Check in CI (V8) |
+| A9 | `WSSPlainNumberFieldTests` fails at changing places next to other test processes. Test error, cause proven in V3c; the fields work, see [below](#number-field-hint-a9) | macOS 15 VM under load, possibly CI | Corrected in V3c.1, passes on all three systems, on macOS 15 also under load. Check in CI (V8) |
+| A10 | Embedded Sparkle 2.11.1 has a published security flaw, fixed in 2.11.2, see [below](#sparkle-security-update-v3e) | All, also 0.11.1 | Update in V3e, before V4; needs its own approval |
 
 Closing checks of A4 to A6 on the development Mac (V2a.2, accepted on 2026-12-29), without a failure:
 
@@ -401,6 +405,212 @@ Closing checks of A4 to A6 on the development Mac (V2a.2, accepted on 2026-12-29
 Limits: covering is the proven cause of the reproduced A4 and A6 failures and only the probable cause of the earlier
 ones. Floating windows of other tests can still cover a window; `WSSPreviewTransferTests` then report a failed
 presentation precondition. [Limit of A4](../METAL-PRESENTATION.md#paused-editor-frame-and-visibility): a missing drawable.
+
+#### macOS 15 findings A1 and A2
+
+Examined in V2b on macOS 15.8.4 with `6c30cae`, in the test process and in a separate development app with synthetic
+data. A1 is corrected in V3a and accepted. Both product errors of A2 are corrected in V3b and accepted.
+
+A1:
+
+- `testPickersThatRemoveFieldsAreRefusedAndKeepShowingTheModel` and `testControlsWorkAfterTheDraftIsCorrected`: test
+  error. macOS 15 reports three menus of the editor as pop-up buttons too, so the tests operate the wrong menus by
+  index. In the app the Slime pickers are refused while a value is invalid and work after the correction.
+- `testTheContextMenuLinksAndUnlinksTheClickedRow`: SwiftUI on macOS 15 leaves out the chain symbol in the source
+  submenu. Linking and unlinking work, and the entry names group and layer count. Cosmetic.
+- `testCompletionIconIsCenteredWithoutMovingTextOrResizing`: test error. macOS 15 centers the text of every alert, the
+  test expects it at the left. Restore, message and restart work in the app.
+
+A2, with macOS keyboard navigation on:
+
+- Tab reaches every control once per round. On macOS 15 SwiftUI gives checkboxes and disclosure triangles focus views
+  outside the scrolled content, at outdated positions; the tests compare exactly these positions.
+- Product error: the inspector does not scroll to such a control. The focus can be partly or completely out of view.
+- Product error: when Space on such a control adds or removes other controls, the next Tab jumps to an earlier place,
+  often the start of the inspector. All controls stay reachable by going on with Tab.
+- `testSettingsThatAppearAndDisappearKeepTheFocusAndTheOrder` never recognizes its control and then presses Space on
+  whatever has the focus. If that is a menu, it opens and waits for input. This was the endless run at `0703aa5`; with
+  `6c30cae` the test fails after about 34 seconds.
+- `testTheGradientOfNotesIsReachedAndChangedWithTheKeyboard` and
+  `testTheKeyboardResetMovesTheFocusToEveryKindOfControl`, found in V3d: test errors with the same origin, no further
+  product error. After the reset of a checkbox the whole inspector holds the focus for it; Space and Tab work there.
+
+Cause of the jump, proven in V3b: when controls appear or disappear, AppKit calculates the key view loop again by
+position. The focus view is sorted at its outdated position, and the next Tab continues from there. SwiftUI itself knows
+the right neighbor.
+
+Correction (V3b), only in `WSSEditorNativeWindow` and only **before macOS 26**, because macOS 26 and 27 do not show the
+faults. macOS 14 is included as a precaution only; it was not checked.
+
+- From such a focus view SwiftUI moves the focus. Behind the last control of the inspector it would start again at the
+  first one, for example behind the switch for the rotation of an image; there the window continues along the loop of
+  AppKit. All other controls keep the handling so far.
+- The inspector scrolls to the view with the focus ring of the control. AppKit has no public name for that view; without
+  it the inspector would stay where it is, as before.
+  [Details](../ARCHITECTURE.md#editor-keyboard-navigation).
+
+Accepted on 2026-12-30 by the project maintainer after a personal check on macOS 15, including what VoiceOver says. The
+limited use of the non-public `designatedFocusRingView` before macOS 26 is accepted with these restrictions. A
+practical check on macOS 14 is still missing.
+
+#### Text field budget A3
+
+Examined in V2c on the development Mac and in the macOS 15 VM. Test error, no product error:
+
+- The app plans with the size Metal names for a texture in a heap, in whole pages. The test expects the `allocatedSize`
+  of the finished textures to be exactly the same. Metal does not promise that. On the development Mac 254 of 255 sizes
+  are equal; a virtual Mac allocates a little more than the texels alone and thus less than planned.
+- The plan was never below the allocation. In the VM the whole alphabet is drawn at 256 instead of 512 texels, uses 90
+  of 128 MiB, and every letter is in the picture. A scene close to the limit gets coarser, or its edit is refused,
+  slightly earlier there than necessary.
+- The logs of macOS 26 show the same two numbers.
+
+Corrected in V3c, only the test, and accepted on 2026-12-30. It now requires:
+
+- The full resolution would need more than the budget, and all fields are coarser.
+- What Metal names in advance for the finished textures, and the memory they really take, are two values. Each stays
+  within 128 MiB.
+- Every contour has a field with its own box and size, and every contour is in the picture, for both layers of the
+  scene.
+- The need the app calculates before computing equals what Metal names for the finished textures, and is never below the
+  memory they take.
+
+No higher budget, no tolerance for memory, no distinction of virtual Macs, no change of the app. `WSSTextResourceTests`
+passes completely on the development Mac, macOS 26.7.4 and macOS 15.8.4, without a skip. There the final test notices no
+reduction (real memory over the budget), a missing, a wrong and an empty field, and a plan that is too small.
+
+#### Number field hint A9
+
+Found in V3b, examined in V3c on macOS 15.8.4. Test error, no product error:
+
+- Only the hint below the number fields is affected, when it appears after an invalid entry and when it goes. Values,
+  texts and focus were always right.
+- The field decides at once and passes the hint on in the next turn of the main thread; SwiftUI shows it in an update
+  after that. The test waits a fixed 40 ms. On a busy system both the hint and the end of that wait are due at the same
+  time, and the test looks before SwiftUI has updated.
+- 294 observed steps in each run. Alone, none was read too early; next to three computing tests 30, next to three window
+  tests 25, next to pure processor load 36. In all 91 cases the hint was already passed on and the view not yet updated;
+  in all others it was. Other tests or windows are thus not needed, only load.
+- The hint always came and went, also under load, at the latest 1.2 s after the entry. On macOS 26 the same load of
+  three computing tests caused no early read.
+
+Corrected in V3c.1 on 2026-12-30, only the test: before the two checks of the hint it waits until the hint is there or
+gone, at most 10 s, and otherwise ends with a clear failure. All other checks are unchanged. The class passes on the
+development Mac, macOS 26.7.4 and macOS 15.8.4, there also under the load in which the former test reported 35 errors.
+In V3c the same correction noticed a hint that never comes, one that stays, and an invalid entry that changes the value.
+
+#### Layer list A8
+
+Found by the project maintainer, examined on 2026-12-30 on macOS 15.8.4, 26.7.4 and 27.3.1. Cause accepted on the same
+day.
+
+- macOS 15 and 26 insert a row with an assumed height of 24 points, measure it afterwards and scroll the list by the
+  difference: 10, 17 and 23 points per layer at text sizes of 100, 125 and 150 %. On macOS 15 the same happens in an
+  ordinary SwiftUI list without Wupsy code when rows are inserted at the top. Only the display is affected.
+- After any real change of the scroll position it stops for this list. Why is internal to macOS and not known.
+- No connection with A2: other code, a list instead of the inspector, and it needs no keyboard navigation.
+
+Correction (V3d): `WSSLayerRowHeight` names the height of a layer row to the list (`defaultMinListRowHeight`), without
+touching the scroll position. It applies **before macOS 27**, because macOS 26 shows the same fault and macOS 27 does
+not. macOS 14 is included as a precaution only; it was not checked.
+
+- Effect rows below an image become as tall as layer rows there: 34 instead of 24 points at 100 %. Layer rows keep
+  their height, and macOS 27 stays unchanged.
+- `WSSEditorLayerListScrollTests` covers this in real editor windows. Rows are read only after the last change, because
+  reading them while a row is inserted hides the fault. Without the correction all seven tests fail on macOS 15.
+
+#### Corrections in V3
+
+Each part needs its own approval. All parts run on the development Mac and on macOS 15; macOS 26 follows in V5,
+apart from V3b, V3c and V3d, which already ran there.
+
+| Part | Product | Tests | Repeat |
+| --- | --- | --- | --- |
+| V3a (A1) | Name title and icon explicitly in the path source submenu | Find the Slime menus by identifier or value, not by index; compare the alignment of the restore message with an ordinary alert of the same system | `WSSEditorInvalidInputTests`, `WSSPathGroupMarkTests`, `WSSPathLinkInterfaceTests`, `LibraryRestoreRestartTests` |
+| V3b (A2) | Tab from the focus views of macOS 15 through SwiftUI, scrolling to the view with the focus ring, both before macOS 26 | Controls identified by accessibility, visibility of each stop, Space only on the intended control. New: Tab after Space for several kinds of switches, scrolling only to hidden controls, rounds for Slime, images and, without keyboard navigation, Slime and text | `WSSEditorKeyboardNavigationTests`, `WSSFineSliderTests`, `WSSInspectorResetTests`, `WSSPlainNumberFieldTests`, `WSSImageNumberFieldTests`, `WSSTextEditorTests`, `WSSEditorWindowTests`, `WSSEditorInvalidInputTests`, `WSSEditorLayerListScrollTests` |
+| V3c (A3) | None | `testTooManyFieldsAreAllDrawnCoarserAndFitTheBudget`, as described above | `WSSTextResourceTests` with the deliberate errors, `WSSTextRenderingTests`, `WSSTextSettingTests`, `WSSTextLayerFormatTests` |
+| V3c.1 (A9) | None | The two checks of the hint in `WSSPlainNumberFieldTests` wait for the expected state | `WSSPlainNumberFieldTests`, on macOS 15 also under load |
+| V3d (A8) | Name the row height to the layer list before macOS 27 | New `WSSEditorLayerListScrollTests`: added layers stay completely visible at every text size, the assumed height matches the real one, long lists keep their position | `WSSEditorLayerListPresentationTests`, `WSSEditorLayerOrderTests`, `WSSEditorLayerDuplicationTests`, `WSSEditorActivationTests`, `WSSEditorEffectSelectionTests`, `WSSPathGroupMarkTests`, `WSSEditorKeyboardNavigationTests` |
+| V3e (A10) | Sparkle 2.11.2 | See [below](#sparkle-security-update-v3e) | See [below](#sparkle-security-update-v3e) |
+
+Checks of V3d on 2026-12-30: the new class and its seven neighbors pass on the development Mac and on macOS 26. On
+macOS 15 they pass except for six tests of `WSSEditorKeyboardNavigationTests`, which belong to
+[A2](#macos-15-findings-a1-and-a2) and are corrected in V3b. Accepted on 2026-12-30. No new compiler warning. The app
+was checked on all three systems at every text size.
+
+V3a is accepted on 2026-12-30. All 67 tests of its four classes pass on the development Mac and on macOS 15 without a
+skip, and they notice a wrong menu, a missing icon and a changed restore message. No new compiler warning.
+
+Naming title and icon also makes the chain symbol visible on macOS 27, which hides images in menus unless the app asks
+for them. Accepted for all versions, without a distinction by version. The test sees that an icon is set, not whether
+macOS shows it; look at the menu on macOS 26 in V5.
+
+Checks of V3b on 2026-12-30: all 31 tests of `WSSEditorKeyboardNavigationTests` pass on the development Mac, macOS 26
+and macOS 15, among them the six that failed on macOS 15, with controls appearing and disappearing, for notes, Slime,
+text and images. The eight neighboring classes pass too, with one exception. Without either part of the correction the
+tests fail on macOS 15. The exception is A9. No new compiler warning. Keyboard navigation on and off was simulated in
+the test process; the real setting was not changed.
+
+V3b keeps the own handling of Tab for all controls without such a focus view, because the system skipped fields in a
+scrolled inspector.
+
+#### Sparkle security update V3e
+
+Binding section, to be finished after the other corrections and before V4. The feature freeze does not apply to it. So
+far it is only planned: its implementation needs its own approval.
+
+Advisory [GHSA-x8vx-9cjg-vr2f](https://github.com/sparkle-project/Sparkle/security/advisories/GHSA-x8vx-9cjg-vr2f),
+published on 2026-12-30, severity high: up to 2.11.1 another program on the same Mac can gain administrator rights
+through Sparkle's installation helper. All of this has to come together: the helper has no Team ID, the installer runs
+with administrator rights, and the other program is already running and waits for the update. 2.11.2 fixes it. A
+limitation remains: if the installer runs with administrator rights and the user can rename a folder in the path of the
+app, the app folder is still open to attack.
+
+First assessment from the existing code, without a trial:
+
+- The first condition applies: Wupsy embeds Sparkle unchanged with its ad-hoc signatures, also in 0.11.1.
+- The second one normally does not. Wupsy refuses an update if the app or its folder is not writable or belongs to
+  someone else, and repeats this check during the download. The exclusion is **not complete**: if the rights are lost at
+  the very end of the download, Sparkle still asks for an administrator password
+  ([limitation](../ARCHITECTURE.md#update-limitations)). A program of the same user could cause this on purpose. Wupsy
+  also does not refuse an update when it runs as root itself and the app belongs to root.
+- For 0.11.1 no immediate change of the published files follows from this; the release and its files stay unchanged. A
+  regular update asks for no password. Whoever sees an administrator prompt during an update should cancel it.
+- The update from 0.11.1 to 0.12.0 still runs with the Sparkle version inside 0.11.1. Whether the release notes and the
+  website should name the advice on the prompt is up to the project maintainer.
+
+Security-relevant and open, to be settled in V3e:
+
+- The remaining way to an administrator prompt described above.
+- Decisions of the project maintainer: a public security notice, a possible separate security release, and checks with
+  administrator rights.
+
+Scope:
+
+1. Analyze the advisory and the change in Sparkle for Wupsy's integration, including the remaining limitation.
+2. Check that installations with administrator rights are reliably excluded, and propose a correction if not.
+3. Update to 2.11.2 from the official source. Check origin and integrity of the framework and the tools; new address,
+   checksum and `SPARKLE_DIGEST`.
+4. Regression of the automatic update, with the [binding
+   recheck](../../CONTRIBUTING.md#recheck-after-every-sparkle-update) and real installations between two isolated test
+   builds: the path from 2.11.1 to 2.11.2, valid and invalid signatures, optional library backup, late cancellation,
+   missing write permission and quarantine.
+5. Check the [error messages of a failed search](../ARCHITECTURE.md#causes-of-a-failed-search) (U4) again with real
+   Sparkle errors.
+6. Update the third-party notices and the technical documentation.
+
+Limits: do not run published exploit scripts on the development Mac or the existing virtual machines, and request no
+administrator rights for checks. Step 3 of the recheck enters an administrator password; decide with the approval of V3e
+how to cover it. Use only isolated test data and the intended test keys. The production signing key stays untouched.
+
+#### macOS 15 checks already done
+
+V2b, unchanged `6c30cae`: 225 tests passed, 2 failed (A3 and A7) and 2 were skipped by their own conditions. Covered are
+the format, changes, clipboard, tools, transforms and lifecycle of the path link, slider values, count sliders, update
+errors and presentation, the starfield canvas, note gradients, and format, settings, resources and rendering of text.
+They count for V5 while these areas stay unchanged. V3a, V3b and V3d do not touch them; only `WSSTextResourceTests` had
+to run again, done in V3c. The path link interface tests ran in V3a, the reset, text editor and number field tests and
+everything the correction of A2 touches in V3b. Still outstanding are A4 and A6.
 
 #### Keyboard test A5
 
@@ -423,10 +633,11 @@ process, sends real key events to its window and restores the answers afterwards
 keyboard navigation forced to off, while the playlist test was skipped. All four answers were restored after the test.
 This was a simulation in the test process; the real setting was on and was not changed.
 
-Known risk: `WSSEditorKeyboardNavigationTests` replace the same answers and four of them fail on macOS 15 (A2). Whether
-A5 is affected there is open.
+macOS 15 (V2b): the test passed in the background with the real setting off and on and with the answer forced to off.
+All answers were restored, and two keyboard navigation tests passed after it. A2 does not affect it: the slider has a
+focus view of its own inside the scrolled content. The setting was changed with approval and put back.
 
-To confirm in V5 (macOS 26 and 15) and V8 (GitHub runner):
+To confirm in V5 (macOS 26) and V8 (GitHub runner):
 
 - The test passes reliably and is not skipped, on the runner too.
 - V5: it passes with macOS keyboard navigation on and off.
@@ -442,7 +653,7 @@ Check before the release:
 | --- | --- | --- |
 | B1 | [Compiler and formatter compatibility](../../CONTRIBUTING.md#compiler-compatibility-check) with the CI toolchain | V5 |
 | B2 | Targeted tests on macOS 26: everything after the path link and the bubble and particle counts | V5 |
-| B3 | Targeted tests on macOS 15: everything after the overall check of the text layers (S5), including the path link | V5 |
+| B3 | Targeted tests on macOS 15: everything after the overall check of the text layers (S5), including the path link. Partly done in V2b, see [below](#macos-15-checks-already-done) | V5 |
 | B4 | Open scenes and backups with note gradients (also turned off), raised notes and text in the published 0.11.1 | V6 |
 | B5 | Note gradients on the desktop; short look at very fine slanted rims of raised notes for a dot pattern | V6 |
 | B6 | Representative VoiceOver checks of the candidate, see below | V6 |
@@ -485,9 +696,10 @@ Only during or after publication:
 
 1. **V1** Documentation and inventory: done.
 2. **V2** Clarify A1 to A5: A4 and A5 on the development Mac (V2a; test corrections in V2a.1, A6 and closing checks in
-   V2a.2), A1 and A2 in the macOS 15 VM, a proposal for A3. Results are causes and proposals, no fixes apart from the
-   approved test corrections.
-3. **V3** Approved fixes only, with targeted tests.
+   V2a.2), A1, A2 and A5 in the macOS 15 VM (V2b), A3 (V2c). All causes and proposals are there, accepted on 2026-12-30.
+3. **V3** Approved fixes only, with targeted tests, in [parts](#corrections-in-v3): V3a to V3d and V3c.1 are done. V3e
+   awaits approval. V3e, the [Sparkle security update](#sparkle-security-update-v3e), comes last and has to be finished
+   before V4.
 4. **V4** Release documents and candidate (B9 to B11).
 5. **V5** Compatibility of the candidate (B1 to B3) and A4 to A6, with the [keyboard points](#keyboard-test-a5). Areas
    checked in V2 and unchanged since are not repeated.

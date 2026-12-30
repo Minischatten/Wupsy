@@ -127,19 +127,27 @@ import XCTest
         baseline.layout()
         alert.layout()
         XCTAssertEqual(alert.window.frame.size, baseline.window.frame.size)
-        func textFrames(_ view: NSView, in content: NSView) -> [String: NSRect] {
-            var result: [String: NSRect] = [:]
+        // The ordinary alert shows how this system aligns the text: left or centered.
+        struct Text: Equatable {
+            let frame: NSRect
+            let alignment: NSTextAlignment
+        }
+        func texts(_ view: NSView, in content: NSView) -> [String: Text] {
+            var result: [String: Text] = [:]
             for child in view.subviews {
                 if let text = child as? NSTextField, !text.stringValue.isEmpty {
-                    XCTAssertTrue(text.alignment == .left || text.alignment == .natural)
-                    result[text.stringValue] = text.convert(text.bounds, to: content)
+                    result[text.stringValue] = Text(
+                        frame: text.convert(text.bounds, to: content), alignment: text.alignment)
                 }
-                result.merge(textFrames(child, in: content)) { first, _ in first }
+                result.merge(texts(child, in: content)) { first, _ in first }
             }
             return result
         }
         if let actual = alert.window.contentView, let original = baseline.window.contentView {
-            XCTAssertEqual(textFrames(actual, in: actual), textFrames(original, in: original))
+            let expected = texts(original, in: original)
+            XCTAssertNotNil(expected[alert.messageText])
+            XCTAssertNotNil(expected[alert.informativeText])
+            XCTAssertEqual(texts(actual, in: actual), expected)
         }
         let before = alert.window.frame.size
         alert.layout()
@@ -155,6 +163,8 @@ import XCTest
         }
         let icons = images(content)
         XCTAssertEqual(icons.count, 1)
+        XCTAssertEqual(
+            icons.map(\.bounds.size), baseline.window.contentView.map(images)?.map(\.bounds.size))
         for icon in icons {
             XCTAssertEqual(
                 icon.convert(icon.bounds, to: content).midX, content.bounds.midX, accuracy: 1)

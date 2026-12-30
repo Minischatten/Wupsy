@@ -1072,9 +1072,10 @@ import XCTest
     }
 
     /// SwiftUI draws these pickers itself: open them through accessibility and choose
-    /// from the real menu once it tracks.
-    private func choose(_ popup: NSObject, item: Int) async throws {
+    /// from the real menu once it tracks. With `titles` nothing is chosen from another menu.
+    private func choose(_ popup: NSObject, item: Int, of titles: [String]? = nil) async throws {
         var chosen = false
+        var opened: [String]?
         let observer = NotificationCenter.default.addObserver(
             forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
         ) { note in
@@ -1083,7 +1084,8 @@ import XCTest
             chosen = true
             RunLoop.main.perform(inModes: [.eventTracking, .common]) {
                 MainActor.assumeIsolated {
-                    menu.performActionForItem(at: item)
+                    opened = menu.items.map(\.title)
+                    if titles == nil || titles == opened { menu.performActionForItem(at: item) }
                     menu.cancelTrackingWithoutAnimation()
                 }
             }
@@ -1095,6 +1097,7 @@ import XCTest
             try await Task.sleep(for: .milliseconds(40))
         }
         XCTAssertTrue(chosen, "The picker menu did not open")
+        if let titles { XCTAssertEqual(opened, titles, "Another menu opened") }
     }
     private var popups: [NSObject] {
         func find(_ any: Any, _ depth: Int) -> [NSObject] {
@@ -1114,6 +1117,34 @@ import XCTest
     }
     private var popupValues: [String] {
         popups.map { $0.value(forKey: "accessibilityValue") as? String ?? "?" }
+    }
+
+    /// The menus of the Slime inspector that remove numeric fields. The other menus of the
+    /// window differ between macOS versions, so each is found by its own choices.
+    private enum SlimeMenu {
+        case mode, timing, spawnRegion
+
+        var choices: [String] {
+            let values: [String] =
+                switch self {
+                case .mode: WSSSlimeConfiguration.Mode.allCases.map(\.rawValue)
+                case .timing: WSSSlimeConfiguration.Timing.allCases.map(\.rawValue)
+                case .spawnRegion: WSSSlimeConfiguration.SpawnRegion.allCases.map(\.rawValue)
+                }
+            return values.map { WSSSlimeText.text($0) }
+        }
+    }
+    private func slimeMenu(_ menu: SlimeMenu) throws -> NSObject {
+        let found = popups.filter {
+            menu.choices.contains($0.value(forKey: "accessibilityValue") as? String ?? "")
+        }
+        return try XCTUnwrap(
+            found.count == 1 ? found[0] : nil, "\(found.count) menus for \(menu) in \(popupValues)")
+    }
+    private func choose(_ value: String, in menu: SlimeMenu) async throws {
+        let title = WSSSlimeText.text(value)
+        let item = try XCTUnwrap(menu.choices.firstIndex(of: title), title)
+        try await choose(slimeMenu(menu), item: item, of: menu.choices)
     }
 
     /// The target puddle menu of the Slime inspector. These tests add no puddle, so it
@@ -1154,16 +1185,21 @@ import XCTest
             try await settle()
             let model = doc.state.workingModel
             let shown = popupValues
-            XCTAssertEqual(shown.count, 4)
-            let target = try XCTUnwrap(popups.last, title)
-            XCTAssertTrue(isTargetPuddleMenu(target), title)
-            assertDisabledTargetPuddleMenu(target, title)
-            // Mode, timing and spawn region each offer a second choice at index 0 or 1.
-            let current = [0, 1, 1]
-            for index in 0..<3 {
-                try await choose(popups[index], item: current[index] == 0 ? 1 : 0)
-                XCTAssertEqual(doc.state.workingModel, model, "\(title) \(index)")
-                XCTAssertEqual(popupValues, shown, "\(title) \(index)")
+            let targets = popups.filter(isTargetPuddleMenu)
+            XCTAssertEqual(targets.count, 1, title)
+            assertDisabledTargetPuddleMenu(try XCTUnwrap(targets.first, title), title)
+            // Each menu is asked for a choice that it does not show.
+            for (menu, current, other) in [
+                (SlimeMenu.mode, "hangingThread", "directDrop"),
+                (.timing, "fixedInterval", "automaticCycle"),
+                (.spawnRegion, "rectangle", "point"),
+            ] {
+                XCTAssertEqual(
+                    try slimeMenu(menu).value(forKey: "accessibilityValue") as? String,
+                    WSSSlimeText.text(current), "\(title) \(menu)")
+                try await choose(other, in: menu)
+                XCTAssertEqual(doc.state.workingModel, model, "\(title) \(menu)")
+                XCTAssertEqual(popupValues, shown, "\(title) \(menu)")
                 XCTAssertNotNil(input.window, title)
                 XCTAssertTrue(window.firstResponder === editor, title)
                 XCTAssertEqual(input.stringValue, "999999999", title)
@@ -1176,7 +1212,7 @@ import XCTest
         // With valid input the same picker works.
         _ = window.makeFirstResponder(nil)
         let shown = popupValues
-        try await choose(popups[1], item: 0)
+        try await choose("automaticCycle", in: .timing)
         XCTAssertEqual(doc.slimeLayer(id)?.configuration.timing, .automaticCycle)
         XCTAssertNotEqual(popupValues, shown)
     }
@@ -1716,8 +1752,8 @@ import XCTest
             }
             let used: String
             if name == "slime" {
-                used = "popup 2"
-                try await choose(popups[2], item: 1)
+                used = "spawn region menu"
+                try await choose("rectangle", in: .spawnRegion)
             } else if let slider {
                 let action =
                     isAtMaximum(slider.object)

@@ -9,8 +9,10 @@ import XCTest
 @MainActor final class WSSEditorKeyboardNavigationTests: XCTestCase {
     private typealias Relief = WSSMusicNotesRelief
     private struct Stop: Equatable {
-        let view: ObjectIdentifier
+        /// The control itself, see `target`; kept, so that no other one gets its address.
+        let object: NSObject
         let area: Int
+        var view: ObjectIdentifier { .init(object) }
         let description: String
         static func == (lhs: Self, rhs: Self) -> Bool { lhs.view == rhs.view }
     }
@@ -20,6 +22,8 @@ import XCTest
     private var id: WSSLayerID!
     private var controller: WSSEditorWindowController!
     private var suite: String!
+    /// Space on another control could open a menu, which never returns to the test.
+    private struct NotFocused: Error { let control: String }
     private var defaults: UserDefaults!
     private var restore: [() -> Void] = []
     private let closesWithKey = WSSTextFontPicker.closesWithKey
@@ -160,8 +164,23 @@ import XCTest
     private func screenFrame(_ view: NSView) -> NSRect {
         window.convertToScreen(view.convert(view.bounds, to: nil))
     }
+    /// Under macOS 15 checkboxes and disclosure triangles have the focus through views beside
+    /// the scrolled content. SwiftUI uses one of them for several controls, and its position
+    /// is outdated. After a reset it is the whole inspector instead. So only accessibility
+    /// tells which control has the focus.
+    private var focusStandsIn: Bool {
+        if #available(macOS 26, *) { return false }
+        guard let name = focused.map({ "\(type(of: $0))" }) else { return false }
+        return name == "KeyViewProxy" || name.hasPrefix("NSHostingView<")
+    }
+    private func focusedElement() -> NSObject? {
+        nodes(window.contentView!).first {
+            !($0 is NSView) && text($0, "isAccessibilityFocused") == "1"
+        }
+    }
     private func isFocused(_ element: NSObject) -> Bool {
         guard let focused else { return false }
+        if focusStandsIn { return text(element, "isAccessibilityFocused") == "1" }
         let a = screenFrame(focused)
         let b = frame(element)
         return a.insetBy(dx: -3, dy: -3).contains(NSPoint(x: b.midX, y: b.midY))
@@ -197,10 +216,29 @@ import XCTest
         let split = try XCTUnwrap(
             views(NSSplitView.self).first { $0.isVertical && $0.arrangedSubviews.count == 3 })
         let area = split.arrangedSubviews.firstIndex { view.isDescendant(of: $0) }.map { $0 + 1 }
-        let place = screenFrame(view)
+        let element = focusStandsIn ? focusedElement() : nil
+        let place = element.map(frame) ?? screenFrame(view)
         return Stop(
-            view: ObjectIdentifier(view), area: area ?? 0,
-            description: "\(type(of: view)) \(Int(place.minX)),\(Int(place.maxY))")
+            object: element ?? view, area: area ?? 0,
+            description: "\(type(of: view)) \(Int(place.minX)),\(Int(place.maxY))"
+                + (element.map { " " + text($0, "accessibilityLabel") } ?? ""))
+    }
+    /// The control with the focus lies completely in the visible part of its scroll view.
+    private func focusIsVisible() -> Bool {
+        guard let focused else { return false }
+        guard focusStandsIn else { return isVisible(focused) }
+        // Only the canvas as a whole has no element.
+        guard let element = focusedElement() else { return !focused.isDescendant(of: inspector) }
+        return screenFrame(inspector).insetBy(dx: -1, dy: -1).contains(frame(element))
+    }
+    /// The scroll view with the settings of the selected layer.
+    private var inspector: NSScrollView {
+        let split = views(NSSplitView.self).first {
+            $0.isVertical && $0.arrangedSubviews.count == 3
+        }
+        return views(NSScrollView.self)
+            .filter { $0.isDescendant(of: split!.arrangedSubviews[2]) }
+            .max { $0.frame.height < $1.frame.height }!
     }
     private func isVisible(_ view: NSView) -> Bool {
         guard let scroll = view.enclosingScrollView else { return true }
@@ -218,7 +256,7 @@ import XCTest
             let next = try stop()
             if next == stops[0] { return stops }
             XCTAssertFalse(stops.contains(next), "Twice: \(next.description)", line: line)
-            if let focused { XCTAssertTrue(isVisible(focused), next.description, line: line) }
+            XCTAssertTrue(focusIsVisible(), next.description, line: line)
             stops.append(next)
         }
         XCTFail("The circle never closed", line: line)
@@ -238,6 +276,15 @@ import XCTest
             try await tab()
         }
         XCTFail("Tab never reached the control", line: line)
+        throw NotFocused(control: element().map { text($0, "accessibilityIdentifier") } ?? "")
+    }
+    /// Space, and only on the control that is meant.
+    private func space(on name: String, line: UInt = #line) async throws {
+        guard let element = element(name), isFocused(element) else {
+            XCTFail("\(name) has no focus: \(try stop().description)", line: line)
+            throw NotFocused(control: name)
+        }
+        try await key(49, " ")
     }
 
     // MARK: Order
@@ -503,13 +550,13 @@ import XCTest
         XCTAssertTrue(window.makeFirstResponder(try field(.gloss)))
         try await tab(to: element(name))
         let short = try await count(from: name)
-        try await key(49, " ")
+        try await space(on: name)
         try await settle(4)
         XCTAssertEqual(doc.musicNotesLayer(id)?.relief?.outline?.enabled, true)
         XCTAssertTrue(isFocused(try XCTUnwrap(element(name))))
         let full = try await count(from: name)
         XCTAssertGreaterThan(full, short)
-        try await key(49, " ")
+        try await space(on: name)
         try await settle(4)
         XCTAssertTrue(isFocused(try XCTUnwrap(element(name))))
         let again = try await count(from: name)
@@ -525,6 +572,104 @@ import XCTest
         for _ in 0..<count { try await tab(back: true) }
         XCTAssertTrue(isFocused(try XCTUnwrap(element(name))))
         return count
+    }
+
+    /// Space changes a switch once, and Tab goes on at the neighbors that a new round from
+    /// the layer list finds as well, although settings appear and disappear.
+    func testTabGoesOnFromEveryKindOfSwitchAfterSpace() throws {
+        try run(tabGoesOnFromEveryKindOfSwitchAfterSpace)
+    }
+    private func tabGoesOnFromEveryKindOfSwitchAfterSpace() async throws {
+        try await open()
+        let list = try XCTUnwrap(views(NSOutlineView.self).first)
+        // Rows above appear and disappear: only accessibility knows the new place at once.
+        func hasFocus(_ name: String) throws -> Bool {
+            text(try XCTUnwrap(element(name)), "isAccessibilityFocused") == "1"
+        }
+        func neighbors(_ back: Bool) async throws -> [Stop] {
+            var stops: [Stop] = []
+            for _ in 0..<2 {
+                try await tab(back: back)
+                stops.append(try stop())
+                XCTAssertTrue(focusIsVisible(), stops.last!.description)
+            }
+            return stops
+        }
+        for (name, back) in [
+            ("wss.musicNotes.relief.enabled", false), ("wss.musicNotes.relief.outline", true),
+            ("wss.musicNotes.staff.enabled", false), ("wss.musicNotes.symbol.trebleClef", false),
+        ] {
+            XCTAssertTrue(window.makeFirstResponder(list))
+            try await tab(to: element(name))
+            for turn in 1...2 {
+                let before = doc.state.workingModel
+                let revision = doc.state.workingRevision
+                doc.undoManager.removeAllActions()
+                try await space(on: name)
+                try await settle(6)
+                let after = doc.state.workingModel
+                XCTAssertNotEqual(after, before, name)
+                XCTAssertEqual(doc.state.workingRevision, revision + 1, name)
+                XCTAssertTrue(try hasFocus(name), name)
+                let stops = try await neighbors(back)
+                for _ in stops { try await tab(back: !back) }
+                XCTAssertTrue(try hasFocus(name), name)
+                XCTAssertTrue(window.makeFirstResponder(list))
+                try await tab(to: element(name))
+                let expected = try await neighbors(back)
+                XCTAssertEqual(
+                    stops, expected,
+                    "\(name) \(turn): \(stops.map(\.description)) \(expected.map(\.description))")
+                for _ in stops { try await tab(back: !back) }
+                // Moving the focus changed nothing, and Space was one step.
+                XCTAssertEqual(doc.state.workingModel, after, name)
+                doc.undoManager.undo()
+                XCTAssertEqual(doc.state.workingModel, before, name)
+                XCTAssertFalse(doc.undoManager.canUndo, name)
+                doc.undoManager.redo()
+                XCTAssertEqual(doc.state.workingModel, after, name)
+                try await settle(6)
+                XCTAssertTrue(try hasFocus(name), name)
+            }
+        }
+    }
+
+    /// Tab scrolls to a hidden control, not for one in view, and never on its own.
+    func testTabScrollsOnlyToHiddenControls() throws { try run(tabScrollsOnlyToHiddenControls) }
+    private func tabScrollsOnlyToHiddenControls() async throws {
+        try await open()
+        let clip = inspector.contentView
+        func scroll(to y: CGFloat) async throws {
+            clip.scroll(to: NSPoint(x: 0, y: y))
+            inspector.reflectScrolledClipView(clip)
+            try await settle(4)
+        }
+        let first = "wss.musicNotes.relief.shadow"
+        let second = "wss.musicNotes.relief.outline"
+        XCTAssertTrue(window.makeFirstResponder(try field(.gloss)))
+        try await tab(to: element(first))
+        // Both switches in the middle: the inspector rests in both directions.
+        let place = frame(try XCTUnwrap(element(first)))
+        try await scroll(to: clip.bounds.minY + screenFrame(inspector).midY - place.midY)
+        let offset = clip.bounds.minY
+        try await tab()
+        XCTAssertTrue(isFocused(try XCTUnwrap(element(second))))
+        XCTAssertEqual(clip.bounds.minY, offset)
+        try await tab(back: true)
+        XCTAssertTrue(isFocused(try XCTUnwrap(element(first))))
+        XCTAssertEqual(clip.bounds.minY, offset)
+        // Scrolled away by hand on either side it stays there until the next Tab.
+        for y in [0, offset + 700] {
+            try await scroll(to: y)
+            XCTAssertFalse(focusIsVisible())
+            try await settle(6)
+            XCTAssertEqual(clip.bounds.minY, y)
+            try await tab()
+            XCTAssertTrue(isFocused(try XCTUnwrap(element(second))))
+            XCTAssertTrue(focusIsVisible())
+            try await tab(back: true)
+            XCTAssertTrue(isFocused(try XCTUnwrap(element(first))))
+        }
     }
 
     // MARK: Return in a number field
@@ -850,6 +995,77 @@ import XCTest
             let backward = try await circle(back: true)
             XCTAssertEqual(
                 [backward[0]] + backward.dropFirst().reversed(), forward, "\(arrangement)")
+        }
+    }
+
+    func testSlimeIsReachedCompletelyWithTheKeyboard() throws {
+        try run {
+            try await self.open()
+            try self.doc.addLayerFromMenu(.slime)
+            try await self.settle(8)
+            try await self.everyNumberIsReached()
+        }
+    }
+    func testImagesAreReachedCompletelyWithTheKeyboard() throws {
+        try run {
+            self.doc.close()
+            await self.doc.waitForDraftCleanup()
+            self.doc = WSSEditorDocument(project: try await self.fixtures.project("WSS-Ripple-v1"))
+            self.doc.select(.layer(self.doc.identity.layers[0].id))
+            // Only a changed wallpaper has active buttons in the toolbar.
+            try self.doc.setImage(.opacity, value: 0.5, layer: self.doc.identity.layers[0].id)
+            try await self.open()
+            // The last control is a switch here, and Tab leaves the inspector behind it.
+            let name = "wss.image.animation"
+            try await self.tab(to: self.element(name))
+            try await self.tab()
+            let next = try self.stop()
+            XCTAssertFalse(try XCTUnwrap(self.focused).isDescendant(of: self.inspector))
+            for appears in [true, false] {
+                try await self.tab(back: true)
+                try await self.space(on: name)
+                try await self.settle(6)
+                XCTAssertTrue(self.isFocused(try XCTUnwrap(self.element(name))))
+                try await self.tab()
+                XCTAssertEqual(try self.stop() == next, !appears)
+            }
+            try await self.everyNumberIsReached()
+        }
+    }
+    private func everyNumberIsReached() async throws {
+        let forward = try await circle()
+        XCTAssertEqual(areas(forward), [1, 2, 3, 0, 1])
+        let content = try XCTUnwrap(inspector.documentView)
+        let fields = views(NSTextField.self).filter {
+            $0.isEditable && $0.isEnabled && $0.isDescendant(of: content)
+        }
+        XCTAssertGreaterThan(fields.count, 3)
+        XCTAssertEqual(Set(fields.map(ObjectIdentifier.init)).subtracting(forward.map(\.view)), [])
+        let backward = try await circle(back: true)
+        XCTAssertEqual([backward[0]] + backward.dropFirst().reversed(), forward)
+    }
+
+    /// Slime and text with their own settings, as the notes above.
+    func testWithoutKeyboardNavigationOtherLayersKeepOnlyTextAsStops() throws {
+        try run {
+            try await self.open(keyboardNavigation: false)
+            for layer in [WSSLayerAddition.slime, .text] {
+                try self.doc.addLayerFromMenu(layer)
+                try await self.settle(8)
+                let content = try XCTUnwrap(self.inspector.documentView)
+                let text = self.views(NSView.self).filter {
+                    ($0 is WSSTextEntryView
+                        || ($0 as? NSTextField).map { $0.isEditable && $0.isEnabled } == true)
+                        && $0.isDescendant(of: content)
+                }
+                let forward = try await self.circle()
+                XCTAssertEqual(
+                    Set(forward.filter { $0.area == 3 }.map(\.view)),
+                    Set(text.map(ObjectIdentifier.init)), "\(layer)")
+                let backward = try await self.circle(back: true)
+                XCTAssertEqual(
+                    [backward[0]] + backward.dropFirst().reversed(), forward, "\(layer)")
+            }
         }
     }
 

@@ -289,26 +289,34 @@ Each item requires a separate order and explicit maintainer approval.
 ### Before the release of 0.12.0
 
 The accepted [release plan](docs/releases/DISTRIBUTION.md#release-plan-for-0120) holds all open checks and the steps V1 to
-V11. Each step needs its own approval; V1 is done.
+V11. Each step needs its own approval; V1, V2, V3a to V3d and V3c.1 are done.
 
 Findings to clarify. Causes and effects on the app are unconfirmed unless stated; a later passing run alone does not
 close them.
 
-- Four tests fail on macOS 15, also with 0.11.1: `testControlsWorkAfterTheDraftIsCorrected`,
-  `testPickersThatRemoveFieldsAreRefusedAndKeepShowingTheModel`, `testTheContextMenuLinksAndUnlinksTheClickedRow`
-  and `testCompletionIconIsCenteredWithoutMovingTextOrResizing`.
-- Keyboard navigation in the editor on macOS 15: Tab stops at some controls twice, and
-  `testSettingsThatAppearAndDisappearKeepTheFocusAndTheOrder` does not reach its control and does not end. Four tests of
-  `WSSEditorKeyboardNavigationTests` fail there, the three without text layers also at 0703aa5.
-- `testTooManyFieldsAreAllDrawnCoarserAndFitTheBudget` fails on virtual Macs: their GPU reports more memory per texture
-  than it then uses. The estimate is only too high there, so the budget holds. To be decided before the next CI run.
+- Four tests failed on macOS 15, also with 0.11.1: test errors, apart from a missing chain symbol in the path source
+  submenu ([details](docs/releases/DISTRIBUTION.md#macos-15-findings-a1-and-a2)). Corrected and accepted; check on
+  macOS 26 and in CI.
+- On macOS 15 and 26 the layer list of the editor shifts with every added layer until it is scrolled once, also in the
+  editor of 0.11.1. Cause proven in macOS; corrected for systems before macOS 27 and accepted; check in CI
+  ([details](docs/releases/DISTRIBUTION.md#layer-list-a8)).
+- Sparkle 2.11.1 has a published security flaw. The update to 2.11.2 is planned as V3e, before V4, and needs its own
+  approval ([details](docs/releases/DISTRIBUTION.md#sparkle-security-update-v3e)).
+- Keyboard navigation in the editor on macOS 15 had two product errors: the inspector did not scroll to a checkbox or
+  disclosure triangle reached by Tab, and after Space on one of them the next Tab could jump. Corrected before macOS 26
+  only and accepted; check in CI ([details](docs/releases/DISTRIBUTION.md#macos-15-findings-a1-and-a2)).
+- `testTooManyFieldsAreAllDrawnCoarserAndFitTheBudget` failed on virtual Macs. Test error: it expected two different
+  memory values of Metal to be equal. The budget holds and all fields are drawn. Corrected and accepted; check in CI
+  ([details](docs/releases/DISTRIBUTION.md#text-field-budget-a3)).
+- `WSSPlainNumberFieldTests` failed under heavy load on macOS 15. Test error: it read the hint of an invalid entry after
+  a fixed wait. Corrected; check in CI ([details](docs/releases/DISTRIBUTION.md#number-field-hint-a9)).
 - Three tests of `WSSPreviewFrameStepTests` failed once on the development Mac during M7, with one drawn frame too many:
   `testRotatingImageStepsInBothWindowsAndResumesAtSelectedTime`, `testSeveralFlowSegmentsStepPresentInBothWindowsAndResume`
   and `testSpawnRegionStepsPresentInBothWindowsAndResumeAtSelectedTime`. Test error: windows of other
   test processes cover the preview, and its reveal rightly adds draws ([rule](docs/METAL-PRESENTATION.md#paused-editor-frame-and-visibility)).
   Corrected and accepted; check on macOS 26, macOS 15 and in CI.
 - `testArrowKeysMoveOneStep` (`WSSFineSliderTests`) was skipped in every kept log. Test error; the arrow keys themselves
-  work. Corrected and accepted; check on macOS 26, macOS 15 and in CI
+  work. Corrected and accepted, passed on macOS 15; check on macOS 26 and in CI
   ([history and points](docs/releases/DISTRIBUTION.md#keyboard-test-a5)).
 - `WSSPreviewTransferTests` fail when windows of other test processes cover the preview: it then rightly keeps its old
   view until it is visible. Test error, corrected and accepted; same checks outstanding.
@@ -316,7 +324,8 @@ close them.
 Checks:
 
 - The final state on macOS 26 and macOS 15, including the build with the CI toolchain. macOS 26 was last checked in part
-  with the path link and the bubble and particle counts, macOS 15 before the path link. Everything later ran on neither.
+  with the path link and the bubble and particle counts; macOS 15 in part with `6c30cae`
+  ([covered](docs/releases/DISTRIBUTION.md#macos-15-checks-already-done)).
 - Open scenes with note gradients in the published 0.11.1 app. So far only the development state before M7 rejected them.
 - Note gradients on the desktop, and their controls with VoiceOver.
 - Raised Music Notes: very fine slanted rims can possibly show a dot pattern, found while examining text, which is lit
@@ -362,8 +371,8 @@ Investigate only on recurrence or explicit request. Causes remain unconfirmed.
 
 - The three [separate desktop tests](CONTRIBUTING.md#split-test-run-and-resource-log-in-ci) of
   `WSSInspectorNoticeSliderTests` fail in the VMs and pass on a physical Mac, known since 0.11.0.
-- The native path source submenu omits chain symbols. Respect [particle budgets](docs/effects/PARTICLES.md#limits-and-preparation)
-  and known rendering limits at tight turns, retraces and depth changes.
+- Respect [particle budgets](docs/effects/PARTICLES.md#limits-and-preparation) and known
+  rendering limits at tight turns, retraces and depth changes.
 - Wired setups with several physical displays beyond the tested HDMI setup are only simulated in tests
   ([displays](docs/ARCHITECTURE.md#display-changes-and-display-loss)).
 - Editing of playlists involved in a pending activation stays locked until it completes or is cancelled

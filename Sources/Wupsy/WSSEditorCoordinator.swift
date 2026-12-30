@@ -1617,6 +1617,61 @@ final class WSSEditorNativeWindow: NSWindow {
         }
         return super.performKeyEquivalent(with: event)
     }
+    /// Under macOS 15 checkboxes and disclosure triangles have the focus through a view of
+    /// SwiftUI beside the scrolled content, at an outdated position, or through the whole
+    /// inspector. AppKit would sort it there after every change of the inspector, so Tab went
+    /// on at a wrong control. Only these views move the focus themselves, and SwiftUI knows
+    /// the control they stand for.
+    private func isFocusStandIn(_ view: NSView) -> Bool {
+        if #available(macOS 26, *) { return false }
+        return view.responds(to: #selector(selectNextKeyView(_:)))
+    }
+    /// The view that shows the control with the focus.
+    private var focusedControl: NSView? {
+        var focused = firstResponder as? NSView
+        if let text = focused as? NSTextView, text.isFieldEditor {
+            focused = text.delegate as? NSView
+        }
+        // The view with the focus ring is part of the scrolled content. AppKit has no public
+        // name for it; without it the inspector stays where it is.
+        let ring = NSSelectorFromString("designatedFocusRingView")
+        if let view = focused, isFocusStandIn(view), view.responds(to: ring) {
+            focused = view.perform(ring)?.takeUnretainedValue() as? NSView
+        }
+        // A text view of its own scrolls inside its frame; the inspector shows the frame.
+        if let scroll = focused?.enclosingScrollView, scroll.documentView === focused {
+            focused = scroll
+        }
+        return focused
+    }
+    /// SwiftUI goes on correctly from its stand-in, but behind the last control of the
+    /// inspector it starts again at the first one. AppKit knows what follows the inspector.
+    private func moveFocus(ofStandIn view: NSView, with event: NSEvent, back: Bool) {
+        let content = focusedControl?.enclosingScrollView?.documentView
+        let start = content.flatMap { content in
+            focusedControl.map { $0.convert($0.bounds, to: content) }
+        }
+        super.sendEvent(event)
+        guard let content, let start, let control = focusedControl,
+            control.isDescendant(of: content),
+            let pane = content.isDescendant(of: view) ? view : view.superview
+        else { return }
+        let end = control.convert(control.bounds, to: content)
+        guard back ? end.minY >= start.maxY : end.maxY <= start.minY else { return }
+        // Settings that disappeared leave a gap in the order.
+        if (back ? view.previousValidKeyView : view.nextValidKeyView) == nil {
+            recalculateKeyViewLoop()
+        }
+        var next: NSView? = view
+        for _ in 0..<1000 {
+            next = back ? next?.previousValidKeyView : next?.nextValidKeyView
+            guard let next else { return }
+            if !next.isDescendant(of: pane) {
+                makeFirstResponder(next)
+                return
+            }
+        }
+    }
     /// In a scrolled inspector SwiftUI looks for the next control at outdated positions: it
     /// skipped number fields and went back to earlier ones. The key view loop of AppKit
     /// stays correct. Text input and the layer list keep their own handling of Tab.
@@ -1625,22 +1680,18 @@ final class WSSEditorNativeWindow: NSWindow {
         guard modifiers.isEmpty || modifiers == .shift, let view = firstResponder as? NSView,
             !(view is NSText), !(view is NSTableView)
         else { return false }
+        if isFocusStandIn(view) {
+            moveFocus(ofStandIn: view, with: event, back: modifiers == .shift)
+            return true
+        }
         if modifiers == .shift { selectPreviousKeyView(nil) } else { selectNextKeyView(nil) }
         return firstResponder !== view
     }
     /// Neither AppKit nor SwiftUI scrolls to the control that Tab reaches. Clicks and
     /// programmatic focus changes scroll nothing.
     private func revealFocusedControl() {
-        var focused = firstResponder as? NSView
-        if let text = focused as? NSTextView, text.isFieldEditor {
-            focused = text.delegate as? NSView
-        }
-        // A text view of its own scrolls inside its frame; the inspector shows the frame.
-        if let scroll = focused?.enclosingScrollView, scroll.documentView === focused {
-            focused = scroll
-        }
-        guard let focused, let content = focused.enclosingScrollView?.documentView,
-            content !== focused
+        guard let focused = focusedControl,
+            let content = focused.enclosingScrollView?.documentView, content !== focused
         else { return }
         // Two lines of text keep the label above a control in view.
         focused.scrollToVisible(focused.bounds.insetBy(dx: 0, dy: -40))

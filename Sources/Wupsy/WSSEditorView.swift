@@ -229,6 +229,7 @@ struct WSSEditorView: View {
                         sources, to: destination, rows: rows, session: session)
                 }
             }.focused($structureFocused)
+                .modifier(WSSLayerRowHeight(metrics: metrics))
                 .onDeleteCommand {
                     if structureFocused { document.structureCommands.perform(.delete) }
                 }

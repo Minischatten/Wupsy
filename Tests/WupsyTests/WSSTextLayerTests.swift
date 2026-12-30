@@ -400,34 +400,124 @@ final class WSSTextResourceTests: XCTestCase {
         }
     }
 
-    func testTooManyFieldsAreAllDrawnCoarserAndFitTheBudget() throws {
+    func testTooManyFieldsAreAllDrawnCoarserAndFitTheBudget() async throws {
         let zapfino = WSSTextLayer.Font(
             postScriptName: "Zapfino", family: "Zapfino", style: "Regular")
-        let alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
-        var large = layer(alphabet.map { "\($0) " }.joined(), font: zapfino)
+        let lines = ["ABCDEFGHIJKLM", "NOPQRSTUVWXYZ", "abcdefghijklm", "nopqrstuvwxyz"]
+        var large = layer(
+            lines.map { $0.map { "\($0) " }.joined() }.joined(separator: "\n"), font: zapfino)
         large.relief?.profile = .rim
-        let device = try XCTUnwrap(MTLCreateSystemDefaultDevice())
-        try autoreleasepool {
-            var small = layer("a")
-            small.text.size = 60
-            let texts = try WSSTextPrepared.prepare(
-                [large, small], canvasHeight: 540, device: device)
-            XCTAssertTrue(texts.allSatisfy(\.isReduced))
-            XCTAssertLessThan(texts[0].texels, 512)
-            XCTAssertLessThanOrEqual(texts[1].texels, 256)
-            let bytes = WSSStaticResources.textFieldBytes(texts)
-            XCTAssertLessThanOrEqual(bytes, WSSTextDemand.budget)
-            XCTAssertGreaterThan(bytes, WSSTextDemand.budget / 3)
-            // The memory is known before anything is computed.
-            large.text.string = "ABC"
-            let model = try document([large, small])
-            let few = try WSSTextPrepared.prepare(
-                model.textLayers, canvasHeight: 540, device: device)
-            XCTAssertFalse(few.contains { $0.isReduced })
-            XCTAssertEqual(few[0].texels, 512)
-            XCTAssertEqual(
-                try WSSTextDemand(model, device: device).bytes,
-                WSSStaticResources.textFieldBytes(few))
+        large.text.size = 24
+        var small = layer("a")
+        small.text.size = 60
+        let model = try document([large, small])
+        let made = try resources(model)
+        let texts = try [0, 1].map { try XCTUnwrap(made.texts[$0]) }
+
+        // Too much at the full resolution, so all are coarser.
+        XCTAssertGreaterThan(
+            try WSSTextDemand(model, device: made.device).bytes, WSSTextDemand.budget)
+        XCTAssertTrue(texts.allSatisfy(\.isReduced))
+        XCTAssertLessThan(texts[0].texels, 512)
+        XCTAssertLessThanOrEqual(texts[1].texels, 256)
+        // The plan and the memory really taken are two values. Both stay within the budget.
+        XCTAssertLessThanOrEqual(planned(texts, made.device), WSSTextDemand.budget)
+        let bytes = WSSStaticResources.textFieldBytes(texts)
+        XCTAssertLessThanOrEqual(bytes, WSSTextDemand.budget)
+        XCTAssertGreaterThan(bytes, WSSTextDemand.budget / 3)
+
+        for text in texts {
+            // Every contour has the field of its own shape.
+            XCTAssertEqual(text.settings.map(\.blocks.count), text.fields.map(\.count))
+            let pairs = zip(text.settings, text.fields).flatMap { zip($0.blocks, $1) }
+            for (block, field) in pairs {
+                let box = block.box
+                XCTAssertEqual(
+                    field.box,
+                    SIMD4(
+                        Float(box.minX), Float(box.minY), Float(box.width), Float(box.height)))
+                XCTAssertEqual(field.texels, text.texels)
+                XCTAssertEqual(
+                    field.texture.width * field.texture.height,
+                    WSSTextField.area(block, texels: text.texels))
+            }
+            XCTAssertEqual(text.uniqueFields.count, Set(pairs.map(\.0.contourID)).count)
+        }
+        // Every contour is in the picture, one layer at a time.
+        for index in [0, 1] {
+            var one = [large, small]
+            one[1 - index].visible = false
+            let shown = try resources(document(one))
+            let text = try XCTUnwrap(shown.texts[index])
+            XCTAssertTrue(text === texts[index])
+            let shares = try self.shares(
+                of: text, size: CGFloat(one[index].text.size), in: await pixels(shown))
+            XCTAssertEqual(shares.count, index == 0 ? 51 : 1)
+            XCTAssertTrue(shares.allSatisfy { $0 > 0.5 }, "\(shares)")
+        }
+
+        // The need is known before anything is computed, and never too small.
+        large.text.string = "ABC"
+        large.text.size = 120
+        let fitting = try document([large, small])
+        let few = try WSSTextPrepared.prepare(
+            fitting.textLayers, canvasHeight: 540, device: made.device)
+        XCTAssertFalse(few.contains { $0.isReduced })
+        XCTAssertEqual(few[0].texels, 512)
+        let demand = try WSSTextDemand(fitting, device: made.device).bytes
+        XCTAssertEqual(demand, planned(few, made.device))
+        XCTAssertGreaterThanOrEqual(demand, WSSStaticResources.textFieldBytes(few))
+    }
+
+    /// What Metal names in advance for textures like the finished ones, in whole pages.
+    private func planned(_ texts: [WSSTextPrepared], _ device: MTLDevice) -> Int {
+        var seen = Set<ObjectIdentifier>()
+        return texts.flatMap(\.uniqueFields).filter {
+            seen.insert(ObjectIdentifier($0)).inserted
+        }.reduce(0) { sum, field in
+            let texture = field.texture
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+                pixelFormat: texture.pixelFormat, width: texture.width, height: texture.height,
+                mipmapped: false)
+            descriptor.mipmapLevelCount = texture.mipmapLevelCount
+            descriptor.usage = texture.usage
+            descriptor.storageMode = texture.storageMode
+            let size = device.heapTextureSizeAndAlign(descriptor: descriptor).size
+            return sum + (size + 16383) / 16384 * 16384
+        }
+    }
+
+    /// For each contour the lit share of its inside, which Core Graphics draws at the same place.
+    private func shares(of text: WSSTextPrepared, size: CGFloat, in image: [UInt8]) throws
+        -> [Double]
+    {
+        let blocks = text.settings.flatMap(\.blocks)
+        let area = blocks.reduce(CGRect.null) {
+            $0.union($1.box.offsetBy(dx: CGFloat($1.origin.x), dy: CGFloat($1.origin.y)))
+        }
+        let lit = (0..<960 * 540).filter { image[$0 * 4 + 2] > 24 }
+        let rows = lit.map { $0 / 960 }
+        let columns = lit.map { $0 % 960 }
+        let left = CGFloat(try XCTUnwrap(columns.min()) + XCTUnwrap(columns.max()) + 1) / 2
+        let top = CGFloat(try XCTUnwrap(rows.min()) + XCTUnwrap(rows.max()) + 1) / 2
+        return try blocks.map { block in
+            var mask = [UInt8](repeating: 0, count: 960 * 540)
+            try mask.withUnsafeMutableBytes {
+                let context = try XCTUnwrap(
+                    CGContext(
+                        data: $0.baseAddress, width: 960, height: 540, bitsPerComponent: 8,
+                        bytesPerRow: 960, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0))
+                context.setFillColor(gray: 1, alpha: 1)
+                context.translateBy(x: left, y: 540 - top)
+                context.scaleBy(x: size, y: -size)
+                context.translateBy(
+                    x: CGFloat(block.origin.x) - area.midX, y: CGFloat(block.origin.y) - area.midY)
+                context.addPath(block.contour)
+                context.fillPath(using: .winding)
+            }
+            let inside = mask.indices.filter { mask[$0] > 127 }
+            XCTAssertFalse(inside.isEmpty)
+            return Double(inside.count { image[$0 * 4 + 2] > 24 }) / Double(max(1, inside.count))
         }
     }
 
