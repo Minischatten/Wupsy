@@ -35,6 +35,8 @@ Die technischen Dokumente für Entwickler sind getrennt und werden zur Nutzung v
 
 **Voraussetzungen.** Wupsy läuft auf Macs mit **Apple-Chip (Apple silicon)** und ist für **macOS 14 oder neuer** gedacht. Getestet wurde es unter macOS 26 und 27. Einzelne Arbeitsabläufe, darunter Updateinstallation und automatische Entwürfe, wurden mit Entwicklungsbuilds auch in einer virtuellen Maschine mit macOS 15 geprüft. Die Updateinstallation ist bisher nur zwischen Entwicklungsbuilds geprüft. Das erlaubt keine Aussage über Leistung oder Bildausgabe auf physischen Monitoren. Für macOS 14 fehlt der praktische Nachweis. Intel-Macs werden nicht unterstützt.
 
+**Leistung.** Wie flüssig ein Hintergrundbild läuft, hängt von der Auflösung, der Bildwiederholfrequenz, der Zahl der Ebenen und dem Aufwand der Effekte ab. Nicht jede Szene läuft auf jedem unterstützten Mac in höchster Qualität und mit voller Bildrate. Die Leistung wurde nicht mit verschiedenen Mac-Modellen verglichen, deshalb gibt es keine Empfehlung für bestimmte Geräte. Läuft eine Szene nicht flüssig, wähle ein niedrigeres [Qualitätsprofil, eine geringere Auflösung oder Bildrate](#qualität-auflösung-und-bildrate) oder vereinfache die Szene.
+
 **Installieren.**
 
 1. Lade die `.dmg` unter **Assets** beim neuesten Release auf der Wupsy-GitHub-Seite herunter. Auf Wunsch kannst du sie mit der danebenliegenden `.dmg.sha256`-Datei prüfen.
@@ -329,6 +331,15 @@ Wenn du Wupsy 0.11.0 oder früher benutzt hast, sind auch diese Funktionen neu:
 - Wupsy kann Updates selbst installieren. Siehe [Installieren und aktualisieren](#installieren-und-aktualisieren).
 - Der Editor hält nicht gesicherte Änderungen als [automatische Entwürfe](EDITOR.de.md#automatische-entwürfe) fest.
 - Nach dem Sichern entfernt Wupsy ungenutzte Dateien aus dem Projekt des Hintergrundbilds, wenn es [sicher feststellen kann, dass sie nicht mehr gebraucht werden](EDITOR.de.md#sichern-sichern-unter-und-schließen). Andere Dateien bleiben erhalten.
+
+Wenn du Wupsy 0.11.1 oder früher benutzt hast, kommen diese Funktionen hinzu:
+
+- [Schriftebenen](SCHRIFT.md) setzen eigenen Text auf dein Hintergrundbild, fest, bewegt oder entlang eines Pfads.
+- Musiknoten können einen [Farbverlauf](MUSIKNOTEN.md#noten-mit-einem-farbverlauf-färben) tragen und [plastisch mit Licht und Material](MUSIKNOTEN.md#plastische-noten-mit-licht-und-material) wirken.
+- Jeder Effekt lässt sich [einzeln](EDITOR.de.md#einzelne-einstellungen-zurücksetzen) oder [im Ganzen](EDITOR.de.md#einen-ganzen-effekt-zurücksetzen) auf Standardwerte zurücksetzen.
+- Schlägt eine selbst gestartete Suche nach Updates fehl, nennt Wupsy die [Ursache](#häufige-fragen), wenn es sie sicher kennt.
+
+Hintergrundbilder und Sicherungen mit Schriftebenen oder den neuen Einstellungen der Musiknoten kannst du in Wupsy 0.11.1 und früher [nicht öffnen](MUSIKNOTEN.md#ältere-wupsy-versionen).
 
 ## Danksagung
 

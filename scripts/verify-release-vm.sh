@@ -95,8 +95,8 @@ else
     [ -n "${1:-}" ] || usage
     case "$1" in -*) usage "Unbekannte Option $1." ;; esac
     EXPECTED_HEAD="$1"
-    EXPECTED_VERSION="${2:-0.11.1}"
-    EXPECTED_BUILD="${3:-9}"
+    EXPECTED_VERSION="${2:-0.12.0}"
+    EXPECTED_BUILD="${3:-10}"
 fi
 ROOT="$(git rev-parse --show-toplevel)" || exit 1
 cd "$ROOT" || exit 1

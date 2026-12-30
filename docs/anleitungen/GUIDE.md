@@ -35,6 +35,8 @@ The technical documents for developers are separate and are not needed to use Wu
 
 **Requirements.** Wupsy runs on Macs with **Apple silicon** and targets **macOS 14 or later**. It has been tested on macOS 26 and 27. Selected workflows, including update installation and automatic drafts, were also tested with development builds in a macOS 15 virtual machine. Update installation has so far been tested only between development builds. This does not confirm performance or output on physical displays. macOS 14 remains untested in practice. Intel Macs are not supported.
 
+**Performance.** How smoothly a wallpaper plays depends on the resolution, the refresh rate, the number of layers and the complexity of the effects. Not every scene runs at the highest quality and full frame rate on every supported Mac. Performance has not been compared across Mac models, so there is no recommendation for particular devices. If a scene does not run smoothly, choose a lower [quality profile, resolution or frame rate](#quality-resolution-and-frame-rate) or simplify the scene.
+
 **Install.**
 
 1. Download the `.dmg` from the **Assets** of the latest release on the Wupsy GitHub page. If you like, check it against the `.dmg.sha256` file next to it.
@@ -329,6 +331,15 @@ If you used Wupsy 0.11.0 or earlier, these functions are also new:
 - Wupsy can install updates itself. See [Install and update](#install-and-update).
 - The editor keeps unsaved changes as [automatic drafts](EDITOR.md#automatic-drafts).
 - After saving, Wupsy removes unused files from the wallpaper's project if it can [safely tell that they are no longer needed](EDITOR.md#save-save-as-and-close). Other files stay.
+
+If you used Wupsy 0.11.1 or earlier, these functions are added:
+
+- [Text layers](TEXT.md) put your own text on the wallpaper, fixed, moving or along a path.
+- Music Notes can have a [gradient](MUSIC-NOTES.md#color-notes-with-a-gradient) and look [raised, with light and material](MUSIC-NOTES.md#raised-notes-with-light-and-material).
+- Every effect can be reset to its defaults, [setting by setting](EDITOR.md#reset-single-settings) or [as a whole](EDITOR.md#reset-a-whole-effect).
+- If an update check you started fails, Wupsy names the [cause](#frequently-asked-questions) when it knows it for certain.
+
+Wallpapers and backups with text layers or the new Music Notes settings [cannot be opened](MUSIC-NOTES.md#older-wupsy-versions) in Wupsy 0.11.1 and earlier.
 
 ## Acknowledgements
 

@@ -7,7 +7,9 @@ Wupsy is a native macOS app for animated desktop wallpapers, custom scenes and d
 
 ## Download and install
 
-Wupsy requires **Apple silicon (ARM64)**. The minimum system version is **macOS 14.0**. Wupsy has been tested on macOS 26 and 27. On macOS 15, testing covered startup of the published 0.10.0 app and, with development builds in a virtual machine, representative workflows, update installations and automatic drafts. Update installation has so far been tested only between development builds, most extensively on macOS 26. Virtual graphics cannot confirm presentation on physical displays or performance. macOS 14 remains untested in practice. The current download uses an ad-hoc signature and has no Apple Developer ID signature or notarization.
+Wupsy requires **Apple silicon (ARM64)**. The minimum system version is **macOS 14.0**. Wupsy has been tested on macOS 26 and 27. On macOS 15, testing covered startup of the published 0.11.1 app and, with development builds in a virtual machine, representative workflows, update installations and automatic drafts. Update installation has so far been tested only between development builds, on macOS 15, 26 and 27. Virtual graphics cannot confirm presentation on physical displays or performance. macOS 14 remains untested in practice. The current download uses an ad-hoc signature and has no Apple Developer ID signature or notarization.
+
+How smoothly a wallpaper plays depends on the resolution, the refresh rate, the number of layers and the complexity of the effects. Not every scene runs at the highest quality and full frame rate on every supported Mac. Performance has not been compared across Mac models, so there is no recommendation for particular devices. The library offers [quality, resolution and frame rate settings](docs/anleitungen/GUIDE.md#quality-resolution-and-frame-rate).
 
 1. Download the `.dmg` and its matching `.dmg.sha256` file from the **Assets** section. [Latest GitHub release](https://github.com/Minischatten/Wupsy/releases/latest)
 2. In Terminal, go to the folder containing both files and run the command below. Replace `<version>` with the version in the downloaded filename. Continue when the checksum reports `OK`.
@@ -30,9 +32,9 @@ If Wupsy is on an external drive, macOS may ask for access to removable volumes 
 
 ## User guides
 
-The **built-in manual** has 15 chapters in English and German. Choose **Manual …** from the menu bar icon or press **⌘?** in any Wupsy window (**⌘⇧ß** on a German keyboard). Search across chapters, jump to a section using the outline or switch languages. The manual follows the interface size and works independently of the editor and playback. [Keyboard shortcuts](docs/anleitungen/SHORTCUTS.md) · [Tastaturkurzbefehle](docs/anleitungen/TASTENKUERZEL.md)
+The **built-in manual** has 16 chapters in English and German. Choose **Manual …** from the menu bar icon or press **⌘?** in any Wupsy window (**⌘⇧ß** on a German keyboard). Search across chapters, jump to a section using the outline or switch languages. The manual follows the interface size and works independently of the editor and playback. [Keyboard shortcuts](docs/anleitungen/SHORTCUTS.md) · [Tastaturkurzbefehle](docs/anleitungen/TASTENKUERZEL.md)
 
-The guides cover installation, the library, playback, playlists, displays, backups and all 13 effects. Start with the [overview of all guides](docs/anleitungen/GUIDE.md#guides-for-every-topic) or go straight to the [editor guide](docs/anleitungen/EDITOR.md). German guides start at [Anleitungen](docs/anleitungen/ANLEITUNG.md#anleitungen-zu-jedem-thema).
+The guides cover installation, the library, playback, playlists, displays, backups and all 14 effects. Start with the [overview of all guides](docs/anleitungen/GUIDE.md#guides-for-every-topic) or go straight to the [editor guide](docs/anleitungen/EDITOR.md). German guides start at [Anleitungen](docs/anleitungen/ANLEITUNG.md#anleitungen-zu-jedem-thema).
 
 ## Open Editors: every editor in the menu bar
 
@@ -72,11 +74,13 @@ Arrange, rename, duplicate, show or hide layers. The layer list shows the front 
 
 **Preview and input.** In the paused expanded Live Preview, press ← or → to step back or forward one frame. For interdependent Slime settings and bubble radii, Wupsy offers to adjust related values together or explains why a change is unavailable.
 
+**Reset.** In every effect you can return [single settings](docs/anleitungen/EDITOR.md#reset-single-settings) or the [whole effect](docs/anleitungen/EDITOR.md#reset-a-whole-effect) to the defaults. One **⌘Z** undoes it.
+
 **Automatic drafts.** While you edit, Wupsy keeps a draft of your unsaved changes in the background. If Wupsy ends unexpectedly, you can restore the draft after the next start. Changes from the last few seconds may be missing. A draft never changes the saved wallpaper and does not replace saving or a library backup. [Automatic drafts](docs/anleitungen/EDITOR.md#automatic-drafts)
 
 **Image layers.** Outside text and number fields, press **⌘V** to paste a copied image as a new layer. Under **Animation**, choose continuous or pendulum motion around X, Y or Z. [Image rotation](docs/anleitungen/EDITOR.md#image-rotation-rotate-image-layers) is a property of the image layer.
 
-**Path tools.** Draw and extend Bézier paths, smooth anchors, move, scale, rotate or mirror the curve and drag depth marks directly on the path. [Transfer paths](docs/anleitungen/MUSIC-NOTES.md#copy-and-paste-a-path) between Music Notes, Particles and Slime surface flow. Fit the shape proportionally or paste it at its original position, optionally including perspective and depth changes. Slime requires an open path. Use the layer list context menu to [link paths](docs/anleitungen/MUSIC-NOTES.md#link-paths). Shape changes then apply to the entire group. Each layer keeps its own effect settings.
+**Path tools.** Draw and extend Bézier paths, smooth anchors, move, scale, rotate or mirror the curve and drag depth marks directly on the path. [Transfer paths](docs/anleitungen/MUSIC-NOTES.md#copy-and-paste-a-path) between Music Notes, Particles and Slime surface flow. Fit the shape proportionally or paste it at its original position, optionally including perspective and depth changes. Slime requires an open path. Use the layer list context menu to [link paths](docs/anleitungen/MUSIC-NOTES.md#link-paths), also with text along a path. Shape changes then apply to the entire group. Each layer keeps its own effect settings.
 
 **Magnetic snapping** helps you place images: while you move an image layer, it snaps to the edges and middle lines of the canvas. By default only the visible content counts, so transparent margins are ignored. You can switch to the full image bounds, turn snapping off with the magnet button or hold **⌘** while dragging to suspend it.
 
@@ -91,7 +95,8 @@ Use the gauge in Live Preview to open optional frame, CPU and memory diagnostics
 | **Rain** | Animated rain in a configurable scene region |
 | **Storm** | Lightning, with optional illumination of the full scene |
 | **Starfield** | Stars with twinkle and drift, optional shooting stars and a procedural Milky Way |
-| **Music Notes** | Animated notes and optional staff lines on straight, elliptical or editable Bézier paths, with depth relative to an image layer and perspective along open paths. Up to 16 layers share a limit of 512 notes. Staff lines on open paths can extend to the image edge. Choose from six textures or use your own image for the surface |
+| **Music Notes** | Animated notes and optional staff lines on straight, elliptical or editable Bézier paths, with depth relative to an image layer and perspective along open paths. Up to 16 layers share a limit of 512 notes. Staff lines on open paths can extend to the image edge. Give the notes a gradient, one of six textures, your own image or a raised effect with light, material and relief or engraved patterns |
+| **Text** | Your own text, also with several lines, in the fonts of your Mac: fixed, moving, as single characters or along a path. With gradients, surface images and the raised effect, as for Music Notes |
 | **Particles** | Spread dots and stars across the scene, in a rectangle, around a point or along a line or curve. Keep them still or let them drift, move in a direction or follow a path. Add gradients, halos and twinkle. Use depth changes on paths and perspective on open tracks. A light band with optional texture also works without particles |
 | **Bubbles** | Decorative, air or soap bubbles from the whole scene, a region, a line, a point or a mask. Add iridescence, refraction and bursts with optional droplets |
 | **Slime** | Gooey hanging threads, single falling drops or slime flowing along a path of your own |
@@ -119,7 +124,7 @@ Wupsy uses `~/Library/Application Support/Wupsy`, `~/Library/Caches/Wupsy` and t
 
 Create and restore library backups from Settings. Backups are unencrypted and can contain private media, web sources and metadata. Store them privately. Restore replaces the library after confirmation, handles open editor sessions and requires restarting Wupsy. It leaves backed-up wallpapers and playlists inactive. Backups capture saved projects without unsaved editor drafts or Undo history. To restore a backup, Wupsy must also support the scene features inside it. [Backup format](docs/formats/BACKUP-FORMAT.md) · [Restore safety](docs/formats/RESTORE-TRANSACTION.md)
 
-Back up your library before updating and keep that backup in case you want to return to your previous version. Wupsy 0.10.0 and earlier may reject backups containing linked paths or Music Notes surfaces. If filenames contain decomposable characters such as ä or é, these versions cannot verify or restore new backups.
+Back up your library before updating and keep that backup in case you want to return to your previous version. Wupsy 0.11.1 and earlier reject scenes and backups with text layers and with gradients, the raised effect or [further new settings of Music Notes](docs/anleitungen/MUSIC-NOTES.md#older-wupsy-versions), even if these are turned off. Wupsy 0.10.0 and earlier may also reject backups containing linked paths or Music Notes surfaces. If filenames contain decomposable characters such as ä or é, 0.10.0 and earlier cannot verify or restore new backups.
 
 ## Build
 

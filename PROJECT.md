@@ -290,7 +290,8 @@ Each item requires a separate order and explicit maintainer approval.
 ### Before the release of 0.12.0
 
 The accepted [release plan](docs/releases/DISTRIBUTION.md#release-plan-for-0120) holds all open checks and the steps V1 to
-V11. Each step needs its own approval; V1 to V3 are done.
+V11. Each step needs its own approval; V1 to V4 are done: version 0.12.0 (Build 10),
+release information, guides and local candidate were accepted on 2026-12-30. V5 is approved.
 
 Findings to clarify. Causes and effects on the app are unconfirmed unless stated; a later passing run alone does not
 close them.
@@ -335,9 +336,9 @@ Checks:
 
 Release work, besides the standing [release rules](#releases):
 
-- State the system requirements and hardware recommendations more precisely.
-- State in the release information that Wupsy 0.11.1 and earlier cannot open wallpapers or restore backups with note
-  gradients, even turned off ones, as for raised notes and text layers.
+- Compare the statements about completed checks with the results: in the general guide before V7, because the manual is
+  part of the app, in the release information and both READMEs before signing. After the first public update, also the
+  sentence that updates were tested only between development builds.
 - **Mandatory for this release:** the first automatic update installation between two published versions, from an
   installed 0.11.1. It was not possible for 0.11.1, because 0.11.0 has no Sparkle (accepted exception).
 - With that update, view the release notes in the update window in German and English, also carried over from 0.11.1.

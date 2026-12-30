@@ -732,6 +732,34 @@ Only during or after publication:
 - Website in both languages: version, number of effects and the [security note](#sparkle-security-update-v3e).
 - Status in `PROJECT.md` and `docs/effects/TEXT.md`, release record, build folder check.
 
+### Remaining checks in V5 and V6
+
+Taken from the results of V2, V3 and V3e. A result counts while its area is unchanged. V4 changed the version, texts and
+guides only.
+
+**V5, macOS 26 VM:**
+
+- B1: release build, test build and test inventory with the CI toolchain, plus the format check. Swift code changed
+  since the last such check.
+- B2: note gradients, slider and widget slider values, starfield canvas, restore, drafts and backup with the new layers,
+  path link interface, and the update classes with their messages.
+- A4, A5 and A6. A5 with macOS keyboard navigation on and off; changing the setting needs approval.
+- A look at the chain symbol in the path source menu.
+
+**V5, macOS 15 VM:** A4 and A6, and the update classes changed in V3e.2.
+
+Already done on both systems and not repeated: keyboard navigation, invalid input, number fields, inspector resets, text
+editor (V3b); layer list (V3d); text format, setting, rendering and budget (V3c); real update installations (V3e.3). On
+macOS 15 also the areas [listed above](#macos-15-checks-already-done) and A5.
+
+**V6, personal checks:**
+
+- B4 in the published 0.11.1, with isolated data: one scene each with a note gradient, a turned off note gradient, raised
+  notes, a changed surface image size, notes above 512 and text, and one backup that contains such a scene. Expected: a
+  clear refusal, the library stays unchanged. Also a scene without new properties, saved by 0.12.0, which should open.
+- B5: note gradients on the desktop, and very fine slanted rims.
+- B6: VoiceOver for the gradient controls and a failed update check, with a few representative samples of the rest.
+
 ### Steps
 
 1. **V1** Documentation and inventory: done.
@@ -739,7 +767,10 @@ Only during or after publication:
    V2a.2), A1, A2 and A5 in the macOS 15 VM (V2b), A3 (V2c). All causes and proposals are there, accepted on 2026-12-30.
 3. **V3** Approved fixes only, with targeted tests, in [parts](#corrections-in-v3): done. V3a to V3d, V3c.1 and
    V3e, the [Sparkle security update](#sparkle-security-update-v3e), are accepted.
-4. **V4** Release documents and candidate (B9 to B11).
+4. **V4** Release documents and candidate (B9 to B11): done, accepted on 2026-12-30. The project maintainer
+   reviewed the release information in both languages, started the regular local candidate, confirmed version 0.12.0
+   (Build 10) and sampled the editor and other basic functions. The personal checks of V6 remain. Checks for V5 and V6
+   are in the [overview](#remaining-checks-in-v5-and-v6).
 5. **V5** Compatibility of the candidate (B1 to B3) and A4 to A6, with the [keyboard points](#keyboard-test-a5). Areas
    checked in V2 and unchanged since are not repeated.
 6. **V6** Personal checks (B4 to B6), representative, no repetition of all development acceptances.
