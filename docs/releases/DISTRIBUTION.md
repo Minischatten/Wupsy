@@ -395,6 +395,7 @@ Clarify before the release:
 | A10 | Embedded Sparkle 2.11.1 has a published security flaw, fixed in 2.11.2, see [below](#sparkle-security-update-v3e) | All, also 0.11.1 | Done: updated with an additional correction (V3e.2) and checked without a deviation (V3e.3), accepted on 2026-12-30 |
 | A11 | Editor sliders lose steps for fast or held arrow keys, and SwiftUI logs `Publishing changes from within view updates`. One cause, a product error since 0.9.1, see [below](#results-of-v7-so-far) | All | Corrected in V7.2, accepted on 2026-12-30. Outstanding: physical keyboard, V7 repetition. Check in CI (V8) |
 | A12 | `testSettingsOfTestsStayInTheirFolder` and `WSSSliderValueTests.testBubbles` failed in the first V7 run. Test errors, see [below](#results-of-v7-so-far) | Development Mac | Corrected in V7.1 and V7.2, accepted on 2026-12-30. Outstanding: V7 repetition. Check in CI (V8) |
+| A13 | One Undo takes back all arrow key or accessibility steps of a Bubbles slider. Product error, in the code since 0.10.0, see [below](#undo-of-bubbles-sliders-a13) | All | Corrected in V7.5, accepted on 2026-12-30. Outstanding: physical keyboard, V7 repetition. Check in CI (V8) |
 
 Closing checks of A4 to A6 on the development Mac (V2a.2, accepted on 2026-12-29), without a failure:
 
@@ -851,8 +852,36 @@ Accepted limits:
   `testArrowKeysChangeNothingAfterAFocusChangeOrClosing`. On macOS 15 the old product code logs it too. The cause was
   not examined, and nothing is known about whether it is harmless.
 
-The repetition needs the physical keyboard check and a separate start approval. Expected: 3,797 tests, 3,766 passed,
-the same 31 skips, no failure, and the four new tests completed.
+The first physical keyboard check on 2026-12-30 failed because of A13 and rejected the candidate from `3592f24`.
+
+The repetition needs the physical keyboard check of the new candidate and a separate start approval. Expected: 3,800
+tests, 3,769 passed, the same 31 skips, no failure, and the seven new tests of V7.2 and V7.5 completed.
+
+#### Undo of Bubbles sliders (A13)
+
+The sliders of Bubbles treated every change as part of a mouse drag. Arrow keys and accessibility steps report no end of a
+drag, so all of them stayed one open step until Undo closed it. The code is the same in 0.10.0 and 0.11.1; there it was
+only read, not run. Now each effective single step is one Undo step, and a whole mouse drag stays one.
+
+- **Tests:** three new ones for arrow keys, accessibility steps and dragging. They count the Undo steps, take back and
+  restore each one, and compare model, number field and slider position (the value reported to accessibility). Two existing
+  tests now count too. `WSSCountSliderTests` had expected the old behavior and was adapted.
+- **Results:** 95 targeted tests each on macOS 27, 26 and 15, all passed, none skipped.
+- **Counter-checks** on macOS 27 and 15: with the code of `3592f24` the tests for keys and accessibility fail, and
+  without grouping of a drag the drag test fails. None ran on macOS 26.
+
+Accepted limits:
+
+- **Dragging before macOS 27** is reproduced: in the virtual machines the AppKit slider ends its tracking at once, so the
+  test replaces that loop. This does not prove dragging with a real mouse there.
+- **Focus ring:** on macOS 27 the ring of a focused slider can stay at the old position after Undo or Redo until the next
+  key. An ordinary SwiftUI slider without Wupsy code does the same, and the four examined Wupsy sliders did so before V7.2
+  already. Accepted as a known SwiftUI limitation without a correction. Not examined on macOS 26 and 15.
+- **Runtime messages:** `Publishing changes from within view updates` did not appear. `AttributeGraph: cycle detected`
+  appeared in both virtual machines in the three tests named above. `onChange(of: Double) action tried to update multiple
+  times per frame` appeared at times on macOS 27 while an early version of the drag test sent mouse events without a pause,
+  also with the old code; not since the events have a pause of 30 ms. Whether a real mouse can cause it is unknown. The
+  causes of the last two were not examined, and nothing is known about whether they are harmless.
 
 ### Steps
 

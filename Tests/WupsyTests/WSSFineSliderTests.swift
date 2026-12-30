@@ -120,9 +120,9 @@ import XCTest
         object.responds(to: Selector((key))) ? object.value(forKey: key) : nil
     }
 
-    /// The speed slider is the only 0...1 slider labelled with the speed title. Its
+    /// The fine slider is the only 0...1 slider labelled with the title. Its
     /// accessibility element is the representation with the single step.
-    private func speedSlider(_ editor: Editor) throws -> NSObject {
+    private func slider(_ editor: Editor, titled title: String) throws -> NSObject {
         func find(_ any: Any, _ depth: Int) -> [NSObject] {
             guard depth < 40, let object = any as? NSObject else { return [] }
             if value(object, "accessibilityRole") as? String == "AXSlider" { return [object] }
@@ -132,16 +132,34 @@ import XCTest
             return children.flatMap { find($0, depth + 1) }
         }
         let matches = find(editor.window.contentView!, 0).filter {
-            (value($0, "accessibilityLabel") as? String) == editor.speedTitle
+            [title, title + " (px)"].contains(value($0, "accessibilityLabel") as? String)
                 && (value($0, "accessibilityMaxValue") as? NSNumber)?.doubleValue == 1
                 && (value($0, "accessibilityMinValue") as? NSNumber)?.doubleValue == 0
         }
-        XCTAssertEqual(matches.count, 1)
+        XCTAssertEqual(matches.count, 1, title)
         return try XCTUnwrap(matches.first)
     }
+    private func speedSlider(_ editor: Editor) throws -> NSObject {
+        try slider(editor, titled: editor.speedTitle)
+    }
 
+    private func shownPosition(_ editor: Editor, titled title: String) throws -> Double {
+        try XCTUnwrap(
+            value(slider(editor, titled: title), "accessibilityValue") as? NSNumber
+        ).doubleValue
+    }
     private func shownPosition(_ editor: Editor) throws -> Double {
-        try XCTUnwrap(value(speedSlider(editor), "accessibilityValue") as? NSNumber).doubleValue
+        try shownPosition(editor, titled: editor.speedTitle)
+    }
+
+    /// The number of steps, not only the state at the end: one Undo for everything also ends there.
+    private func undoAll(_ manager: UndoManager) -> Int {
+        var count = 0
+        while manager.canUndo {
+            manager.undo()
+            count += 1
+        }
+        return count
     }
 
     private func adjust(_ editor: Editor, up: Bool) async throws {
@@ -485,7 +503,7 @@ import XCTest
                         Double(coordinator.parent.value), editor.speed, accuracy: 1e-5)
                 }
                 let end = editor.speed
-                while manager.canUndo { manager.undo() }
+                XCTAssertEqual(undoAll(manager), sequences.joined().count)
                 XCTAssertEqual(editor.speed, original)
                 while manager.canRedo { manager.redo() }
                 XCTAssertEqual(editor.speed, end)
@@ -573,51 +591,304 @@ import XCTest
         }
     }
 
+    // MARK: The other inspectors with this slider
+
+    private struct Parameter {
+        let title: String
+        let range: ClosedRange<Double>
+        /// Away from the limit at which the default value may be.
+        let up: Bool
+        let value: @MainActor (WSSEditorDocument, WSSLayerID) -> Double?
+        func position(of value: Double) -> Double {
+            (value - range.lowerBound) / (range.upperBound - range.lowerBound)
+        }
+    }
+    private static let otherInspectors: [(WSSLayerAddition, [Parameter])] = [
+        (
+            .bubbles,
+            [
+                Parameter(
+                    title: WSSBubblesText.text("slots"),
+                    range: Double(
+                        WSSBubblesConfiguration.slotRange.lowerBound)...Double(
+                            WSSBubblesConfiguration.slotRange.upperBound), up: true
+                ) { ($0.bubblesLayer($1)?.bubbles.slots).map(Double.init) },
+                Parameter(title: WSSBubblesText.text("opacity"), range: 0...1, up: false) {
+                    $0.bubblesLayer($1)?.bubbles.opacity
+                },
+            ]
+        ),
+        (
+            .particles,
+            [
+                Parameter(title: WSSParticlesText.text("radius"), range: 0...200, up: true) {
+                    guard case .point(_, let radius)? = $0.particlesLayer($1)?.source else {
+                        return nil
+                    }
+                    return Double(radius)
+                }
+            ]
+        ),
+        (
+            .text,
+            [
+                Parameter(title: WSSTextParameter.tracking.title, range: -20...100, up: false) {
+                    ($0.textLayer($1)?.text.tracking).map { $0 * 100 }
+                }
+            ]
+        ),
+    ]
+
+    private func forEachOtherInspector(
+        _ body: (Editor, WSSLayerID, Parameter) async throws -> Void
+    ) async throws {
+        for (addition, parameters) in Self.otherInspectors {
+            try await withEditor(.fog) { editor in
+                let document = editor.document
+                try document.addLayerFromMenu(addition)
+                let layer = try XCTUnwrap(document.selection?.layer)
+                if addition == .particles {
+                    try document.changeParticles(layer, name: "") {
+                        $0.source = .point(center: SIMD2(100, 100), radius: 24)
+                    }
+                }
+                try await settle()
+                await document.waitForPreview()
+                for parameter in parameters { try await body(editor, layer, parameter) }
+            }
+        }
+    }
+
+    /// The number field and the slider show the value of the model.
+    private func checkShown(
+        _ editor: Editor, _ layer: WSSLayerID, _ parameter: Parameter, _ field: NSTextField,
+        _ context: String, line: UInt = #line
+    ) async throws {
+        let value = try XCTUnwrap(parameter.value(editor.document, layer), context, line: line)
+        let coordinator = try XCTUnwrap(field.delegate as? WSSParameterTextField.Coordinator)
+        try await waitUntil("\(parameter.title), \(context): not shown, model \(value)", line: line)
+        {
+            guard let position = try? shownPosition(editor, titled: parameter.title),
+                let typed = Double(field.stringValue.replacingOccurrences(of: ",", with: "."))
+            else { return false }
+            return abs(position - parameter.position(of: value)) < 1e-5
+                && abs(Double(coordinator.parent.value) - value) < 1e-4
+                && abs(typed - value) < 0.0051
+        }
+    }
+
+    /// Takes back every step one by one and restores it. `models` has the state before the first
+    /// step and after each one. They are not printed, a whole scene would hide the message.
+    private func checkUndo(
+        _ editor: Editor, _ layer: WSSLayerID, _ parameter: Parameter, _ field: NSTextField,
+        _ models: [WSSSceneDocumentV1], _ context: String, line: UInt = #line
+    ) async throws {
+        let document = editor.document
+        let manager = document.undoManager
+        let last = models.count - 1
+        // Only the last step, and exactly this one again.
+        manager.undo()
+        XCTAssertTrue(document.state.workingModel == models[last - 1], context, line: line)
+        try await checkShown(editor, layer, parameter, field, context + " undo", line: line)
+        manager.redo()
+        XCTAssertTrue(document.state.workingModel == models[last], context, line: line)
+        try await checkShown(editor, layer, parameter, field, context + " redo", line: line)
+        for index in (0..<last).reversed() {
+            XCTAssertTrue(manager.canUndo, "\(context) undo \(index)", line: line)
+            manager.undo()
+            XCTAssertTrue(
+                document.state.workingModel == models[index], "\(context) undo \(index)", line: line
+            )
+            try await checkShown(
+                editor, layer, parameter, field, "\(context) undo \(index)", line: line)
+        }
+        XCTAssertFalse(manager.canUndo, context, line: line)
+        for index in 1...last {
+            XCTAssertTrue(manager.canRedo, "\(context) redo \(index)", line: line)
+            manager.redo()
+            XCTAssertTrue(
+                document.state.workingModel == models[index], "\(context) redo \(index)", line: line
+            )
+            try await checkShown(
+                editor, layer, parameter, field, "\(context) redo \(index)", line: line)
+        }
+        XCTAssertFalse(manager.canRedo, context, line: line)
+        XCTAssertEqual(undoAll(manager), last, context, line: line)
+    }
+
+    /// Every arrow key is a step of its own for Undo and Redo, also without a pause.
+    func testEveryArrowKeyIsOneUndoInTheOtherInspectors() async throws {
+        try answerForKeys()
+        try await forEachOtherInspector { editor, layer, parameter in
+            let document = editor.document
+            let field = try await focusSlider(editor, parameter.title)
+            let log = RuntimeWarningLog()
+            var models = [document.state.workingModel]
+            // The last keys are held.
+            for (number, forward) in [true, true, true, false, true, true, true].enumerated() {
+                try arrow(forward == parameter.up, editor.window, isRepeat: number > 4)
+                XCTAssertNotEqual(
+                    document.state.workingModel, models.last, "\(parameter.title) key \(number)")
+                models.append(document.state.workingModel)
+            }
+            try await checkShown(editor, layer, parameter, field, "keys")
+            try await checkUndo(editor, layer, parameter, field, models, "keys")
+            XCTAssertEqual(try log.warnings(), [], parameter.title)
+        }
+    }
+
+    /// The same for the single steps of VoiceOver and other assistive applications.
+    func testEveryAccessibilityStepIsOneUndoInTheOtherInspectors() async throws {
+        try answerForKeys()
+        try await forEachOtherInspector { editor, layer, parameter in
+            let document = editor.document
+            let field = try await focusSlider(editor, parameter.title)
+            let log = RuntimeWarningLog()
+            var models = [document.state.workingModel]
+            for forward in [true, true, false, true] {
+                _ = try slider(editor, titled: parameter.title).perform(
+                    Selector(
+                        (forward == parameter.up
+                            ? "accessibilityPerformIncrement" : "accessibilityPerformDecrement")))
+                try await waitUntil("\(parameter.title): no step") {
+                    document.state.workingModel != models.last
+                }
+                models.append(document.state.workingModel)
+                try await checkShown(editor, layer, parameter, field, "accessibility")
+            }
+            try await checkUndo(editor, layer, parameter, field, models, "accessibility")
+            XCTAssertEqual(try log.warnings(), [], parameter.title)
+        }
+    }
+
+    private func replaceTracking(
+        of slider: NSSlider, with drag: @escaping @MainActor () -> Void,
+        while body: () throws -> Void
+    ) throws {
+        let selector = #selector(NSCell.trackMouse(with:in:of:untilMouseUp:))
+        let method = try XCTUnwrap(
+            class_getInstanceMethod(type(of: try XCTUnwrap(slider.cell)), selector))
+        let old = method_getImplementation(method)
+        let block: @convention(block) (AnyObject, NSEvent, NSRect, NSView, Bool) -> Bool = {
+            _, _, _, _, _ in
+            MainActor.assumeIsolated {
+                // The start and the end that the loop reports.
+                guard let cell = slider.cell else { return }
+                _ = cell.startTracking(at: .zero, in: slider)
+                drag()
+                cell.stopTracking(last: .zero, current: .zero, in: slider, mouseIsUp: true)
+            }
+            return true
+        }
+        method_setImplementation(method, imp_implementationWithBlock(block))
+        defer { method_setImplementation(method, old) }
+        try body()
+    }
+
+    /// A whole drag with the mouse is one step, and a single step after it is another one.
+    func testADragIsOneUndoInTheOtherInspectors() async throws {
+        try answerForKeys()
+        try await forEachOtherInspector { editor, layer, parameter in
+            let document = editor.document
+            let field = try await focusSlider(editor, parameter.title)
+            let log = RuntimeWarningLog()
+            let control = try slider(editor, titled: parameter.title)
+            let frame = try XCTUnwrap((value(control, "accessibilityFrame") as? NSValue)?.rectValue)
+            @MainActor func send(_ type: NSEvent.EventType, _ part: Double) throws {
+                editor.window.sendEvent(
+                    try XCTUnwrap(
+                        NSEvent.mouseEvent(
+                            with: type,
+                            location: editor.window.convertPoint(
+                                fromScreen: NSPoint(
+                                    x: frame.minX + frame.width * part, y: frame.midY)),
+                            modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                            windowNumber: editor.window.windowNumber, context: nil,
+                            eventNumber: 0, clickCount: 1, pressure: 1)))
+            }
+            let original = document.state.workingModel
+            var previous = original
+            let parts = [0.45, 0.6, 0.7, 0.5]
+            let content = try XCTUnwrap(editor.window.contentView)
+            let middle = editor.window.convertPoint(
+                fromScreen: NSPoint(x: frame.midX, y: frame.midY))
+            if let system = content.hitTest(content.superview!.convert(middle, from: nil))
+                as? NSSlider
+            {
+                // Before macOS 27 this is an AppKit slider. It follows the mouse in a loop of its
+                // own, which ends at once without a pressed button. Only that loop is replaced.
+                var changes = 0
+                try replaceTracking(of: system) {
+                    for part in parts {
+                        system.doubleValue = part
+                        system.sendAction(system.action, to: system.target)
+                        if document.state.workingModel != previous { changes += 1 }
+                        previous = document.state.workingModel
+                    }
+                } while: {
+                    try send(.leftMouseDown, 0.35)
+                }
+                XCTAssertEqual(changes, parts.count, parameter.title)
+            } else {
+                try send(.leftMouseDown, 0.35)
+                for part in parts {
+                    try send(.leftMouseDragged, part)
+                    try await waitUntil("\(parameter.title): the drag to \(part) changes nothing") {
+                        document.state.workingModel != previous
+                    }
+                    previous = document.state.workingModel
+                    // Like the events of a real mouse, rarely several within one frame.
+                    try await Task.sleep(for: .milliseconds(30))
+                }
+                try send(.leftMouseUp, 0.5)
+            }
+            try await settle()
+            let dragged = document.state.workingModel
+            try await checkShown(editor, layer, parameter, field, "drag")
+            _ = control.perform(#selector(NSAccessibilityProtocol.accessibilityPerformIncrement))
+            try await waitUntil("\(parameter.title): no step") {
+                document.state.workingModel != dragged
+            }
+            try await checkUndo(
+                editor, layer, parameter, field,
+                [original, dragged, document.state.workingModel], "drag")
+            XCTAssertEqual(try log.warnings(), [], parameter.title)
+        }
+    }
+
     /// The other inspectors with this slider, among them values that are rounded: keys without a
     /// pause have to end where the same keys end with a pause.
     func testFastArrowKeysMatchSlowOnesInTheOtherInspectors() async throws {
         try answerForKeys()
-        let layers: [(WSSLayerAddition, [String])] = [
-            (.bubbles, [WSSBubblesText.text("slots"), WSSBubblesText.text("opacity")]),
-            (.particles, [WSSParticlesText.text("radius")]),
-            (.text, [WSSTextParameter.tracking.title]),
-        ]
-        for (addition, titles) in layers {
-            try await withEditor(.fog) { editor in
-                let document = editor.document
-                try document.addLayerFromMenu(addition)
-                if addition == .particles {
-                    try document.changeParticles(try XCTUnwrap(document.selection?.layer), name: "")
-                    { $0.source = .point(center: SIMD2(100, 100), radius: 24) }
-                }
-                try await settle()
-                await document.waitForPreview()
-                for title in titles {
-                    _ = try await focusSlider(editor, title)
-                    let log = RuntimeWarningLog()
-                    let manager = document.undoManager
-                    let original = document.state.workingModel
-                    let steps = Array(repeating: true, count: 9) + [false, false, true, false]
-                    for up in steps {
-                        try arrow(up, editor.window)
-                        try await Task.sleep(for: .milliseconds(120))
-                    }
-                    let slow = document.state.workingModel
-                    XCTAssertNotEqual(slow, original, title)
-                    XCTAssertTrue(document.finishEditing())
-                    while manager.canUndo { manager.undo() }
-                    XCTAssertEqual(document.state.workingModel, original, title)
-                    try await settle()
-                    for up in steps { try arrow(up, editor.window) }
-                    XCTAssertEqual(document.state.workingModel, slow, title)
-                    try await settle()
-                    XCTAssertEqual(document.state.workingModel, slow, title)
-                    XCTAssertTrue(document.finishEditing())
-                    while manager.canUndo { manager.undo() }
-                    XCTAssertEqual(document.state.workingModel, original, title)
-                    XCTAssertEqual(try log.warnings(), [], title)
-                }
+        try await forEachOtherInspector { editor, _, parameter in
+            let title = parameter.title
+            let document = editor.document
+            _ = try await focusSlider(editor, title)
+            let log = RuntimeWarningLog()
+            let manager = document.undoManager
+            let original = document.state.workingModel
+            let steps = Array(repeating: true, count: 9) + [false, false, true, false]
+            var changes = 0
+            for up in steps {
+                let before = document.state.workingModel
+                try arrow(up, editor.window)
+                if document.state.workingModel != before { changes += 1 }
+                try await Task.sleep(for: .milliseconds(120))
             }
+            let slow = document.state.workingModel
+            XCTAssertNotEqual(slow, original, title)
+            XCTAssertTrue(document.finishEditing())
+            XCTAssertEqual(undoAll(manager), changes, title)
+            XCTAssertEqual(document.state.workingModel, original, title)
+            try await settle()
+            for up in steps { try arrow(up, editor.window) }
+            XCTAssertEqual(document.state.workingModel, slow, title)
+            try await settle()
+            XCTAssertEqual(document.state.workingModel, slow, title)
+            XCTAssertTrue(document.finishEditing())
+            XCTAssertEqual(undoAll(manager), changes, title)
+            XCTAssertEqual(document.state.workingModel, original, title)
+            XCTAssertEqual(try log.warnings(), [], title)
         }
     }
 }

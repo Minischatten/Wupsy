@@ -334,6 +334,9 @@ close them.
 - Sliders in the editor lost steps when arrow keys came quickly or were held. Product error since 0.9.1, corrected and
   accepted (V7.2), checked with synthetic keys on macOS 27, 26 and 15. A check with a physical keyboard is outstanding
   ([details](docs/releases/DISTRIBUTION.md#results-of-v7-so-far)).
+- One Cmd+Z took back all arrow key and VoiceOver steps of a Bubbles slider at once. Product error, corrected and
+  accepted (V7.5), found with a physical keyboard; its repetition on the new candidate is outstanding
+  ([details](docs/releases/DISTRIBUTION.md#undo-of-bubbles-sliders-a13)).
 - `AttributeGraph: cycle detected` appears in the virtual machines in three passing keyboard tests, also without that
   correction. Known and unexplained; its effect is not assessed and it is not examined for this release.
 
@@ -401,4 +404,7 @@ Investigate only on recurrence or explicit request. Causes remain unconfirmed.
 - Editor: Cmd+D alert in text fields, no text undo in numeric fields, no Revert or Save As for never saved
   wallpapers, and unconfirmed Starfield/Storm names are not applied by mouse delete or duplicate ([rejected
   input](docs/anleitungen/EDITOR.md#rejected-input)).
+- macOS 27: after Undo or Redo with the keyboard focus on a slider, the focus ring can stay at the old position until the
+  next key. Value, number field and slider are correct. An ordinary SwiftUI slider does the same, so there is no correction
+  in Wupsy; macOS 26 and 15 are not examined ([details](docs/releases/DISTRIBUTION.md#undo-of-bubbles-sliders-a13)).
 - Manual: search field placeholder clipped at 150 % in a very narrow window (accepted).

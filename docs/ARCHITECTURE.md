@@ -1412,6 +1412,10 @@ shown. Under macOS 15 a changed model alone does not request that layout, so the
 views around the focus request it explicitly. Nothing stays pending for a later focus, layer or document. A window that
 shows this slider outside the editor needs the same call.
 
+Arrow keys and accessibility steps write the position without `onEditingChanged`.
+A view that uses this slider must therefore tell a drag from a single step: a whole
+drag is one Undo step, and every single step is one of its own.
+
 Accessibility actions: the accessibility element of `WSSFineSlider` is a separate,
 undrawn slider with `step: 0.001` (`accessibilityRepresentation`), labelled like the
 control and with the same binding. Under macOS 26, `accessibilityAdjustableAction` on

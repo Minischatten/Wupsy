@@ -12,7 +12,7 @@ struct WSSBubblesParameterControls: View {
     /// The message about a rejected number of bubbles, shown in the place of its hint.
     @State private var countMessage: String?
     /// A slider for a whole number is being dragged; steps of the keyboard arrive without this.
-    @State private var draggingCount = false
+    @State private var dragging = false
 
     private typealias Configuration = WSSBubblesConfiguration
 
@@ -437,16 +437,15 @@ struct WSSBubblesParameterControls: View {
                                 let newValue =
                                     range.lowerBound + position
                                     * (range.upperBound - range.lowerBound)
-                                perform {
-                                    try document.dragBubbles(layer, name: title) {
-                                        $0[keyPath: field.keyPath] = min(
-                                            range.upperBound, max(range.lowerBound, newValue))
-                                    }
+                                slide(title) {
+                                    $0[keyPath: field.keyPath] = min(
+                                        range.upperBound, max(range.lowerBound, newValue))
                                 }
                             })
                     ) {
                         Text(title).wupsyFont(.caption)
                     } onEditingChanged: { active in
+                        dragging = active
                         if !active { document.endBubblesSlider() }
                     }
                     .wssSliderValue(value, unit: .init(inTitle: title))
@@ -512,23 +511,33 @@ struct WSSBubblesParameterControls: View {
                             Double(max(range.lowerBound, min(Int(value.rounded()), sliderLimit)))
                         }
                         let allowed = Int(
-                            draggingCount
+                            dragging
                                 ? shown(exact.lowerBound + position * span)
                                 : WSSFineSliderPosition.value(
                                     after: Double(value), steppedTo: position, in: exact,
                                     rounded: shown))
-                        perform {
-                            try document.dragBubbles(layer, name: title) { set(&$0, allowed) }
-                        }
+                        slide(title) { set(&$0, allowed) }
                     })
             ) {
                 Text(title).wupsyFont(.caption)
             } onEditingChanged: { active in
-                draggingCount = active
+                dragging = active
                 if !active { document.endBubblesSlider() }
             }
             .wssSliderValue(Double(value), digits: 0)
             .accessibilityIdentifier("wss.bubbles.slider." + name)
+        }
+    }
+
+    /// A whole drag is one Undo step. Arrow keys and accessibility steps arrive without a drag,
+    /// and each of them is a step of its own.
+    private func slide(_ title: String, _ change: (inout Configuration) -> Void) {
+        perform {
+            if dragging {
+                try document.dragBubbles(layer, name: title, change: change)
+            } else if document.finishEditing() {
+                try document.changeBubbles(layer, name: title, change: change)
+            }
         }
     }
 

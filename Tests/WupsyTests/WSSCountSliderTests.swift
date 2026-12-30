@@ -237,12 +237,21 @@ import XCTest
             XCTAssertEqual(values, [free - 2, free - 1, free, free, free])
             let back = try await count.step(up: false)
             XCTAssertEqual(back, free - 1)
-            // The steps end as one Undo step, like the drag they share their path with.
-            count.document.undoManager.undo()
-            XCTAssertEqual(count.value(), free - 3)
-            XCTAssertFalse(count.document.undoManager.canUndo)
-            count.document.undoManager.redo()
-            XCTAssertEqual(count.value(), free - 1)
+            // Each step is one Undo step; the two at the limit changed nothing and are none.
+            let manager = count.document.undoManager
+            let changed = [free - 3, free - 2, free - 1, free, free - 1]
+            for expected in changed.dropLast().reversed() {
+                XCTAssertTrue(manager.canUndo)
+                manager.undo()
+                XCTAssertEqual(count.value(), expected)
+            }
+            XCTAssertFalse(manager.canUndo)
+            for expected in changed.dropFirst() {
+                XCTAssertTrue(manager.canRedo)
+                manager.redo()
+                XCTAssertEqual(count.value(), expected)
+            }
+            XCTAssertFalse(manager.canRedo)
             let next = try await count.step(up: false)
             XCTAssertEqual(next, free - 2)
         }
