@@ -796,6 +796,27 @@ Source state `dead184`, accepted on 2026-12-30.
 - **Update classes**, macOS 15: 116 tests, no failure. This completes B3.
 - **Chain symbol:** visible in the path source menu on macOS 26.
 
+### Results of V6
+
+Accepted on 2026-12-30 with V6.1 to V6.3, including the limits below. The feature freeze stays, no further changes of
+appearance are planned.
+
+- **B4**, published 0.11.1 on macOS 26: it refuses every scene with a new property, also a turned off or hidden one, and
+  a backup that contains such a scene. The library stays unchanged. Scenes without new properties open, also with notes
+  of 512 pixels, and a matching backup is offered for the restore. Its messages for notes above 512 and for the backup do
+  not name the newer version; the release information does. 0.10.0 and earlier were not tried.
+- **B5**: note gradients on the desktop accepted. Fine slanted rims showed dashes, uneven values along the clef with
+  merged lines showed dots. Both are corrected in the [shading](../effects/MUSIC-NOTES.md#shading) (V6.2, V6.3).
+- **B6**: VoiceOver passed for the gradient controls, a failed update check and the samples.
+- Checks of the correction: 260 tests of 27 classes for notes, patterns and text on the development Mac, macOS 26 and
+  macOS 15, no failure, 2 skipped without their test scenes. Round and flat notes and text are pixel-identical to before.
+
+Accepted limits: slightly uneven gloss in the drop of the clef with separated lines at rims of 3 to 4.5 %, a narrower
+ring in the dot of the clef with merged lines, and around 3 % thin strokes are round while wide ones keep their rim.
+Raised notes with bevel or rim need more GPU time, on the M4 Max in 4K for example 0.20 instead of 0.15 ms for four large
+clefs with separated lines and 5.0 instead of 2.7 ms for 4 × 128. The merged clef takes 2.3 MiB of memory and about
+60 ms of preparation more.
+
 ### Steps
 
 1. **V1** Documentation and inventory: done.
@@ -810,7 +831,8 @@ Source state `dead184`, accepted on 2026-12-30.
 5. **V5** Compatibility of the candidate (B1 to B3) and A4 to A6, with the [keyboard points](#keyboard-test-a5):
    done, accepted on 2026-12-30, see [results](#results-of-v5). V5.1, the
    [skip condition for A7](#widget-slider-and-synthetic-mouse-a7), is accepted too.
-6. **V6** Personal checks (B4 to B6), representative, no repetition of all development acceptances.
+6. **V6** Personal checks (B4 to B6): done, accepted on 2026-12-30 with V6.1 to V6.3, see [results](#results-of-v6).
+   The statements about tested systems in guides, READMEs and release information were compared afterwards.
 7. **V7** Complete regression (B7), once after all fixes. Heavy image comparisons run in the
    [optimized test build](../../CONTRIBUTING.md#optimized-test-build).
 8. **V8** CI (B8) with A4 to A6 and the [keyboard points](#keyboard-test-a5), started by the project maintainer after

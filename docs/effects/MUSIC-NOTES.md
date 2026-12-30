@@ -274,6 +274,7 @@ a center line with width and level. `WSSReliefField` turns any coverage mask int
 nothing about notes, so other shapes such as letters can use it. Each texel holds the signed distance
 to the contour, a bulge and its slope. Only the separated clef has a height rule of its own and a second
 texture with the distance to the whole shape, the shading at crossings and the distance to the upper line.
+The joined clef has a second texture with exact distance and stroke width, see Shading.
 
 A motif is 512 texels high plus a margin of 10%, in a tile fitted to its bounds, with a full mip chain in
 `rgba16Snorm`. Fields of 1024 texels showed no convincing gain for notes of 2048 drawn pixels but need
@@ -324,7 +325,14 @@ to or from a custom image trigger the usual preparation without new motif fields
 ### Shading
 
 The edge profile follows from distance and stroke radius. Where a stroke is too thin for the profile, it
-changes smoothly to a round one, so narrow parts do not flicker. The normal turns with the note, the
+changes smoothly to a round one, so narrow parts do not flicker. Bevels and rims of notes keep their form down
+to a half stroke width of 0.8 edge widths and are round from 0.45. Text keeps its own limits (1.9 and 1). On the
+edges of bevels and rims four looks per pixel give the light, which avoids dashes along slanted contours; only
+right at the crossings of separated strokes it is one. The clef with joined strokes takes distance and stroke
+width for bevels and rims from its strokes themselves, in a second texture of 2.3 MiB, because the small unevenness
+of values from the mask would show as waves and dots. Where strokes meet, their widths pass gently into each other.
+These edges have their own shader, prepared for every raised note, so round
+notes keep their exact picture and the profile can change without a new preparation. The normal turns with the note, the
 light and the reflected surroundings stay fixed on screen. Gloss is reduced where the normal varies
 within a pixel. Color modes of the image change the material color, mask modes also shape the shadow.
 

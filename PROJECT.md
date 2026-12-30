@@ -269,13 +269,14 @@ Not yet released:
 - [Causes of a failed update check](docs/ARCHITECTURE.md#causes-of-a-failed-search).
 
 The last complete host regression (S6.5, 2026-12-29) passed before the note gradients, resets, still picture and update
-messages; those had targeted tests only. No complete CI run since 0.11.1.
+messages; those had targeted tests only, like the finer edges of raised notes (V6). No complete CI run since 0.11.1.
 
 Preserve the [backup compatibility rules](docs/formats/BACKUP-FORMAT.md) when changing storage. Wupsy 0.11.1 and earlier
 reject scenes with [note gradients](docs/formats/WSS-SCENE-FORMAT.md#music-notes-gradient), [raised
 notes](docs/formats/WSS-SCENE-FORMAT.md#music-notes-relief) or [text layers](docs/formats/WSS-SCENE-FORMAT.md#text).
 
-Report coverage gaps. macOS 14 has no practical verification. macOS 15 is covered by the [artifact
+Report coverage gaps. All checks on a physical Mac ran on one model (M4 Max, macOS 27); macOS 26 and 15 are virtual
+machines or GitHub runners. macOS 14 has no practical verification. macOS 15 is covered by the [artifact
 checks](CONTRIBUTING.md#macos-15-artifact-check) of 0.10.0 and 0.11.1 and by partial test runs of development builds.
 Update installations with Sparkle 2.11.1 ran with Wupsy only on macOS 26; the macOS 15 ones used 2.11.0. With the
 embedded 2.11.2 they ran on macOS 15, 26 and 27, all between isolated test builds. For the
@@ -290,9 +291,9 @@ Each item requires a separate order and explicit maintainer approval.
 ### Before the release of 0.12.0
 
 The accepted [release plan](docs/releases/DISTRIBUTION.md#release-plan-for-0120) holds all open checks and the steps V1 to
-V11. Each step needs its own approval; V1 to V4 are done: version 0.12.0 (Build 10),
-release information, guides and local candidate were accepted on 2026-12-30. V5 and V5.1 are
-accepted, V6 is approved ([results](docs/releases/DISTRIBUTION.md#results-of-v5)).
+V11. Each step needs its own approval; V1 to V6 are done: version 0.12.0 (Build 10), release information, guides, the
+checks on [macOS 26 and 15](docs/releases/DISTRIBUTION.md#results-of-v5) and the [personal
+checks](docs/releases/DISTRIBUTION.md#results-of-v6) were accepted on 2026-12-30. Next is the complete regression (V7).
 
 Findings to clarify. Causes and effects on the app are unconfirmed unless stated; a later passing run alone does not
 close them.
@@ -329,21 +330,13 @@ close them.
   condition for this one test checks an ordinary slider first (V5.1, accepted); check in CI
   ([details](docs/releases/DISTRIBUTION.md#widget-slider-and-synthetic-mouse-a7)).
 
-Checks:
-
-- The final state on macOS 26 and macOS 15, including the build with the CI toolchain. macOS 26 was last checked in part
-  with the path link and the bubble and particle counts; macOS 15 in part with `6c30cae`
-  ([covered](docs/releases/DISTRIBUTION.md#macos-15-checks-already-done)).
-- Open scenes with note gradients in the published 0.11.1 app. So far only the development state before M7 rejected them.
-- Note gradients on the desktop, and their controls with VoiceOver.
-- Raised Music Notes: very fine slanted rims can possibly show a dot pattern, found while examining text, which is lit
-  more finely there. Short personal look in V6, no change as a precaution.
+Checks: the complete regression (V7), the CI run (V8) and the acceptance of its artifact (V9).
 
 Release work, besides the standing [release rules](#releases):
 
-- Compare the statements about completed checks with the results: in the general guide before V7, because the manual is
-  part of the app, in the release information and both READMEs before signing. After the first public update, also the
-  sentence that updates were tested only between development builds.
+- Compare the statements about completed checks with the results of V7 to V9 in the release information and both READMEs
+  before signing. The guides, READMEs and release information match V5 and V6 (2026-12-30). After the first public
+  update, also the sentence that updates were tested only between development builds.
 - **Mandatory for this release:** the first automatic update installation between two published versions, from an
   installed 0.11.1. It was not possible for 0.11.1, because 0.11.0 has no Sparkle (accepted exception).
 - With that update, view the release notes in the update window in German and English, also carried over from 0.11.1.

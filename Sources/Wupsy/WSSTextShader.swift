@@ -106,6 +106,8 @@ enum WSSTextShader {
 
         \(WSSMusicNotesRenderer.reliefMaterial)
 
+        constant float2 textRounding = float2(1.0f, 1.9f);
+
         struct TextLook {
             float4 color;     // premultiplied, without the opacity of the layer
             float contour;    // distance to the contour
@@ -223,9 +225,9 @@ enum WSSTextShader {
                 }
                 ReliefVertex shape = {q + moved - middle, float4(direction, in.turned)};
         #ifdef NOTE_PATTERN
-                faces[i] = reliefFace(shape, seen, 0, pixel, pattern, r);
+                faces[i] = reliefFace(shape, seen, 0, pixel, textRounding, pattern, r);
         #else
-                faces[i] = reliefFace(shape, seen, 0, pixel, r);
+                faces[i] = reliefFace(shape, seen, 0, pixel, textRounding, r);
         #endif
             }
             float spread;

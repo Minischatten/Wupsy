@@ -133,14 +133,15 @@ final class WSSMusicNotesRenderer {
 
         func pipelines(
             surface: Bool, relief: Bool = false, pattern: Bool = false, picture: Bool = false,
-            gradient: Bool = false
+            gradient: Bool = false, edged: Bool = false
         ) throws -> Pipelines {
             let source =
                 (surface ? "#define NOTE_SURFACE 1\n" : "")
                 + (relief ? "#define NOTE_RELIEF 1\n" : "")
                 + (pattern ? "#define NOTE_PATTERN 1\n" : "")
                 + (picture ? "#define NOTE_PICTURE 1\n" : "")
-                + (gradient ? "#define NOTE_GRADIENT 1\n" : "") + Self.shader
+                + (gradient ? "#define NOTE_GRADIENT 1\n" : "")
+                + (edged ? "#define NOTE_EDGES 1\n" : "") + Self.shader
             let library = try device.makeLibrary(source: source, options: nil)
             let render = MTLRenderPipelineDescriptor()
             render.vertexFunction = library.makeFunction(name: "musicNoteQuad")
@@ -168,7 +169,7 @@ final class WSSMusicNotesRenderer {
                     $0,
                     try pipelines(
                         surface: $0.textured, relief: true, pattern: $0.patterned,
-                        picture: $0.pictured, gradient: $0.gradient)
+                        picture: $0.pictured, gradient: $0.gradient, edged: $0.edged)
                 )
             })
         flatGradients = try Dictionary(

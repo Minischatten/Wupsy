@@ -445,9 +445,11 @@ final class WSSReliefPatternRenderingTests: XCTestCase {
                 let raised = try frame(resources([layer(custom())]))
                 let engraved = try frame(resources([layer(custom(form: .engraved))]))
                 let label = "\(symbol) \(profile)"
-                XCTAssertGreaterThan(difference(smooth, raised), 1, label)
-                XCTAssertGreaterThan(difference(smooth, engraved), 1, label)
-                XCTAssertGreaterThan(difference(raised, engraved), 1, label)
+                // The rim stays smooth down to narrow strokes and leaves a smaller face.
+                let least = profile == .rim ? 0.3 : 1
+                XCTAssertGreaterThan(difference(smooth, raised), least, label)
+                XCTAssertGreaterThan(difference(smooth, engraved), least, label)
+                XCTAssertGreaterThan(difference(raised, engraved), least, label)
                 XCTAssertEqual(alpha(raised), alpha(smooth), label)
             }
         }

@@ -63,7 +63,7 @@ extension WSSMusicNotesRenderer {
         for (index, slot) in slots.enumerated() {
             encoder.setFragmentTexture(slot?.field, index: 2 + index)
         }
-        encoder.setFragmentTexture(slots[3]?.crossings, index: 6)
+        encoder.setFragmentTexture(slots[3]?.crossings ?? slots[3]?.edges, index: 6)
         switch pattern?.kind {
         case .hammered: encoder.setFragmentTexture(hammered?.texture, index: 7)
         case .custom:
@@ -141,8 +141,8 @@ extension WSSMusicNotesRenderer {
         """
 
     /// Edges, surroundings and light of any raised shape. Expects `ReliefUniforms` with the six
-    /// vectors below and `ReliefVertex` with `pose`. Text uses it too; the shaders of the notes
-    /// contain it unchanged.
+    /// vectors below and `ReliefVertex` with `pose`. Text uses it too; notes and text only differ
+    /// in where thin strokes become round.
     static let reliefMaterial = """
         #ifdef NOTE_PATTERN
         \(WSSReliefPattern.shader)
@@ -258,8 +258,13 @@ extension WSSMusicNotesRenderer {
             float hollow;    // 1 is not shaded by the shape itself
         };
 
-        // Normal of the note at one place of its field.
+        // Normal of the note at one place of its field. A stroke becomes round where its half
+        // width, in edge widths, falls through `rounding` from the upper to the lower value.
         ReliefFace reliefFace(ReliefVertex in, float4 field, float covered, float pixel,
+                              float2 rounding,
+        #ifdef NOTE_EDGES
+                              float known,  // exact half stroke width, or 0
+        #endif
         #ifdef NOTE_PATTERN
                               ReliefPattern pattern,
         #endif
@@ -273,6 +278,9 @@ extension WSSMusicNotesRenderer {
                                field.y * field.y / max(2 * depth, 1e-4f) + depth * 0.5f,
                                smoothstep(2e-3f, 1e-2f, depth));
             radius = max(max(radius, inward), 1e-3f) + outline;
+        #ifdef NOTE_EDGES
+            if (known > 0) radius = known + outline;
+        #endif
             depth = max(outline - distance, 0.0f);
             int profile = int(r.edge.x);
             float width = r.edge.y;
@@ -287,7 +295,7 @@ extension WSSMusicNotesRenderer {
                 slope = mix(slope, rod, smoothstep(0.75f, 1.15f, width / radius));
             } else {
                 // Strokes too thin for the profile become round, which calms their light.
-                float room = smoothstep(1.0f, 1.9f, radius / width);
+                float room = smoothstep(rounding.x, rounding.y, radius / width);
                 slope = mix(rod, slope, room);
                 if (profile == 2) {
                     float w = min(width, radius * 0.72f);
@@ -302,7 +310,7 @@ extension WSSMusicNotesRenderer {
                 // The raised rim stays smooth.
                 float w = min(width, radius * 0.72f);
                 inside = mix(inside, smoothstep(0.92f * w, 1.25f * w, depth),
-                             smoothstep(1.0f, 1.9f, radius / width));
+                             smoothstep(rounding.x, rounding.y, radius / width));
             }
             // Strokes narrower than one cell stay smooth.
             if (pattern.cell > 0) inside *= smoothstep(0.55f, 1.1f, 2 * radius / pattern.cell);
@@ -326,6 +334,14 @@ extension WSSMusicNotesRenderer {
 
     /// Draws a note from its fields.
     static let reliefShading = """
+        // Notes keep a bevel or rim down to narrow strokes, so it runs evenly along stems.
+        constant float2 noteRounding = float2(0.45f, 0.8f);
+        #ifdef NOTE_EDGES
+        #define NOTE_ROUNDING(known) noteRounding, known
+        #else
+        #define NOTE_ROUNDING(known) noteRounding
+        #endif
+
         float4 shadeRelief(ReliefVertex in, float3 color, float opacity,
                            constant ReliefUniforms &r, ReliefTextures fields
         #ifdef NOTE_SURFACE
@@ -347,6 +363,9 @@ extension WSSMusicNotesRenderer {
             float otherCovered = 0;
             float outline = r.edge.w;
             float pixel = min(length(px), length(py));
+        #ifdef NOTE_EDGES
+            bool mixed = false;  // near the edge of the upper stroke at a crossing
+        #endif
             if (separated) {
                 float4 crossing = fields.crossing(uv, dx, dy);
                 contour = crossing.x * 0.5f;
@@ -355,6 +374,9 @@ extension WSSMusicNotesRenderer {
                 // notes read each stroke from its own side and blend them over one pixel.
                 float texel = 1.5f / 512.0f;
                 float edge = crossing.z * 0.5f;
+        #ifdef NOTE_EDGES
+                mixed = abs(edge) < 0.7f * max(texel, pixel) + 0.5f * pixel;
+        #endif
                 if (pixel < texel && abs(edge) < 2 * texel) {
                     float2 step = texel / tile.zw;
                     float2 g = float2(
@@ -420,6 +442,17 @@ extension WSSMusicNotesRenderer {
                 shadow = (1 - smoothstep(-w, w, d - outline)) * r.shadow.w * masked;
             }
             if (alpha <= 0 && shadow <= 0) return float4(0);
+        #ifdef NOTE_EDGES
+            // The clef with joined strokes has its distance and stroke width without the small
+            // unevenness of the field, which bevels and rims would show as waves and dots.
+            bool joined = in.symbol == 3 && !separated;
+            float known = 0;
+            if (joined) {
+                float2 exact = fields.crossing(uv, dx, dy).xy * 0.5f;
+                field.x = exact.x;
+                known = exact.y;
+            }
+        #endif
 
         #ifdef NOTE_PATTERN
             ReliefPattern pattern;
@@ -436,21 +469,71 @@ extension WSSMusicNotesRenderer {
                 pattern = reliefPattern(q, px, py, r.pattern, r.patternAxis, fields.tile);
             }
         #endif
-            ReliefFace face = reliefFace(in, field, covered, pixel, pattern, r);
+            ReliefFace face = reliefFace(in, field, covered, pixel,
+                                         NOTE_ROUNDING(known), pattern, r);
         #else
-            ReliefFace face = reliefFace(in, field, covered, pixel, r);
+            ReliefFace face = reliefFace(in, field, covered, pixel,
+                                         NOTE_ROUNDING(known), r);
         #endif
             float c = in.pose.x, s = in.pose.y;
             float2 place = float2(q.x * in.pose.z, q.y);
             place = float2(c * place.x - s * place.y, s * place.x + c * place.y);
             float3 nx = dfdx(face.normal), ny = dfdy(face.normal);
             float spread = min(0.35f * (dot(nx, nx) + dot(ny, ny)), 0.30f);
+        #ifdef NOTE_EDGES
+            float3 lit;
+            // On a bevel or rim differences between pixels, which only exist in blocks of two,
+            // turn slanted edges into dashes. Four looks within the pixel give a steady light
+            // and its spread. Beyond the edge the face is even and needs no more than one.
+            float edgeEnd = r.edge.y * 1.12f + 2 * pixel;
+            if (!mixed && alpha > 0 && outline - field.x < edgeEnd) {
+                constexpr float2 grid[4] = {{-0.125f, -0.375f}, {0.375f, -0.125f},
+                                            {0.125f, 0.375f}, {-0.375f, 0.125f}};
+                ReliefFace faces[4];
+                float3 mean = 0;
+                for (int i = 0; i < 4; i++) {
+                    float2 moved = px * grid[i].x + py * grid[i].y;
+                    float4 seen = fields.sample(in.symbol, uv + moved / tile.zw, dx * 0.5f,
+                                                dy * 0.5f);
+                    if (joined) {
+                        float2 exact = fields.crossing(uv + moved / tile.zw, dx * 0.5f,
+                                                       dy * 0.5f).xy * 0.5f;
+                        seen.x = exact.x;
+                        known = exact.y;
+                    }
+        #ifdef NOTE_PATTERN
+                    faces[i] = reliefFace(in, seen, covered, pixel,
+                                          NOTE_ROUNDING(known), pattern, r);
+        #else
+                    faces[i] = reliefFace(in, seen, covered, pixel,
+                                          NOTE_ROUNDING(known), r);
+        #endif
+                    mean += faces[i].normal * 0.25f;
+                }
+                spread = 0;
+                for (int i = 0; i < 4; i++) {
+                    float3 d = faces[i].normal - mean;
+                    spread += dot(d, d) * 0.28f;
+                }
+                spread = min(spread, 0.30f);
+                lit = 0;
+                for (int i = 0; i < 4; i++) {
+                    lit += litMaterial(faces[i].normal, place, color, faces[i].hollow, spread, r)
+                        * 0.25f;
+                }
+            } else {
+                lit = litMaterial(face.normal, place, color, face.hollow, spread, r);
+            }
+        #else
             float3 lit = litMaterial(face.normal, place, color, face.hollow, spread, r);
+        #endif
             if (other > 0.01f) {
         #ifdef NOTE_PATTERN
-                face = reliefFace(in, otherField, otherCovered, pixel, pattern, r);
+                face = reliefFace(in, otherField, otherCovered, pixel,
+                                  NOTE_ROUNDING(0), pattern, r);
         #else
-                face = reliefFace(in, otherField, otherCovered, pixel, r);
+                face = reliefFace(in, otherField, otherCovered, pixel,
+                                  NOTE_ROUNDING(0), r);
         #endif
                 lit = mix(lit, litMaterial(face.normal, place, color, face.hollow, spread, r),
                           other);

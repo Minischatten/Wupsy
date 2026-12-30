@@ -33,7 +33,7 @@ The technical documents for developers are separate and are not needed to use Wu
 
 ## Install and update
 
-**Requirements.** Wupsy runs on Macs with **Apple silicon** and targets **macOS 14 or later**. It has been tested on macOS 26 and 27. Selected workflows, including update installation and automatic drafts, were also tested with development builds in a macOS 15 virtual machine. Update installation has so far been tested only between development builds. This does not confirm performance or output on physical displays. macOS 14 remains untested in practice. Intel Macs are not supported.
+**Requirements.** Wupsy runs on Macs with **Apple silicon** and targets **macOS 14 or later**. It has been tested on one physical Mac, with an M4 Max chip and macOS 27, and in virtual machines with macOS 26 and macOS 15. On macOS 15, selected workflows were tested with development builds, including update installation and automatic drafts. Update installation has so far been tested only between development builds. Virtual machines do not confirm performance or output on physical displays. macOS 14 remains untested in practice. Intel Macs are not supported.
 
 **Performance.** How smoothly a wallpaper plays depends on the resolution, the refresh rate, the number of layers and the complexity of the effects. Not every scene runs at the highest quality and full frame rate on every supported Mac. Performance has not been compared across Mac models, so there is no recommendation for particular devices. If a scene does not run smoothly, choose a lower [quality profile, resolution or frame rate](#quality-resolution-and-frame-rate) or simplify the scene.
 

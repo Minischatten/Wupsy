@@ -179,8 +179,10 @@ final class WSSMusicNotesReliefRenderingTests: XCTestCase {
             assets: WSSStaticTests.Assets(values: [:]), device: WSSStaticTests().device())
     }
 
-    private func frame(_ r: WSSStaticResources, _ time: Double = 0) throws -> [UInt8] {
-        let target = try WSSRippleChainTests().target(r.device, width: 128, height: 128)
+    private func frame(
+        _ r: WSSStaticResources, _ time: Double = 0, side: Int = 128
+    ) throws -> [UInt8] {
+        let target = try WSSRippleChainTests().target(r.device, width: side, height: side)
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = target
         pass.colorAttachments[0].loadAction = .clear
@@ -188,14 +190,39 @@ final class WSSMusicNotesReliefRenderingTests: XCTestCase {
         pass.colorAttachments[0].storeAction = .store
         let command = try XCTUnwrap(r.queue.makeCommandBuffer())
         try r.encode(
-            command: command, descriptor: pass, size: CGSize(width: 128, height: 128), time: time)
+            command: command, descriptor: pass, size: CGSize(width: side, height: side), time: time)
         command.commit()
         command.waitUntilCompleted()
         XCTAssertEqual(command.status, .completed)
-        var data = [UInt8](repeating: 0, count: 128 * 128 * 4)
+        var data = [UInt8](repeating: 0, count: side * side * 4)
         target.getBytes(
-            &data, bytesPerRow: 512, from: MTLRegionMake2D(0, 0, 128, 128), mipmapLevel: 0)
+            &data, bytesPerRow: side * 4, from: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0)
         return data
+    }
+
+    /// Root mean square difference to the same note drawn four times finer and averaged, over
+    /// places that are fully covered.
+    private func roughness(_ layer: WSSMusicNotesLayer, side: Int) throws -> Double {
+        let r = try resources([layer])
+        let plain = try frame(r, side: side)
+        let fine = try frame(r, side: side * 4)
+        var sum = 0.0
+        var count = 0.0
+        for y in 0..<side {
+            for x in 0..<side where plain[(y * side + x) * 4 + 3] == 255 {
+                var mean = 0.0
+                for dy in 0..<4 {
+                    for dx in 0..<4 {
+                        mean += Double(fine[((y * 4 + dy) * side * 4 + x * 4 + dx) * 4]) / 16
+                    }
+                }
+                let d = Double(plain[(y * side + x) * 4]) - mean
+                sum += d * d
+                count += 1
+            }
+        }
+        XCTAssertGreaterThan(count, 1000)
+        return (sum / count).squareRoot()
     }
 
     func testDisabledReliefDrawsAndPreparesTheFlatNote() throws {
@@ -235,6 +262,119 @@ final class WSSMusicNotesReliefRenderingTests: XCTestCase {
         let values = Set(pixels.filter { raised[$0 + 3] == 255 }.map { raised[$0] })
         XCTAssertGreaterThan(values.count, 40)
         XCTAssertTrue(pixels.allSatisfy { raised[$0] <= raised[$0 + 3] })
+    }
+
+    /// Slanted bevels and rims are drawn evenly, without dashes from differences between pixels.
+    func testSlantedBevelsAndRimsAreSteady() throws {
+        // With one look per pixel the values were 11.6, 12.5, 11.6, 8.9 and 6.0.
+        for (profile, width, limit) in [
+            (Relief.Profile.rim, 0.01, 8.0), (.rim, 0.02, 8), (.rim, 0.03, 7.5), (.rim, 0.045, 7),
+            (.bevel, 0.03, 4),
+        ] {
+            var layer = note()
+            layer.freeSymbol?.symbol = .double
+            layer.relief?.profile = profile
+            layer.relief?.width = width
+            XCTAssertLessThan(try roughness(layer, side: 512), limit, "\(profile) \(width)")
+        }
+        // The clef with separated strokes: 21.6 with one look, now 13.2.
+        var clef = note()
+        clef.freeSymbol?.symbol = .trebleClef
+        clef.relief?.profile = .rim
+        clef.relief?.width = 0.015
+        XCTAssertLessThan(try roughness(clef, side: 512), 16)
+    }
+
+    /// Bevels and rims run evenly along the strokes of the clef with joined strokes. Their light
+    /// must not break up into waves and dots at any width.
+    func testJoinedClefKeepsEvenEdges() throws {
+        // With distance and stroke width from the mask the largest value was 20.1, now it is
+        // 6.4. At the default widths of 4.5 and 3 percent they were 9.4 and 4.3.
+        let contour = try XCTUnwrap(WSSMusicNotesContour.load()[.trebleClef])
+        let stroke = try XCTUnwrap((contour.strokes ?? []).compactMap(WSSReliefStroke.init).first)
+        // Away from crossings: the thin upright stroke and the wide outer turn.
+        let stretches = [(0.61, 0.70, 0.28, 0.33), (0.50, 0.68, 0.05, 0.10)].map { area in
+            stroke.points.filter {
+                (area.0...area.1).contains(Double($0.y)) && (area.2...area.3).contains(Double($0.x))
+            }
+        }
+        for profile in [Relief.Profile.rim, .bevel] {
+            for width in [0.01, 0.015, 0.02, 0.03, 0.035, 0.045] {
+                var layer = note()
+                layer.freeSymbol?.symbol = .trebleClef
+                layer.relief?.clef = .joined
+                layer.relief?.profile = profile
+                layer.relief?.width = width
+                let image = try frame(resources([layer]), side: 2048)
+                for (name, stretch) in zip(["thin", "wide"], stretches) {
+                    let worst = unevenness(image, along: stretch)
+                    XCTAssertLessThan(worst, width == 0.045 ? 4 : 8, "\(profile) \(width) \(name)")
+                }
+            }
+        }
+    }
+
+    /// The largest deviation from a short mean along lines beside the middle of a stroke, in a
+    /// picture of 2048 pixels.
+    private func unevenness(_ image: [UInt8], along points: [SIMD4<Float>]) -> Double {
+        func light(_ x: Double, _ y: Double) -> Double {
+            // Between the pixels around a place in motif units.
+            let px = (x - 0.25) * 1600 + 1023.5
+            let py = (y - 0.5) * 1600 + 1023.5
+            let (x0, y0) = (Int(px), Int(py))
+            let (fx, fy) = (px - Double(x0), py - Double(y0))
+            func at(_ x: Int, _ y: Int) -> Double { Double(image[(y * 2048 + x) * 4]) }
+            return (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy)
+                + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy
+        }
+        var worst = 0.0
+        // From the middle to three quarters of the half width on both sides.
+        for offset in stride(from: -0.75, through: 0.75, by: 0.075) {
+            var line: [Double] = []
+            for (a, b) in zip(points, points.dropFirst()) {
+                let e = SIMD2(Double(b.x - a.x), Double(b.y - a.y))
+                let length = (e.x * e.x + e.y * e.y).squareRoot()
+                let steps = max(Int((length / 0.00135).rounded()), 1)
+                for i in 0..<steps {
+                    let t = Double(i) / Double(steps)
+                    let side = offset * (Double(a.z) + Double(b.z - a.z) * t) / length
+                    line.append(
+                        light(
+                            Double(a.x) + e.x * t - e.y * side, Double(a.y) + e.y * t + e.x * side))
+                }
+            }
+            XCTAssertGreaterThan(line.count, 50)
+            var sum = 0.0
+            for i in 4..<(line.count - 4) {
+                let d = line[i] - line[(i - 4)...(i + 4)].reduce(0, +) / 9
+                sum += d * d
+            }
+            worst = max(worst, (sum / Double(line.count - 8)).squareRoot())
+        }
+        return worst
+    }
+
+    /// The exact values follow the strokes: half the width on their center line, the distance to
+    /// the common contour, and no contour where strokes meet.
+    func testJoinedClefEdgesFollowTheStrokes() throws {
+        let contour = try XCTUnwrap(WSSMusicNotesContour.load()[.trebleClef])
+        let lines = (contour.strokes ?? []).compactMap(WSSReliefStroke.init)
+        let dot = try XCTUnwrap(contour.ellipses?.first)
+        let center = SIMD2(Float(dot.x), Float(dot.y))
+        let edges = WSSReliefEdges(lines: lines, dots: [SIMD3(center, Float(dot.a))])
+        // A stroke away from others, its side and the ground beside it.
+        let across = SIMD2<Float>(0.971, -0.24)
+        for (offset, distance) in [(Float(0), Float(-0.016)), (0.008, -0.008), (0.026, 0.01)] {
+            let value = edges.values(SIMD2(0.303, 0.6585) + across * offset)
+            XCTAssertEqual(value.x, distance, accuracy: 0.001)
+            // The wider strokes nearby count a little.
+            XCTAssertEqual(value.y, 0.016, accuracy: 0.002)
+        }
+        let middle = edges.values(center)
+        XCTAssertEqual(middle.x, -Float(dot.a), accuracy: 0.002)
+        XCTAssertEqual(middle.y, Float(dot.a), accuracy: 0.004)
+        // Where the strokes cross, the contour is farther away than half of either width.
+        XCTAssertLessThan(edges.values(SIMD2(0.252, 0.331)).x, -0.02)
     }
 
     /// The bright side stays towards the light when the note turns.

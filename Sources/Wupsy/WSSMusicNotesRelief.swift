@@ -191,7 +191,8 @@ extension WSSMusicNotesLayer {
     var reliefVariant: WSSMusicNotesReliefDemand.Variant {
         .init(
             textured: activeSurface != nil, patterned: activePattern != nil,
-            pictured: activePattern?.kind == .custom, gradient: activeGradient != nil)
+            pictured: activePattern?.kind == .custom, gradient: activeGradient != nil,
+            edged: activeRelief.map { $0.profile != .round } ?? false)
     }
 
     var activeGradient: WSSColorGradient? {
@@ -209,11 +210,12 @@ extension WSSMusicNotesLayer {
 /// What raised notes and gradients of a scene need prepared. Without either it is empty.
 struct WSSMusicNotesReliefDemand: Equatable {
     var motifs: Set<WSSMusicNotesMotif> = []
-    /// Images, patterns, patterns from a picture and gradients need their own shaders. Text
-    /// draws gradients without one.
+    /// Images, patterns, patterns from a picture, gradients and the edges of bevels and rims need
+    /// their own shaders. Text draws gradients and edges without one.
     struct Variant: Hashable {
         var textured, patterned, pictured: Bool
         var gradient = false
+        var edged = false
     }
     var variants: Set<Variant> = []
     /// Flat notes with a gradient, without and with an image.
@@ -231,7 +233,12 @@ struct WSSMusicNotesReliefDemand: Equatable {
                 continue
             }
             motifs.formUnion(layer.reliefMotifs)
-            variants.insert(layer.reliefVariant)
+            // Another edge profile in the editor finds its shader ready.
+            for edged in [false, true] {
+                var variant = layer.reliefVariant
+                variant.edged = edged
+                variants.insert(variant)
+            }
             let pattern = layer.activePattern
             hammered = hammered || pattern?.kind == .hammered
             if pattern?.kind == .custom, let image = pattern?.picture?.image {

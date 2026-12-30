@@ -124,6 +124,107 @@ struct WSSMusicNotesContour: Decodable {
     }
 }
 
+/// Distance to the contour and half stroke width of joined strokes and round dots, straight from
+/// their geometry. The estimates from a mask are a little uneven, which narrow bevels and rims
+/// would show as waves and dots. Only those use it, everything else keeps the field.
+struct WSSReliefEdges {
+    /// How gently the width passes from one stroke to another where they meet.
+    private static let blend: Float = 0.02
+    private static let reach = 8 * blend
+
+    private struct Group {
+        var center: SIMD2<Float>
+        var radius: Float
+        var parts: Range<Int>
+    }
+
+    private let lines: [WSSReliefStroke]
+    /// Center and radius.
+    private let dots: [SIMD3<Float>]
+    /// The contour as short sections: start and end.
+    private var contour: [SIMD4<Float>] = []
+    private var groups: [Group] = []
+
+    init(lines: [WSSReliefStroke], dots: [SIMD3<Float>]) {
+        self.lines = lines
+        self.dots = dots
+        var sides = lines.flatMap(\.sides)
+        for dot in dots {
+            sides.append(
+                (0...256).map {
+                    let angle = Float($0) / 256 * 2 * .pi
+                    return SIMD2(dot.x, dot.y) + SIMD2(cos(angle), sin(angle)) * dot.z
+                })
+        }
+        // Parts of one shape within another one are no contour.
+        for side in sides {
+            let outer = side.map { shape($0) > -3e-4 }
+            for i in 1..<side.count where outer[i - 1] && outer[i] {
+                contour.append(SIMD4(lowHalf: side[i - 1], highHalf: side[i]))
+            }
+        }
+        for start in stride(from: 0, to: contour.count, by: 32) {
+            let parts = start..<min(start + 32, contour.count)
+            let middle = contour[parts.lowerBound + parts.count / 2].lowHalf
+            let radius = contour[parts].map {
+                max(simd_distance(middle, $0.lowHalf), simd_distance(middle, $0.highHalf))
+            }.max()!
+            groups.append(Group(center: middle, radius: radius, parts: parts))
+        }
+    }
+
+    /// Negative inside, exact outside.
+    private func shape(_ p: SIMD2<Float>) -> Float {
+        var result = Float.greatestFiniteMagnitude
+        for line in lines { result = min(result, line.distance(p)) }
+        for dot in dots { result = min(result, simd_distance(p, SIMD2(dot.x, dot.y)) - dot.z) }
+        return result
+    }
+
+    /// Distance to the contour, negative inside, and half stroke width.
+    func values(_ p: SIMD2<Float>) -> SIMD2<Float> {
+        let outside = shape(p)
+        var distance = outside
+        if outside < 0 {
+            var nearest = Float.greatestFiniteMagnitude
+            for group in groups where simd_distance(p, group.center) - group.radius < nearest {
+                for part in contour[group.parts] {
+                    let e = part.highHalf - part.lowHalf
+                    let w = p - part.lowHalf
+                    let t = simd_clamp(simd_dot(w, e) / max(simd_dot(e, e), 1e-14), 0, 1)
+                    nearest = min(nearest, simd_length(w - e * t))
+                }
+            }
+            distance = -nearest
+        }
+        var sum: Float = 0
+        var weight: Float = 0
+        for line in lines {
+            line.widths(p, from: outside, blend: Self.blend, reach: Self.reach, &sum, &weight)
+        }
+        for dot in dots {
+            let d = simd_distance(p, SIMD2(dot.x, dot.y)) - dot.z
+            let w = exp((outside - d) / Self.blend) * 4 * Self.blend
+            sum += w * dot.z
+            weight += w
+        }
+        return SIMD2(distance, sum / max(weight, 1e-12))
+    }
+
+    func texels(origin: SIMD2<Float>, width: Int, height: Int, scale: Int) -> [SIMD4<Int16>] {
+        let unit = 1 / Float(scale)
+        var result = [SIMD4<Int16>](repeating: .zero, count: width * height)
+        WSSMusicNotesContour.rows(of: &result, width: width, height: height) { row, y in
+            for x in 0..<width {
+                let value = values(SIMD2(Float(x) + 0.5, Float(y) + 0.5) * unit + origin)
+                row[x] = SIMD4(
+                    WSSReliefField.encoded(value.x), WSSReliefField.encoded(value.y), 0, 0)
+            }
+        }
+        return result
+    }
+}
+
 /// A smooth line through its points with changing width and level.
 struct WSSReliefStroke {
     private static let parts = 48
@@ -208,6 +309,50 @@ struct WSSReliefStroke {
             }
         }
         return result
+    }
+
+    /// Both sides with the round ends, as points in order.
+    fileprivate var sides: [[SIMD2<Float>]] {
+        var left: [SIMD2<Float>] = []
+        var right: [SIMD2<Float>] = []
+        for i in points.indices {
+            let a = points[max(i - 1, 0)]
+            let b = points[min(i + 1, points.count - 1)]
+            let e = b.lowHalf - a.lowHalf
+            let length = max(simd_length(e), 1e-6)
+            let along = e / length
+            let across = SIMD2(-along.y, along.x)
+            // Where the width changes the contour is not parallel to the center line.
+            let growth = simd_clamp((b.z - a.z) / length, -0.9, 0.9)
+            let rest = (1 - growth * growth).squareRoot()
+            let p = points[i]
+            left.append(p.lowHalf + p.z * (across * rest - along * growth))
+            right.append(p.lowHalf - p.z * (across * rest + along * growth))
+        }
+        func circle(_ p: SIMD4<Float>) -> [SIMD2<Float>] {
+            (0...96).map {
+                let angle = Float($0) / 96 * 2 * .pi
+                return p.lowHalf + SIMD2(cos(angle), sin(angle)) * p.z
+            }
+        }
+        return [left, right, circle(points[0]), circle(points[points.count - 1])]
+    }
+
+    /// Adds the half widths near a point, weighted by closeness and length.
+    fileprivate func widths(
+        _ p: SIMD2<Float>, from nearest: Float, blend: Float, reach: Float, _ sum: inout Float,
+        _ weight: inout Float
+    ) {
+        for k in circles.indices where gap(p, k) < nearest + reach {
+            for i in (k * Self.parts)..<((k + 1) * Self.parts) {
+                let h = hit(p, i)
+                guard h.distance < nearest + reach else { continue }
+                let length = simd_distance(points[i].lowHalf, points[i + 1].lowHalf)
+                let w = exp((nearest - h.distance) / blend) * length
+                sum += w * h.radius
+                weight += w
+            }
+        }
     }
 
     /// The field with separate strokes at crossings: the upper one counts, the lower one is
@@ -298,10 +443,14 @@ final class WSSMusicNotesPreparedMotif {
 
     let field: MTLTexture
     let crossings: MTLTexture?
+    /// Exact distance and stroke width for bevels and rims of the clef with joined strokes.
+    let edges: MTLTexture?
     /// The motif itself and the part the textures cover, as x, y, width and height.
     let bounds, tile: SIMD4<Float>
 
-    var textureBytes: Int { field.allocatedSize + (crossings?.allocatedSize ?? 0) }
+    var textureBytes: Int {
+        field.allocatedSize + (crossings?.allocatedSize ?? 0) + (edges?.allocatedSize ?? 0)
+    }
 
     private struct Entry: Hashable {
         let device: UInt64
@@ -379,6 +528,17 @@ final class WSSMusicNotesPreparedMotif {
             result.texels, width: width, height: height, device: device)
         crossings = try result.crossings.map {
             try WSSReliefField.texture($0, width: width, height: height, device: device)
+        }
+        if contour.motif == .trebleClef {
+            let dots = (contour.ellipses ?? []).map {
+                SIMD3(Float($0.x), Float($0.y), Float(min($0.a, $0.b)))
+            }
+            edges = try WSSReliefField.texture(
+                WSSReliefEdges(lines: lines, dots: dots).texels(
+                    origin: origin, width: width, height: height, scale: scale),
+                width: width, height: height, device: device)
+        } else {
+            edges = nil
         }
     }
 }
