@@ -367,6 +367,7 @@ import XCTest
                     abs(focusFrame.midX - slider.midX) < 3 && abs(focusFrame.midY - slider.midY) < 3
                         && abs(focusFrame.width - slider.width) < 6,
                     "Tab reached \(type(of: focus)) \(focusFrame), slider \(slider)")
+                let log = RuntimeWarningLog()
                 editor.document.undoManager.removeAllActions()
                 var position = editor.position(of: editor.speed)
                 var before = editor.speed
@@ -386,6 +387,236 @@ import XCTest
                 XCTAssertEqual(editor.speed, before)
                 editor.document.undoManager.redo()
                 XCTAssertEqual(editor.speed, end)
+                XCTAssertEqual(try log.warnings(), [])
+            }
+        }
+    }
+
+    // MARK: Arrow keys without a pause
+
+    private func number(
+        _ editor: Editor, titled title: String
+    ) throws -> NSTextField {
+        @MainActor func fields(_ view: NSView) -> [NSTextField] {
+            if let field = view as? NSTextField,
+                field.delegate is WSSParameterTextField.Coordinator
+            {
+                return [field]
+            }
+            return view.subviews.flatMap(fields)
+        }
+        return try XCTUnwrap(
+            fields(editor.window.contentView!).first {
+                $0.accessibilityLabel()?.hasPrefix(title) == true
+            }, title)
+    }
+
+    private func press(
+        _ code: UInt16, _ character: String, _ window: NSWindow, isRepeat: Bool = false
+    ) throws {
+        window.sendEvent(
+            try XCTUnwrap(
+                NSEvent.keyEvent(
+                    with: .keyDown, location: .zero,
+                    modifierFlags: code == 48 ? [] : [.numericPad, .function],
+                    timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, characters: character,
+                    charactersIgnoringModifiers: character, isARepeat: isRepeat, keyCode: code)))
+    }
+    private func arrow(_ up: Bool, _ window: NSWindow, isRepeat: Bool = false) throws {
+        try press(up ? 124 : 123, up ? "\u{f703}" : "\u{f702}", window, isRepeat: isRepeat)
+    }
+
+    /// Tab reaches the slider from its number field, as in `testArrowKeysMoveOneStep`.
+    private func focusSlider(_ editor: Editor, _ title: String) async throws -> NSTextField {
+        let field = try number(editor, titled: title)
+        XCTAssertTrue(editor.window.makeFirstResponder(field))
+        try press(48, "\t", editor.window)
+        try await settle()
+        XCTAssertFalse(editor.window.firstResponder is NSText, title)
+        editor.document.undoManager.removeAllActions()
+        return field
+    }
+
+    private func answerForKeys() throws {
+        enableEnhancedUserInterface()
+        try answerTrue(NSApplication.self, "isActive")
+        try answerTrue(NSApplication.self, "isFullKeyboardAccessEnabled")
+        try answerTrue(NSWindow.self, "isKeyWindow")
+        try answerTrue(NSWindow.self, "_allowsAnyValidResponder")
+    }
+
+    /// Every key that the slider takes is one step, also when the next key is there before the
+    /// inspector is drawn again. The model has the step when the event is handled, and nothing
+    /// is published during a view update.
+    func testEveryArrowKeyIsOneStepWithoutAPause() async throws {
+        try answerForKeys()
+        for kind in Kind.allCases {
+            try await withEditor(kind) { editor in
+                try editor.setSpeed(2)
+                try await settle()
+                let field = try await focusSlider(editor, editor.speedTitle)
+                let log = RuntimeWarningLog()
+                let manager = editor.document.undoManager
+                let original = editor.speed
+                var position = editor.position(of: original)
+                let sequences: [[Bool]] = [
+                    Array(repeating: true, count: 40), Array(repeating: false, count: 25),
+                    [true, false, true, true, false, false, true, false, true, true],
+                ]
+                for (index, steps) in sequences.enumerated() {
+                    for (number, up) in steps.enumerated() {
+                        position = WSSFineSliderPosition.stepped(position, up: up)
+                        // The second sequence is a held key.
+                        try arrow(up, editor.window, isRepeat: index == 1 && number > 0)
+                        XCTAssertEqual(
+                            editor.speed, editor.speed(at: position), accuracy: 1e-5,
+                            "\(kind) sequence \(index) key \(number)")
+                    }
+                    try await settle()
+                    XCTAssertEqual(editor.speed, editor.speed(at: position), accuracy: 1e-5)
+                    XCTAssertEqual(
+                        try shownPosition(editor), editor.position(of: editor.speed), accuracy: 1e-6
+                    )
+                    let coordinator = try XCTUnwrap(
+                        field.delegate as? WSSParameterTextField.Coordinator)
+                    XCTAssertFalse(coordinator.hasDraft(in: field))
+                    XCTAssertEqual(
+                        Double(coordinator.parent.value), editor.speed, accuracy: 1e-5)
+                }
+                let end = editor.speed
+                while manager.canUndo { manager.undo() }
+                XCTAssertEqual(editor.speed, original)
+                while manager.canRedo { manager.redo() }
+                XCTAssertEqual(editor.speed, end)
+                XCTAssertEqual(try log.warnings(), [])
+            }
+        }
+    }
+
+    /// A key directly after Undo starts at the restored value, and keys at a limit change nothing.
+    func testArrowKeysStartAtTheCurrentValueAndStopAtBothLimits() async throws {
+        try answerForKeys()
+        for kind in Kind.allCases {
+            try await withEditor(kind) { editor in
+                try editor.setSpeed(2)
+                try await settle()
+                _ = try await focusSlider(editor, editor.speedTitle)
+                let log = RuntimeWarningLog()
+                let manager = editor.document.undoManager
+                let original = editor.speed
+                for _ in 0..<5 { try arrow(true, editor.window) }
+                while manager.canUndo { manager.undo() }
+                XCTAssertEqual(editor.speed, original)
+                try arrow(true, editor.window)
+                XCTAssertEqual(
+                    editor.speed,
+                    editor.speed(
+                        at: WSSFineSliderPosition.stepped(editor.position(of: original), up: true)),
+                    accuracy: 1e-5)
+                for up in [true, false] {
+                    try editor.setSpeed(editor.speed(at: up ? 0.998 : 0.002))
+                    for _ in 0..<5 { try arrow(up, editor.window) }
+                    XCTAssertEqual(editor.speed, up ? editor.maximum : 0, accuracy: 1e-5)
+                    // Keys beyond the limit are not saved up.
+                    try arrow(!up, editor.window)
+                    XCTAssertEqual(
+                        editor.speed, editor.speed(at: up ? 0.999 : 0.001), accuracy: 1e-5)
+                }
+                XCTAssertEqual(try log.warnings(), [])
+            }
+        }
+    }
+
+    /// Nothing is left to do after the event, so a later focus, layer or document never changes.
+    func testArrowKeysChangeNothingAfterAFocusChangeOrClosing() async throws {
+        try answerForKeys()
+        for kind in Kind.allCases {
+            try await withEditor(kind) { editor in
+                let document = editor.document
+                try editor.setSpeed(2)
+                try await settle()
+                let field = try await focusSlider(editor, editor.speedTitle)
+                let log = RuntimeWarningLog()
+                var position = editor.position(of: editor.speed)
+                for _ in 0..<3 {
+                    position = WSSFineSliderPosition.stepped(position, up: true)
+                    try arrow(true, editor.window)
+                }
+                XCTAssertTrue(editor.window.makeFirstResponder(field))
+                XCTAssertEqual(editor.speed, editor.speed(at: position), accuracy: 1e-5)
+                var model = document.state.workingModel
+                try await settle()
+                XCTAssertEqual(document.state.workingModel, model)
+
+                _ = try await focusSlider(editor, editor.speedTitle)
+                try arrow(true, editor.window)
+                model = document.state.workingModel
+                // The slider is gone before the next key.
+                document.select(nil)
+                try arrow(true, editor.window)
+                try await settle()
+                XCTAssertEqual(document.state.workingModel, model)
+
+                document.select(.layer(editor.layer))
+                try await settle()
+                _ = try await focusSlider(editor, editor.speedTitle)
+                try arrow(true, editor.window)
+                XCTAssertNotEqual(document.state.workingModel, model)
+                model = document.state.workingModel
+                document.close()
+                try arrow(true, editor.window)
+                try await settle()
+                XCTAssertEqual(document.state.workingModel, model)
+                XCTAssertEqual(try log.warnings(), [])
+            }
+        }
+    }
+
+    /// The other inspectors with this slider, among them values that are rounded: keys without a
+    /// pause have to end where the same keys end with a pause.
+    func testFastArrowKeysMatchSlowOnesInTheOtherInspectors() async throws {
+        try answerForKeys()
+        let layers: [(WSSLayerAddition, [String])] = [
+            (.bubbles, [WSSBubblesText.text("slots"), WSSBubblesText.text("opacity")]),
+            (.particles, [WSSParticlesText.text("radius")]),
+            (.text, [WSSTextParameter.tracking.title]),
+        ]
+        for (addition, titles) in layers {
+            try await withEditor(.fog) { editor in
+                let document = editor.document
+                try document.addLayerFromMenu(addition)
+                if addition == .particles {
+                    try document.changeParticles(try XCTUnwrap(document.selection?.layer), name: "")
+                    { $0.source = .point(center: SIMD2(100, 100), radius: 24) }
+                }
+                try await settle()
+                await document.waitForPreview()
+                for title in titles {
+                    _ = try await focusSlider(editor, title)
+                    let log = RuntimeWarningLog()
+                    let manager = document.undoManager
+                    let original = document.state.workingModel
+                    let steps = Array(repeating: true, count: 9) + [false, false, true, false]
+                    for up in steps {
+                        try arrow(up, editor.window)
+                        try await Task.sleep(for: .milliseconds(120))
+                    }
+                    let slow = document.state.workingModel
+                    XCTAssertNotEqual(slow, original, title)
+                    XCTAssertTrue(document.finishEditing())
+                    while manager.canUndo { manager.undo() }
+                    XCTAssertEqual(document.state.workingModel, original, title)
+                    try await settle()
+                    for up in steps { try arrow(up, editor.window) }
+                    XCTAssertEqual(document.state.workingModel, slow, title)
+                    try await settle()
+                    XCTAssertEqual(document.state.workingModel, slow, title)
+                    XCTAssertTrue(document.finishEditing())
+                    while manager.canUndo { manager.undo() }
+                    XCTAssertEqual(document.state.workingModel, original, title)
+                    XCTAssertEqual(try log.warnings(), [], title)
+                }
             }
         }
     }

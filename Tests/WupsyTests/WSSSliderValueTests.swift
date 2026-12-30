@@ -82,7 +82,9 @@ import XCTest
     /// A slider and the number field beside it.
     private struct Row {
         let slider: NSObject
-        let field: NSTextField
+        /// Missing while the inspector is being updated: SwiftUI reports a new slider before its
+        /// field exists. `check` waits for the field.
+        let field: NSTextField?
         let label: String
     }
 
@@ -157,8 +159,7 @@ import XCTest
                 return title == name || title.hasPrefix(name + " (")
             }.min { abs(middle($0) - y) < abs(middle($1) - y) }
             // The opacity of an image has a text instead of a field, tested separately.
-            guard let field else {
-                XCTAssertEqual(name, EditorText.imageOpacity.text)
+            if field == nil, name == EditorText.imageOpacity.text {
                 return nil
             }
             return Row(slider: slider, field: field, label: name)
@@ -192,9 +193,10 @@ import XCTest
 
     /// What is wrong with the value of a slider, or nil.
     private func problem(_ row: Row) -> String? {
+        guard let field = row.field else { return "\(row.label): no number field" }
         guard let spoken = spoken(row.slider) else { return "\(row.label): no value" }
-        let unit = unit(row.field)
-        let shown = row.field.stringValue
+        let unit = unit(field)
+        let shown = field.stringValue
         let expected = unit.isEmpty ? shown : shown + " " + unit
         return spoken == expected ? nil : "\(row.label): \(spoken) instead of \(expected)"
     }
@@ -229,10 +231,11 @@ import XCTest
                 return XCTFail("\(name): other sliders after undo", line: line)
             }
             let row = all[index]
+            let field = try XCTUnwrap(row.field, "\(name) \(row.label)", line: line)
             seen.insert(
-                "\(name): \(row.label) [\(row.field.stringValue)] \(spoken(row.slider) ?? "")")
+                "\(name): \(row.label) [\(field.stringValue)] \(spoken(row.slider) ?? "")")
             let coordinator = try XCTUnwrap(
-                row.field.delegate as? WSSParameterTextField.Coordinator)
+                field.delegate as? WSSParameterTextField.Coordinator)
             let range = coordinator.parent.range
             let lower = range.lowerBound > 0 && range.lowerBound < 0.001 ? 0.01 : range.lowerBound
             let whole = coordinator.parent.maximumFractionDigits == 0
@@ -240,9 +243,9 @@ import XCTest
             for value in [lower, range.upperBound, whole ? between.rounded() : between] {
                 let entry = Double(value).formatted(
                     .number.grouping(.never).precision(.fractionLength(0...3)))
-                row.field.stringValue = entry
+                field.stringValue = entry
                 // Limits between two numbers can refuse one; the field then shows the old one.
-                if !coordinator.accept(row.field) { coordinator.discardDraft(in: row.field) }
+                if !coordinator.accept(field) { coordinator.discardDraft(in: field) }
                 try await check(
                     host, "\(name) \(row.label) typed \(entry)", { [row] }, line: line)
             }
@@ -264,7 +267,7 @@ import XCTest
             let reset = nodes(host).first {
                 role($0) == "AXButton"
                     && (read($0, "accessibilityIdentifier") as? String ?? "").contains("reset.")
-                    && abs(middle($0) - middle(row.field)) < 8
+                    && abs(middle($0) - middle(field)) < 8
             }
             if let reset {
                 _ = reset.perform(#selector(NSAccessibilityProtocol.accessibilityPerformPress))

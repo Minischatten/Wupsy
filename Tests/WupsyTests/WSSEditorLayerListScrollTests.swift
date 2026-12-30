@@ -31,7 +31,7 @@ import XCTest
     ) async throws -> Editor {
         let document = WSSEditorDocument(project: try await fixtures.project(name))
         let session = WSSWindowTestSession(document, in: self)
-        let suite = "WSSEditorLayerListScrollTests." + UUID().uuidString
+        let suite = testDomain("WSSEditorLayerListScrollTests")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set(scale.rawValue, forKey: WupsyAppearance.key)

@@ -36,6 +36,33 @@ enum WSSFineSliderPosition {
     }
 }
 
+/// Steps that arrow keys asked for. SwiftUI delivers keys during a view update, in which the
+/// model must not publish a change. The editor window therefore carries the steps out as soon
+/// as it has delivered the event, before the next one.
+@MainActor enum WSSFineSliderKeySteps {
+    private static var pending: [() -> Void] = []
+
+    static func add(_ step: @escaping () -> Void) {
+        pending.append(step)
+        // Only for a window that does not call `finish`: every editor window does.
+        if pending.count == 1 { Task { finish(in: nil) } }
+    }
+
+    static func finish(in window: NSWindow?) {
+        while !pending.isEmpty {
+            // The slider first shows all earlier changes, so that no step starts at an old value.
+            // Under macOS 15 a change of the model alone does not ask for this layout.
+            var view = window?.firstResponder as? NSView
+            while let shown = view {
+                shown.needsLayout = true
+                view = shown.superview
+            }
+            window?.contentView?.layoutSubtreeIfNeeded()
+            pending.removeFirst()()
+        }
+    }
+}
+
 /// A slider over 0...1 with a resolution of 0.001 and no step marks.
 ///
 /// `Slider(value:in:step:)` lays out one mark per step. With 1000 steps this made
@@ -50,9 +77,15 @@ struct WSSFineSlider<Label: View>: View {
     @Binding var position: Double
     @ViewBuilder let label: () -> Label
     let onEditingChanged: (Bool) -> Void
+    /// What the view showed last. A key step reads it when it is carried out.
+    private final class Shown {
+        var step: ((_ up: Bool) -> Void)?
+    }
+    @State private var shown = Shown()
 
     var body: some View {
-        Slider(
+        shown.step = step
+        return Slider(
             value: snappedPosition,
             in: 0...1, label: label, onEditingChanged: onEditingChanged
         )
@@ -67,7 +100,8 @@ struct WSSFineSlider<Label: View>: View {
         }
         .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
             guard isEnabled else { return .ignored }
-            step(up: press.key == .rightArrow || press.key == .upArrow)
+            let up = press.key == .rightArrow || press.key == .upArrow
+            WSSFineSliderKeySteps.add { [shown] in shown.step?(up) }
             return .handled
         }
     }

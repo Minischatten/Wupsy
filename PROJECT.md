@@ -293,7 +293,9 @@ Each item requires a separate order and explicit maintainer approval.
 The accepted [release plan](docs/releases/DISTRIBUTION.md#release-plan-for-0120) holds all open checks and the steps V1 to
 V11. Each step needs its own approval; V1 to V6 are done: version 0.12.0 (Build 10), release information, guides, the
 checks on [macOS 26 and 15](docs/releases/DISTRIBUTION.md#results-of-v5) and the [personal
-checks](docs/releases/DISTRIBUTION.md#results-of-v6) were accepted on 2026-12-30. Next is the complete regression (V7).
+checks](docs/releases/DISTRIBUTION.md#results-of-v6) were accepted on 2026-12-30. The first complete regression (V7)
+had two failures, both test errors and corrected since. Next is its
+[repetition](docs/releases/DISTRIBUTION.md#results-of-v7-so-far).
 
 Findings to clarify. Causes and effects on the app are unconfirmed unless stated; a later passing run alone does not
 close them.
@@ -329,6 +331,11 @@ close them.
   synthetic dragging there. Accepted as a limit of the VM; the slider works with a real mouse on both. An approved skip
   condition for this one test checks an ordinary slider first (V5.1, accepted); check in CI
   ([details](docs/releases/DISTRIBUTION.md#widget-slider-and-synthetic-mouse-a7)).
+- Sliders in the editor lost steps when arrow keys came quickly or were held. Product error since 0.9.1, corrected and
+  accepted (V7.2), checked with synthetic keys on macOS 27, 26 and 15. A check with a physical keyboard is outstanding
+  ([details](docs/releases/DISTRIBUTION.md#results-of-v7-so-far)).
+- `AttributeGraph: cycle detected` appears in the virtual machines in three passing keyboard tests, also without that
+  correction. Known and unexplained; its effect is not assessed and it is not examined for this release.
 
 Checks: the complete regression (V7), the CI run (V8) and the acceptance of its artifact (V9).
 

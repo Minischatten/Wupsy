@@ -1767,6 +1767,7 @@ final class WSSEditorNativeWindow: NSWindow {
             return
         }
         super.sendEvent(event)
+        WSSFineSliderKeySteps.finish(in: self)
         // Apply navigation before the next key (including Move, Delete or Rename).
         editorDocument?.finishListSelection()
         if let editorDocument { editorDocument.pathPickerActions.finish(in: editorDocument) }

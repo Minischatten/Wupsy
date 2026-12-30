@@ -1404,6 +1404,14 @@ does not change it. A continuous slider would step by 10 percent for
 accessibility actions and 5 percent for arrow keys. Arrow keys therefore use the
 single step through the keyboard handler.
 
+SwiftUI calls that handler during a view update, where the model must not publish.
+The handler only notes the step in `WSSFineSliderKeySteps`, and the editor window
+carries it out in `sendEvent`, right after the event and before the next one. It
+lays out the window first, so a step never starts at a value that is no longer
+shown. Under macOS 15 a changed model alone does not request that layout, so the
+views around the focus request it explicitly. Nothing stays pending for a later focus, layer or document. A window that
+shows this slider outside the editor needs the same call.
+
 Accessibility actions: the accessibility element of `WSSFineSlider` is a separate,
 undrawn slider with `step: 0.001` (`accessibilityRepresentation`), labelled like the
 control and with the same binding. Under macOS 26, `accessibilityAdjustableAction` on
@@ -1448,7 +1456,9 @@ sliders with the percentage beside them; what VoiceOver finally says is a manual
 `WSSFineSliderTests` covers rounding, limits, the logarithmic mapping,
 accessibility adjustments, Undo and Redo and unchanged stored values. Its arrow
 key test sends real key events and replaces the answers about the active app, the
-key window and the keyboard navigation setting, so it needs neither; mouse dragging,
+key window and the keyboard navigation setting, so it needs neither. Further tests send
+keys without a pause and check every step, both limits, Undo, focus changes and closing,
+and that SwiftUI logs no publishing warning; mouse dragging,
 a physical keyboard and VoiceOver itself are manual checks.
 
 Limits of the verification, accepted on 2026-12-04:
@@ -1459,7 +1469,6 @@ Limits of the verification, accepted on 2026-12-04:
   test process. The manual check with VoiceOver actually enabled was done for both
   speed sliders (Music Notes and Fog) under macOS 26 and 27 and accepted for 0.9.1. The manual check is repeated after relevant changes or concrete regression hints, not
   merely for a new version number.
-- The automated arrow key test is skipped without an active test window.
 - Behavior on older macOS versions has not been measured.
 
 ## Editor color clipboard

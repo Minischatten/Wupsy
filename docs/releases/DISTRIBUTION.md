@@ -387,12 +387,14 @@ Clarify before the release:
 | A2 | Tab does not stop twice, the tests misread the position. Behind it are two product errors on macOS 15, confirmed in the app in V2b, see [below](#macos-15-findings-a1-and-a2) | macOS 15 | Corrected in V3b for systems before macOS 26, accepted on 2026-12-30. Check in CI (V8) |
 | A3 | `testTooManyFieldsAreAllDrawnCoarserAndFitTheBudget`. Test error, cause proven in V2c; the budget holds, see [below](#text-field-budget-a3) | Virtual Macs, probably CI | Corrected in V3c, passes on all three systems, accepted on 2026-12-30. Check in CI (V8) |
 | A4 | Three `WSSPreviewFrameStepTests` failed once. Test error: a covered and then revealed window rightly draws again. Corrected in V2a.1, accepted on 2026-12-29 | Development Mac | Passes on macOS 26 and 15 (V5). Check in CI (V8) |
-| A5 | `testArrowKeysMoveOneStep` skipped in every kept log. Test error; the arrow keys work. Corrected in V2a.1, accepted on 2026-12-29, on macOS 15 on 2026-12-30 | All | Passes on macOS 26 with keyboard navigation off and on (V5). Check in CI (V8), see [below](#keyboard-test-a5) |
+| A5 | `testArrowKeysMoveOneStep` skipped in every kept log. Test error; a single arrow key works (fast keys: A11). Corrected in V2a.1, accepted on 2026-12-29, on macOS 15 on 2026-12-30 | All | Passes on macOS 26 with keyboard navigation off and on (V5). Check in CI (V8), see [below](#keyboard-test-a5) |
 | A6 | `WSSPreviewTransferTests` fail next to window tests of other processes, among them `testMusicNotesTransferKeepsPlayer`. Test error, cause proven in V2a.1: a covered window rightly keeps the old view. Corrected in V2a.2, accepted on 2026-12-29: the tests always establish visible windows | Development Mac | Passes on macOS 26 and 15 (V5). Check in CI (V8) |
 | A7 | `WidgetSliderValueTests.testMouse` fails: the widget size slider ignores synthetic dragging, as ordinary system sliders without Wupsy code do there. With a real mouse it works, checked by the project maintainer on macOS 15 and 26. Accepted on 2026-12-30 as a limit of synthetic mouse events in the VM. Fails the same way in the macOS 26 VM (V5): there an ordinary SwiftUI slider ignores them, an ordinary AppKit slider follows | macOS 15 and 26 VM, probably CI | Narrow skip condition for this one test approved and added in V5.1, accepted on 2026-12-30, see [below](#widget-slider-and-synthetic-mouse-a7). In full on the development Mac. Its behavior in CI is only shown in V8 |
 | A8 | The layer list of the editor shifts with every added layer until it is scrolled once; the top rows are cut off although there is room. Product error, cause proven in macOS itself, see [below](#layer-list-a8) | macOS 15 and 26, also the editor of 0.11.1; not macOS 27; 14 unchecked | Corrected in V3d for systems before macOS 27, accepted on 2026-12-30. Check in CI (V8) |
 | A9 | `WSSPlainNumberFieldTests` fails at changing places next to other test processes. Test error, cause proven in V3c; the fields work, see [below](#number-field-hint-a9) | macOS 15 VM under load, possibly CI | Corrected in V3c.1, passes on all three systems, on macOS 15 also under load. Check in CI (V8) |
 | A10 | Embedded Sparkle 2.11.1 has a published security flaw, fixed in 2.11.2, see [below](#sparkle-security-update-v3e) | All, also 0.11.1 | Done: updated with an additional correction (V3e.2) and checked without a deviation (V3e.3), accepted on 2026-12-30 |
+| A11 | Editor sliders lose steps for fast or held arrow keys, and SwiftUI logs `Publishing changes from within view updates`. One cause, a product error since 0.9.1, see [below](#results-of-v7-so-far) | All | Corrected in V7.2, accepted on 2026-12-30. Outstanding: physical keyboard, V7 repetition. Check in CI (V8) |
+| A12 | `testSettingsOfTestsStayInTheirFolder` and `WSSSliderValueTests.testBubbles` failed in the first V7 run. Test errors, see [below](#results-of-v7-so-far) | Development Mac | Corrected in V7.1 and V7.2, accepted on 2026-12-30. Outstanding: V7 repetition. Check in CI (V8) |
 
 Closing checks of A4 to A6 on the development Mac (V2a.2, accepted on 2026-12-29), without a failure:
 
@@ -817,6 +819,41 @@ Raised notes with bevel or rim need more GPU time, on the M4 Max in 4K for examp
 clefs with separated lines and 5.0 instead of 2.7 ms for 4 × 128. The merged clef takes 2.3 MiB of memory and about
 60 ms of preparation more.
 
+### Results of V7 so far
+
+The first complete run on 2026-12-30 (`bbcae15`, 3,793 tests in one process) passed 3,760 tests and skipped the 31
+approved ones. Two failed, so V7 stays open. The causes and corrections (V7.1, V7.2) were accepted on 2026-12-30.
+
+- `testSettingsOfTestsStayInTheirFolder`: rightly reported that `WSSEditorLayerListScrollTests` kept its settings
+  outside the test folder. That test file now uses `testDomain` like the others.
+- `testBubbles`: SwiftUI reports a returning slider shortly before its number field exists, and the test read in
+  between. This state was reproduced; that it also caused the one failure in V7 is the likely explanation, not
+  observed there. The test now reads both once both exist. A field that stays missing still fails it.
+- **Arrow keys** (A11): the slider changed the model during a SwiftUI update. That caused the warning, and further
+  keys started at an outdated value. In the app 40 delivered keys gave 2 steps. Now each delivered key is one step,
+  carried out [after the event](../ARCHITECTURE.md#editor-sliders), and the warning no longer appears. Four new tests
+  cover this.
+
+Targeted checks of the correction: 355 tests on the development Mac (macOS 27; 354 passed, 1 approved skip) and 104
+each in the virtual machines with macOS 26 and 15, all passed. In both machines the app itself carried out every
+synthetic key.
+
+Accepted limits:
+
+- A physical keyboard is still to be checked by the project maintainer before the repetition; VoiceOver was not
+  repeated.
+- Each key redraws the slider first: about 15 ms on the M4 Max, 47 ms in the macOS 15 machine. With very fast key
+  repeat on a slow Mac the slider can continue briefly after the key is released.
+- The three drag tests of `WSSInspectorNoticeSliderTests` fail in both virtual machines, where synthetic dragging has
+  known limits. They pass on the development Mac.
+- `AttributeGraph: cycle detected` appears in the virtual machines in three passing tests:
+  `testReturnAndResetAlternate`, `testTextNumbersKeepTheFocusAfterReturnAndReset` and
+  `testArrowKeysChangeNothingAfterAFocusChangeOrClosing`. On macOS 15 the old product code logs it too. The cause was
+  not examined, and nothing is known about whether it is harmless.
+
+The repetition needs the physical keyboard check and a separate start approval. Expected: 3,797 tests, 3,766 passed,
+the same 31 skips, no failure, and the four new tests completed.
+
 ### Steps
 
 1. **V1** Documentation and inventory: done.
@@ -833,7 +870,8 @@ clefs with separated lines and 5.0 instead of 2.7 ms for 4 × 128. The merged cl
    [skip condition for A7](#widget-slider-and-synthetic-mouse-a7), is accepted too.
 6. **V6** Personal checks (B4 to B6): done, accepted on 2026-12-30 with V6.1 to V6.3, see [results](#results-of-v6).
    The statements about tested systems in guides, READMEs and release information were compared afterwards.
-7. **V7** Complete regression (B7), once after all fixes. Heavy image comparisons run in the
+7. **V7** Complete regression (B7), once after all fixes: first run with two failures, corrected; the
+   [repetition](#results-of-v7-so-far) on the new candidate is open. Heavy image comparisons run in the
    [optimized test build](../../CONTRIBUTING.md#optimized-test-build).
 8. **V8** CI (B8) with A4 to A6 and the [keyboard points](#keyboard-test-a5), started by the project maintainer after
    V5 and V7 have passed.
