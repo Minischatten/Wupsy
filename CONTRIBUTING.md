@@ -97,6 +97,11 @@ accessibility actions add up.
 date: a process also returns the warnings of earlier tests. SwiftUI calls `onDismiss` before a sheet is detached. Wait
 for `NSWindow.didEndSheetNotification` before opening the next one.
 
+`WidgetSliderValueTests.testMouse` is the only test with a skip condition for synthetic mouse events. It skips only in a
+virtual machine whose ordinary SwiftUI slider provably ignores the same events, never on a physical Mac
+([rule and limits](docs/releases/DISTRIBUTION.md#widget-slider-and-synthetic-mouse-a7)). Do not copy the condition to
+other tests without approval.
+
 ### Optimized test build
 
 The CI compiles the tests in the debug configuration with extra optimization:

@@ -291,14 +291,15 @@ Each item requires a separate order and explicit maintainer approval.
 
 The accepted [release plan](docs/releases/DISTRIBUTION.md#release-plan-for-0120) holds all open checks and the steps V1 to
 V11. Each step needs its own approval; V1 to V4 are done: version 0.12.0 (Build 10),
-release information, guides and local candidate were accepted on 2026-12-30. V5 is approved.
+release information, guides and local candidate were accepted on 2026-12-30. V5 and V5.1 are
+accepted, V6 is approved ([results](docs/releases/DISTRIBUTION.md#results-of-v5)).
 
 Findings to clarify. Causes and effects on the app are unconfirmed unless stated; a later passing run alone does not
 close them.
 
 - Four tests failed on macOS 15, also with 0.11.1: test errors, apart from a missing chain symbol in the path source
-  submenu ([details](docs/releases/DISTRIBUTION.md#macos-15-findings-a1-and-a2)). Corrected and accepted; check on
-  macOS 26 and in CI.
+  submenu ([details](docs/releases/DISTRIBUTION.md#macos-15-findings-a1-and-a2)). Corrected and accepted; passed on
+  macOS 26, check in CI.
 - On macOS 15 and 26 the layer list of the editor shifts with every added layer until it is scrolled once, also in the
   editor of 0.11.1. Cause proven in macOS; corrected for systems before macOS 27 and accepted; check in CI
   ([details](docs/releases/DISTRIBUTION.md#layer-list-a8)).
@@ -317,12 +318,16 @@ close them.
   `testRotatingImageStepsInBothWindowsAndResumesAtSelectedTime`, `testSeveralFlowSegmentsStepPresentInBothWindowsAndResume`
   and `testSpawnRegionStepsPresentInBothWindowsAndResumeAtSelectedTime`. Test error: windows of other
   test processes cover the preview, and its reveal rightly adds draws ([rule](docs/METAL-PRESENTATION.md#paused-editor-frame-and-visibility)).
-  Corrected and accepted; check on macOS 26, macOS 15 and in CI.
+  Corrected and accepted; passed on macOS 26 and 15, check in CI.
 - `testArrowKeysMoveOneStep` (`WSSFineSliderTests`) was skipped in every kept log. Test error; the arrow keys themselves
-  work. Corrected and accepted, passed on macOS 15; check on macOS 26 and in CI
+  work. Corrected and accepted, passed on macOS 15 and 26; check in CI
   ([history and points](docs/releases/DISTRIBUTION.md#keyboard-test-a5)).
 - `WSSPreviewTransferTests` fail when windows of other test processes cover the preview: it then rightly keeps its old
-  view until it is visible. Test error, corrected and accepted; same checks outstanding.
+  view until it is visible. Test error, corrected and accepted; passed on macOS 26 and 15, check in CI.
+- `WidgetSliderValueTests.testMouse` failed in the virtual machines with macOS 15 and 26, because SwiftUI sliders ignore
+  synthetic dragging there. Accepted as a limit of the VM; the slider works with a real mouse on both. An approved skip
+  condition for this one test checks an ordinary slider first (V5.1, accepted); check in CI
+  ([details](docs/releases/DISTRIBUTION.md#widget-slider-and-synthetic-mouse-a7)).
 
 Checks:
 

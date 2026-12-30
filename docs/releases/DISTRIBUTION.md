@@ -383,13 +383,13 @@ Clarify before the release:
 
 | No. | Finding | Affects | Needed |
 | --- | --- | --- | --- |
-| A1 | Four failing editor and restore tests. Causes found in V2b: test errors, the flows work in the app; one cosmetic difference, see [below](#macos-15-findings-a1-and-a2) | macOS 15, also 0.11.1 | Corrected in V3a, all four pass on macOS 15, accepted on 2026-12-30. Check, also of the chain symbol, on macOS 26 (V5) and in CI (V8) |
+| A1 | Four failing editor and restore tests. Causes found in V2b: test errors, the flows work in the app; one cosmetic difference, see [below](#macos-15-findings-a1-and-a2) | macOS 15, also 0.11.1 | Corrected in V3a, all four pass on macOS 15, accepted on 2026-12-30. Passes on macOS 26, chain symbol visible (V5). Check in CI (V8) |
 | A2 | Tab does not stop twice, the tests misread the position. Behind it are two product errors on macOS 15, confirmed in the app in V2b, see [below](#macos-15-findings-a1-and-a2) | macOS 15 | Corrected in V3b for systems before macOS 26, accepted on 2026-12-30. Check in CI (V8) |
 | A3 | `testTooManyFieldsAreAllDrawnCoarserAndFitTheBudget`. Test error, cause proven in V2c; the budget holds, see [below](#text-field-budget-a3) | Virtual Macs, probably CI | Corrected in V3c, passes on all three systems, accepted on 2026-12-30. Check in CI (V8) |
-| A4 | Three `WSSPreviewFrameStepTests` failed once. Test error: a covered and then revealed window rightly draws again. Corrected in V2a.1, accepted on 2026-12-29 | Development Mac | Check on macOS 26 and 15 (V5) and in CI (V8) |
-| A5 | `testArrowKeysMoveOneStep` skipped in every kept log. Test error; the arrow keys work. Corrected in V2a.1, accepted on 2026-12-29, on macOS 15 on 2026-12-30 | All | Check on macOS 26 (V5) and in CI (V8), see [below](#keyboard-test-a5) |
-| A6 | `WSSPreviewTransferTests` fail next to window tests of other processes, among them `testMusicNotesTransferKeepsPlayer`. Test error, cause proven in V2a.1: a covered window rightly keeps the old view. Corrected in V2a.2, accepted on 2026-12-29: the tests always establish visible windows | Development Mac | Check on macOS 26 and 15 (V5) and in CI (V8) |
-| A7 | `WidgetSliderValueTests.testMouse` fails: the widget size slider ignores synthetic dragging, as ordinary system sliders without Wupsy code do there. With a real mouse it works, checked by the project maintainer. Accepted on 2026-12-30 as a limit of synthetic mouse events in the VM | macOS 15 VM | Nothing; the unchanged test stays in the regression on the development Mac |
+| A4 | Three `WSSPreviewFrameStepTests` failed once. Test error: a covered and then revealed window rightly draws again. Corrected in V2a.1, accepted on 2026-12-29 | Development Mac | Passes on macOS 26 and 15 (V5). Check in CI (V8) |
+| A5 | `testArrowKeysMoveOneStep` skipped in every kept log. Test error; the arrow keys work. Corrected in V2a.1, accepted on 2026-12-29, on macOS 15 on 2026-12-30 | All | Passes on macOS 26 with keyboard navigation off and on (V5). Check in CI (V8), see [below](#keyboard-test-a5) |
+| A6 | `WSSPreviewTransferTests` fail next to window tests of other processes, among them `testMusicNotesTransferKeepsPlayer`. Test error, cause proven in V2a.1: a covered window rightly keeps the old view. Corrected in V2a.2, accepted on 2026-12-29: the tests always establish visible windows | Development Mac | Passes on macOS 26 and 15 (V5). Check in CI (V8) |
+| A7 | `WidgetSliderValueTests.testMouse` fails: the widget size slider ignores synthetic dragging, as ordinary system sliders without Wupsy code do there. With a real mouse it works, checked by the project maintainer on macOS 15 and 26. Accepted on 2026-12-30 as a limit of synthetic mouse events in the VM. Fails the same way in the macOS 26 VM (V5): there an ordinary SwiftUI slider ignores them, an ordinary AppKit slider follows | macOS 15 and 26 VM, probably CI | Narrow skip condition for this one test approved and added in V5.1, accepted on 2026-12-30, see [below](#widget-slider-and-synthetic-mouse-a7). In full on the development Mac. Its behavior in CI is only shown in V8 |
 | A8 | The layer list of the editor shifts with every added layer until it is scrolled once; the top rows are cut off although there is room. Product error, cause proven in macOS itself, see [below](#layer-list-a8) | macOS 15 and 26, also the editor of 0.11.1; not macOS 27; 14 unchecked | Corrected in V3d for systems before macOS 27, accepted on 2026-12-30. Check in CI (V8) |
 | A9 | `WSSPlainNumberFieldTests` fails at changing places next to other test processes. Test error, cause proven in V3c; the fields work, see [below](#number-field-hint-a9) | macOS 15 VM under load, possibly CI | Corrected in V3c.1, passes on all three systems, on macOS 15 also under load. Check in CI (V8) |
 | A10 | Embedded Sparkle 2.11.1 has a published security flaw, fixed in 2.11.2, see [below](#sparkle-security-update-v3e) | All, also 0.11.1 | Done: updated with an additional correction (V3e.2) and checked without a deviation (V3e.3), accepted on 2026-12-30 |
@@ -652,6 +652,28 @@ They count for V5 while these areas stay unchanged. V3a, V3b and V3d do not touc
 to run again, done in V3c. The path link interface tests ran in V3a, the reset, text editor and number field tests and
 everything the correction of A2 touches in V3b. Still outstanding are A4 and A6.
 
+#### Widget slider and synthetic mouse A7
+
+The size slider of a widget works with a real mouse, checked personally on macOS 15 and macOS 26. In both virtual
+machines ordinary SwiftUI sliders ignore synthetic mouse events. The project maintainer approved on 2026-12-30 a skip
+condition for `WidgetSliderValueTests.testMouse` only (V5.1):
+
+- The test first sends the same events to an ordinary SwiftUI slider without Wupsy code, in an equal window.
+- The reference follows: the complete previous test runs, and a slider of Wupsy that stays put fails.
+- The reference provably does not follow and macOS reports a virtual machine (`kern.hv_vmm_present`): the test is
+  skipped with this reason. Proof means that no drag changed the value, not even late, while the slider is shown where
+  the events go and works through accessibility.
+- Anything else fails: a missing, hidden or broken reference, one that follows only partly or late, and one that does
+  not follow on a physical Mac.
+- The macOS version, CI and the result of the Wupsy slider decide nothing, and a virtual machine alone skips nothing.
+
+Results with the final state: in full and passed on the development Mac (macOS 27); skipped after the reference check on
+macOS 26 and 15, while the other two tests of the class passed. Counterproofs on all three systems failed as they
+should, among them a broken Wupsy slider and a broken reference.
+
+Limits: in a virtual machine that ignores the events, the test says nothing about dragging. The behavior on the GitHub
+runner is only shown in V8: skipped, passed or, with an unclear reference, failed.
+
 #### Keyboard test A5
 
 History, from Git, documents and kept logs:
@@ -760,6 +782,20 @@ macOS 15 also the areas [listed above](#macos-15-checks-already-done) and A5.
 - B5: note gradients on the desktop, and very fine slanted rims.
 - B6: VoiceOver for the gradient controls and a failed update check, with a few representative samples of the rest.
 
+### Results of V5
+
+Source state `dead184`, accepted on 2026-12-30.
+
+- **B1**, macOS 26.7.4, Xcode 26.6, Swift 6.3.3: format check, release build, test build, also with the options of the CI,
+  and an inventory of 3,790 tests, equal to the development Mac. No new compiler warnings.
+- **B2**, macOS 26: 501 tests, 498 passed, 2 skipped by their own conditions (measurements and review pictures on
+  request), 1 failed: `WidgetSliderValueTests.testMouse` (A7).
+- **A4 and A6:** passed twice each on macOS 26 and macOS 15.8.4. **A5:** passed on macOS 26 with keyboard navigation off
+  and on, without a skip, and two keyboard navigation tests passed after each run. The setting was changed with approval
+  and put back.
+- **Update classes**, macOS 15: 116 tests, no failure. This completes B3.
+- **Chain symbol:** visible in the path source menu on macOS 26.
+
 ### Steps
 
 1. **V1** Documentation and inventory: done.
@@ -771,8 +807,9 @@ macOS 15 also the areas [listed above](#macos-15-checks-already-done) and A5.
    reviewed the release information in both languages, started the regular local candidate, confirmed version 0.12.0
    (Build 10) and sampled the editor and other basic functions. The personal checks of V6 remain. Checks for V5 and V6
    are in the [overview](#remaining-checks-in-v5-and-v6).
-5. **V5** Compatibility of the candidate (B1 to B3) and A4 to A6, with the [keyboard points](#keyboard-test-a5). Areas
-   checked in V2 and unchanged since are not repeated.
+5. **V5** Compatibility of the candidate (B1 to B3) and A4 to A6, with the [keyboard points](#keyboard-test-a5):
+   done, accepted on 2026-12-30, see [results](#results-of-v5). V5.1, the
+   [skip condition for A7](#widget-slider-and-synthetic-mouse-a7), is accepted too.
 6. **V6** Personal checks (B4 to B6), representative, no repetition of all development acceptances.
 7. **V7** Complete regression (B7), once after all fixes. Heavy image comparisons run in the
    [optimized test build](../../CONTRIBUTING.md#optimized-test-build).
