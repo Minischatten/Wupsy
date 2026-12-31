@@ -268,8 +268,8 @@ Not yet released:
   large editing canvas.
 - [Causes of a failed update check](docs/ARCHITECTURE.md#causes-of-a-failed-search).
 
-The last complete host regression (S6.5, 2026-12-29) passed before the note gradients, resets, still picture and update
-messages; those had targeted tests only, like the finer edges of raised notes (V6). No complete CI run since 0.11.1.
+The last complete host regression [passed](docs/releases/DISTRIBUTION.md#third-run-of-v7) on 2026-12-31 on `2d0eaab`:
+3,801 tests, 3,770 passed, 31 approved skips, no failure. No complete CI run since 0.11.1.
 
 Preserve the [backup compatibility rules](docs/formats/BACKUP-FORMAT.md) when changing storage. Wupsy 0.11.1 and earlier
 reject scenes with [note gradients](docs/formats/WSS-SCENE-FORMAT.md#music-notes-gradient), [raised
@@ -291,11 +291,11 @@ Each item requires a separate order and explicit maintainer approval.
 ### Before the release of 0.12.0
 
 The accepted [release plan](docs/releases/DISTRIBUTION.md#release-plan-for-0120) holds all open checks and the steps V1 to
-V11. Each step needs its own approval; V1 to V6 are done: version 0.12.0 (Build 10), release information, guides, the
-checks on [macOS 26 and 15](docs/releases/DISTRIBUTION.md#results-of-v5) and the [personal
-checks](docs/releases/DISTRIBUTION.md#results-of-v6) were accepted on 2026-12-30. The complete regression
-(V7) ran twice, with two and four failures. Next is its
-[repetition](docs/releases/DISTRIBUTION.md#results-of-v7-so-far) on a new candidate.
+V11. Each step needs its own approval; V1 to V7 are done: version 0.12.0 (Build 10), release information, guides, the
+checks on [macOS 26 and 15](docs/releases/DISTRIBUTION.md#results-of-v5), the [personal
+checks](docs/releases/DISTRIBUTION.md#results-of-v6) and the [complete
+regression](docs/releases/DISTRIBUTION.md#third-run-of-v7), accepted on 2026-12-31. Next is the complete CI run (V8),
+started by the project maintainer.
 
 Findings to clarify. Causes and effects on the app are unconfirmed unless stated; a later passing run alone does not
 close them.
@@ -333,7 +333,7 @@ close them.
   ([details](docs/releases/DISTRIBUTION.md#widget-slider-and-synthetic-mouse-a7)).
 - Sliders in the editor lost steps when arrow keys came quickly or were held. Product error since 0.9.1, corrected and
   accepted (V7.2), checked with synthetic keys on macOS 27, 26 and 15. A physical keyboard check passed
-  ([details](docs/releases/DISTRIBUTION.md#results-of-v7-so-far)).
+  ([details](docs/releases/DISTRIBUTION.md#results-of-v7)).
 - One Cmd+Z took back all arrow key and VoiceOver steps of a Bubbles slider at once. Product error, corrected and
   accepted (V7.5), found with a physical keyboard, whose repetition passed
   ([details](docs/releases/DISTRIBUTION.md#undo-of-bubbles-sliders-a13)).
@@ -348,9 +348,10 @@ close them.
 - `AttributeGraph: cycle detected` appears in the virtual machines in three passing keyboard tests, also without that
   correction. Known and unexplained; its effect is not assessed and it is not examined for this release.
 - On macOS 15, passing tests of keyboard navigation also log `Publishing changes from within view updates`. Cause and
-  effect are unknown. Both messages are [deferred](docs/releases/DISTRIBUTION.md#deferred-findings-of-v7).
+  effect are unknown. These and further unexplained messages of V7 are
+  [deferred](docs/releases/DISTRIBUTION.md#deferred-findings-of-v7).
 
-Checks: the complete regression (V7), the CI run (V8) and the acceptance of its artifact (V9).
+Checks: the CI run (V8) and the acceptance of its artifact (V9).
 
 Release work, besides the standing [release rules](#releases):
 
@@ -383,7 +384,7 @@ Investigate only on recurrence or explicit request. Causes remain unconfirmed.
 - Canvas move mode getting stuck, invalid SwiftUI view geometry and a disappearing web cache file on removal.
 - Isolated Starfield authoring failure and window minimization timeouts in large test runs.
 - `testBubbleGroupsToggleOverTheirWholeRow` and `testMusicNotesTransferKeepsPlayer` failed once during M5 and passed later.
-  Watch them in the complete regression. The second one is explained by covered windows (see
+  Both passed in all three V7 runs. The second one is explained by covered windows (see
   `WSSPreviewTransferTests` above), although the M5 run itself cannot be proven.
 - Library window missing after wake or a return to the previous Space after **Open Editors**
   ([windows](docs/ARCHITECTURE.md#windows-and-activation)).

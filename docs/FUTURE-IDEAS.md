@@ -66,6 +66,10 @@ implementation approval. The messages stay visible in the test logs, nothing hid
 - `AttributeGraph: cycle detected` in three passing keyboard tests on macOS 26 and 15. Cause and effect are unknown.
 - `onChange(of: Double) action tried to update multiple times per frame`: its origin, see
   [above](#observer-calls-skipped-by-fast-undo).
+- `onChange(of: Optional<Int>) action tried to update multiple times per frame`, once in each complete regression of
+  0.12.0 on macOS 27, by time in a passing test of the manual window. Cause and effect are unknown.
+- `Invalid view geometry: width is negative` and `Context leak detected, CoreAnalytics returned false` in passing tests
+  on macOS 27. Causes and effects are unknown.
 - The focus ring of a slider that stays at the old position after Undo or Redo on macOS 27.
 
 [Details](releases/DISTRIBUTION.md#deferred-findings-of-v7).

@@ -393,11 +393,11 @@ Clarify before the release:
 | A8 | The layer list of the editor shifts with every added layer until it is scrolled once; the top rows are cut off although there is room. Product error, cause proven in macOS itself, see [below](#layer-list-a8) | macOS 15 and 26, also the editor of 0.11.1; not macOS 27; 14 unchecked | Corrected in V3d for systems before macOS 27, accepted on 2026-12-30. Check in CI (V8) |
 | A9 | `WSSPlainNumberFieldTests` fails at changing places next to other test processes. Test error, cause proven in V3c; the fields work, see [below](#number-field-hint-a9) | macOS 15 VM under load, possibly CI | Corrected in V3c.1, passes on all three systems, on macOS 15 also under load. Check in CI (V8) |
 | A10 | Embedded Sparkle 2.11.1 has a published security flaw, fixed in 2.11.2, see [below](#sparkle-security-update-v3e) | All, also 0.11.1 | Done: updated with an additional correction (V3e.2) and checked without a deviation (V3e.3), accepted on 2026-12-30 |
-| A11 | Editor sliders lose steps for fast or held arrow keys, and SwiftUI logs `Publishing changes from within view updates`. One cause, a product error since 0.9.1, see [below](#results-of-v7-so-far) | All | Corrected in V7.2, accepted on 2026-12-30, also with a physical keyboard. Outstanding: V7 repetition. Check in CI (V8) |
-| A12 | `testSettingsOfTestsStayInTheirFolder` and `WSSSliderValueTests.testBubbles` failed in the first V7 run. Test errors, see [below](#results-of-v7-so-far) | Development Mac | Corrected in V7.1 and V7.2, accepted on 2026-12-30. Outstanding: V7 repetition. Check in CI (V8) |
-| A13 | One Undo takes back all arrow key or accessibility steps of a Bubbles slider. Product error, in the code since 0.10.0, see [below](#undo-of-bubbles-sliders-a13) | All | Corrected in V7.5, accepted on 2026-12-30, also with a physical keyboard and mouse. Outstanding: V7 repetition. Check in CI (V8) |
-| A14 | A closed editor keeps its document in memory if its inspector showed the shared slider. Product error since V7.2, never released, found by `testFieldsEndWithTheirLastUser` in the second V7 run, see [below](#documents-of-closed-editors-a14) | All | Corrected in V7.9, with test corrections in V7.10, accepted on 2026-12-31. Outstanding: V7 repetition. Check in CI (V8) |
-| A15 | Three tests for Undo steps of sliders failed in the second V7 run, because SwiftUI reported several updates within one frame and skipped observer calls, see [below](#skipped-observer-calls-a15) | Development Mac | Test sequence adapted in V7.9 (Undo steps) and V7.11 (drag), accepted on 2026-12-31. Outstanding: V7 repetition. Product unchanged, [deferred](../FUTURE-IDEAS.md#observer-calls-skipped-by-fast-undo). Check in CI (V8) |
+| A11 | Editor sliders lose steps for fast or held arrow keys, and SwiftUI logs `Publishing changes from within view updates`. One cause, a product error since 0.9.1, see [below](#results-of-v7) | All | Corrected in V7.2, accepted on 2026-12-30, also with a physical keyboard. Passed in the [third V7 run](#third-run-of-v7). Check in CI (V8) |
+| A12 | `testSettingsOfTestsStayInTheirFolder` and `WSSSliderValueTests.testBubbles` failed in the first V7 run. Test errors, see [below](#results-of-v7) | Development Mac | Corrected in V7.1 and V7.2, accepted on 2026-12-30. Passed in the [third V7 run](#third-run-of-v7). Check in CI (V8) |
+| A13 | One Undo takes back all arrow key or accessibility steps of a Bubbles slider. Product error, in the code since 0.10.0, see [below](#undo-of-bubbles-sliders-a13) | All | Corrected in V7.5, accepted on 2026-12-30, also with a physical keyboard and mouse. Passed in the [third V7 run](#third-run-of-v7). Check in CI (V8) |
+| A14 | A closed editor keeps its document in memory if its inspector showed the shared slider. Product error since V7.2, never released, found by `testFieldsEndWithTheirLastUser` in the second V7 run, see [below](#documents-of-closed-editors-a14) | All | Corrected in V7.9, with test corrections in V7.10, accepted on 2026-12-31. Passed in the [third V7 run](#third-run-of-v7). Check in CI (V8) |
+| A15 | Three tests for Undo steps of sliders failed in the second V7 run, because SwiftUI reported several updates within one frame and skipped observer calls, see [below](#skipped-observer-calls-a15) | Development Mac | Test sequence adapted in V7.9 (Undo steps) and V7.11 (drag), accepted on 2026-12-31. Passed in the [third V7 run](#third-run-of-v7). Product unchanged, [deferred](../FUTURE-IDEAS.md#observer-calls-skipped-by-fast-undo). Check in CI (V8) |
 
 Closing checks of A4 to A6 on the development Mac (V2a.2, accepted on 2026-12-29), without a failure:
 
@@ -748,8 +748,9 @@ Accepted deviations, unchanged:
   is [moved to the next development phase](../FUTURE-IDEAS.md#next-development-phase).
 - [Known limitations](../../PROJECT.md#known-limitations), coverage gaps and accepted compiler warnings.
 
-Watch in the complete regression: `testBubbleGroupsToggleOverTheirWholeRow`, and `testMusicNotesTransferKeepsPlayer`
-(A6). Investigate them if they fail again, like the other [open observations](../../PROJECT.md#open-observations).
+Watched in the complete regression: `testBubbleGroupsToggleOverTheirWholeRow` and `testMusicNotesTransferKeepsPlayer`
+(A6), both passed in all three V7 runs. Investigate them if they fail again, like the other [open
+observations](../../PROJECT.md#open-observations).
 
 Only during or after publication:
 
@@ -822,10 +823,10 @@ Raised notes with bevel or rim need more GPU time, on the M4 Max in 4K for examp
 clefs with separated lines and 5.0 instead of 2.7 ms for 4 × 128. The merged clef takes 2.3 MiB of memory and about
 60 ms of preparation more.
 
-### Results of V7 so far
+### Results of V7
 
 The first complete run on 2026-12-30 (`bbcae15`, 3,793 tests in one process) passed 3,760 tests and skipped the 31
-approved ones. Two failed, so V7 stays open. The causes and corrections (V7.1, V7.2) were accepted on 2026-12-30.
+approved ones. Two failed. The causes and corrections (V7.1, V7.2) were accepted on 2026-12-30.
 
 - `testSettingsOfTestsStayInTheirFolder`: rightly reported that `WSSEditorLayerListScrollTests` kept its settings
   outside the test folder. That test file now uses `testDomain` like the others.
@@ -857,10 +858,41 @@ The first physical keyboard check on 2026-12-30 failed because of A13 and reject
 
 The second complete run on 2026-12-30 (`d0bc126`, 3,800 tests in one process, after a passed check with a physical
 keyboard) passed 3,765 tests and skipped the 31 approved ones. Four failed: `testFieldsEndWithTheirLastUser` (A14) and
-three `WSSFineSliderTests` for Undo steps (A15). V7 stays open.
+three `WSSFineSliderTests` for Undo steps (A15).
 
-The next repetition needs a personal check of the new candidate and a separate start approval. Expected: 3,801 tests,
-3,770 passed, the same 31 skips, no failure, and the eight new tests of V7.2, V7.5 and V7.9 completed.
+#### Third run of V7
+
+Passed and accepted on 2026-12-31, after a personal check of the candidate. V7 is complete.
+
+- **Run:** `2d0eaab`, one test process without a filter, optimized test build, confirmed presentation, on the
+  development Mac (M4 Max, macOS 27), 11:50 to 12:48, 58 minutes.
+- **Result:** 3,801 tests, each started and completed exactly once: 3,770 passed, 31 skipped, no failure.
+- **Skips:** exactly the approved list, with the same reasons as in the second run.
+- **Mandatory tests:** all 22 passed: the three desktop tests, A5, A7, both memory tests (A14), the three Undo tests
+  (A15), the other new slider tests, the edges of raised notes, the corrected tests of the first run and the two
+  observations `testBubbleGroupsToggleOverTheirWholeRow` and `testMusicNotesTransferKeepsPlayer`.
+- **Display:** on during the whole run, no lock and no screen saver, checked every second. The temporary sleep
+  prevention ended with the run.
+- **Test environment:** no new settings file and no new entry in the user's caches or application support. Left over:
+  seven empty temporary folders and three WebKit cache folders (20 KB), and one crash report of Sparkle's `Autoupdate`
+  in a test app, which names the test process as the one that ended it, as in the second run. Wupsy and the test process
+  did not crash.
+- **Evidence:** complete log, evaluation, system log and state before and after are kept locally with the release
+  evidence. SHA-256 of the log: `43239e74e35a9e78c47661a2e15ab995bd86208f37d3baa1d366d82985596801`.
+
+Runtime messages of the run. For the unexplained ones it is not shown that they are harmless.
+
+| Message | Count | Where |
+|---|---|---|
+| `onChange(of: Double)` and `onChange(of: UInt64) … multiple times per frame` | 0 | Slider tests; six in the second run |
+| `onChange(of: Optional<Int>) … multiple times per frame` | 1 | By time, the passing `ManualScrollTests.testJumpsScrollTheReadingAreaAcrossAndWithinChapters` |
+| `AttributeGraph: cycle detected` | 0 | |
+| `Publishing changes from within view updates` | 2 | Only `RuntimeWarningLogTests`, on purpose |
+| `Invalid view geometry: width is negative` | 24 | Passing tests, by time mostly `testSettingsWindowFitsAtAllInterfaceScales` |
+| `Context leak detected, CoreAnalytics returned false` | 804 | Many passing tests; 802 in the first run, 1,340 in the second |
+
+**Correction:** the `Optional<Int>` message also appeared once each in the first and second run. Their reports did not
+name it, because the evaluation searched the raw log and only a part of the system log.
 
 #### Undo of Bubbles sliders (A13)
 
@@ -973,6 +1005,9 @@ filtered, and no check for messages is weakened.
 | `AttributeGraph: cycle detected` | macOS 26 and 15, three passing keyboard tests | Cause and effect are not known |
 | Skipped calls of the observer of the document revision | Undo faster than the window draws | [A15](#skipped-observer-calls-a15) |
 | `onChange(of: Double)` message | As above | Origin unexplained |
+| `onChange(of: Optional<Int>)` message | macOS 27, manual window: `ManualScrollTests`, once in each of the three V7 runs | Cause and effect are not known. Missing in the reports of the first two runs, see [above](#third-run-of-v7) |
+| `Invalid view geometry: width is negative` | macOS 27, passing tests of settings and appearance; 24 per run | Cause and effect are not known |
+| `Context leak detected, CoreAnalytics returned false` | macOS 27, many passing tests; the count varies between runs | Cause and effect are not known |
 | Focus ring at the old position after Undo or Redo | macOS 27 | Known SwiftUI limitation, [A13](#undo-of-bubbles-sliders-a13) |
 
 The slider tests corrected in V7.2 must still not log `Publishing changes from within view updates`; their check is
@@ -994,9 +1029,9 @@ unchanged.
    [skip condition for A7](#widget-slider-and-synthetic-mouse-a7), is accepted too.
 6. **V6** Personal checks (B4 to B6): done, accepted on 2026-12-30 with V6.1 to V6.3, see [results](#results-of-v6).
    The statements about tested systems in guides, READMEs and release information were compared afterwards.
-7. **V7** Complete regression (B7), once after all fixes: two runs, with two and four failures; the
-   [next repetition](#results-of-v7-so-far) on a new candidate is open. Heavy image comparisons run in the
-   [optimized test build](../../CONTRIBUTING.md#optimized-test-build).
+7. **V7** Complete regression (B7), once after all fixes: done, accepted on 2026-12-31. The first two runs had two and
+   four failures, the [third](#third-run-of-v7) passed on `2d0eaab`. Heavy image comparisons run in the [optimized test
+   build](../../CONTRIBUTING.md#optimized-test-build).
 8. **V8** CI (B8) with A4 to A6 and the [keyboard points](#keyboard-test-a5), started by the project maintainer after
    V5 and V7 have passed.
 9. **V9** Artifact acceptance (B12, B13) within the seven days the artifact is kept.
