@@ -45,6 +45,31 @@ checking the internet connection, even if the server answered with an error such
 cause as [the update check does](ARCHITECTURE.md#causes-of-a-failed-search), in German and English. The update
 installation itself is not affected.
 
+### Observer calls skipped by fast Undo
+
+Known issue, recorded on 2026-12-31 during the release checks of 0.12.0; no implementation approval. When Undo steps
+follow each other faster than the window draws, SwiftUI skips calls of the observer of the document revision in the
+editor. The skipped calls are proven. As a possible effect, the message of a refused layer could stay until the next
+change; that was not observed, and an occurrence in normal use is possible but not proven. To examine later: deriving
+that message from the current document state instead of an observer, the origin of the `Double` message, and a
+test of Undo above the frame rate, which is no longer covered.
+[Details](releases/DISTRIBUTION.md#skipped-observer-calls-a15).
+
+### SwiftUI runtime messages and the focus ring
+
+Findings of the release checks of 0.12.0, deferred by decision of the project maintainer on 2026-12-31; no
+implementation approval. The messages stay visible in the test logs, nothing hides or filters them. To examine later:
+
+- `Publishing changes from within view updates` on macOS 15, logged by passing tests of
+  `WSSEditorKeyboardNavigationTests`: 4,812 lines in the runs of V7.9. Cause and actual effect are unknown. The slider
+  tests must stay free of this message.
+- `AttributeGraph: cycle detected` in three passing keyboard tests on macOS 26 and 15. Cause and effect are unknown.
+- `onChange(of: Double) action tried to update multiple times per frame`: its origin, see
+  [above](#observer-calls-skipped-by-fast-undo).
+- The focus ring of a slider that stays at the old position after Undo or Redo on macOS 27.
+
+[Details](releases/DISTRIBUTION.md#deferred-findings-of-v7).
+
 ### Library changes by several Wupsy processes
 
 Known problem, recorded on 2026-12-24 during the integration check of the resource

@@ -1412,6 +1412,10 @@ shown. Under macOS 15 a changed model alone does not request that layout, so the
 views around the focus request it explicitly. Nothing stays pending for a later focus, layer or document. A window that
 shows this slider outside the editor needs the same call.
 
+The object in which the slider remembers its last shown state must never hold the view or a
+function of it. The view owns that object, so the cycle would keep the document of
+every closed editor in memory.
+
 Arrow keys and accessibility steps write the position without `onEditingChanged`.
 A view that uses this slider must therefore tell a drag from a single step: a whole
 drag is one Undo step, and every single step is one of its own.

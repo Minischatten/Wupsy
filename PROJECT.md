@@ -293,9 +293,9 @@ Each item requires a separate order and explicit maintainer approval.
 The accepted [release plan](docs/releases/DISTRIBUTION.md#release-plan-for-0120) holds all open checks and the steps V1 to
 V11. Each step needs its own approval; V1 to V6 are done: version 0.12.0 (Build 10), release information, guides, the
 checks on [macOS 26 and 15](docs/releases/DISTRIBUTION.md#results-of-v5) and the [personal
-checks](docs/releases/DISTRIBUTION.md#results-of-v6) were accepted on 2026-12-30. The first complete regression (V7)
-had two failures, both test errors and corrected since. Next is its
-[repetition](docs/releases/DISTRIBUTION.md#results-of-v7-so-far).
+checks](docs/releases/DISTRIBUTION.md#results-of-v6) were accepted on 2026-12-30. The complete regression
+(V7) ran twice, with two and four failures. Next is its
+[repetition](docs/releases/DISTRIBUTION.md#results-of-v7-so-far) on a new candidate.
 
 Findings to clarify. Causes and effects on the app are unconfirmed unless stated; a later passing run alone does not
 close them.
@@ -332,13 +332,23 @@ close them.
   condition for this one test checks an ordinary slider first (V5.1, accepted); check in CI
   ([details](docs/releases/DISTRIBUTION.md#widget-slider-and-synthetic-mouse-a7)).
 - Sliders in the editor lost steps when arrow keys came quickly or were held. Product error since 0.9.1, corrected and
-  accepted (V7.2), checked with synthetic keys on macOS 27, 26 and 15. A check with a physical keyboard is outstanding
+  accepted (V7.2), checked with synthetic keys on macOS 27, 26 and 15. A physical keyboard check passed
   ([details](docs/releases/DISTRIBUTION.md#results-of-v7-so-far)).
 - One Cmd+Z took back all arrow key and VoiceOver steps of a Bubbles slider at once. Product error, corrected and
-  accepted (V7.5), found with a physical keyboard; its repetition on the new candidate is outstanding
+  accepted (V7.5), found with a physical keyboard, whose repetition passed
   ([details](docs/releases/DISTRIBUTION.md#undo-of-bubbles-sliders-a13)).
+- A closed editor kept its document in memory if its inspector had shown the shared slider. Product error since V7.2,
+  never released, corrected and accepted with two test corrections (V7.9, V7.10)
+  ([details](docs/releases/DISTRIBUTION.md#documents-of-closed-editors-a14)).
+- Three tests for Undo steps of sliders failed in the second V7 run, because their steps came faster than the window
+  draws. They now wait for the next frame (V7.9, V7.11), accepted. The cause of sporadic messages during the drag is
+  not finally proven. The skipped observer calls are
+  [deferred](docs/FUTURE-IDEAS.md#observer-calls-skipped-by-fast-undo)
+  ([details](docs/releases/DISTRIBUTION.md#skipped-observer-calls-a15)).
 - `AttributeGraph: cycle detected` appears in the virtual machines in three passing keyboard tests, also without that
   correction. Known and unexplained; its effect is not assessed and it is not examined for this release.
+- On macOS 15, passing tests of keyboard navigation also log `Publishing changes from within view updates`. Cause and
+  effect are unknown. Both messages are [deferred](docs/releases/DISTRIBUTION.md#deferred-findings-of-v7).
 
 Checks: the complete regression (V7), the CI run (V8) and the acceptance of its artifact (V9).
 
@@ -407,4 +417,7 @@ Investigate only on recurrence or explicit request. Causes remain unconfirmed.
 - macOS 27: after Undo or Redo with the keyboard focus on a slider, the focus ring can stay at the old position until the
   next key. Value, number field and slider are correct. An ordinary SwiftUI slider does the same, so there is no correction
   in Wupsy; macOS 26 and 15 are not examined ([details](docs/releases/DISTRIBUTION.md#undo-of-bubbles-sliders-a13)).
+- Undo steps faster than the window draws can make SwiftUI skip calls of an observer in the editor. The message of a
+  refused layer could then stay until the next change; not observed, and unproven for normal use
+  ([details](docs/releases/DISTRIBUTION.md#skipped-observer-calls-a15)).
 - Manual: search field placeholder clipped at 150 % in a very narrow window (accepted).

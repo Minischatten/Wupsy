@@ -393,9 +393,11 @@ Clarify before the release:
 | A8 | The layer list of the editor shifts with every added layer until it is scrolled once; the top rows are cut off although there is room. Product error, cause proven in macOS itself, see [below](#layer-list-a8) | macOS 15 and 26, also the editor of 0.11.1; not macOS 27; 14 unchecked | Corrected in V3d for systems before macOS 27, accepted on 2026-12-30. Check in CI (V8) |
 | A9 | `WSSPlainNumberFieldTests` fails at changing places next to other test processes. Test error, cause proven in V3c; the fields work, see [below](#number-field-hint-a9) | macOS 15 VM under load, possibly CI | Corrected in V3c.1, passes on all three systems, on macOS 15 also under load. Check in CI (V8) |
 | A10 | Embedded Sparkle 2.11.1 has a published security flaw, fixed in 2.11.2, see [below](#sparkle-security-update-v3e) | All, also 0.11.1 | Done: updated with an additional correction (V3e.2) and checked without a deviation (V3e.3), accepted on 2026-12-30 |
-| A11 | Editor sliders lose steps for fast or held arrow keys, and SwiftUI logs `Publishing changes from within view updates`. One cause, a product error since 0.9.1, see [below](#results-of-v7-so-far) | All | Corrected in V7.2, accepted on 2026-12-30. Outstanding: physical keyboard, V7 repetition. Check in CI (V8) |
+| A11 | Editor sliders lose steps for fast or held arrow keys, and SwiftUI logs `Publishing changes from within view updates`. One cause, a product error since 0.9.1, see [below](#results-of-v7-so-far) | All | Corrected in V7.2, accepted on 2026-12-30, also with a physical keyboard. Outstanding: V7 repetition. Check in CI (V8) |
 | A12 | `testSettingsOfTestsStayInTheirFolder` and `WSSSliderValueTests.testBubbles` failed in the first V7 run. Test errors, see [below](#results-of-v7-so-far) | Development Mac | Corrected in V7.1 and V7.2, accepted on 2026-12-30. Outstanding: V7 repetition. Check in CI (V8) |
-| A13 | One Undo takes back all arrow key or accessibility steps of a Bubbles slider. Product error, in the code since 0.10.0, see [below](#undo-of-bubbles-sliders-a13) | All | Corrected in V7.5, accepted on 2026-12-30. Outstanding: physical keyboard, V7 repetition. Check in CI (V8) |
+| A13 | One Undo takes back all arrow key or accessibility steps of a Bubbles slider. Product error, in the code since 0.10.0, see [below](#undo-of-bubbles-sliders-a13) | All | Corrected in V7.5, accepted on 2026-12-30, also with a physical keyboard and mouse. Outstanding: V7 repetition. Check in CI (V8) |
+| A14 | A closed editor keeps its document in memory if its inspector showed the shared slider. Product error since V7.2, never released, found by `testFieldsEndWithTheirLastUser` in the second V7 run, see [below](#documents-of-closed-editors-a14) | All | Corrected in V7.9, with test corrections in V7.10, accepted on 2026-12-31. Outstanding: V7 repetition. Check in CI (V8) |
+| A15 | Three tests for Undo steps of sliders failed in the second V7 run, because SwiftUI reported several updates within one frame and skipped observer calls, see [below](#skipped-observer-calls-a15) | Development Mac | Test sequence adapted in V7.9 (Undo steps) and V7.11 (drag), accepted on 2026-12-31. Outstanding: V7 repetition. Product unchanged, [deferred](../FUTURE-IDEAS.md#observer-calls-skipped-by-fast-undo). Check in CI (V8) |
 
 Closing checks of A4 to A6 on the development Mac (V2a.2, accepted on 2026-12-29), without a failure:
 
@@ -789,8 +791,8 @@ macOS 15 also the areas [listed above](#macos-15-checks-already-done) and A5.
 
 Source state `dead184`, accepted on 2026-12-30.
 
-- **B1**, macOS 26.7.4, Xcode 26.6, Swift 6.3.3: format check, release build, test build, also with the options of the CI,
-  and an inventory of 3,790 tests, equal to the development Mac. No new compiler warnings.
+- **B1**, macOS 26.7.4, Xcode 26.6, Swift 6.3.3: format check, release build, test build, also with the options of the
+  CI, and an inventory of 3,790 tests, equal to the development Mac. No new compiler warnings.
 - **B2**, macOS 26: 501 tests, 498 passed, 2 skipped by their own conditions (measurements and review pictures on
   request), 1 failed: `WidgetSliderValueTests.testMouse` (A7).
 - **A4 and A6:** passed twice each on macOS 26 and macOS 15.8.4. **A5:** passed on macOS 26 with keyboard navigation off
@@ -806,8 +808,8 @@ appearance are planned.
 
 - **B4**, published 0.11.1 on macOS 26: it refuses every scene with a new property, also a turned off or hidden one, and
   a backup that contains such a scene. The library stays unchanged. Scenes without new properties open, also with notes
-  of 512 pixels, and a matching backup is offered for the restore. Its messages for notes above 512 and for the backup do
-  not name the newer version; the release information does. 0.10.0 and earlier were not tried.
+  of 512 pixels, and a matching backup is offered for the restore. Its messages for notes above 512 and for the backup
+  do not name the newer version; the release information does. 0.10.0 and earlier were not tried.
 - **B5**: note gradients on the desktop accepted. Fine slanted rims showed dashes, uneven values along the clef with
   merged lines showed dots. Both are corrected in the [shading](../effects/MUSIC-NOTES.md#shading) (V6.2, V6.3).
 - **B6**: VoiceOver passed for the gradient controls, a failed update check and the samples.
@@ -841,8 +843,7 @@ synthetic key.
 
 Accepted limits:
 
-- A physical keyboard is still to be checked by the project maintainer before the repetition; VoiceOver was not
-  repeated.
+- A physical keyboard was checked by the project maintainer later, on 2026-12-30; VoiceOver was not repeated.
 - Each key redraws the slider first: about 15 ms on the M4 Max, 47 ms in the macOS 15 machine. With very fast key
   repeat on a slow Mac the slider can continue briefly after the key is released.
 - The three drag tests of `WSSInspectorNoticeSliderTests` fail in both virtual machines, where synthetic dragging has
@@ -854,8 +855,12 @@ Accepted limits:
 
 The first physical keyboard check on 2026-12-30 failed because of A13 and rejected the candidate from `3592f24`.
 
-The repetition needs the physical keyboard check of the new candidate and a separate start approval. Expected: 3,800
-tests, 3,769 passed, the same 31 skips, no failure, and the seven new tests of V7.2 and V7.5 completed.
+The second complete run on 2026-12-30 (`d0bc126`, 3,800 tests in one process, after a passed check with a physical
+keyboard) passed 3,765 tests and skipped the 31 approved ones. Four failed: `testFieldsEndWithTheirLastUser` (A14) and
+three `WSSFineSliderTests` for Undo steps (A15). V7 stays open.
+
+The next repetition needs a personal check of the new candidate and a separate start approval. Expected: 3,801 tests,
+3,770 passed, the same 31 skips, no failure, and the eight new tests of V7.2, V7.5 and V7.9 completed.
 
 #### Undo of Bubbles sliders (A13)
 
@@ -864,24 +869,114 @@ drag, so all of them stayed one open step until Undo closed it. The code is the 
 only read, not run. Now each effective single step is one Undo step, and a whole mouse drag stays one.
 
 - **Tests:** three new ones for arrow keys, accessibility steps and dragging. They count the Undo steps, take back and
-  restore each one, and compare model, number field and slider position (the value reported to accessibility). Two existing
-  tests now count too. `WSSCountSliderTests` had expected the old behavior and was adapted.
+  restore each one, and compare model, number field and slider position (the value reported to accessibility). Two
+  existing tests now count too. `WSSCountSliderTests` had expected the old behavior and was adapted.
 - **Results:** 95 targeted tests each on macOS 27, 26 and 15, all passed, none skipped.
 - **Counter-checks** on macOS 27 and 15: with the code of `3592f24` the tests for keys and accessibility fail, and
   without grouping of a drag the drag test fails. None ran on macOS 26.
 
 Accepted limits:
 
-- **Dragging before macOS 27** is reproduced: in the virtual machines the AppKit slider ends its tracking at once, so the
-  test replaces that loop. This does not prove dragging with a real mouse there.
-- **Focus ring:** on macOS 27 the ring of a focused slider can stay at the old position after Undo or Redo until the next
-  key. An ordinary SwiftUI slider without Wupsy code does the same, and the four examined Wupsy sliders did so before V7.2
-  already. Accepted as a known SwiftUI limitation without a correction. Not examined on macOS 26 and 15.
-- **Runtime messages:** `Publishing changes from within view updates` did not appear. `AttributeGraph: cycle detected`
-  appeared in both virtual machines in the three tests named above. `onChange(of: Double) action tried to update multiple
-  times per frame` appeared at times on macOS 27 while an early version of the drag test sent mouse events without a pause,
-  also with the old code; not since the events have a pause of 30 ms. Whether a real mouse can cause it is unknown. The
-  causes of the last two were not examined, and nothing is known about whether they are harmless.
+- **Dragging before macOS 27** is reproduced: in the virtual machines the AppKit slider ends its tracking at once, so
+  the test replaces that loop. This does not prove dragging with a real mouse there.
+- **Focus ring:** on macOS 27 the ring of a focused slider can stay at the old position after Undo or Redo until the
+  next key. An ordinary SwiftUI slider without Wupsy code does the same, and the four examined Wupsy sliders did so
+  before V7.2 already. Accepted as a known SwiftUI limitation without a correction. Not examined on macOS 26 and 15.
+- **Runtime messages:** `Publishing changes from within view updates` did not appear in the slider tests. An earlier
+  statement that it appeared nowhere was wrong: on macOS 15, passing tests of `WSSEditorKeyboardNavigationTests` log it,
+  in V7.5 and V7.9 alike. The log of the virtual machine shows it before V7.2 too, also from development builds of the
+  app. Cause and effect were not examined. `AttributeGraph: cycle detected` appeared in both virtual machines in the
+  three tests named above. Its cause was not examined, and nothing is known about whether it is harmless.
+  `onChange(of: Double) action tried to update multiple times per frame` appeared while an early version of the drag
+  test sent mouse events without a pause, also with the old code. The pause of 30 ms between them did not end these
+  messages: they came back in the second V7 run, from the Undo steps of the same tests, see [skipped observer
+  calls](#skipped-observer-calls-a15). Whether a real mouse can cause them is unknown.
+
+#### Documents of closed editors (A14)
+
+Since V7.2 the shared slider kept a function for key steps in its state, and that function kept the whole view. The two
+kept each other in memory. A closed editor whose inspector had shown such a slider therefore kept its document, with its
+textures, until Wupsy quit, once per editor window. Product error, never released; wrong values or lost data were not
+seen, the amount of memory was not measured. Now the state holds only the position binding and whether the slider is
+enabled.
+
+- **Affected layers:** all five with this slider: Music Notes, Fog, Bubbles, Particles and Text.
+- **Test:** `testAClosedEditorReleasesItsDocumentWithEverySliderInspector` closes an editor for each of them, with the
+  slider only shown and after arrow keys, and expects document and window controller to be released.
+- **Counter-check** on macOS 27: with the product code of `d0bc126` it reports all ten cases, in three of three runs.
+- **Results of V7.9:** 103 targeted tests in one process on macOS 27, 26 and 15 each, and repeated short sequences in
+  one process (keyboard navigation, sliders, then the resource test). Every slider test and the new test passed
+  everywhere. `testFieldsEndWithTheirLastUser` passed on macOS 27, but failed on macOS 26 and 15 in all five runs each.
+- **First cause there, a test error:** before macOS 27 the drag test replaces a system function (`replaceTracking`). The
+  replacement was never released and kept the document of the drag. V7.10 releases it after the original function is
+  back, also after a failed check.
+- **Second cause, the order of events:** all texts share one renderer, so an editor that an earlier test closed can be
+  its last user. On macOS 15, call stacks show two ways to its release, both on the main thread: AppKit drops the views
+  of the closed window in later timer events, and a cancelled canvas preparation ends. The resource test blocked that
+  thread and checked at once. Timing suggests that the slowest measured case, 1.3 s, belongs to the AppKit timer that
+  empties the row cache of the layer list after about 2 s. The renderer was released in every measured case.
+- **Adapted test:** it now ends as soon as the renderer is released and fails after 3 s, above those 2 s. The letter
+  field, which no other test uses, must still be released at once.
+- **Counter-checks of V7.10**, three runs each: with the old `replaceTracking` the resource test fails on macOS 26 and
+  15, with the new one it passes. A renderer held on purpose fails the test on all three systems; one that is released
+  with the next event passes.
+- **Results of V7.10**, the large run (103 tests) and eight short sequences per system: the resource test passed in
+  every one. macOS 26 passed completely. On macOS 27 the drag test failed in the large run and in one sequence, see
+  [A15](#skipped-observer-calls-a15).
+- **Display of the virtual machine:** on macOS 15 one Undo test failed in the large run of V7.10 with `the window shows
+  no new frame`, because the display had gone to sleep for more than two minutes. An error of the test setup, not of
+  Wupsy or the test. Every long run now keeps the display on with `caffeinate`, without changing system settings.
+- **Final checks (V7.11)** of the adopted state on macOS 27, 26 and 15, with the display on: per system the large run
+  (103 tests) and two short sequences (12 tests each), all passed, none skipped. No `onChange` message on any system.
+  `AttributeGraph: cycle detected` appeared on macOS 26 and 15, `Publishing changes from within view updates` 1,406
+  times on macOS 15, see [deferred findings](#deferred-findings-of-v7).
+
+#### Skipped observer calls (A15)
+
+Undo and Redo steps that follow each other faster than the window draws make SwiftUI log `onChange(of: UInt64)` and
+`onChange(of: Double) action tried to update multiple times per frame`. That happened in the three tests for Undo steps
+of sliders, only at the letter spacing of text layers, and in short sequences only after keyboard navigation tests in
+the same process, in about one of three runs. What those tests leave behind is unknown.
+
+- **Proven:** SwiftUI skips calls of an observer in the editor. In all eleven failures with additional output one or two
+  calls of the observer of the document revision in `WSSEditorView` were missing. The next step was observed again, and
+  model, number field, slider and Undo steps were always correct.
+- **Possible effect:** the observer removes the message of a refused layer, such as a reached limit, once the layer
+  could be added. If the last call of a sequence is skipped, that message could stay until the next change. A message
+  that really stayed was not observed.
+- **Normal use:** possible, for example with a held Cmd+Z, but not proven. The observer has been in the code since
+  0.9.1. Whether calls were skipped there is unknown.
+- **Origin of the `Double` message:** unexplained. Wupsy has no such observer; SwiftUI's own slider is only a guess.
+- **Tests:** `checkUndo` now waits for the next frame of the window before each following step. That is a condition, not
+  a fixed pause, and a missing frame fails the test. The check for runtime messages is unchanged. Undo faster than the
+  frame rate is therefore no longer tested.
+- **Drag test:** in V7.10 both messages came back on macOS 27 in two of nine runs, at the letter spacing. The system log
+  places them within the drag, not in the Undo steps. There the test paused for a fixed 30 ms. Since V7.11 it waits for
+  the next frame of the window instead; a missing frame fails the test.
+- **Not proven:** the exact cause of the sporadic messages during the drag. Several updates within one frame fit, but
+  the messages could not be caused on purpose. The runs without them, nine of nine on macOS 27 in a separate copy, are
+  an indication that the change works, no proof that the messages are gone for good.
+- **Product:** unchanged for 0.12.0; the later examination is an [open
+  task](../FUTURE-IDEAS.md#observer-calls-skipped-by-fast-undo).
+- **Results of V7.9:** no message and no failure in any run on the three systems. On macOS 27 the three tests ran nine
+  times each after navigation tests, all passed; before the change 7 of 24 failed there.
+
+#### Deferred findings of V7
+
+The project maintainer accepted on 2026-12-31 that these findings are examined in a [later
+version](../FUTURE-IDEAS.md#swiftui-runtime-messages-and-the-focus-ring), not for 0.12.0. No message is hidden or
+filtered, and no check for messages is weakened.
+
+| Finding | Where | State |
+|---|---|---|
+| `Publishing changes from within view updates` | macOS 15, passing tests of `WSSEditorKeyboardNavigationTests`; 4,812 lines in V7.9, 3,806 in the runs of V7.10 | Cause and actual effect are not known. Not caused by V7.2: the log shows it before. The report of V7.5 said that the message appeared nowhere. That was wrong, it covered only the slider tests |
+| `AttributeGraph: cycle detected` | macOS 26 and 15, three passing keyboard tests | Cause and effect are not known |
+| Skipped calls of the observer of the document revision | Undo faster than the window draws | [A15](#skipped-observer-calls-a15) |
+| `onChange(of: Double)` message | As above | Origin unexplained |
+| Focus ring at the old position after Undo or Redo | macOS 27 | Known SwiftUI limitation, [A13](#undo-of-bubbles-sliders-a13) |
+
+The slider tests corrected in V7.2 must still not log `Publishing changes from within view updates`; their check is
+unchanged.
 
 ### Steps
 
@@ -899,8 +994,8 @@ Accepted limits:
    [skip condition for A7](#widget-slider-and-synthetic-mouse-a7), is accepted too.
 6. **V6** Personal checks (B4 to B6): done, accepted on 2026-12-30 with V6.1 to V6.3, see [results](#results-of-v6).
    The statements about tested systems in guides, READMEs and release information were compared afterwards.
-7. **V7** Complete regression (B7), once after all fixes: first run with two failures, corrected; the
-   [repetition](#results-of-v7-so-far) on the new candidate is open. Heavy image comparisons run in the
+7. **V7** Complete regression (B7), once after all fixes: two runs, with two and four failures; the
+   [next repetition](#results-of-v7-so-far) on a new candidate is open. Heavy image comparisons run in the
    [optimized test build](../../CONTRIBUTING.md#optimized-test-build).
 8. **V8** CI (B8) with A4 to A6 and the [keyboard points](#keyboard-test-a5), started by the project maintainer after
    V5 and V7 have passed.

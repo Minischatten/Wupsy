@@ -78,13 +78,21 @@ struct WSSFineSlider<Label: View>: View {
     @ViewBuilder let label: () -> Label
     let onEditingChanged: (Bool) -> Void
     /// What the view showed last. A key step reads it when it is carried out.
+    /// It must not keep the view: the view has this object as its state, and the cycle would
+    /// keep the document of a closed editor.
     private final class Shown {
-        var step: ((_ up: Bool) -> Void)?
+        var position: Binding<Double>?
+        var isEnabled = false
+        func step(up: Bool) {
+            guard isEnabled, let position else { return }
+            position.wrappedValue = WSSFineSliderPosition.stepped(position.wrappedValue, up: up)
+        }
     }
     @State private var shown = Shown()
 
     var body: some View {
-        shown.step = step
+        shown.position = $position
+        shown.isEnabled = isEnabled
         return Slider(
             value: snappedPosition,
             in: 0...1, label: label, onEditingChanged: onEditingChanged
@@ -101,7 +109,7 @@ struct WSSFineSlider<Label: View>: View {
         .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
             guard isEnabled else { return .ignored }
             let up = press.key == .rightArrow || press.key == .upArrow
-            WSSFineSliderKeySteps.add { [shown] in shown.step?(up) }
+            WSSFineSliderKeySteps.add { [shown] in shown.step(up: up) }
             return .handled
         }
     }
@@ -110,10 +118,5 @@ struct WSSFineSlider<Label: View>: View {
         Binding(
             get: { position },
             set: { position = WSSFineSliderPosition.snapped($0) })
-    }
-
-    private func step(up: Bool) {
-        guard isEnabled else { return }
-        position = WSSFineSliderPosition.stepped(position, up: up)
     }
 }

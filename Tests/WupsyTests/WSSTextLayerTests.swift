@@ -289,7 +289,7 @@ final class WSSTextResourceTests: XCTestCase {
         }
     }
 
-    func testFieldsEndWithTheirLastUser() throws {
+    func testFieldsEndWithTheirLastUser() async throws {
         weak var field: WSSTextField?
         weak var renderer: WSSTextRenderer?
         try autoreleasepool {
@@ -299,7 +299,16 @@ final class WSSTextResourceTests: XCTestCase {
             XCTAssertNotNil(field)
         }
         XCTAssertNil(field)
-        XCTAssertNil(renderer)
+        // All texts share the renderer, so an editor that an earlier test closed can be its last
+        // user. Its views and a cancelled canvas task only go in later events of the main thread,
+        // views at the latest when AppKit empties the row cache of the layer list after 2 s.
+        // Nothing here waits longer than needed; the limit lies above those 2 s.
+        let clock = ContinuousClock()
+        let limit = clock.now + .seconds(3)
+        while renderer != nil, clock.now < limit {
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        XCTAssertNil(renderer, "the renderer is still in use")
     }
 
     func testOrdinaryChangesReuseTheSceneAndComputeOnlyNewLetters() async throws {

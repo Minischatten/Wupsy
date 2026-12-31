@@ -643,19 +643,27 @@ import XCTest
         _ body: (Editor, WSSLayerID, Parameter) async throws -> Void
     ) async throws {
         for (addition, parameters) in Self.otherInspectors {
-            try await withEditor(.fog) { editor in
-                let document = editor.document
-                try document.addLayerFromMenu(addition)
-                let layer = try XCTUnwrap(document.selection?.layer)
-                if addition == .particles {
-                    try document.changeParticles(layer, name: "") {
-                        $0.source = .point(center: SIMD2(100, 100), radius: 24)
-                    }
-                }
-                try await settle()
-                await document.waitForPreview()
+            try await withOtherInspector(addition) { editor, layer in
                 for parameter in parameters { try await body(editor, layer, parameter) }
             }
+        }
+    }
+
+    private func withOtherInspector(
+        _ addition: WSSLayerAddition, _ body: (Editor, WSSLayerID) async throws -> Void
+    ) async throws {
+        try await withEditor(.fog) { editor in
+            let document = editor.document
+            try document.addLayerFromMenu(addition)
+            let layer = try XCTUnwrap(document.selection?.layer)
+            if addition == .particles {
+                try document.changeParticles(layer, name: "") {
+                    $0.source = .point(center: SIMD2(100, 100), radius: 24)
+                }
+            }
+            try await settle()
+            await document.waitForPreview()
+            try await body(editor, layer)
         }
     }
 
@@ -677,6 +685,25 @@ import XCTest
         }
     }
 
+    private final class FrameCounter: NSObject {
+        var count = 0
+        @objc func count(_ link: CADisplayLink) { count += 1 }
+    }
+
+    /// The next step comes in a later frame of the window. SwiftUI reports two updates of an
+    /// observed value within one frame, and this test is not about steps faster than that.
+    /// The second signal is needed, because the first one can belong to the current frame.
+    private func waitForNextFrame(_ editor: Editor, _ context: String, line: UInt) async throws {
+        let frames = FrameCounter()
+        let link = try XCTUnwrap(editor.window.contentView, context, line: line).displayLink(
+            target: frames, selector: #selector(FrameCounter.count(_:)))
+        link.add(to: .main, forMode: .common)
+        defer { link.invalidate() }
+        try await waitUntil("\(context): the window shows no new frame", line: line) {
+            frames.count >= 2
+        }
+    }
+
     /// Takes back every step one by one and restores it. `models` has the state before the first
     /// step and after each one. They are not printed, a whole scene would hide the message.
     private func checkUndo(
@@ -686,21 +713,27 @@ import XCTest
         let document = editor.document
         let manager = document.undoManager
         let last = models.count - 1
+        func checkStep(_ step: String) async throws {
+            try await checkShown(
+                editor, layer, parameter, field, "\(context) \(step)", line: line)
+            try await waitForNextFrame(
+                editor, "\(parameter.title), \(context) \(step)", line: line)
+        }
+        try await waitForNextFrame(editor, "\(parameter.title), \(context)", line: line)
         // Only the last step, and exactly this one again.
         manager.undo()
         XCTAssertTrue(document.state.workingModel == models[last - 1], context, line: line)
-        try await checkShown(editor, layer, parameter, field, context + " undo", line: line)
+        try await checkStep("undo")
         manager.redo()
         XCTAssertTrue(document.state.workingModel == models[last], context, line: line)
-        try await checkShown(editor, layer, parameter, field, context + " redo", line: line)
+        try await checkStep("redo")
         for index in (0..<last).reversed() {
             XCTAssertTrue(manager.canUndo, "\(context) undo \(index)", line: line)
             manager.undo()
             XCTAssertTrue(
                 document.state.workingModel == models[index], "\(context) undo \(index)", line: line
             )
-            try await checkShown(
-                editor, layer, parameter, field, "\(context) undo \(index)", line: line)
+            try await checkStep("undo \(index)")
         }
         XCTAssertFalse(manager.canUndo, context, line: line)
         for index in 1...last {
@@ -709,8 +742,7 @@ import XCTest
             XCTAssertTrue(
                 document.state.workingModel == models[index], "\(context) redo \(index)", line: line
             )
-            try await checkShown(
-                editor, layer, parameter, field, "\(context) redo \(index)", line: line)
+            try await checkStep("redo \(index)")
         }
         XCTAssertFalse(manager.canRedo, context, line: line)
         XCTAssertEqual(undoAll(manager), last, context, line: line)
@@ -780,8 +812,13 @@ import XCTest
             }
             return true
         }
-        method_setImplementation(method, imp_implementationWithBlock(block))
-        defer { method_setImplementation(method, old) }
+        let replacement = imp_implementationWithBlock(block)
+        method_setImplementation(method, replacement)
+        defer {
+            method_setImplementation(method, old)
+            // Otherwise the runtime keeps the block, and with it the document of the drag.
+            imp_removeBlock(replacement)
+        }
         try body()
     }
 
@@ -837,8 +874,9 @@ import XCTest
                         document.state.workingModel != previous
                     }
                     previous = document.state.workingModel
-                    // Like the events of a real mouse, rarely several within one frame.
-                    try await Task.sleep(for: .milliseconds(30))
+                    // SwiftUI skips observer calls if a frame gets several updates.
+                    try await waitForNextFrame(
+                        editor, "\(parameter.title), drag to \(part)", line: #line)
                 }
                 try send(.leftMouseUp, 0.5)
             }
@@ -853,6 +891,53 @@ import XCTest
                 editor, layer, parameter, field,
                 [original, dragged, document.state.workingModel], "drag")
             XCTAssertEqual(try log.warnings(), [], parameter.title)
+        }
+    }
+
+    /// Every layer kind whose inspector has this slider. A closed editor must not keep its
+    /// document, which would stay in memory with its textures until Wupsy quits.
+    func testAClosedEditorReleasesItsDocumentWithEverySliderInspector() async throws {
+        try answerForKeys()
+        func check(
+            _ name: String,
+            _ open: (_ use: (Editor, String) async throws -> Void) async throws -> Void
+        )
+            async throws
+        {
+            for withKeys in [false, true] {
+                weak var document: WSSEditorDocument?
+                weak var controller: WSSEditorWindowController?
+                try await open { editor, title in
+                    document = editor.document
+                    controller = editor.controller
+                    // Without the slider the test would say nothing.
+                    _ = try slider(editor, titled: title)
+                    guard withKeys else { return }
+                    _ = try await focusSlider(editor, title)
+                    let model = editor.document.state.workingModel
+                    try arrow(true, editor.window)
+                    try arrow(false, editor.window)
+                    try arrow(false, editor.window)
+                    XCTAssertNotEqual(editor.document.state.workingModel, model, name)
+                }
+                let context = "\(name), \(withKeys ? "after arrow keys" : "only shown")"
+                try await waitUntil("\(context): the closed editor keeps its document") {
+                    document == nil
+                }
+                XCTAssertNil(controller, context)
+            }
+        }
+        for kind in Kind.allCases {
+            try await check("\(kind)") { use in
+                try await withEditor(kind) { try await use($0, $0.speedTitle) }
+            }
+        }
+        for (addition, parameters) in Self.otherInspectors {
+            try await check("\(addition)") { use in
+                try await withOtherInspector(addition) { editor, _ in
+                    try await use(editor, parameters[0].title)
+                }
+            }
         }
     }
 
