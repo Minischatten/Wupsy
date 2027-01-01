@@ -124,18 +124,45 @@ import XCTest
                 onReadiness: { results.append($0) }, onError: { XCTFail($0) })
             defer { renderer.stop() }
             renderer.deferPresentation()
+            // Reading the picture changes this old access date: proof that decoding began.
+            let old = Date(timeIntervalSince1970: 1_000_000_000)
+            try setAccessDate(old, of: fixture.item.url)
+            XCTAssertEqual(try accessDate(of: fixture.item.url), old)
             renderer.setPaused(false)
             let view = try XCTUnwrap(renderer.window.contentView as? NSImageView)
+            var decoding: Task<Void, Never>?
             if decodeFinishesFirst {
-                await Task.yield()
-                usleep(300_000)
-                XCTAssertTrue(results.isEmpty)
+                decoding = try XCTUnwrap(
+                    Mirror(reflecting: renderer).children.first { $0.label == "imageTask" }?.value
+                        as? Task<Void, Never>)
+                // The decoding task already waits for the main thread, so this runs after its
+                // start. A result can only queue up behind it, and the cancellation is in here.
+                await withCheckedContinuation { finished in
+                    DispatchQueue.main.async {
+                        MainActor.assumeIsolated {
+                            let limit = ContinuousClock.now + .seconds(3)
+                            while (try? self.accessDate(of: fixture.item.url)) == old,
+                                ContinuousClock.now < limit
+                            { usleep(1000) }
+                            XCTAssertNotEqual(
+                                try? self.accessDate(of: fixture.item.url), old,
+                                "decoding did not begin")
+                            usleep(300_000)
+                            XCTAssertTrue(results.isEmpty)
+                            renderer.setPaused(true)
+                        }
+                        finished.resume()
+                    }
+                }
+            } else {
+                renderer.setPaused(true)
             }
-            renderer.setPaused(true)
             XCTAssertEqual(results, [.cancelled])
             XCTAssertFalse(renderer.hasLiveResources)
             // The decoder is serial: this returns after the cancelled request.
             _ = await ImageLoader.shared.image(fixture.item.url, maxPixel: 16)
+            // The late result has been handled when its task ends.
+            await decoding?.value
             try await Task.sleep(for: .milliseconds(100))
             XCTAssertNil(view.image)
             XCTAssertEqual(results, [.cancelled])
@@ -144,6 +171,20 @@ import XCTest
             await renderer.stopAndDrainForMaintenance()
             XCTAssertEqual(results, [.cancelled])
         }
+    }
+
+    private func accessDate(of url: URL) throws -> Date {
+        var info = stat()
+        guard stat(url.path, &info) == 0 else { throw POSIXError(.EIO) }
+        return Date(timeIntervalSince1970: TimeInterval(info.st_atimespec.tv_sec))
+    }
+
+    private func setAccessDate(_ date: Date, of url: URL) throws {
+        let times = [
+            timespec(tv_sec: Int(date.timeIntervalSince1970), tv_nsec: 0),
+            timespec(tv_sec: 0, tv_nsec: Int(UTIME_OMIT)),
+        ]
+        guard utimensat(AT_FDCWD, url.path, times, 0) == 0 else { throw POSIXError(.EIO) }
     }
 
     func testScenePreparationFailureIsTerminal() async throws {

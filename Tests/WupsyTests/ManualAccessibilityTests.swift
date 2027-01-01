@@ -451,6 +451,81 @@ import XCTest
         }
     }
 
+    /// The keyboard focus is a reading position too, also after a jump from another chapter.
+    /// SwiftUI only completes Tab inside the event loop of the app.
+    func testTheFocusOnALinkIsReportedAfterAJump() throws {
+        var result: Result<Void, Error> = .success(())
+        Task { @MainActor in
+            do { try await focusOnALinkIsReportedAfterAJump() } catch { result = .failure(error) }
+            NSApp.stop(nil)
+            // `stop` takes effect after the next event.
+            if let event = NSEvent.otherEvent(
+                with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: 0,
+                windowNumber: 0, context: nil, subtype: 0, data1: 0, data2: 0)
+            {
+                NSApp.postEvent(event, atStart: false)
+            }
+        }
+        _ = NSApplication.shared
+        NSApp.run()
+        try result.get()
+    }
+
+    private func focusOnALinkIsReportedAfterAJump() async throws {
+        // The test process is never the active app, and the system setting must not decide
+        // about the result.
+        var restore: [() -> Void] = []
+        defer { for undo in restore.reversed() { undo() } }
+        for (type, name): (AnyClass, String) in [
+            (NSApplication.self, "isActive"), (NSWindow.self, "isKeyWindow"),
+            (NSApplication.self, "isFullKeyboardAccessEnabled"),
+            (NSWindow.self, "_allowsAnyValidResponder"),
+        ] {
+            let method = try XCTUnwrap(
+                class_getInstanceMethod(type, NSSelectorFromString(name)), name)
+            let old = method_getImplementation(method)
+            let yes: @convention(block) (AnyObject) -> Bool = { _ in true }
+            method_setImplementation(method, imp_implementationWithBlock(yes))
+            restore.append { method_setImplementation(method, old) }
+        }
+        let fixture = try await open(keyboardNavigation: true)
+        defer { fixture.manual.close() }
+        let key = try XCTUnwrap(
+            class_getInstanceMethod(
+                NSApplication.self, #selector(getter: NSApplication.keyWindow)))
+        let old = method_getImplementation(key)
+        let window = fixture.window
+        let shown: @convention(block) (AnyObject) -> NSWindow? = { _ in window }
+        method_setImplementation(key, imp_implementationWithBlock(shown))
+        restore.append { method_setImplementation(key, old) }
+        window.makeKeyAndOrderFront(nil)
+        let session = fixture.session
+        for chapter in ["editor", "general"] {
+            session.navigate(chapter: chapter)
+            await session.settle()
+            try await Task.sleep(nanoseconds: 900_000_000)
+        }
+        XCTAssertEqual(session.history[session.historyIndex].block, 0)
+        for _ in 0..<150 where session.history[session.historyIndex].block == 0 {
+            for type in [NSEvent.EventType.keyDown, .keyUp] {
+                fixture.window.sendEvent(
+                    try XCTUnwrap(
+                        NSEvent.keyEvent(
+                            with: type, location: .zero, modifierFlags: [],
+                            timestamp: ProcessInfo.processInfo.systemUptime,
+                            windowNumber: fixture.window.windowNumber, context: nil,
+                            characters: "\t", charactersIgnoringModifiers: "\t",
+                            isARepeat: false, keyCode: 48)))
+            }
+            try await Task.sleep(nanoseconds: 30_000_000)
+        }
+        let document = try XCTUnwrap(session.document)
+        let block = try XCTUnwrap(session.history[session.historyIndex].block)
+        XCTAssertGreaterThan(block, 0, "Tab never reached a link")
+        XCTAssertEqual(
+            session.activeSection, ManualOutline.activeItem(in: document, block: block))
+    }
+
     func testAssistanceIsReleasedWithTheWindow() async throws {
         let fixture = try await open(keyboardNavigation: true)
         weak var assistance: ManualAssistance?

@@ -398,10 +398,13 @@ Clarify before the release:
 | A13 | One Undo takes back all arrow key or accessibility steps of a Bubbles slider. Product error, in the code since 0.10.0, see [below](#undo-of-bubbles-sliders-a13) | All | Corrected in V7.5, accepted on 2026-12-30, also with a physical keyboard and mouse. Passed in the [third V7 run](#third-run-of-v7). Check in CI (V8) |
 | A14 | A closed editor keeps its document in memory if its inspector showed the shared slider. Product error since V7.2, never released, found by `testFieldsEndWithTheirLastUser` in the second V7 run, see [below](#documents-of-closed-editors-a14) | All | Corrected in V7.9, with test corrections in V7.10, accepted on 2026-12-31. Passed in the [third V7 run](#third-run-of-v7). Check in CI (V8) |
 | A15 | Three tests for Undo steps of sliders failed in the second V7 run, because SwiftUI reported several updates within one frame and skipped observer calls, see [below](#skipped-observer-calls-a15) | Development Mac | Test sequence adapted in V7.9 (Undo steps) and V7.11 (drag), accepted on 2026-12-31. Passed in the [third V7 run](#third-run-of-v7). Product unchanged, [deferred](../FUTURE-IDEAS.md#observer-calls-skipped-by-fast-undo). Check in CI (V8) |
-| A16 | `testALongListKeepsItsPositionAndFollowsTheArrowKeys` failed in the first CI run. Test error, cause proven, see [below](#arrow-keys-in-the-layer-list-a16) | GitHub runner, slow main thread | Corrected in V8g, passes on macOS 27, 26 and 15, accepted on 2026-12-31. Check in CI (V8) |
-| A17 | `testChangesNeedNoNewFieldsAndTurnedOffIsThePlainNote` and `testSixModesOnRaisedNotes` failed in the first CI run. Product error in the light of raised notes and text, never released, see [below](#undefined-light-at-edges-a17) | Depends on the graphics chip | Corrected in V8f, passes on all three systems, accepted on 2026-12-31. Check in CI (V8) |
-| A18 | `testFieldsEndWithTheirLastUser` failed in the first CI run. Cause proven on macOS 26: AppKit keeps closed test windows alive, see [below](#closed-windows-kept-by-appkit-a18). The editor is protected | macOS 26 under load | Test windows corrected in V8j and V8k, accepted on 2027-01-01. Check in CI (V8) |
-| A19 | `testRemovingTheFieldPublishesTheTypedStepOnlyAfterwards` counts five messages or none instead of one under load. Test error, cause proven, see [below](#messages-when-a-text-field-is-removed-a19) | macOS 26 under load, possibly CI | Corrected in V8l, accepted on 2027-01-01. Check in CI (V8) |
+| A16 | `testALongListKeepsItsPositionAndFollowsTheArrowKeys` failed in the first CI run. Test error, cause proven, see [below](#arrow-keys-in-the-layer-list-a16) | GitHub runner, slow main thread | Corrected in V8g, passes on macOS 27, 26 and 15, accepted on 2026-12-31. Passed in the [second CI run](#second-ci-run) |
+| A17 | `testChangesNeedNoNewFieldsAndTurnedOffIsThePlainNote` and `testSixModesOnRaisedNotes` failed in the first CI run. Product error in the light of raised notes and text, never released, see [below](#undefined-light-at-edges-a17) | Depends on the graphics chip | Corrected in V8f, passes on all three systems, accepted on 2026-12-31. Passed in the [second CI run](#second-ci-run) |
+| A18 | `testFieldsEndWithTheirLastUser` failed in the first CI run. Cause proven on macOS 26: AppKit keeps closed test windows alive, see [below](#closed-windows-kept-by-appkit-a18). The editor is protected | macOS 26 under load | Test windows corrected in V8j and V8k, accepted on 2027-01-01. The test failed again in the second CI run, for another reason (A22) |
+| A19 | `testRemovingTheFieldPublishesTheTypedStepOnlyAfterwards` counts five messages or none instead of one under load. Test error, cause proven, see [below](#messages-when-a-text-field-is-removed-a19) | macOS 26 under load, possibly CI | Corrected in V8l, accepted on 2027-01-01. Passed in the [second CI run](#second-ci-run) |
+| A20 | `ManualScrollTests` failed in the second CI run: after a jump the outline of the manual marked a wrong section. Product error, minor, in the code since 0.10.0, see [below](#late-position-reports-in-the-manual-a20) | All, slow main thread | Corrected in V8q, passes on macOS 27, 26 and 15, accepted on 2027-01-01. Check in CI (V8) |
+| A21 | `testImageResultArrivingAfterCancellationIsIgnored` failed in the second CI run. Test error, see [below](#image-result-before-the-cancellation-a21) | GitHub runner | Corrected in V8q, accepted on 2027-01-01. Check in CI (V8) |
+| A22 | `testFieldsEndWithTheirLastUser` failed again in the second CI run. Test error: an earlier test closed a popover the wrong way, see [below](#pattern-popovers-in-tests-a22) | macOS 26 | Corrected in V8q, accepted on 2027-01-01. Check in CI (V8) |
 
 Closing checks of A4 to A6 on the development Mac (V2a.2, accepted on 2026-12-29), without a failure:
 
@@ -1024,9 +1027,19 @@ skipped as expected and four failed (A16 to A18). The package job succeeded, the
 artifact must not be published. The runner also logged `AttributeGraph: cycle detected` 178 times, a
 [deferred finding](#deferred-findings-of-v7).
 
-All causes were examined and the corrections accepted by 2027-01-01 (V8e to V8l). **Proven locally, not yet on GitHub:**
-only a new successful CI run confirms the corrections there. The complete local regression of this state is outstanding
-too. Evidence and reports are kept locally.
+All causes were examined and the corrections accepted by 2027-01-01 (V8e to V8l). The complete local
+regression of that state passed on 2027-01-01 (V8o, `38c805e`): 3,812 tests, 3,781 passed, the 31 approved skips, no
+failure. Evidence and reports are kept locally.
+
+#### Second CI run
+
+The run on 2027-01-01 (run 53139393147, `38c805e`) failed too. Of 3,809 selected tests 3,748 passed, 58 were skipped as expected and three
+failed (A20 to A22). A16, A17 and A19 passed there; the failure of A18 came back for another reason (A22). Its artifact
+must not be published. `AttributeGraph: cycle detected` appeared 175 times, a
+[deferred finding](#deferred-findings-of-v7).
+
+The causes were examined in V8p, the corrections made in V8q and accepted on 2027-01-01. **Proven locally with targeted
+tests, not yet on GitHub.** The corrected state has 3,816 tests, four of them new.
 
 #### Arrow keys in the layer list (A16)
 
@@ -1084,10 +1097,49 @@ Found while A18 was examined; it did not fail in CI. Typed text is taken over on
 - **Counter-checks:** a message during the removal, an input that never ends, a doubled message and a doubled Undo step
   were each found in five of five runs.
 
+#### Late position reports in the manual (A20)
+
+- **Cause:** after a change of chapter the new reading area once reports the old position. The session ignores reports for
+  0.6 s after a jump. If the main thread is busy longer, the old one is accepted and the outline briefly marks a wrong
+  section. The text is at the right place, and the marking corrects itself. Also in 0.11.1.
+- **Correction (V8q, product code):** `ManualDocumentView` passes on positions only after the current jump has arrived
+  ([behavior](../MANUAL.md)). The 0.6 s are unchanged.
+- **Checks:** three new tests cover a main thread blocked for up to 1,000 ms, jumps in a row with scrolling right
+  afterwards, and the keyboard focus. All 124 tests of the manual passed on macOS 27, 26 and 15.
+- **Counter-check:** without the correction the first test finds the wrong sections on macOS 27 (from 550 ms) and 26. The
+  test with jumps in a row also passes without it; it only secures the behavior.
+- **Release information:** one sentence under the fixes, because published versions are affected.
+
+#### Image result before the cancellation (A21)
+
+- **Cause:** `Task.yield()` guarantees no order. On the runner the result arrived before the cancellation, so the test did
+  not reach its case. Why the runner scheduled it that way is unknown. The renderer is correct.
+- **Correction (V8q, test only):** the test proves by the access date of the file that decoding has begun, that no result
+  arrived before the cancellation, and waits until the late one was handled.
+- **Checks:** under load 80 of 80 runs passed on macOS 27 and 60 of 60 on macOS 26. With the cancellation check removed
+  from a separate copy it failed in five of five on each.
+- **Limit:** if only `!Task.isCancelled` is removed, the test passes, because the comparison of the view still discards the
+  result.
+
+#### Pattern popovers in tests (A22)
+
+- **Cause:** two tests in `WSSImageImportDialogTests` closed the window of the pattern popover directly. On macOS 26 the
+  test window, its document and a renderer then stay in memory.
+- **The window animation matters here too:** after closing with Escape a document still stayed in 9 of 64 processes. The
+  trace showed the animation of A18 holding the closed popover. Without the animation it was none of 64.
+- **Correction (V8q, tests only):** the tests close with Escape, wait until the popover is gone and turn its animation off.
+  The resource test and its limit of 3 seconds are unchanged.
+- **Checks on macOS 26:** the resource test passed 89 of 89 times after these tests, and failed six of six times with the
+  old closing. macOS 27 does not show the error.
+- **The real editor releases everything:** a new test in `WSSEditorWindowReleaseTests` closes a real editor window with an
+  open pattern popover and its normal animation. Document, contents and renderer were released in 42 of 42 single runs.
+- **Open:** whether the animation can hold a document in the running app after Escape is not proven either way.
+
 #### Limits
 
-The load in the virtual machine is artificial. V8h to V8l were checked on macOS 27 and 26 only, and no correction has
-run in a complete regression yet.
+The load in the virtual machine is artificial. V8h to V8l and A21 and A22 were checked on macOS 27 and 26 only. On macOS 15
+the tests of A20 ran without a counter-check. The corrections of V8q have not run in a complete regression yet. The known
+runtime messages stay deferred.
 
 ### Steps
 
@@ -1108,11 +1160,13 @@ run in a complete regression yet.
 7. **V7** Complete regression (B7), once after all fixes: done, accepted on 2026-12-31. The first two runs had two and
    four failures, the [third](#third-run-of-v7) passed on `2d0eaab`. Heavy image comparisons run in the [optimized test
    build](../../CONTRIBUTING.md#optimized-test-build).
-   Product code changed afterwards (A17), so it is repeated on the corrected state. Expected: 3,812 tests, the same 31
-   skips, no failure. The 11 new tests are four for A16, three for A17 and four for A18.
-8. **V8** CI (B8) with A4 to A6 and the [keyboard points](#keyboard-test-a5), started by the project maintainer: the first
-   run failed, see [results](#results-of-v8-so-far). A new run follows after the repeated regression and a [compiler
-   check](../../CONTRIBUTING.md#compiler-compatibility-check).
+   Product code changed afterwards (A17), and the repetition passed on `38c805e` (V8o, 3,812 tests). It changed again with
+   A20, so a further complete regression follows, this time **after** a successful CI run and on exactly the same commit.
+   Expected: 3,816 tests, 3,785 passed, the same 31 skips, no failure.
+8. **V8** CI (B8) with A4 to A6 and the [keyboard points](#keyboard-test-a5), started by the project maintainer: two
+   runs failed, see [results](#results-of-v8-so-far). The third follows after a [compiler
+   check](../../CONTRIBUTING.md#compiler-compatibility-check) and the personal check of a new candidate. Expected: 3,813
+   selected tests, 3,755 passed, 58 skips. Then the complete local regression (V7).
 9. **V9** Artifact acceptance (B12, B13) within the seven days the artifact is kept.
 10. **V10** Signature and publication (B14, B15) by the project maintainer.
 11. **V11** First automatic update, website, record and closing.

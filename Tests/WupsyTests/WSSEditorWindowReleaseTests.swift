@@ -27,6 +27,8 @@ import XCTest
         weak var resources: WSSStaticResources?
         weak var renderer: WSSTextRenderer?
         weak var field: WSSTextField?
+        /// What the popover with the patterns shows.
+        weak var picker: NSView?
         /// Not part of the check: AppKit may keep the empty window.
         weak var window: NSWindow?
 
@@ -34,7 +36,7 @@ import XCTest
             let all: [(String, AnyObject?)] = [
                 ("document", document), ("controller", controller), ("canvas", canvas),
                 ("text entry", entry), ("resources", resources), ("renderer", renderer),
-                ("field", field),
+                ("field", field), ("picker", picker),
             ]
             return all.filter { $0.1 != nil }.map(\.0)
         }
@@ -71,11 +73,19 @@ import XCTest
     /// Opens the real editor window with a prepared text and closes it as a user does.
     /// Only `keep` can hold anything after the return.
     private func openAndClose(
-        editing: Bool, keep: (WSSEditorDocument) -> Void = { _ in }
+        editing: Bool, openPicker: Bool = false,
+        keep: (WSSEditorDocument) -> Void = { _ in }
     ) async throws -> Parts {
         let parts = Parts()
         let document = try await document()
         let id = try XCTUnwrap(document.identity.layers.last).id
+        if openPicker {
+            try document.setMusicNotesReliefEnabled(true, layer: id)
+            try document.changeMusicNotesRelief(id, name: "Pattern") {
+                $0.pattern = .init(.weave)
+                $0.pattern?.enabled = true
+            }
+        }
         if !editing {
             let saved = await document.save()
             XCTAssertTrue(saved)
@@ -105,6 +115,11 @@ import XCTest
             await document.waitForPreview()
             parts.entry = view
         }
+        if openPicker {
+            let picker = try await openPatternPicker(in: window)
+            XCTAssertTrue(picker.isVisible)
+            parts.picker = picker.contentView
+        }
         let resources = document.previewResources
         parts.document = document
         parts.controller = controller
@@ -123,8 +138,91 @@ import XCTest
         return parts
     }
 
-    private func checkRelease(editing: Bool, line: UInt = #line) async throws {
-        let parts = try await openAndClose(editing: editing)
+    // MARK: Pattern picker
+
+    private func nodes(_ any: Any, _ depth: Int = 0) -> [NSObject] {
+        guard depth < 60, let object = any as? NSObject else { return [] }
+        let children =
+            object.responds(to: #selector(NSAccessibilityProtocol.accessibilityChildren))
+            ? object.value(forKey: "accessibilityChildren") as? [Any] ?? [] : []
+        return [object] + children.flatMap { nodes($0, depth + 1) }
+    }
+
+    private func scrollAreas(_ view: NSView) -> [NSScrollView] {
+        (view is WSSCanvasScrollView ? [] : (view as? NSScrollView).map { [$0] } ?? [])
+            + view.subviews.flatMap(scrollAreas)
+    }
+
+    private func text(_ object: NSObject, _ key: String) -> String {
+        guard object.responds(to: NSSelectorFromString(key)), let value = object.value(forKey: key)
+        else { return "" }
+        return "\(value)"
+    }
+
+    /// Waits for a control of the window, by identifier or by role and title.
+    private func control(
+        in window: NSWindow, _ matches: (NSObject) -> Bool
+    ) async throws -> NSObject {
+        for _ in 0..<200 {
+            window.contentView?.layoutSubtreeIfNeeded()
+            if let found = window.contentView.flatMap({ nodes($0).first(where: matches) }) {
+                return found
+            }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        return try XCTUnwrap(nil, "The control did not appear")
+    }
+
+    /// Opens the group of the raised letters and chooses the own pattern in the real menu.
+    /// Without a picture that opens the picker. Returns its window.
+    private func openPatternPicker(in window: NSWindow) async throws -> NSWindow {
+        enableEnhancedUserInterface()
+        let press = #selector(NSAccessibilityProtocol.accessibilityPerformPress)
+        let title = WSSMaterialSubject.letters.relief("title")
+        let group = try await control(in: window) {
+            text($0, "accessibilityRole") == NSAccessibility.Role.disclosureTriangle.rawValue
+                && (text($0, "accessibilityLabel") + text($0, "accessibilityTitle"))
+                    .contains(title)
+        }
+        _ = group.perform(press)
+        let menu = try await control(in: window) {
+            text($0, "accessibilityIdentifier") == "wss.musicNotes.relief.patternKind"
+        }
+        // The popover needs its place on screen: scroll the inspector to the menu.
+        let frame = try XCTUnwrap(menu.value(forKey: "accessibilityFrame") as? NSValue).rectValue
+        let place = window.convertFromScreen(frame)
+        for area in scrollAreas(window.contentView!) {
+            guard let content = area.documentView else { continue }
+            let target = content.convert(place, from: nil)
+            if content.bounds.contains(target) { content.scrollToVisible(target) }
+        }
+        window.contentView?.layoutSubtreeIfNeeded()
+        let item = try XCTUnwrap(WSSReliefPattern.Kind.allCases.firstIndex(of: .custom))
+        let observer = NotificationCenter.default.addObserver(
+            forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
+        ) { note in
+            guard let tracked = note.object as? NSMenu else { return }
+            nonisolated(unsafe) let menu = tracked
+            RunLoop.main.perform(inModes: [.eventTracking, .common]) {
+                MainActor.assumeIsolated {
+                    menu.performActionForItem(at: item)
+                    menu.cancelTrackingWithoutAnimation()
+                }
+            }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        _ = menu.perform(press)
+        for _ in 0..<200 {
+            if let picker = window.childWindows?.first(where: \.isVisible) { return picker }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        return try XCTUnwrap(nil, "The picker did not open")
+    }
+
+    private func checkRelease(
+        editing: Bool, openPicker: Bool = false, line: UInt = #line
+    ) async throws {
+        let parts = try await openAndClose(editing: editing, openPicker: openPicker)
         let diagnosis = ReleaseDiagnosis()
         try await parts.wait(for: [])
         XCTAssertEqual(parts.alive, [], "still in use after closing", line: line)
@@ -140,6 +238,14 @@ import XCTest
 
     func testClosingRightAfterOpeningReleasesDocumentAndRenderer() async throws {
         try await checkRelease(editing: false)
+    }
+
+    /// macOS 26 keeps a window that closes together with an open popover. The editor takes its
+    /// content out, so that window holds nothing.
+    func testClosingWithAnOpenPatternPickerReleasesDocumentAndRenderer() async throws {
+        try await checkRelease(editing: false, openPicker: true)
+        XCTAssertFalse(
+            NSApp.windows.contains { $0.isVisible && "\(type(of: $0))".contains("Popover") })
     }
 
     // The checks above notice what something else still holds.

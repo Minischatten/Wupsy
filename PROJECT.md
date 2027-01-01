@@ -268,10 +268,10 @@ Not yet released:
   large editing canvas.
 - [Causes of a failed update check](docs/ARCHITECTURE.md#causes-of-a-failed-search).
 
-The last complete host regression [passed](docs/releases/DISTRIBUTION.md#third-run-of-v7) on 2026-12-31 on `2d0eaab`:
-3,801 tests, 3,770 passed, 31 approved skips, no failure. The complete CI run on `4e91c4a` failed on the same day with
-four tests. They are [corrected](docs/releases/DISTRIBUTION.md#results-of-v8-so-far) and checked locally with targeted
-tests only; the complete regression of this state and its confirmation on GitHub are outstanding.
+The last complete host regression [passed](docs/releases/DISTRIBUTION.md#results-of-v8-so-far) on 2027-01-01 on `38c805e`:
+3,812 tests, 3,781 passed, 31 approved skips, no failure. The complete CI runs on `4e91c4a` (four failures) and `38c805e`
+([three failures](docs/releases/DISTRIBUTION.md#second-ci-run)) failed. All are corrected. The last three corrections are
+checked with targeted tests only; their complete regression and confirmation on GitHub are outstanding. There are 3,816 tests.
 
 Preserve the [backup compatibility rules](docs/formats/BACKUP-FORMAT.md) when changing storage. Wupsy 0.11.1 and earlier
 reject scenes with [note gradients](docs/formats/WSS-SCENE-FORMAT.md#music-notes-gradient), [raised
@@ -296,9 +296,9 @@ The accepted [release plan](docs/releases/DISTRIBUTION.md#release-plan-for-0120)
 V11. Each step needs its own approval; V1 to V7 were done on `2d0eaab`: version 0.12.0 (Build 10), release information, guides, the
 checks on [macOS 26 and 15](docs/releases/DISTRIBUTION.md#results-of-v5), the [personal
 checks](docs/releases/DISTRIBUTION.md#results-of-v6) and the [complete
-regression](docs/releases/DISTRIBUTION.md#third-run-of-v7), accepted on 2026-12-31. The first CI run (V8) failed; the
-corrections V8e to V8l are accepted. Because they change product code, next is another complete regression, then a new
-CI run, started by the project maintainer.
+regression](docs/releases/DISTRIBUTION.md#third-run-of-v7), accepted on 2026-12-31. Two CI runs (V8) failed; the
+corrections up to V8q are accepted. Next, in this order: personal check of a new candidate, a complete CI run started by
+the project maintainer, the complete local regression on the same commit, and the artifact checks on macOS 26 and 15.
 
 Findings to clarify. Causes and effects on the app are unconfirmed unless stated; a later passing run alone does not
 close them.
@@ -349,18 +349,21 @@ close them.
   [deferred](docs/FUTURE-IDEAS.md#observer-calls-skipped-by-fast-undo)
   ([details](docs/releases/DISTRIBUTION.md#skipped-observer-calls-a15)).
 - The light of raised notes and text used undefined values at edges and could differ between graphics chips and draws.
-  Product error, never released, found by two tests in CI; corrected and accepted (V8f); check in CI
+  Product error, never released, found by two tests in CI; corrected and accepted (V8f), passed in the second CI run
   ([details](docs/releases/DISTRIBUTION.md#undefined-light-at-edges-a17)).
 - Three test errors from or after the CI run: the arrow keys of the layer list (A16), closed test windows that AppKit
   keeps alive on macOS 26 under load (A18), and the count of messages when a text field is removed (A19). Corrected and
-  accepted; check in CI ([details](docs/releases/DISTRIBUTION.md#results-of-v8-so-far)).
+  accepted ([details](docs/releases/DISTRIBUTION.md#results-of-v8-so-far)).
+- After a jump in the manual the outline could briefly mark a wrong section on a busy Mac (A20). Minor product error, also
+  in 0.11.1. Two further test errors: an image result before the cancellation (A21) and pattern popovers that tests closed
+  the wrong way (A22). Corrected and accepted (V8q); check in CI ([details](docs/releases/DISTRIBUTION.md#second-ci-run)).
 - `AttributeGraph: cycle detected` appears in the virtual machines in three passing keyboard tests, also without that
   correction. Known and unexplained; its effect is not assessed and it is not examined for this release.
 - On macOS 15, passing tests of keyboard navigation also log `Publishing changes from within view updates`. Cause and
   effect are unknown. These and further unexplained messages of V7 are
   [deferred](docs/releases/DISTRIBUTION.md#deferred-findings-of-v7).
 
-Checks: the repeated regression, a new CI run (V8) and the acceptance of its artifact (V9).
+Checks: a new CI run (V8), then the complete regression on the same commit, and the acceptance of the artifact (V9).
 
 Release work, besides the standing [release rules](#releases):
 

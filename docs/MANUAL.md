@@ -187,7 +187,9 @@ single interface; no button exists yet.
   with the verified section pairing when it is visited. The history holds 100 entries.
 - Highlighting: the reading area reports its top block (`onTopBlock`); the session maps it to
   the outline entry. A jump ignores position reports for 0.6 s, so the position the jump itself
-  produces cannot steer the navigation back. There are no timers or polling.
+  produces cannot steer the navigation back. In addition `ManualDocumentView` reports nothing until
+  the current jump has arrived: after a change of chapter the scroll view can still report the
+  block of the old one, later than 0.6 s if the main thread is busy. There are no timers or polling.
 - Language: first opening uses the app language and stores it; afterwards the stored manual
   language counts (`manualLanguage`). All window texts follow the manual language
   (`ManualText`); only the menu entries use the app language. A chapter link to a file of the

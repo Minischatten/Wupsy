@@ -989,7 +989,7 @@ When an editor window closes, `WSSEditorWindowController` removes its content
 (`windowWillClose`). Keep this: on macOS 26 under heavy load AppKit can keep a closed
 window forever, because its internal window animation never ends. Only the empty window
 then stays in memory, never the document or a renderer. `WSSEditorWindowReleaseTests`
-checks it.
+checks it, also with an open pattern popover.
 
 Only the separate alert-only processes for startup recovery errors and restore
 restart set `.regular`, so their dialog is reachable without a running app.

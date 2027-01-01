@@ -101,6 +101,10 @@ A test window that only carries content gets `animationBehavior = .none`. On mac
 AppKit can otherwise keep the closed window and its document alive, which fails later release tests. A test that counts
 messages of an editor document must hold the preview (`preparePreview`), which publishes when it becomes ready.
 
+A test closes a popover the way a person does, for example with Escape, and waits until it is gone. Closing its window
+directly keeps the window behind it alive on macOS 26. In simplified test windows also set `animates = false` when the
+popover is about to open. `Task.yield()` guarantees no order: wait for a provable event instead.
+
 `WidgetSliderValueTests.testMouse` is the only test with a skip condition for synthetic mouse events. It skips only in a
 virtual machine whose ordinary SwiftUI slider provably ignores the same events, never on a physical Mac
 ([rule and limits](docs/releases/DISTRIBUTION.md#widget-slider-and-synthetic-mouse-a7)). Do not copy the condition to

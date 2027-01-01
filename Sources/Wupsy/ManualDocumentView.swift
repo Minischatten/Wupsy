@@ -92,6 +92,9 @@ struct ManualDocumentView: View {
     /// The last block that was at the top; survives a change of the loading.
     @State private var lastTopBlock: Int?
     @State private var handledRequest: ManualScrollRequest?
+    /// The last request whose block is at the top. Until the current one has arrived the scroll
+    /// view can still report the block of the chapter before, so no position is passed on.
+    @State private var arrivedRequest: ManualScrollRequest?
     @State private var shownFile: String?
     @State private var chapterChanged = false
     @State private var openedWithKeyboard = false
@@ -126,8 +129,7 @@ struct ManualDocumentView: View {
                         // Only scrolling by the person is reported. The keyboard focus is a
                         // reading position too: for the outline, and for coming back.
                         topBlock = nil
-                        lastTopBlock = block
-                        onTopBlock(block)
+                        report(block)
                     },
                     willOpenWithKeyboard: { openedWithKeyboard = true }))
         }
@@ -143,13 +145,18 @@ struct ManualDocumentView: View {
         .environment(\.manualLanguage, document.language)
         .onChange(of: topBlock) { _, block in
             guard let block else { return }
-            lastTopBlock = block
-            onTopBlock(block)
+            report(block)
         }
         .onChange(of: startFocused) { _, now in if !now { offersStart = false } }
         .task(id: ScrollTask(request: scrollRequest, loadsWholeChapter: loadsWholeChapter)) {
             await scroll()
         }
+    }
+
+    private func report(_ block: Int) {
+        guard arrivedRequest == scrollRequest else { return }
+        lastTopBlock = block
+        onTopBlock(block)
     }
 
     private func scroll() async {
@@ -172,6 +179,9 @@ struct ManualDocumentView: View {
         topBlock = nil
         await Task.yield()
         topBlock = block
+        await Task.yield()
+        guard !Task.isCancelled else { return }
+        arrivedRequest = request
         await arrive(at: block)
     }
 

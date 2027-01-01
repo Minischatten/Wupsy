@@ -221,6 +221,14 @@ import XCTest
             ).frame(width: 330, height: 1000, alignment: .top))
         host.orderFrontRegardless()
         defer { host.close() }
+        // An AppKit animation that never ends can keep a closed popover with everything it shows.
+        let still = NotificationCenter.default.addObserver(
+            forName: NSPopover.willShowNotification, object: nil, queue: nil
+        ) { note in
+            let popover = note.object as? NSPopover
+            MainActor.assumeIsolated { popover?.animates = false }
+        }
+        defer { NotificationCenter.default.removeObserver(still) }
         try await settle()
         func title(_ kind: WSSReliefPattern.Kind) -> String {
             Relief.text("pattern." + kind.rawValue)
@@ -261,6 +269,18 @@ import XCTest
         func picker() -> NSWindow? {
             host.childWindows?.first { $0.isVisible }
         }
+        /// Escape closes it like in the app. Closing its window would bypass the popover, and
+        /// macOS 26 would then keep this window with everything it shows.
+        func close(_ open: NSWindow) async throws {
+            let escape = try XCTUnwrap(
+                NSEvent.keyEvent(
+                    with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                    windowNumber: open.windowNumber, context: nil, characters: "\u{1B}",
+                    charactersIgnoringModifiers: "\u{1B}", isARepeat: false, keyCode: 53))
+            open.sendEvent(escape)
+            for _ in 0..<200 where picker() != nil { try await Task.sleep(for: .milliseconds(10)) }
+            XCTAssertNil(picker())
+        }
         let model = doc.state.workingModel
         let previous = pattern
         XCTAssertNil(picker())
@@ -269,15 +289,7 @@ import XCTest
         try await select(.custom)
         let open = try XCTUnwrap(picker())
         XCTAssertEqual(doc.state.workingModel, model)
-        // Escape closes it like in the app. Closing its window would bypass the popover.
-        let escape = try XCTUnwrap(
-            NSEvent.keyEvent(
-                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
-                windowNumber: open.windowNumber, context: nil, characters: "\u{1B}",
-                charactersIgnoringModifiers: "\u{1B}", isARepeat: false, keyCode: 53))
-        open.sendEvent(escape)
-        for _ in 0..<200 where picker() != nil { try await Task.sleep(for: .milliseconds(10)) }
-        XCTAssertNil(picker())
+        try await close(open)
         XCTAssertEqual(try shown(), title(.weave))
         XCTAssertEqual(doc.state.workingModel, model)
         XCTAssertFalse(doc.undoManager.canUndo)
@@ -319,9 +331,9 @@ import XCTest
         XCTAssertEqual(pattern?.kind, .custom)
         try await select(.weave)
         try await select(.custom)
-        XCTAssertNotNil(picker())
+        let last = try XCTUnwrap(picker())
         XCTAssertEqual(pattern?.kind, .weave)
-        picker()?.close()
+        try await close(last)
         doc.undoManager.undo()
         doc.undoManager.undo()
         XCTAssertEqual(pattern?.picture, picture)
