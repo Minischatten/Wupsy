@@ -398,6 +398,10 @@ Clarify before the release:
 | A13 | One Undo takes back all arrow key or accessibility steps of a Bubbles slider. Product error, in the code since 0.10.0, see [below](#undo-of-bubbles-sliders-a13) | All | Corrected in V7.5, accepted on 2026-12-30, also with a physical keyboard and mouse. Passed in the [third V7 run](#third-run-of-v7). Check in CI (V8) |
 | A14 | A closed editor keeps its document in memory if its inspector showed the shared slider. Product error since V7.2, never released, found by `testFieldsEndWithTheirLastUser` in the second V7 run, see [below](#documents-of-closed-editors-a14) | All | Corrected in V7.9, with test corrections in V7.10, accepted on 2026-12-31. Passed in the [third V7 run](#third-run-of-v7). Check in CI (V8) |
 | A15 | Three tests for Undo steps of sliders failed in the second V7 run, because SwiftUI reported several updates within one frame and skipped observer calls, see [below](#skipped-observer-calls-a15) | Development Mac | Test sequence adapted in V7.9 (Undo steps) and V7.11 (drag), accepted on 2026-12-31. Passed in the [third V7 run](#third-run-of-v7). Product unchanged, [deferred](../FUTURE-IDEAS.md#observer-calls-skipped-by-fast-undo). Check in CI (V8) |
+| A16 | `testALongListKeepsItsPositionAndFollowsTheArrowKeys` failed in the first CI run. Test error, cause proven, see [below](#arrow-keys-in-the-layer-list-a16) | GitHub runner, slow main thread | Corrected in V8g, passes on macOS 27, 26 and 15, accepted on 2026-12-31. Check in CI (V8) |
+| A17 | `testChangesNeedNoNewFieldsAndTurnedOffIsThePlainNote` and `testSixModesOnRaisedNotes` failed in the first CI run. Product error in the light of raised notes and text, never released, see [below](#undefined-light-at-edges-a17) | Depends on the graphics chip | Corrected in V8f, passes on all three systems, accepted on 2026-12-31. Check in CI (V8) |
+| A18 | `testFieldsEndWithTheirLastUser` failed in the first CI run. Cause proven on macOS 26: AppKit keeps closed test windows alive, see [below](#closed-windows-kept-by-appkit-a18). The editor is protected | macOS 26 under load | Test windows corrected in V8j and V8k, accepted on 2027-01-01. Check in CI (V8) |
+| A19 | `testRemovingTheFieldPublishesTheTypedStepOnlyAfterwards` counts five messages or none instead of one under load. Test error, cause proven, see [below](#messages-when-a-text-field-is-removed-a19) | macOS 26 under load, possibly CI | Corrected in V8l, accepted on 2027-01-01. Check in CI (V8) |
 
 Closing checks of A4 to A6 on the development Mac (V2a.2, accepted on 2026-12-29), without a failure:
 
@@ -1013,6 +1017,78 @@ filtered, and no check for messages is weakened.
 The slider tests corrected in V7.2 must still not log `Publishing changes from within view updates`; their check is
 unchanged.
 
+### Results of V8 so far
+
+The first complete CI run on 2026-12-31 (run 52961611622, `4e91c4a`) failed. Of 3,798 selected tests 3,736 passed, 58 were
+skipped as expected and four failed (A16 to A18). The package job succeeded, the release gate refused the run, and its
+artifact must not be published. The runner also logged `AttributeGraph: cycle detected` 178 times, a
+[deferred finding](#deferred-findings-of-v7).
+
+All causes were examined and the corrections accepted by 2027-01-01 (V8e to V8l). **Proven locally, not yet on GitHub:**
+only a new successful CI run confirms the corrections there. The complete local regression of this state is outstanding
+too. Evidence and reports are kept locally.
+
+#### Arrow keys in the layer list (A16)
+
+- **Cause:** the test sent the keys directly to the list and bypassed the editor window, which hands the new row to the
+  document at once. Without it a redraw in between puts the list back to the old row for a moment, and the next key
+  started there. Real keys always pass the window.
+- **Correction (V8g, test only):** keys go through the window. After the unchanged pause of 120 ms the test waits for the
+  list, the document and the visible part, at most 100 × 20 ms. No key is repeated.
+- **Checks:** four new tests prove that a late but correct change is accepted and that a lost key, a wrong layer and a
+  hidden selection are found. With a slowed main thread the old way was late in 51 steps, the new one in none.
+- **Open:** VoiceOver and other programs can also select past the window. A short jump back is conceivable there and was
+  not examined.
+
+#### Undefined light at edges (A17)
+
+- **Cause:** the light uses differences between the four pixels of a 2 × 2 block. Empty pixels ended before these were
+  calculated, which leaves the values of their neighbors undefined. The M4 Max always used the same ones, the graphics of
+  the runner did not.
+- **Correction (V8f, product code):** only completely empty blocks end early
+  ([rule](../effects/MUSIC-NOTES.md#shading)). Settings and formats are unchanged.
+- **Effect on the picture:** in 125 comparison scenes at 1920 × 1080 about 2 % of the drawn area changes, only in its light
+  and by at most 98 of 255 steps; coverage changes nowhere. Checked and accepted by eye.
+- **Checks:** three new tests in `WSSReliefDerivativeTests` replace exactly the undefined values. No picture may depend
+  on them, and the former order must fail. All 28 classes for notes, relief and text passed on macOS 27, 26 and 15.
+- **Release information:** unchanged, because raised notes and text are new in 0.12.0.
+
+#### Closed windows kept by AppKit (A18)
+
+- **Cause:** on macOS 26 under heavy load an internal window animation of AppKit (`_NSWindowTransformAnimation`) sometimes
+  never ends and keeps the closed window for good. This also happens in a window without any Wupsy code. The simplified
+  test windows kept their content, and so the document with its renderer. Why the animation does not end is unknown.
+- **The editor is protected:** it takes the content out of its window when it closes
+  ([rule](../ARCHITECTURE.md#windows-and-activation)). In 322 checked closings at most an empty window stayed.
+- **Correction (V8j, V8k, tests only):** the windows in `WSSTextEditorTests` and `WSSSliderValueTests` have no animation.
+  Under load the resource test failed before in 33 of 168 checks (V8j) and 31 of 130 (V8k), afterwards in none of 168 and
+  332. Its limit of 3 seconds is unchanged.
+- **Permanent check:** `WSSEditorWindowReleaseTests` closes the real editor window, after an edit and right after opening,
+  and finds a document or renderer that is still held. Without the protection all four tests fail. Under load 140 of 140
+  passed.
+- **Diagnosis:** if the resource test fails again, `ReleaseDiagnosis` prints what holds the object. It changes neither the
+  limit nor the result (V8h).
+- **Not proven:** the animation was not observed on the GitHub runner itself. In the last series the diagnosis named it
+  in only one of four affected processes; for the others the comparison is the evidence.
+
+#### Messages when a text field is removed (A19)
+
+Found while A18 was examined; it did not fail in CI. Typed text is taken over once, with one Undo step.
+
+- **Five messages:** one belongs to the finished input, four to the preview, which under load became ready while the test
+  counted.
+- **No message:** if more than 1.5 seconds pass after the input, the field rightly ends the step itself, before the test
+  removes it.
+- **Correction (V8l, test only):** the test holds the preview, removes the field right after the input and also requires
+  exactly one Undo step. Under load 1,248 of 1,248 runs passed, while the former sequence failed in 7 of 564.
+- **Counter-checks:** a message during the removal, an input that never ends, a doubled message and a doubled Undo step
+  were each found in five of five runs.
+
+#### Limits
+
+The load in the virtual machine is artificial. V8h to V8l were checked on macOS 27 and 26 only, and no correction has
+run in a complete regression yet.
+
 ### Steps
 
 1. **V1** Documentation and inventory: done.
@@ -1032,8 +1108,11 @@ unchanged.
 7. **V7** Complete regression (B7), once after all fixes: done, accepted on 2026-12-31. The first two runs had two and
    four failures, the [third](#third-run-of-v7) passed on `2d0eaab`. Heavy image comparisons run in the [optimized test
    build](../../CONTRIBUTING.md#optimized-test-build).
-8. **V8** CI (B8) with A4 to A6 and the [keyboard points](#keyboard-test-a5), started by the project maintainer after
-   V5 and V7 have passed.
+   Product code changed afterwards (A17), so it is repeated on the corrected state. Expected: 3,812 tests, the same 31
+   skips, no failure. The 11 new tests are four for A16, three for A17 and four for A18.
+8. **V8** CI (B8) with A4 to A6 and the [keyboard points](#keyboard-test-a5), started by the project maintainer: the first
+   run failed, see [results](#results-of-v8-so-far). A new run follows after the repeated regression and a [compiler
+   check](../../CONTRIBUTING.md#compiler-compatibility-check).
 9. **V9** Artifact acceptance (B12, B13) within the seven days the artifact is kept.
 10. **V10** Signature and publication (B14, B15) by the project maintainer.
 11. **V11** First automatic update, website, record and closing.

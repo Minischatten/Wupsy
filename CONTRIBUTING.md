@@ -97,6 +97,10 @@ accessibility actions add up.
 date: a process also returns the warnings of earlier tests. SwiftUI calls `onDismiss` before a sheet is detached. Wait
 for `NSWindow.didEndSheetNotification` before opening the next one.
 
+A test window that only carries content gets `animationBehavior = .none`. On macOS 26 under load the window animation of
+AppKit can otherwise keep the closed window and its document alive, which fails later release tests. A test that counts
+messages of an editor document must hold the preview (`preparePreview`), which publishes when it becomes ready.
+
 `WidgetSliderValueTests.testMouse` is the only test with a skip condition for synthetic mouse events. It skips only in a
 virtual machine whose ordinary SwiftUI slider provably ignores the same events, never on a physical Mac
 ([rule and limits](docs/releases/DISTRIBUTION.md#widget-slider-and-synthetic-mouse-a7)). Do not copy the condition to
@@ -386,6 +390,21 @@ Mac and CI and replaces neither.
   limit works, also with the real `Wupsy.app` (checked for 0.10.0 on macOS 26.7.4). The
   CI (macOS 26.7.3) and the physical Mac pass; why the CI differs from the VM is
   unknown. Do not change or skip the tests for it.
+
+### Storage in the VM
+
+Applies to `~/WupsyVM` in the macOS 26 VM. The [safety
+rules](#safety-rules-for-destructive-check-scripts) for deleting stay in force without change.
+
+- **One environment.** There is one current, reusable compiler and test environment. New checks reuse it when its
+  source state fits.
+- **Extra build copies** are made only for justified counter-checks and named in the report.
+- **Evidence.** At the end of every section, copy the relevant logs, scripts, source changes and measurements to
+  `dist/<id>/` on the Mac and compare them by checksum. Do not keep whole working copies for them.
+- **Cleanup.** After the acceptance of a section, propose its dispensable build products for deletion. Delete only
+  after explicit approval by the project maintainer.
+- **Free space.** Measure it before every build. Below 25 GB, a cleanup proposal comes first.
+- **Size.** Once `~/WupsyVM` takes up more than 20 GB, say so in the report.
 
 ### Source synchronization
 

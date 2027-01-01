@@ -126,6 +126,7 @@ import XCTest
             contentRect: NSRect(x: 40, y: 40, width: width, height: 6000), styleMask: .titled,
             backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
+        window.animationBehavior = .none
         window.contentView = host
         window.makeKeyAndOrderFront(nil)
         try await settle(host)

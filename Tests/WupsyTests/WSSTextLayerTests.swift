@@ -303,12 +303,14 @@ final class WSSTextResourceTests: XCTestCase {
         // user. Its views and a cancelled canvas task only go in later events of the main thread,
         // views at the latest when AppKit empties the row cache of the layer list after 2 s.
         // Nothing here waits longer than needed; the limit lies above those 2 s.
+        let diagnosis = ReleaseDiagnosis()
         let clock = ContinuousClock()
         let limit = clock.now + .seconds(3)
         while renderer != nil, clock.now < limit {
             try await Task.sleep(for: .milliseconds(1))
         }
         XCTAssertNil(renderer, "the renderer is still in use")
+        if let watched = ReleaseDiagnosis.Watched(renderer) { await diagnosis.report(watched) }
     }
 
     func testOrdinaryChangesReuseTheSceneAndComputeOnlyNewLetters() async throws {

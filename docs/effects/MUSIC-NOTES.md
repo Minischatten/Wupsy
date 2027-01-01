@@ -336,6 +336,11 @@ notes keep their exact picture and the profile can change without a new preparat
 light and the reflected surroundings stay fixed on screen. Gloss is reduced where the normal varies
 within a pixel. Color modes of the image change the material color, mask modes also shape the shadow.
 
+That variation is the difference between the four pixels of a 2 × 2 block (`dfdx`, `dfdy`). Every pixel of a partly
+covered block must therefore reach this calculation; before it, only completely empty blocks may end (`quad_all`).
+Otherwise the value is undefined and differs between graphics chips. Text follows the same rule, and
+`WSSReliefDerivativeTests` checks both.
+
 Shadow and thicker outline enlarge the drawn quad and take part in the fade at the region edge and along
 a path. All draws stay instanced, without additional passes.
 

@@ -6,7 +6,7 @@ they stay. Goal: after a release, whole build folders can be judged at once inst
 The rule applies to every check section started after its introduction. Existing folders are not moved, and
 the existing Sparkle labs stay unchanged in their places: their tools use fixed and composed paths. The [safety
 rules for destructive check scripts](../CONTRIBUTING.md#safety-rules-for-destructive-check-scripts) apply
-without exception.
+without exception. For the macOS 26 VM, see [storage in the VM](../CONTRIBUTING.md#storage-in-the-vm).
 
 ## Areas
 

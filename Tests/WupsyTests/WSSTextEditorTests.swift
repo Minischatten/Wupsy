@@ -347,6 +347,7 @@ import simd
             contentRect: CGRect(x: 0, y: 0, width: 800, height: 600), styleMask: .titled,
             backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
+        window.animationBehavior = .none
         window.contentView = canvas
         defer {
             canvas.shutdown()
@@ -557,6 +558,7 @@ import simd
             contentRect: NSRect(x: 0, y: 0, width: 360, height: 300), styleMask: .titled,
             backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
+        window.animationBehavior = .none
         window.contentView = surface
         window.orderFrontRegardless()
         defer { window.close() }
@@ -599,6 +601,7 @@ import simd
             contentRect: NSRect(x: 0, y: 0, width: 360, height: 300), styleMask: .titled,
             backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
+        window.animationBehavior = .none
         window.contentView = surface
         window.orderFrontRegardless()
         defer { window.close() }
@@ -677,6 +680,7 @@ import simd
             contentRect: NSRect(x: 40, y: 40, width: 300, height: 90), styleMask: .titled,
             backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
+        window.animationBehavior = .none
         window.contentView = host
         window.makeKeyAndOrderFront(nil)
         defer { window.close() }
@@ -732,6 +736,7 @@ import simd
             contentRect: NSRect(x: 40, y: 40, width: 330, height: 2400), styleMask: .titled,
             backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
+        window.animationBehavior = .none
         window.contentView = host
         window.makeKeyAndOrderFront(nil)
         try await settle(window)
@@ -794,11 +799,28 @@ import simd
     /// SwiftUI removes the field while the typed text is not an Undo step yet. A change
     /// published at that moment ended the app on macOS 26.
     func testRemovingTheFieldPublishesTheTypedStepOnlyAfterwards() async throws {
+        // The preview publishes as well, so it waits until the step is checked. Closing the
+        // document cancels its task, which ends the waiting too.
+        let (held, release) = AsyncStream.makeStream(of: Void.self)
+        defer { release.finish() }
+        doc.close()
+        await doc.waitForDraftCleanup()
+        let preparation = WSSEditorPreviewPreparation()
+        doc = WSSEditorDocument(
+            project: project,
+            preparePreview: { model, basis, handle, assets in
+                for await _ in held {}
+                try Task.checkCancellation()
+                return try await preparation.prepare(
+                    model, basis: basis, handle: handle, sessionAssets: assets)
+            })
+        try doc.addText()
+        id = try XCTUnwrap(doc.identity.layers.last).id
         let (window, entry) = try await openInspector()
         defer { window.close() }
         let before = try layer().text.string
+        // Nothing waits between the input and the removal: a pause would end the step itself.
         entry.insertText("!", replacementRange: entry.selectedRange())
-        try await settle(window)
         XCTAssertNotNil(doc.textDrag)
         var published = 0
         let observer = doc.objectWillChange.sink { published += 1 }
@@ -816,6 +838,10 @@ import simd
         XCTAssertEqual(try layer().text.string, before + "!")
         doc.undoManager.undo()
         XCTAssertEqual(try layer().text.string, before)
+        doc.undoManager.undo()
+        XCTAssertNil(doc.textLayer(id), "the input left more than one Undo step")
+        release.finish()
+        await doc.waitForPreview()
     }
 
     /// Every input at the limit is taken over completely without a message or refused
@@ -1035,6 +1061,7 @@ import simd
                 contentRect: NSRect(x: 40, y: 40, width: 330, height: 5000), styleMask: .titled,
                 backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
+            window.animationBehavior = .none
             window.contentView = host
             window.makeKeyAndOrderFront(nil)
             defer { window.close() }

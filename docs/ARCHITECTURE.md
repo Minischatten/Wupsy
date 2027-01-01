@@ -985,6 +985,12 @@ It reads no files, since menus update on every document change. Command-W is
 `CloseWindowCommand` (`performClose` on the key window), because the custom save
 command group replaces the standard Close item.
 
+When an editor window closes, `WSSEditorWindowController` removes its content
+(`windowWillClose`). Keep this: on macOS 26 under heavy load AppKit can keep a closed
+window forever, because its internal window animation never ends. Only the empty window
+then stays in memory, never the document or a renderer. `WSSEditorWindowReleaseTests`
+checks it.
+
 Only the separate alert-only processes for startup recovery errors and restore
 restart set `.regular`, so their dialog is reachable without a running app.
 
@@ -1414,7 +1420,8 @@ shows this slider outside the editor needs the same call.
 
 The object in which the slider remembers its last shown state must never hold the view or a
 function of it. The view owns that object, so the cycle would keep the document of
-every closed editor in memory.
+every closed editor in memory. AppKit can keep a closed window as well, see
+[windows](#windows-and-activation).
 
 Arrow keys and accessibility steps write the position without `onEditingChanged`.
 A view that uses this slider must therefore tell a drag from a single step: a whole

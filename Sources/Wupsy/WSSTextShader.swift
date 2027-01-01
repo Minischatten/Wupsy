@@ -179,7 +179,10 @@ enum WSSTextShader {
         #endif
                 out.shadow = (1 - smoothstep(-w, w, d - outline)) * r.shadow.w * masked;
             }
-            if (part == shadowPart || (alpha <= 0 && out.shadow <= 0)) return out;
+            // Pixels next to the text take part in the differences between pixels below. Only
+            // blocks of two by two without any part of it may end here.
+            bool empty = alpha <= 0 && out.shadow <= 0;
+            if (part == shadowPart || quad_all(empty)) return out;
             if (r.areas.w > 0) {
                 out.color = float4(color * alpha, alpha);
                 return out;
@@ -243,6 +246,7 @@ enum WSSTextShader {
                 float3 nx = dfdx(faces[0].normal), ny = dfdy(faces[0].normal);
                 spread = 0.35f * (dot(nx, nx) + dot(ny, ny));
             }
+            if (empty) return out;
             float3 light = 0;
             for (int i = 0; i < looks; i++) {
                 light += litMaterial(faces[i].normal, lit, color, faces[i].hollow,

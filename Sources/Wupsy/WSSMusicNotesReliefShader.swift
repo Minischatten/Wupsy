@@ -441,7 +441,10 @@ extension WSSMusicNotesRenderer {
         #endif
                 shadow = (1 - smoothstep(-w, w, d - outline)) * r.shadow.w * masked;
             }
-            if (alpha <= 0 && shadow <= 0) return float4(0);
+            // Pixels next to the note take part in the differences between pixels below. Only
+            // blocks of two by two without any part of it may end here.
+            bool empty = alpha <= 0 && shadow <= 0;
+            if (quad_all(empty)) return float4(0);
         #ifdef NOTE_EDGES
             // The clef with joined strokes has its distance and stroke width without the small
             // unevenness of the field, which bevels and rims would show as waves and dots.
@@ -479,6 +482,7 @@ extension WSSMusicNotesRenderer {
             float2 place = float2(q.x * in.pose.z, q.y);
             place = float2(c * place.x - s * place.y, s * place.x + c * place.y);
             float3 nx = dfdx(face.normal), ny = dfdy(face.normal);
+            if (empty) return float4(0);
             float spread = min(0.35f * (dot(nx, nx) + dot(ny, ny)), 0.30f);
         #ifdef NOTE_EDGES
             float3 lit;
