@@ -120,6 +120,7 @@ enum ManualShortcut {
             if session?.canGoForward == true { session?.goForward() }
         }
         window.onFind = { [weak session] in session?.requestSearchFocus() }
+        window.onDelivered = { [weak session] in session?.carryOutNotedKeys() }
         let assistance = makeAssistance()
         let hosting = NSHostingView(
             rootView: WupsyAppearanceScope(appearance) {
@@ -186,22 +187,84 @@ enum ManualShortcut {
     }
 }
 
+/// ⌘[ and ⌘← (back), ⌘] and ⌘→ (forward), as real keys report them.
+enum ManualHistoryKey {
+    case back, forward
+
+    /// `typed` tells what the key types with the given modifiers in the current keyboard layout.
+    /// While text is edited, ⌘← and ⌘→ belong to the insertion point.
+    init?(
+        _ event: NSEvent, editsText: Bool,
+        typed: (NSEvent, NSEvent.ModifierFlags) -> String? = {
+            $0.characters(byApplyingModifiers: $1)
+        }
+    ) {
+        // Events that do not come from a keyboard can carry further, unnamed marks.
+        let flags = event.modifierFlags.intersection([
+            .command, .option, .shift, .control, .capsLock, .numericPad, .function,
+        ])
+        guard flags.contains(.command) else { return nil }
+        switch event.charactersIgnoringModifiers {
+        case String(UnicodeScalar(NSLeftArrowFunctionKey)!): self = .back
+        case String(UnicodeScalar(NSRightArrowFunctionKey)!): self = .forward
+        default:
+            let held = flags.subtracting(.command)
+            var character = event.charactersIgnoringModifiers
+            if !held.isEmpty {
+                // Many layouts type the brackets only with Option, some also with Shift. Modifiers
+                // that the bracket does not need make another shortcut.
+                guard held.isSubset(of: [.option, .shift]) else { return nil }
+                character = typed(event, held)
+                guard character != typed(event, []) else { return nil }
+            }
+            switch character {
+            case "[": self = .back
+            case "]": self = .forward
+            default: return nil
+            }
+            return
+        }
+        // macOS marks every arrow key as a function key on the numeric pad.
+        guard !editsText, flags.subtracting([.numericPad, .function]) == .command else {
+            return nil
+        }
+    }
+}
+
 /// Adds the back and forward shortcuts, ⌘F (search) and ⌘W, which a menu bar app has no menu for.
+/// A click outside the search also ends typing in its field; SwiftUI leaves the focus there.
 final class ManualNSWindow: NSWindow {
     var onBack: () -> Void = {}
     var onForward: () -> Void = {}
     var onFind: () -> Void = {}
+    /// Called after every event, outside SwiftUI's view updates.
+    var onDelivered: () -> Void = {}
+
+    private var editsText: Bool { (firstResponder as? NSText)?.isEditable == true }
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown, editsText,
+            !ManualSearchArea.contains(event.locationInWindow, in: contentView)
+        {
+            makeFirstResponder(nil)
+        }
+        super.sendEvent(event)
+        onDelivered()
+    }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        switch ManualHistoryKey(event, editsText: editsText) {
+        case .back:
+            onBack()
+            return true
+        case .forward:
+            onForward()
+            return true
+        case nil: break
+        }
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         if flags == .command {
             switch event.charactersIgnoringModifiers {
-            case "[", String(UnicodeScalar(NSLeftArrowFunctionKey)!):
-                onBack()
-                return true
-            case "]", String(UnicodeScalar(NSRightArrowFunctionKey)!):
-                onForward()
-                return true
             case "f":
                 onFind()
                 return true

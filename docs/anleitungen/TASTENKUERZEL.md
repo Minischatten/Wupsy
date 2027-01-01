@@ -93,10 +93,12 @@ Einzelheiten stehen in [Schleim](SCHLEIM.md), [Musiknoten](MUSIKNOTEN.md) und, f
 | ⌘F | Setzt den Fokus ins Suchfeld | Handbuchfenster |
 | ↓ / ↑ | Wählt das nächste oder vorige Ergebnis | Das Suchfeld hat den Fokus und es gibt Ergebnisse |
 | ↵ | Öffnet das gewählte Ergebnis, ohne Auswahl das erste | Das Suchfeld hat den Fokus |
-| Esc | Beendet die Suche | Das Suchfeld hat den Fokus oder Ergebnisse sind sichtbar |
+| Esc | Beendet die Suche und verlässt das Suchfeld | Das Suchfeld hat den Fokus |
 | ⌘W | Schließt das Handbuch | Handbuchfenster |
 
 Das Handbuch hat zwei Seitenleisten, eine für die Kapitel und eine für die Überschriften des geöffneten Kapitels. Beide lassen sich ausblenden; die Suche funktioniert in jedem Fall.
+
+Die eckigen Klammern tippst du wie in einem Text und hältst dazu ⌘ gedrückt, auf einer deutschen Mac-Tastatur also ⌘⌥5 und ⌘⌥6. Im Suchfeld bewegen ⌘← und ⌘→ die Einfügemarke. Ein Klick außerhalb von Suchfeld und Ergebnissen verlässt das Feld, die Suche bleibt dabei erhalten.
 
 ## Der Handbuch-Kurzbefehl auf anderen Tastaturen
 

@@ -1,11 +1,28 @@
 import AppKit
 import SwiftUI
 
+/// Marks the search field and the results. A click there keeps the focus in the field, a click
+/// anywhere else ends it (`ManualNSWindow`).
+struct ManualSearchArea: NSViewRepresentable {
+    final class Marker: NSView {
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+
+    func makeNSView(context: Context) -> Marker { Marker() }
+    func updateNSView(_ view: Marker, context: Context) {}
+
+    static func contains(_ point: NSPoint, in view: NSView?) -> Bool {
+        guard let view else { return false }
+        if view is Marker { return view.bounds.contains(view.convert(point, from: nil)) }
+        return view.subviews.contains { contains(point, in: $0) }
+    }
+}
+
 /// The search field in the toolbar of the manual window.
 ///
-/// ⌘F (handled by the window) focuses it and selects the text; Escape ends the search; ↑ and ↓
-/// move through the results and Return opens the selected one. Typing only changes the
-/// results, never the navigation history.
+/// ⌘F (handled by the window) focuses it and selects the text; Escape ends the search and always
+/// leaves the field; ↑ and ↓ move through the results and Return opens the selected one. Typing
+/// only changes the results, never the navigation history.
 struct ManualSearchField: View {
     @ObservedObject var session: ManualSession
     @Environment(\.wupsyMetrics) private var metrics
@@ -26,17 +43,16 @@ struct ManualSearchField: View {
             .accessibilityLabel(ManualText.searchPlaceholder.text(language: language))
             .onSubmit { session.openSelectedHit() }
             .onKeyPress(.escape) {
-                guard session.isSearching || !session.searchText.isEmpty else { return .ignored }
-                session.clearSearch()
+                session.note(.escape)
                 focused = false
                 return .handled
             }
             .onKeyPress(.downArrow) {
-                session.moveSelection(by: 1)
+                session.note(.down)
                 return .handled
             }
             .onKeyPress(.upArrow) {
-                session.moveSelection(by: -1)
+                session.note(.up)
                 return .handled
             }
             if !session.searchText.isEmpty {
@@ -66,6 +82,7 @@ struct ManualSearchField: View {
                     focused ? WupsyTheme.accent : Color.white.opacity(0.14),
                     lineWidth: metrics.points(focused ? 1.5 : 1))
         )
+        .background(ManualSearchArea())
         .contentShape(Rectangle())
         .onTapGesture { focused = true }
         .onChange(of: focused) { _, isFocused in
@@ -133,6 +150,7 @@ struct ManualSearchResultsPanel: View {
             }
         }
         .background(WupsyTheme.surface)
+        .background(ManualSearchArea())
         .accessibilityElement(children: .contain)
         .accessibilityLabel(ManualText.searchResults.text(language: language))
     }

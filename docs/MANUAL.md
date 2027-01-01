@@ -169,7 +169,11 @@ single interface; no button exists yet.
   (`WupsyManualWindow`); the first time the window is 1180 x 760, reduced to fit the screen.
   Closing drops the view, the `ManualSession` and the parsed chapter; nothing of the manual
   exists at app start or while the window is closed. Shortcuts: ⌘[ or ⌘← back, ⌘] or ⌘→
-  forward, ⌘W close.
+  forward, ⌘W close. `ManualHistoryKey` recognizes back and forward from real key events: a bracket
+  counts with exactly the modifiers the current layout needs to type it (⌘⌥5 on a German keyboard),
+  and the marks `numericPad` and `function` of arrow keys are ignored. While the search field is
+  edited, ⌘← and ⌘→ move its insertion point. `ManualShortcutTests` builds its events from the
+  layouts of macOS.
 - `ManualSession`: chapter, language, parsed chapter, history, sidebar choices. It has no
   AppKit parts. The chapter is parsed off the main thread; only the chapter on screen and the
   chapter titles are kept.
@@ -247,8 +251,15 @@ indexed) and when the window closes; nothing is built at app start and nothing i
 
 **Operation.** The search field is in the toolbar. ⌘F (only in the manual window) focuses it
 and selects its text; ↑/↓ select a result, Return opens it, Escape or the clear button ends
-the search. Typing creates no history entry; opening a result does one (none if the person is
-already at that block), through the same navigation as links. The results stay open.
+the search; Escape always leaves the field, even if it is empty. A click outside the field and
+the results also ends typing but keeps text and results: SwiftUI would leave the focus in the
+field, so `ManualNSWindow.sendEvent` takes it away, and `ManualSearchArea` marks what belongs to
+the search. SwiftUI delivers ↑, ↓ and Escape during a view update, in which nothing may be
+published. The field therefore only notes the key (`ManualSession.note`), and
+`ManualNSWindow.sendEvent` carries it out right after the delivery, before the next event, as
+for the sliders of the editor. Closing the window drops noted keys. Typing creates no history
+entry; opening a result does one (none if the person is already at that block), through the
+same navigation as links. The results stay open.
 
 **Window integration.** While searching, the results replace the chapter list. If the chapter
 sidebar is hidden or does not fit, the results float over the left of the reading area

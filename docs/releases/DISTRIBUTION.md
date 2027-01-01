@@ -405,6 +405,9 @@ Clarify before the release:
 | A20 | `ManualScrollTests` failed in the second CI run: after a jump the outline of the manual marked a wrong section. Product error, minor, in the code since 0.10.0, see [below](#late-position-reports-in-the-manual-a20) | All, slow main thread | Corrected in V8q, passes on macOS 27, 26 and 15, accepted on 2027-01-01. Check in CI (V8) |
 | A21 | `testImageResultArrivingAfterCancellationIsIgnored` failed in the second CI run. Test error, see [below](#image-result-before-the-cancellation-a21) | GitHub runner | Corrected in V8q, accepted on 2027-01-01. Check in CI (V8) |
 | A22 | `testFieldsEndWithTheirLastUser` failed again in the second CI run. Test error: an earlier test closed a popover the wrong way, see [below](#pattern-popovers-in-tests-a22) | macOS 26 | Corrected in V8q, accepted on 2027-01-01. Check in CI (V8) |
+| A23 | The shortcuts of the manual for Back and Forward do nothing with real keys: ⌘← and ⌘→ on every keyboard, ⌘[ and ⌘] on keyboards that type the brackets with Option. Product error, see [below](#manual-shortcuts-and-search-field-a23-to-a25) | All, also 0.11.1 | Corrected in V8s, accepted on 2027-01-01, also with a physical German keyboard. Check in CI (V8) |
+| A24 | The search field of the manual keeps the keyboard: Escape does nothing while it is empty, and clicks elsewhere do not end typing. Product error, see [below](#manual-shortcuts-and-search-field-a23-to-a25) | All, also 0.11.1 | Corrected in V8s.1, accepted on 2027-01-01, also personally. Check in CI (V8) |
+| A25 | Escape, ↑ and ↓ in that field change the search during a view update, and SwiftUI logs `Publishing changes from within view updates`. Product error without a visible effect so far, see [below](#manual-shortcuts-and-search-field-a23-to-a25) | macOS 27 and 26, same code in 0.11.1 | Corrected in V8s.2, accepted on 2027-01-01, also personally. Check in CI (V8) |
 
 Closing checks of A4 to A6 on the development Mac (V2a.2, accepted on 2026-12-29), without a failure:
 
@@ -1039,7 +1042,9 @@ must not be published. `AttributeGraph: cycle detected` appeared 175 times, a
 [deferred finding](#deferred-findings-of-v7).
 
 The causes were examined in V8p, the corrections made in V8q and accepted on 2027-01-01. **Proven locally with targeted
-tests, not yet on GitHub.** The corrected state has 3,816 tests, four of them new.
+tests, not yet on GitHub.** The corrected state (V8r, `1cc8c58`) had 3,816 tests, four of them new. The personal check of its
+candidate then found A23 and A24. With the [corrections in the manual](#manual-shortcuts-and-search-field-a23-to-a25) there
+are 3,833 tests.
 
 #### Arrow keys in the layer list (A16)
 
@@ -1135,11 +1140,51 @@ Found while A18 was examined; it did not fail in CI. Typed text is taken over on
   open pattern popover and its normal animation. Document, contents and renderer were released in 42 of 42 single runs.
 - **Open:** whether the animation can hold a document in the running app after Escape is not proven either way.
 
+#### Manual shortcuts and search field (A23 to A25)
+
+Found in the personal check of V8r, corrected in V8s, V8s.1 and V8s.2. The [behavior](../MANUAL.md) is described in the manual
+contract.
+
+- **Shortcuts (A23).** The window accepted only events with no mark but Command. macOS marks every arrow key as a function key
+  on the numeric pad, and many keyboards need Option for the brackets. The earlier tests used events without these marks.
+  Wupsy now asks macOS which character the key types with the held modifiers, so no keyboard layout is fixed in the code.
+  Modifiers that the bracket does not need still make another shortcut. While the search field is edited, ⌘← and ⌘→ move
+  the insertion point.
+- **Search field (A24).** Escape always leaves the field and still clears the text. A click outside the field and the results
+  ends typing and keeps text and results. SwiftUI would leave the focus in the field, so the window takes it away.
+- **Keys of the search (A25).** As for the sliders (A11), the field only notes Escape, ↑ and ↓, and the window carries each key
+  out right after its delivery, before the next event. Nothing is delayed, combined or filtered. Closing the window drops
+  noted keys.
+- **Checks:** 17 new tests: five for the shortcuts, with twelve keyboard layouts, and twelve for the search field, among them
+  fast and held keys, changes of direction, Return, Escape and a new search right afterwards, and closing. All 141 tests of the
+  manual passed on macOS 27 and 26. Under load the tests of the search field passed 180 of 180 times on each, without the
+  message of A25. The project maintainer checked every part in the candidate with a physical keyboard.
+- **Counter-checks**, the same on both systems: the former shortcuts, the former Escape, clicks that keep the focus, keys
+  carried out at once, later or combined, and keys kept after closing were each found.
+- **Release of resources:** after six openings with a search and arrow keys, every session, view and window was released. A
+  deliberately held window is found.
+- **Correction of an earlier statement:** the report of V8s.1 said that the message of A25 does not appear on macOS 26. That was
+  wrong. There it is only in the system log, which was not read. The new tests read it.
+- **Release information:** one sentence each for A23 and A24, because published versions are affected.
+
+#### Deferred findings of V8
+
+Deferred by the project maintainer on 2027-01-01; no examination and no correction for 0.12.0
+([later work](../FUTURE-IDEAS.md#small-findings-in-the-manual-window)).
+
+| Finding | Where | State |
+|---|---|---|
+| `onChange(of: Optional<Int>)` message after fast jumps in the text of the manual | macOS 27 and 26, mainly under load; 1 and 3 in 180 test runs each | Known since [V7](#deferred-findings-of-v7). Also without the corrections above and without any key. No wrong result was seen; the cause is not finally proven |
+| One text editor object of macOS stays in memory per opening of the manual with a search | macOS 27 and 26 | It holds no session, view or window. On macOS 27 the same with the former key handling. Size and cause are unknown |
+| ⌘F less than a millisecond after Escape leaves the search field without the focus | Measured on macOS 27 | From one millisecond on it works. The same before the corrections |
+
 #### Limits
 
-The load in the virtual machine is artificial. V8h to V8l and A21 and A22 were checked on macOS 27 and 26 only. On macOS 15
-the tests of A20 ran without a counter-check. The corrections of V8q have not run in a complete regression yet. The known
-runtime messages stay deferred.
+The load in the virtual machine is artificial. V8h to V8l and A21 and A22 were checked on macOS 27 and 26 only. On
+macOS 15 the tests of A20 ran without a counter-check. The corrections of V8q and V8s to V8s.2 have not run in a
+complete regression yet. Those of V8s to V8s.2 were not checked on macOS 15. The shortcuts do not react while Caps
+Lock is on, and on layouts for other scripts, for example Russian, ⌘[ and ⌘] can stay without effect; ⌘← and ⌘→ do
+not depend on the layout. The known runtime messages stay deferred.
 
 ### Steps
 
@@ -1161,12 +1206,12 @@ runtime messages stay deferred.
    four failures, the [third](#third-run-of-v7) passed on `2d0eaab`. Heavy image comparisons run in the [optimized test
    build](../../CONTRIBUTING.md#optimized-test-build).
    Product code changed afterwards (A17), and the repetition passed on `38c805e` (V8o, 3,812 tests). It changed again with
-   A20, so a further complete regression follows, this time **after** a successful CI run and on exactly the same commit.
-   Expected: 3,816 tests, 3,785 passed, the same 31 skips, no failure.
+   A20 and A23 to A25, so a further complete regression follows, this time **after** a successful CI run and on exactly the
+   same commit. Expected: 3,833 tests, 3,802 passed, the same 31 skips, no failure.
 8. **V8** CI (B8) with A4 to A6 and the [keyboard points](#keyboard-test-a5), started by the project maintainer: two
    runs failed, see [results](#results-of-v8-so-far). The third follows after a [compiler
-   check](../../CONTRIBUTING.md#compiler-compatibility-check) and the personal check of a new candidate. Expected: 3,813
-   selected tests, 3,755 passed, 58 skips. Then the complete local regression (V7).
+   check](../../CONTRIBUTING.md#compiler-compatibility-check) of the final commit; the personal check is done. Expected:
+   3,830 selected tests, 3,772 passed, 58 skips. Then the complete local regression (V7).
 9. **V9** Artifact acceptance (B12, B13) within the seven days the artifact is kept.
 10. **V10** Signature and publication (B14, B15) by the project maintainer.
 11. **V11** First automatic update, website, record and closing.

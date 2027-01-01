@@ -270,8 +270,9 @@ Not yet released:
 
 The last complete host regression [passed](docs/releases/DISTRIBUTION.md#results-of-v8-so-far) on 2027-01-01 on `38c805e`:
 3,812 tests, 3,781 passed, 31 approved skips, no failure. The complete CI runs on `4e91c4a` (four failures) and `38c805e`
-([three failures](docs/releases/DISTRIBUTION.md#second-ci-run)) failed. All are corrected. The last three corrections are
-checked with targeted tests only; their complete regression and confirmation on GitHub are outstanding. There are 3,816 tests.
+([three failures](docs/releases/DISTRIBUTION.md#second-ci-run)) failed. All are corrected. The last three corrections and
+the [later ones in the manual](docs/releases/DISTRIBUTION.md#manual-shortcuts-and-search-field-a23-to-a25) are checked with
+targeted tests only; their complete regression and confirmation on GitHub are outstanding. There are 3,833 tests.
 
 Preserve the [backup compatibility rules](docs/formats/BACKUP-FORMAT.md) when changing storage. Wupsy 0.11.1 and earlier
 reject scenes with [note gradients](docs/formats/WSS-SCENE-FORMAT.md#music-notes-gradient), [raised
@@ -297,8 +298,9 @@ V11. Each step needs its own approval; V1 to V7 were done on `2d0eaab`: version 
 checks on [macOS 26 and 15](docs/releases/DISTRIBUTION.md#results-of-v5), the [personal
 checks](docs/releases/DISTRIBUTION.md#results-of-v6) and the [complete
 regression](docs/releases/DISTRIBUTION.md#third-run-of-v7), accepted on 2026-12-31. Two CI runs (V8) failed; the
-corrections up to V8q are accepted. Next, in this order: personal check of a new candidate, a complete CI run started by
-the project maintainer, the complete local regression on the same commit, and the artifact checks on macOS 26 and 15.
+corrections up to V8s.2 are accepted, the last ones also in a personal check of the candidate. Next, in this order: a
+complete CI run started by the project maintainer, the complete local regression on the same commit, and the artifact
+checks on macOS 26 and 15.
 
 Findings to clarify. Causes and effects on the app are unconfirmed unless stated; a later passing run alone does not
 close them.
@@ -357,6 +359,11 @@ close them.
 - After a jump in the manual the outline could briefly mark a wrong section on a busy Mac (A20). Minor product error, also
   in 0.11.1. Two further test errors: an image result before the cancellation (A21) and pattern popovers that tests closed
   the wrong way (A22). Corrected and accepted (V8q); check in CI ([details](docs/releases/DISTRIBUTION.md#second-ci-run)).
+- In the manual, the shortcuts for Back and Forward did not react to real keys (A23), the search field did not give up the
+  keyboard (A24), and its keys changed the search during a view update of SwiftUI (A25). Product errors, also in 0.11.1,
+  found in the personal check of V8r. Corrected and accepted (V8s to V8s.2); check in CI
+  ([details](docs/releases/DISTRIBUTION.md#manual-shortcuts-and-search-field-a23-to-a25)). Three small findings are
+  [deferred](docs/releases/DISTRIBUTION.md#deferred-findings-of-v8).
 - `AttributeGraph: cycle detected` appears in the virtual machines in three passing keyboard tests, also without that
   correction. Known and unexplained; its effect is not assessed and it is not examined for this release.
 - On macOS 15, passing tests of keyboard navigation also log `Publishing changes from within view updates`. Cause and

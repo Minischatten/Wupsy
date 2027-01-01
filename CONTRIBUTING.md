@@ -95,7 +95,11 @@ accessibility actions add up.
 
 `RuntimeWarningLog` finds SwiftUI and layout warnings logged since it was created. Use it instead of reading the log by
 date: a process also returns the warnings of earlier tests. SwiftUI calls `onDismiss` before a sheet is detached. Wait
-for `NSWindow.didEndSheetNotification` before opening the next one.
+for `NSWindow.didEndSheetNotification` before opening the next one. The output of a test run is not enough: on macOS 26
+some of these warnings are only in the system log, which this helper reads.
+
+Key and mouse events in tests must look like real ones. Arrow keys carry the marks `numericPad` and `function`, brackets
+need the modifiers of the keyboard layout, and a click needs its mouse-up in the event queue (`ManualShortcutTests`).
 
 A test window that only carries content gets `animationBehavior = .none`. On macOS 26 under load the window animation of
 AppKit can otherwise keep the closed window and its document alive, which fails later release tests. A test that counts

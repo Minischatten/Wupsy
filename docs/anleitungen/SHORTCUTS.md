@@ -93,10 +93,12 @@ Details are in [Slime](SLIME.md), [Music Notes](MUSIC-NOTES.md) and, for snappin
 | ⌘F | Moves focus to the search field | Manual window |
 | ↓ / ↑ | Selects the next or previous result | The search field has focus and there are results |
 | ↵ | Opens the selected result, or the first one if none is selected | The search field has focus |
-| Esc | Ends the search | The search field has focus or results are shown |
+| Esc | Ends the search and leaves the search field | The search field has focus |
 | ⌘W | Closes the manual | Manual window |
 
 The manual has two sidebars, one for chapters and one for the headings of the open chapter. Both can be hidden; the search works either way.
+
+Type the square brackets as in a text while you hold ⌘; on a German Mac keyboard that is ⌘⌥5 and ⌘⌥6. In the search field, ⌘← and ⌘→ move the insertion point. A click outside the search field and the results leaves the field and keeps the search.
 
 ## The manual shortcut on other keyboard layouts
 

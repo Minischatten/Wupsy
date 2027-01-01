@@ -74,6 +74,13 @@ implementation approval. The messages stay visible in the test logs, nothing hid
 
 [Details](releases/DISTRIBUTION.md#deferred-findings-of-v7).
 
+### Small findings in the manual window
+
+Deferred by decision of the project maintainer on 2027-01-01; no implementation approval. To examine later: the
+`onChange(of: Optional<Int>)` message above after fast jumps in the text, the text editor object of macOS that stays in
+memory per opening with a search, and ⌘F less than a millisecond after Escape, which leaves the search field without the
+focus. [Details](releases/DISTRIBUTION.md#deferred-findings-of-v8).
+
 ### Library changes by several Wupsy processes
 
 Known problem, recorded on 2026-12-24 during the integration check of the resource

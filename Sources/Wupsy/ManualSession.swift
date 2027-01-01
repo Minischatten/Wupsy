@@ -12,6 +12,9 @@ struct ManualHistoryEntry: Equatable {
     var block: Int?
 }
 
+/// The keys of the search field that change the search.
+enum ManualSearchKey { case up, down, escape }
+
 /// The state of an open manual window: chapter, language, position, history and sidebars.
 ///
 /// A session exists only while the window is open; closing the window drops it together with
@@ -60,6 +63,7 @@ struct ManualHistoryEntry: Equatable {
     /// The person closed the results panel; the search and its marks stay.
     @Published var resultsHidden = false
     @Published private(set) var searchFocusRequest = 0
+    private var notedKeys: [ManualSearchKey] = []
     var isSearching: Bool { searchTerms != nil }
     /// Whether any search data (index, running preparation) is held; for tests.
     var holdsSearchData: Bool { searchIndex != nil || indexJob != nil || searchTask != nil }
@@ -117,6 +121,7 @@ struct ManualHistoryEntry: Equatable {
 
     /// Stops all work. The session is not used again afterwards.
     func cancel() {
+        notedKeys = []
         generation += 1
         loadTask?.cancel()
         for task in titleTasks.values { task.cancel() }
@@ -346,6 +351,25 @@ struct ManualHistoryEntry: Equatable {
     func requestSearchFocus() {
         resultsHidden = false
         searchFocusRequest += 1
+    }
+
+    /// A key that the search field accepted. SwiftUI delivers it during a view update, in which
+    /// nothing may be published, so it is only noted. The manual window carries it out as soon as
+    /// it has delivered the event, before the next one.
+    func note(_ key: ManualSearchKey) {
+        notedKeys.append(key)
+        // Only for keys that did not come through the event of the window.
+        if notedKeys.count == 1 { Task { [weak self] in self?.carryOutNotedKeys() } }
+    }
+
+    func carryOutNotedKeys() {
+        while !notedKeys.isEmpty {
+            switch notedKeys.removeFirst() {
+            case .up: moveSelection(by: -1)
+            case .down: moveSelection(by: 1)
+            case .escape: if isSearching || !searchText.isEmpty { clearSearch() }
+            }
+        }
     }
 
     /// Ends the search: text, results, marks and index. The reading position stays.
