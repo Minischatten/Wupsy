@@ -26,6 +26,8 @@ struct EditorDraftHooks {
     var freeSpace: (() -> Int)?
     /// Behaves like a completely full APFS volume, which refuses to rename.
     var refusesDiscardRename = false
+    /// The error for creating the lock file of this draft folder, instead of trying it.
+    var lockFailure: ((URL) -> Int32?)?
 }
 
 /// The folder that holds all drafts, one subfolder each. Knows no editor and no library.
@@ -214,11 +216,18 @@ final class EditorDraftFolder {
         // cleans it up creates the file first, and this attempt gives way.
         let flags =
             O_RDWR | O_CREAT | O_EXLOCK | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC | (new ? O_EXCL : 0)
-        let lock = openat(folder, Self.lockName, flags, mode_t(0o600))
+        let injected = hooks.lockFailure?(url)
+        let lock = injected == nil ? openat(folder, Self.lockName, flags, mode_t(0o600)) : -1
         guard lock >= 0 else {
-            if errno == ENOENT || (new && [EEXIST, EWOULDBLOCK].contains(errno)) { return nil }
-            if errno == EWOULDBLOCK { throw EditorDraftError.inUse }
-            throw EditorDraftIO.failure("lock")
+            let code = injected ?? errno
+            if code == ENOENT || (new && [EEXIST, EWOULDBLOCK].contains(code)) { return nil }
+            if code == EWOULDBLOCK { throw EditorDraftError.inUse }
+            // While another process removes the folder, macOS rarely reports EINVAL instead of
+            // ENOENT. It only counts as removed if the folder is proven to be gone.
+            if new, code == EINVAL, EditorDraftIO.isMissing(id.uuidString, in: parent) {
+                return nil
+            }
+            throw EditorDraftError.storage(step: "lock", code: code)
         }
         do {
             folderIdentity = try EditorDraftIO.Identity(folder)
@@ -567,6 +576,11 @@ enum EditorDraftIO {
         if fstatat(folder, name, &info, AT_SYMLINK_NOFOLLOW) == 0 { return info }
         if errno == ENOENT { return nil }
         throw failure("inspect")
+    }
+    /// Only true if the system says that there is no such entry; any other failure proves nothing.
+    static func isMissing(_ name: String, in folder: Int32) -> Bool {
+        var info = stat()
+        return fstatat(folder, name, &info, AT_SYMLINK_NOFOLLOW) != 0 && errno == ENOENT
     }
     static func names(in folder: Int32) throws -> [String] {
         // A descriptor of its own: `fdopendir` takes ownership and moves the position.

@@ -225,6 +225,9 @@ processes at every step of a restore and of the first save.
   is deleted instead, so that a discarded draft never reappears.
 - Cleanup handles only folders whose lock is free. It deletes folders without a `draft.json`, and
   unused files of valid drafts. Damaged drafts and later formats stay until discarded.
+- A new folder can be cleaned up by another process before it is locked. `create` then tries again
+  with a new folder, at most eight times. macOS rarely reports `EINVAL` at that moment; it counts
+  as removed only if the folder is proven to be gone, otherwise it stays a storage error.
 - The lock ends with the process, however it ends, and also separates two running Wupsy processes.
 
 ## Guarantees and limits

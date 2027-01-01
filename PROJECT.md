@@ -206,7 +206,8 @@ check](docs/UPDATE-CHECKLISTE.md#nach-der-veröffentlichung-bauordner-prüfen).
 - The CI test step uses the optimized debug build, never plain `-O`; local builds stay unoptimized. After a
   toolchain change repeat the guard tests and safety counter-checks
   ([rules](CONTRIBUTING.md#optimized-test-build)).
-- The CI time limit stays 90 minutes; no further test speed-ups without a concrete reason.
+- The CI time limit is 120 minutes for each test job and 90 minutes for the package job; no
+  further test speed-ups without a concrete reason.
 - The CI has an independent package job and two independent test jobs, each with its own test build and
   resource log. The release gate checks job results, artifact origin and complete test inventory coverage.
 - Every release requires a full unfiltered local regression on a physical Mac, including a recorded pass
@@ -269,10 +270,11 @@ Not yet released:
 - [Causes of a failed update check](docs/ARCHITECTURE.md#causes-of-a-failed-search).
 
 The last complete host regression [passed](docs/releases/DISTRIBUTION.md#results-of-v8-so-far) on 2027-01-01 on `38c805e`:
-3,812 tests, 3,781 passed, 31 approved skips, no failure. The complete CI runs on `4e91c4a` (four failures) and `38c805e`
-([three failures](docs/releases/DISTRIBUTION.md#second-ci-run)) failed. All are corrected. The last three corrections and
-the [later ones in the manual](docs/releases/DISTRIBUTION.md#manual-shortcuts-and-search-field-a23-to-a25) are checked with
-targeted tests only; their complete regression and confirmation on GitHub are outstanding. There are 3,833 tests.
+3,812 tests, 3,781 passed, 31 approved skips, no failure. The complete CI runs on `4e91c4a` (four failures), `38c805e`
+([three failures](docs/releases/DISTRIBUTION.md#second-ci-run)) and `6c50e72` ([three failures and the time
+limit](docs/releases/DISTRIBUTION.md#third-ci-run)) failed. All are corrected. The corrections since the second run (A20 to
+A27) are checked with targeted tests; their complete regression is outstanding, and A26 and A27 have not run on GitHub yet.
+There are 3,840 tests.
 
 Preserve the [backup compatibility rules](docs/formats/BACKUP-FORMAT.md) when changing storage. Wupsy 0.11.1 and earlier
 reject scenes with [note gradients](docs/formats/WSS-SCENE-FORMAT.md#music-notes-gradient), [raised
@@ -297,8 +299,8 @@ The accepted [release plan](docs/releases/DISTRIBUTION.md#release-plan-for-0120)
 V11. Each step needs its own approval; V1 to V7 were done on `2d0eaab`: version 0.12.0 (Build 10), release information, guides, the
 checks on [macOS 26 and 15](docs/releases/DISTRIBUTION.md#results-of-v5), the [personal
 checks](docs/releases/DISTRIBUTION.md#results-of-v6) and the [complete
-regression](docs/releases/DISTRIBUTION.md#third-run-of-v7), accepted on 2026-12-31. Two CI runs (V8) failed; the
-corrections up to V8s.2 are accepted, the last ones also in a personal check of the candidate. Next, in this order: a
+regression](docs/releases/DISTRIBUTION.md#third-run-of-v7), accepted on 2026-12-31. Three CI runs (V8) failed; the
+corrections up to V8v are accepted, those in the manual also in personal checks of the candidates. Next, in this order: a
 complete CI run started by the project maintainer, the complete local regression on the same commit, and the artifact
 checks on macOS 26 and 15.
 
@@ -364,6 +366,10 @@ close them.
   found in the personal check of V8r. Corrected and accepted (V8s to V8s.2); check in CI
   ([details](docs/releases/DISTRIBUTION.md#manual-shortcuts-and-search-field-a23-to-a25)). Three small findings are
   [deferred](docs/releases/DISTRIBUTION.md#deferred-findings-of-v8).
+- Two small product errors found by the third CI run, also in 0.11.1: the first backup of an edit could fail while another
+  Wupsy process cleaned up ([A26](docs/releases/DISTRIBUTION.md#creation-of-an-editor-draft-a26)), and a newly opened manual
+  could start in the search field ([A27](docs/releases/DISTRIBUTION.md#initial-focus-of-the-manual-a27)). Corrected and
+  accepted (V8v); check in CI.
 - `AttributeGraph: cycle detected` appears in the virtual machines in three passing keyboard tests, also without that
   correction. Known and unexplained; its effect is not assessed and it is not examined for this release.
 - On macOS 15, passing tests of keyboard navigation also log `Publishing changes from within view updates`. Cause and

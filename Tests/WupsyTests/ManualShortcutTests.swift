@@ -5,9 +5,7 @@ import XCTest
 @testable import Wupsy
 
 @MainActor extension XCTestCase {
-    fileprivate func openManual(_ frame: String) async throws -> (
-        ManualWindow, ManualNSWindow, ManualSession
-    ) {
+    fileprivate func makeManual(_ frame: String) -> ManualWindow {
         _ = NSApplication.shared
         let name = testDomain("manual-shortcut-tests")
         let defaults = UserDefaults(suiteName: name)!
@@ -15,10 +13,16 @@ import XCTest
             defaults.removePersistentDomain(forName: name)
             UserDefaults.standard.removeObject(forKey: "NSWindow Frame " + frame)
         }
-        let manual = ManualWindow(
+        return ManualWindow(
             library: { try ManualLibrary(source: XCTUnwrap(ManualSource.bundled)) },
             preferences: ManualPreferences(defaults: defaults),
             appearance: WupsyAppearance(defaults: defaults), frameName: frame, activates: false)
+    }
+
+    fileprivate func openManual(_ frame: String) async throws -> (
+        ManualWindow, ManualNSWindow, ManualSession
+    ) {
+        let manual = makeManual(frame)
         manual.show()
         let window = try XCTUnwrap(manual.window as? ManualNSWindow)
         let session = try XCTUnwrap(manual.session)
@@ -649,5 +653,217 @@ import XCTest
                 &dead, units.count, &length, &units)
         }
         return status == noErr ? String(utf16CodeUnits: units, count: length) : ""
+    }
+}
+
+/// A newly opened manual never starts in the search field, where ⌘← and ⌘→ belong to the
+/// insertion point. The keyboard navigation setting and the screen size are only simulated.
+@MainActor final class ManualOpeningFocusTests: XCTestCase {
+    private static let small = NSSize(width: 1024, height: 674)
+    private static let large = NSSize(width: 1920, height: 1055)
+    private var restore: [() -> Void] = []
+    private var log: RuntimeWarningLog!
+
+    override func setUp() async throws {
+        _ = NSApplication.shared
+        log = RuntimeWarningLog()
+    }
+
+    override func tearDown() async throws {
+        endSimulation()
+        XCTAssertEqual(try log.warnings().filter { $0.contains("Publishing changes") }, [])
+        log = nil
+    }
+
+    private func endSimulation() {
+        for undo in restore.reversed() { undo() }
+        restore = []
+    }
+
+    private func replace(_ type: AnyClass, _ name: String, _ block: Any) throws {
+        let method = try XCTUnwrap(class_getInstanceMethod(type, NSSelectorFromString(name)), name)
+        let old = method_setImplementation(method, imp_implementationWithBlock(block))
+        restore.append { method_setImplementation(method, old) }
+    }
+
+    private func simulate(navigation: Bool, screen: NSSize) throws {
+        endSimulation()
+        let answer: @convention(block) (AnyObject) -> Bool = { _ in navigation }
+        try replace(NSApplication.self, "isFullKeyboardAccessEnabled", answer)
+        try replace(NSWindow.self, "_allowsAnyValidResponder", answer)
+        let visible: @convention(block) (AnyObject) -> NSRect = { _ in
+            NSRect(origin: .zero, size: screen)
+        }
+        try replace(NSScreen.self, "visibleFrame", visible)
+    }
+
+    private func save(_ frame: String) {
+        UserDefaults.standard.set(
+            "60 60 1000 620 0 0 1024 674 ", forKey: "NSWindow Frame " + frame)
+    }
+
+    private func parts(_ manual: ManualWindow) throws -> (ManualNSWindow, ManualSession) {
+        (try XCTUnwrap(manual.window as? ManualNSWindow), try XCTUnwrap(manual.session))
+    }
+
+    private func editor(_ window: NSWindow) -> NSTextView? {
+        (window.firstResponder as? NSTextView).flatMap { $0.isEditable ? $0 : nil }
+    }
+
+    private func find(_ window: ManualNSWindow) throws -> Bool {
+        window.performKeyEquivalent(
+            with: try XCTUnwrap(
+                NSEvent.keyEvent(
+                    with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0,
+                    windowNumber: window.windowNumber, context: nil, characters: "f",
+                    charactersIgnoringModifiers: "f", isARepeat: false, keyCode: 3)))
+    }
+
+    private func waitForField(_ window: NSWindow, _ what: String, line: UInt = #line) async throws
+        -> NSTextView
+    {
+        for _ in 0..<100 where editor(window) == nil {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        return try XCTUnwrap(
+            editor(window), "\(what): ⌘F puts the focus into the field", line: line)
+    }
+
+    /// Back to the chapter before and forward again with the real arrow keys.
+    private func assertArrowsNavigate(
+        _ window: ManualNSWindow, _ session: ManualSession, _ what: String, line: UInt = #line
+    ) async throws {
+        XCTAssertNil(editor(window), "\(what): the search field has the focus", line: line)
+        session.navigate(chapter: "general")
+        await session.settle()
+        session.navigate(chapter: "slime")
+        await session.settle()
+        for (code, chapter): (UInt16, String) in [(123, "general"), (124, "slime")] {
+            XCTAssertTrue(
+                window.performKeyEquivalent(with: try realKey(code, .command)),
+                "\(what): key \(code)", line: line)
+            await session.settle()
+            XCTAssertEqual(session.chapterID, chapter, "\(what): key \(code)", line: line)
+        }
+        XCTAssertNil(editor(window), "\(what): the focus stays away", line: line)
+    }
+
+    /// Small and large screen, with and without a saved frame, opened twice each.
+    private func checkOpening(navigation: Bool) async throws {
+        for screen in [Self.small, Self.large] {
+            for saved in [false, true] {
+                try simulate(navigation: navigation, screen: screen)
+                let frame = "ManualTestOpening\(navigation)\(Int(screen.width))\(saved)"
+                let manual = makeManual(frame)
+                if saved { save(frame) }
+                for opening in ["first", "second"] {
+                    let what = "\(frame) \(opening)"
+                    manual.show()
+                    let (window, session) = try parts(manual)
+                    XCTAssertNil(editor(window), "\(what): right after opening")
+                    await session.settle()
+                    try await Task.sleep(for: .milliseconds(200))
+                    if navigation {
+                        // The place that AppKit chose, as before.
+                        XCTAssertFalse(window.firstResponder === window, what)
+                    }
+                    try await assertArrowsNavigate(window, session, what)
+                    XCTAssertTrue(try find(window))
+                    let field = try await waitForField(window, what)
+                    field.insertText("rain", replacementRange: field.selectedRange())
+                    XCTAssertEqual(session.searchText, "rain", what)
+                    XCTAssertFalse(
+                        window.performKeyEquivalent(with: try realKey(123, .command)),
+                        "\(what): ⌘← belongs to the edited text")
+                    XCTAssertEqual(session.chapterID, "slime", what)
+                    window.performClose(nil)
+                    XCTAssertFalse(manual.isOpen, what)
+                }
+            }
+        }
+    }
+
+    func testOpeningWithoutKeyboardNavigation() async throws {
+        try await checkOpening(navigation: false)
+    }
+
+    func testOpeningWithKeyboardNavigation() async throws {
+        try await checkOpening(navigation: true)
+    }
+
+    func testOpeningAtAPlace() async throws {
+        for navigation in [false, true] {
+            try simulate(navigation: navigation, screen: Self.small)
+            let frame = "ManualTestOpeningPlace\(navigation)"
+            let manual = makeManual(frame)
+            save(frame)
+            manual.show()
+            manual.session?.setLanguage(.en)
+            manual.close()
+            for (place, show) in [
+                ("section", { manual.show(chapter: "editor", anchor: "rejected-input") }),
+                ("chapter", { manual.show(chapter: "editor") }),
+                ("context", { manual.show(context: "does.not.exist") }),
+            ] {
+                let what = "\(frame) \(place)"
+                show()
+                let (window, session) = try parts(manual)
+                XCTAssertNil(editor(window), what)
+                await session.settle()
+                try await Task.sleep(for: .milliseconds(200))
+                XCTAssertEqual(session.chapterID, place == "context" ? "general" : "editor", what)
+                let block = session.history[session.historyIndex].block ?? 0
+                XCTAssertEqual(block > 0, place == "section", what)
+                try await assertArrowsNavigate(window, session, what)
+                window.performClose(nil)
+            }
+        }
+    }
+
+    func testFindRightAfterOpeningReachesTheField() async throws {
+        for navigation in [false, true] {
+            try simulate(navigation: navigation, screen: Self.small)
+            let frame = "ManualTestOpeningFind\(navigation)"
+            let manual = makeManual(frame)
+            save(frame)
+            manual.show()
+            let (window, session) = try parts(manual)
+            XCTAssertTrue(try find(window), "without waiting for anything")
+            _ = try await waitForField(window, frame)
+            await session.settle()
+            try await Task.sleep(for: .milliseconds(300))
+            let field = try XCTUnwrap(editor(window), "\(frame): the field keeps the focus")
+            field.insertText("rain", replacementRange: field.selectedRange())
+            XCTAssertEqual(session.searchText, "rain")
+            window.performClose(nil)
+        }
+    }
+
+    /// Showing an open manual again, also one that is not visible at the moment, is no opening.
+    func testAnOpenManualKeepsItsFocus() async throws {
+        for navigation in [false, true] {
+            try simulate(navigation: navigation, screen: Self.small)
+            let frame = "ManualTestOpeningKept\(navigation)"
+            let manual = makeManual(frame)
+            save(frame)
+            manual.show()
+            let (window, session) = try parts(manual)
+            await session.settle()
+            XCTAssertTrue(try find(window))
+            let field = try await waitForField(window, frame)
+            field.insertText("rain", replacementRange: field.selectedRange())
+            for hidden in [false, true] {
+                for show in [{ manual.show() }, { manual.show(chapter: "editor") }] {
+                    if hidden { window.orderOut(nil) }
+                    show()
+                    await session.settle()
+                    try await Task.sleep(for: .milliseconds(200))
+                    XCTAssertTrue(manual.window === window)
+                    XCTAssertTrue(editor(window) === field, "\(frame) hidden \(hidden)")
+                    XCTAssertEqual(session.searchText, "rain")
+                }
+            }
+            window.performClose(nil)
+        }
     }
 }

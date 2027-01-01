@@ -35,6 +35,8 @@ enum ManualShortcut {
     private(set) var window: NSWindow?
     private(set) var session: ManualSession?
     private var observations: [AnyCancellable] = []
+    /// The window was built but not shown yet.
+    private var isNew = false
 
     var isOpen: Bool { window != nil }
 
@@ -101,6 +103,12 @@ enum ManualShortcut {
         guard let window else { return }
         if window.isMiniaturized { window.deminiaturize(nil) }
         window.makeKeyAndOrderFront(nil)
+        // Without keyboard navigation AppKit can give a new window's focus to the search field,
+        // where ⌘← and ⌘→ belong to the insertion point. A focus chosen later stays.
+        if isNew, (window.firstResponder as? NSText)?.isEditable == true {
+            window.makeFirstResponder(nil)
+        }
+        isNew = false
         if activates { NSApp.activate(ignoringOtherApps: true) }
     }
 
@@ -139,6 +147,7 @@ enum ManualShortcut {
         window.setFrameAutosaveName(frameName)
         self.window = window
         self.session = session
+        isNew = true
         observations = [
             session.$language.dropFirst().sink { [weak window] language in
                 window?.title = ManualText.windowTitle.text(language: language)

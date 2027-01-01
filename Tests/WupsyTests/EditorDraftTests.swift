@@ -1073,6 +1073,101 @@ final class EditorDraftTests: XCTestCase {
         XCTAssertEqual(try box.contents(), before)
     }
 
+    /// macOS can report EINVAL for the lock file of a folder that is being removed. Only a folder
+    /// that is certainly gone leads to another attempt; everything else stays a storage error.
+    func testInvalidLockArgumentOnlyCountsForAFolderThatIsGone() async throws {
+        let box = try XCTUnwrap(box)
+        let names = ["a.png", "b.png"]
+        for name in names { try box.addFile(name) }
+        // The writer releases its lock, as after the end of an editor.
+        _ = try await writer().write(box.snapshot(names))
+        let id = try XCTUnwrap(box.store().draftIDs().first)
+        let existing = try box.contents()
+        var attempts = 0
+        func create(_ failure: @escaping (Int, URL) -> Int32?) throws -> EditorDraftFolder {
+            attempts = 0
+            return try box.store(
+                EditorDraftHooks(lockFailure: {
+                    attempts += 1
+                    return failure(attempts, $0)
+                })
+            ).create()
+        }
+        func assertStorageError(
+            _ code: Int32, attempts expected: Int = 1, line: UInt = #line,
+            _ failure: @escaping (Int, URL) -> Int32?
+        ) {
+            XCTAssertThrowsError(try create(failure), line: line) {
+                XCTAssertEqual(
+                    $0 as? EditorDraftError, .storage(step: "lock", code: code), line: line)
+            }
+            XCTAssertEqual(attempts, expected, line: line)
+        }
+
+        // Gone: the next attempt succeeds, and there are still no more than eight.
+        do {
+            let folder = try create { attempt, url in
+                guard attempt < 4 else { return nil }
+                XCTAssertEqual(rmdir(url.path), 0)
+                return EINVAL
+            }
+            XCTAssertEqual(attempts, 4)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: folder.url.path))
+        }
+        XCTAssertEqual(try box.store().removeLeftovers().count, 1)
+        XCTAssertThrowsError(
+            try create { _, url in
+                rmdir(url.path)
+                return EINVAL
+            }
+        ) { XCTAssertEqual($0 as? EditorDraftError, .inUse) }
+        XCTAssertEqual(attempts, 8)
+
+        // Still there, or something else has its name.
+        assertStorageError(EINVAL) { _, _ in EINVAL }
+        var replaced: [URL] = []
+        assertStorageError(EINVAL) { _, url in
+            rmdir(url.path)
+            symlink("/nowhere", url.path)
+            replaced.append(url)
+            return EINVAL
+        }
+        for url in replaced { XCTAssertEqual(unlink(url.path), 0) }
+
+        // Nobody can tell: the drafts folder may not be searched.
+        var hidden: URL?
+        assertStorageError(EINVAL) { _, url in
+            XCTAssertEqual(rmdir(url.path), 0)
+            XCTAssertEqual(chmod(box.drafts.path, 0), 0)
+            var info = stat()
+            XCTAssertNotEqual(lstat(url.path, &info), 0)
+            XCTAssertEqual(errno, EACCES)
+            hidden = url
+            return EINVAL
+        }
+        XCTAssertEqual(chmod(box.drafts.path, 0o700), 0)
+        XCTAssertNotNil(hidden)
+
+        // Other errors never lead to another attempt, whether the folder is there or not.
+        for code in [EIO, EACCES, ENOSPC, EMFILE] {
+            assertStorageError(code) { _, _ in code }
+            assertStorageError(code) { _, url in
+                rmdir(url.path)
+                return code
+            }
+        }
+
+        // An existing draft keeps its error, and nothing of it has changed.
+        let store = box.store(EditorDraftHooks(lockFailure: { _ in EINVAL }))
+        XCTAssertThrowsError(try store.open(id)) {
+            XCTAssertEqual($0 as? EditorDraftError, .storage(step: "lock", code: EINVAL))
+        }
+        XCTAssertEqual(try store.removeLeftovers(), [])
+        XCTAssertEqual(try box.store().draftIDs(), [id])
+        XCTAssertEqual(try box.contents(), existing)
+        XCTAssertNoThrow(try box.ready(id))
+    }
+
     func testReadingNeedsNoDraftFolder() throws {
         XCTAssertEqual(try box.store().draftIDs(), [])
         XCTAssertEqual(try box.store().removeLeftovers(), [])

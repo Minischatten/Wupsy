@@ -185,7 +185,7 @@ Repeat relevant accessibility checks with VoiceOver enabled when controls change
 Release notes describe verified compatibility, signing and user-visible limits.
 Published release notes are kept with the [GitHub releases](https://github.com/Minischatten/Wupsy/releases).
 
-The workflow has three independent jobs that run in parallel, and a release gate. Each job runs on `macos-26` with a 90-minute time limit; a newer run on the same ref cancels the one in progress.
+The workflow has three independent jobs that run in parallel, and a release gate. Each job runs on `macos-26`; the time limit is 90 minutes for the package job and 120 minutes for each of the two test jobs. A newer run on the same ref cancels the one in progress.
 
 **Package and check the release artifact** (`package`):
 
@@ -408,6 +408,8 @@ Clarify before the release:
 | A23 | The shortcuts of the manual for Back and Forward do nothing with real keys: ⌘← and ⌘→ on every keyboard, ⌘[ and ⌘] on keyboards that type the brackets with Option. Product error, see [below](#manual-shortcuts-and-search-field-a23-to-a25) | All, also 0.11.1 | Corrected in V8s, accepted on 2027-01-01, also with a physical German keyboard. Check in CI (V8) |
 | A24 | The search field of the manual keeps the keyboard: Escape does nothing while it is empty, and clicks elsewhere do not end typing. Product error, see [below](#manual-shortcuts-and-search-field-a23-to-a25) | All, also 0.11.1 | Corrected in V8s.1, accepted on 2027-01-01, also personally. Check in CI (V8) |
 | A25 | Escape, ↑ and ↓ in that field change the search during a view update, and SwiftUI logs `Publishing changes from within view updates`. Product error without a visible effect so far, see [below](#manual-shortcuts-and-search-field-a23-to-a25) | macOS 27 and 26, same code in 0.11.1 | Corrected in V8s.2, accepted on 2027-01-01, also personally. Check in CI (V8) |
+| A26 | `testCleanupInAnotherProcessNeverHarmsAWorkingEditor` failed in the third CI run: the first backup of an edit can fail if another Wupsy process cleans up at that moment. Product error, rare and minor, see [below](#creation-of-an-editor-draft-a26) | All, also 0.11.1 | Corrected in V8v, passes on macOS 27 and 26, accepted on 2027-01-01. Check in CI (V8) |
+| A27 | `testRealArrowKeysGoBackAndForward` and `testBackForwardAndCloseShortcuts` failed in the third CI run: a newly opened manual could start in the search field, where ⌘← and ⌘→ do not navigate. Product error, see [below](#initial-focus-of-the-manual-a27) | All with keyboard navigation off (the macOS default), also 0.11.1 | Corrected in V8v, accepted on 2027-01-01, also personally. Check in CI (V8) |
 
 Closing checks of A4 to A6 on the development Mac (V2a.2, accepted on 2026-12-29), without a failure:
 
@@ -1046,6 +1048,26 @@ tests, not yet on GitHub.** The corrected state (V8r, `1cc8c58`) had 3,816 tests
 candidate then found A23 and A24. With the [corrections in the manual](#manual-shortcuts-and-search-field-a23-to-a25) there
 are 3,833 tests.
 
+#### Third CI run
+
+The run on 2027-01-01 (run 53176804893, `6c50e72`) failed as well:
+
+- Part 1 was cancelled at the time limit of 90 minutes. Of 1,632 selected tests 1,529 had passed, 11 were skipped as
+  expected and three had failed (A26, A27). 89 tests had not finished: one was running, 88 had not started, among them all of
+  `WSSEditorWindowReleaseTests`.
+- Part 2 succeeded: 2,151 of 2,198 tests passed, 47 were skipped as expected.
+- The package job got no runner, so there is no artifact. The release gate refused the run.
+- The earlier failures A16, A17 and A19 to A22 passed. `AttributeGraph: cycle detected` appeared 171 times, a
+  [deferred finding](#deferred-findings-of-v7).
+
+The causes were examined in V8u and corrected in V8v, both accepted on 2027-01-01. **Proven locally with targeted tests,
+not yet on GitHub.** Seven tests are new, all in part 1; there are 3,840 tests.
+
+**Time limit.** Part 1 needed about 92 minutes, part 2 took 85.5. Equal tests differed by up to ten minutes between runs.
+The two test jobs therefore have 120 minutes now. That is the only change of the workflow: the package job keeps 90
+minutes, and selection, parts, skips, waiting times in tests, runner and release gate are unchanged. A higher limit does
+not help if GitHub assigns no runner.
+
 #### Arrow keys in the layer list (A16)
 
 - **Cause:** the test sent the keys directly to the list and bypassed the editor window, which hands the new row to the
@@ -1167,6 +1189,40 @@ contract.
   wrong. There it is only in the system log, which was not read. The new tests read it.
 - **Release information:** one sentence each for A23 and A24, because published versions are affected.
 
+#### Creation of an editor draft (A26)
+
+- **Cause:** Wupsy creates a folder for the first backup of an edit and then locks it. If another Wupsy process removes the
+  still empty folder at that moment, macOS usually reports that it does not exist, but rarely "Invalid argument"
+  (`EINVAL`). Wupsy treated that as a storage error instead of trying again with a new folder. The lock was not involved.
+- **Effect:** only with two Wupsy processes at once. The first backup failed and was tried again after ten seconds at the
+  earliest.
+- **Correction (V8v, product code):** `EINVAL` leads to the existing further attempt only if the folder is proven to be
+  gone. If it exists, or if that cannot be determined, it stays a storage error. Locks, checks of ownership and security,
+  the limit of eight attempts, drafts in use and the cleanup rules are unchanged, and so is opening an existing draft.
+- **Checks:** all 152 tests of the editor backup and its working folders passed on macOS 27 and 26. In the new test two
+  processes clean up constantly while 2,000 drafts are created. With the correction it passed 16 of 16 times on each system,
+  twelve of them under load, without a single `EINVAL`; the former code failed in every run, with 593 to 1,372 such errors.
+  The failed CI test passed 8 of 8 times under load on each.
+- **Existing drafts** stayed unchanged file by file, in content and timestamps.
+- **Counter-checks:** always treating `EINVAL` as removed, treating an unclear answer as removed, and trying again after any
+  error were each found.
+
+#### Initial focus of the manual (A27)
+
+- **Cause:** with keyboard navigation off, AppKit gives the focus of a new window only to text fields. It chose the search
+  field if the content was laid out before the window appeared, as with a saved window position or on a small screen. Since
+  A23, ⌘← and ⌘→ belong to the insertion point there. The personal check of A23 ran with keyboard navigation on.
+- **Correction (V8v, product code):** a newly built window gives up a text field that has the focus when it is first shown.
+  ⌘F, clicks, text editing, a manual that is already open and the focus with keyboard navigation on are unchanged.
+- **Checks:** all 146 tests of the manual passed on macOS 27 and 26. Five are new: small and large screen, with and without a
+  saved position, keyboard navigation on and off, opening again and at a place, ⌘F right afterwards, and the kept focus of an
+  open manual. On macOS 26, with a simulated small screen, the former code failed in the same two tests with the same eight
+  messages as in CI; with the correction they passed. The project maintainer confirmed the correction in the candidate with
+  keyboard navigation off.
+- **Counter-checks:** the former code, giving up the focus at every showing, and treating a hidden window as new were each
+  found.
+- **Release information:** unchanged. Its sentence about the shortcuts (A23) now also holds right after opening.
+
 #### Deferred findings of V8
 
 Deferred by the project maintainer on 2027-01-01; no examination and no correction for 0.12.0
@@ -1181,8 +1237,10 @@ Deferred by the project maintainer on 2027-01-01; no examination and no correcti
 #### Limits
 
 The load in the virtual machine is artificial. V8h to V8l and A21 and A22 were checked on macOS 27 and 26 only. On
-macOS 15 the tests of A20 ran without a counter-check. The corrections of V8q and V8s to V8s.2 have not run in a
-complete regression yet. Those of V8s to V8s.2 were not checked on macOS 15. The shortcuts do not react while Caps
+macOS 15 the tests of A20 ran without a counter-check. The corrections of V8q, V8s to V8s.2 and V8v have not run in a
+complete regression yet. Those of V8s to V8s.2 and V8v were not checked on macOS 15. For A27 the small screen and, on
+macOS 27, the keyboard setting were simulated inside the test process. Opening the manual while Wupsy is in the background
+could not be tested automatically. The shortcuts do not react while Caps
 Lock is on, and on layouts for other scripts, for example Russian, ⌘[ and ⌘] can stay without effect; ⌘← and ⌘→ do
 not depend on the layout. The known runtime messages stay deferred.
 
@@ -1206,12 +1264,14 @@ not depend on the layout. The known runtime messages stay deferred.
    four failures, the [third](#third-run-of-v7) passed on `2d0eaab`. Heavy image comparisons run in the [optimized test
    build](../../CONTRIBUTING.md#optimized-test-build).
    Product code changed afterwards (A17), and the repetition passed on `38c805e` (V8o, 3,812 tests). It changed again with
-   A20 and A23 to A25, so a further complete regression follows, this time **after** a successful CI run and on exactly the
-   same commit. Expected: 3,833 tests, 3,802 passed, the same 31 skips, no failure.
-8. **V8** CI (B8) with A4 to A6 and the [keyboard points](#keyboard-test-a5), started by the project maintainer: two
-   runs failed, see [results](#results-of-v8-so-far). The third follows after a [compiler
+   A20 and A23 to A27, so a further complete regression follows, this time **after** a successful CI run and on exactly the
+   same commit. Expected: 3,840 tests, 3,809 passed, the same 31 skips, no failure.
+8. **V8** CI (B8) with A4 to A6 and the [keyboard points](#keyboard-test-a5), started by the project maintainer: three
+   runs failed, see [results](#results-of-v8-so-far). The fourth follows after a [compiler
    check](../../CONTRIBUTING.md#compiler-compatibility-check) of the final commit; the personal check is done. Expected:
-   3,830 selected tests, 3,772 passed, 58 skips. Then the complete local regression (V7).
+   3,837 selected tests (1,639 and 2,198), 3,779 passed, 58 skips; or 3,780 and 57 if
+   the [mouse test of the widget slider](#widget-slider-and-synthetic-mouse-a7) can run. All tests run again, also those of
+   part 2, which passed in the third run. Then the complete local regression (V7).
 9. **V9** Artifact acceptance (B12, B13) within the seven days the artifact is kept.
 10. **V10** Signature and publication (B14, B15) by the project maintainer.
 11. **V11** First automatic update, website, record and closing.

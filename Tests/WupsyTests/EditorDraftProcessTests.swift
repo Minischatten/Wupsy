@@ -8,7 +8,7 @@ import XCTest
 final class EditorDraftProcessTests: XCTestCase {
     private static let variable = "WUPSY_EDITOR_DRAFT_CHILD"
     private struct Order: Codable {
-        /// `backup`, `first`, `remove`, `hold` or `sweep`.
+        /// `backup`, `first`, `remove`, `hold`, `sweep` or `race`.
         var task: String
         var step = ""
         var clones = true
@@ -85,6 +85,31 @@ final class EditorDraftProcessTests: XCTestCase {
         case "sweep":
             ready()
             while true { _ = try box.store().removeLeftovers() }
+        case "race":
+            // Cleans up in the same order as the app, but only folders without a draft and
+            // therefore much faster.
+            var root: Int32 = -1
+            while root < 0 { root = Darwin.open(box.drafts.path, O_RDONLY | O_DIRECTORY) }
+            ready()
+            let flags = O_RDWR | O_CREAT | O_EXLOCK | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC
+            while true {
+                for name in try EditorDraftIO.names(in: root) {
+                    let folder = openat(root, name, EditorDraftIO.directoryFlags)
+                    guard folder >= 0 else { continue }
+                    let lock = openat(folder, EditorDraftFolder.lockName, flags, mode_t(0o600))
+                    // A lock on a file that another process has just removed protects nothing.
+                    if lock >= 0,
+                        let current = try? EditorDraftIO.status(
+                            EditorDraftFolder.lockName, in: folder),
+                        try EditorDraftIO.Identity(current) == EditorDraftIO.Identity(lock)
+                    {
+                        unlinkat(folder, EditorDraftFolder.lockName, 0)
+                        unlinkat(root, name, AT_REMOVEDIR)
+                    }
+                    if lock >= 0 { Darwin.close(lock) }
+                    Darwin.close(folder)
+                }
+            }
         case "first": break
         default: _ = try await writer.write(box.snapshot(["a.png", "b.png"]))
         }
@@ -195,5 +220,45 @@ final class EditorDraftProcessTests: XCTestCase {
             XCTAssertEqual(removal, .removed)
         }
         XCTAssertTrue(children.allSatisfy { $0.process.isRunning })
+    }
+
+    /// Folders vanish all the time between being created and being locked. The only permitted
+    /// outcomes are a locked draft and giving up after the usual number of attempts.
+    func testFoldersRemovedWhileBeingLockedNeverCountAsAStorageError() async throws {
+        let box = try sandbox()
+        // An open editor; its lock protects the draft.
+        let writer = EditorDraftWriter(store: box.store(), appVersion: "1", appBuild: "1")
+        _ = try await writer.write(box.snapshot(["a.png", "b.png"]))
+        let existing = try box.contents()
+        let children = try (0..<2).map { _ in try launch(Order(task: "race", root: box.root)) }
+        defer { for child in children { child.kill() } }
+        for child in children { try child.waitForReady() }
+        var created = 0
+        var attempts = 0
+        var refused = 0
+        var others: [String: Int] = [:]
+        let store = box.store(EditorDraftHooks(step: { if $0 == .folderCreated { attempts += 1 } }))
+        for _ in 0..<2000 {
+            do {
+                let folder = try store.create()
+                created += 1
+                XCTAssertEqual(
+                    unlink(folder.url.path + "/lock"), 0, "a locked draft is left alone")
+                rmdir(folder.url.path)
+            } catch EditorDraftError.inUse { refused += 1 } catch {
+                others["\(error)", default: 0] += 1
+            }
+        }
+        print("Draft lock race: created \(created), attempts \(attempts), in use \(refused)")
+        XCTAssertEqual(others, [:])
+        XCTAssertEqual(created + refused, 2000)
+        XCTAssertGreaterThan(attempts, created, "folders were removed before they were locked")
+        XCTAssertTrue(children.allSatisfy { $0.process.isRunning })
+        for child in children { child.kill() }
+        XCTAssertNoThrow(try store.create(), "nothing stays blocked")
+        try box.store().removeLeftovers()
+        XCTAssertEqual(try box.contents(), existing, "the existing draft is untouched")
+        let removal = try await writer.remove()
+        XCTAssertEqual(removal, .removed, "the editor still owns its draft")
     }
 }

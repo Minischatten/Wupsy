@@ -173,7 +173,10 @@ single interface; no button exists yet.
   counts with exactly the modifiers the current layout needs to type it (⌘⌥5 on a German keyboard),
   and the marks `numericPad` and `function` of arrow keys are ignored. While the search field is
   edited, ⌘← and ⌘→ move its insertion point. `ManualShortcutTests` builds its events from the
-  layouts of macOS.
+  layouts of macOS. A new window never starts in the search field: without keyboard navigation
+  (the macOS default) AppKit chooses it if the content is laid out before the window is shown,
+  for example with a saved frame. `reveal` releases only that first choice
+  (`ManualOpeningFocusTests`).
 - `ManualSession`: chapter, language, parsed chapter, history, sidebar choices. It has no
   AppKit parts. The chapter is parsed off the main thread; only the chapter on screen and the
   chapter titles are kept.
