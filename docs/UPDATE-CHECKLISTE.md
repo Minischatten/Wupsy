@@ -73,10 +73,10 @@ Bei **ABBRUCH** nichts veröffentlichen und keine Datei von Hand anpassen. Das V
 
 ## Nach der Veröffentlichung: Bauordner prüfen
 
-Letzter Punkt des Release-Abschlusses. Geprüft werden nur die Ordner in `Wupsy-Bau`, nicht ihre einzelnen
-Dateien und nicht der Altbestand. Regeln und Bedingungen stehen unter
+Letzter Punkt des Release-Abschlusses. Geprüft werden die Ordner in `Wupsy-Bau` und die überzähligen Kopien des
+Release. Ziel ist, dass `Wupsy-Bau` vollständig entfernt werden kann. Regeln und Bedingungen stehen unter
 [Entwicklungsartefakte](DEVELOPMENT-ARTIFACTS.md#when-a-build-folder-is-dispensable). Die
-Schritte 1 bis 7 löschen nichts.
+Schritte 1 bis 8 löschen nichts.
 
 1. [ ] Jeder Ordner in `Wupsy-Bau` gehört zu genau einer `BESTAND.md` mit aktuellem Status. Unklare Ordner bleiben.
 2. [ ] Von keinem als entbehrlich eingestuften Ordner hängen andere Prüfungen oder dauerhaft benötigte Werkzeuge ab.
@@ -89,9 +89,11 @@ Schritte 1 bis 7 löschen nichts.
    Prüfsummen stimmen. Die [Nachweise aller Versionen](DEVELOPMENT-ARTIFACTS.md#published-releases) sind vorhanden.
 6. [ ] Nur wenn ältere Installationspakete gelöscht werden sollen: Keine Prüfung braucht sie. Jedes Paket wurde
    öffentlich von GitHub geladen und stimmt mit der gespeicherten Prüfsumme überein. Das Protokoll ist gesichert.
-7. [ ] Die eigene Datensicherung erfasst die [dauerhaften Bereiche](DEVELOPMENT-ARTIFACTS.md#backup) einschließlich der
+7. [ ] Das CI-Archiv sowie Entwurfs-, Download- und Kontrollkopien sind mit dem signierten Release-Ordner verglichen.
+   Überzählige Kopien stehen auf der Löschliste, ihre [Nachweise](DEVELOPMENT-ARTIFACTS.md#ci-runs-and-their-artifacts) bleiben.
+8. [ ] Die eigene Datensicherung erfasst die [dauerhaften Bereiche](DEVELOPMENT-ARTIFACTS.md#backup) einschließlich der
    dauerhaft benötigten Bauprodukte. Schlüssel sind gesondert gesichert.
-8. [ ] Nur bei Bedarf löschen: wörtliche Liste freigeben, Probelauf, löschen, Ergebnis prüfen. Danach den Status in
+9. [ ] Nur bei Bedarf löschen: wörtliche Liste freigeben, Probelauf, löschen, Ergebnis prüfen. Danach den Status in
    `BESTAND.md` ändern. Es gelten die
    [Sicherheitsregeln](../CONTRIBUTING.md#safety-rules-for-destructive-check-scripts).
 

@@ -1,12 +1,12 @@
 # Development artifacts
 
 Where temporary builds, evidence, published releases and permanent check environments belong, and how long
-they stay. Goal: after a release, whole build folders can be judged at once instead of single files.
+they stay. Goal: after a development and release phase, `Wupsy-Bau` can be removed completely.
 
-The rule applies to every check section started after its introduction. Existing folders are not moved, and
-the existing Sparkle labs stay unchanged in their places: their tools use fixed and composed paths. The [safety
-rules for destructive check scripts](../CONTRIBUTING.md#safety-rules-for-destructive-check-scripts) apply
-without exception. For the macOS 26 VM, see [storage in the VM](../CONTRIBUTING.md#storage-in-the-vm).
+This is the leading document for storage and retention. Two subjects are kept elsewhere: the [safety rules for
+destructive check scripts](../CONTRIBUTING.md#safety-rules-for-destructive-check-scripts), which apply to every
+deletion without exception, and the special rules for [storage in the VMs](../CONTRIBUTING.md#storage-in-the-vm).
+The rules apply to every new section. Older evidence is not moved or rewritten.
 
 ## Areas
 
@@ -14,20 +14,24 @@ The folders beside the project lie next to the checkout, on the same volume. Eac
 
 | Area | Content | Lifetime | Backup |
 | --- | --- | --- | --- |
-| `../Wupsy-Bau/WUPSY-BAU-<id>/` | source copy with `.build`, caches, test homes, test apps and test images | temporary, until released for deletion | no, except while [needed](#backup) |
+| `../Wupsy-Bau/WUPSY-BAU-<id>/` | build products and justified additional environments: source copies, caches, test homes, test apps and test images | temporary, until released for deletion | no, except while [needed](#backup) |
 | `dist/<id>/` | `BESTAND.md`, logs, measurements, own check programs, source changes to keep | permanent | yes |
-| `../Wupsy-Pruefumgebungen/<name>/` | new check environments that stay in use | until explicitly replaced | yes, with needed build products |
+| `../Wupsy-Pruefumgebungen/<name>/` | reusable check environments that stay in use | until explicitly replaced | yes, with needed build products |
 | `../Wupsy-Archiv/<version>/` | release evidence; published files of the kept versions | [by version](#published-releases) | yes |
+| `../Wupsy-Messdaten/<name>/` | relevant measurement series and comparison data | permanent | yes |
 | `docs/analysis/`, `docs/history/`, `docs/releases/` | local reports and release records | permanent | yes |
 | `scripts/` | reusable tools | permanent | Git |
 
 `<id>` is the section and its start date, for example `U4a-20270105`. It is unique and never reused.
 
-**Temporary** is what can be produced again or has no further use. **Permanent** is what is still needed:
-evidence, raw measurements, reports, own check programs, release evidence and check environments in use.
+**Temporary** is what can be produced again or has no further use. **Permanent** is what is still needed, see
+[evidence](#evidence). Tools, scripts and evidence that are still needed must not exist only in `Wupsy-Bau`. Build
+products that a check environment or a permanent tool needs, directly or through composed paths, belong to that
+environment and not in `Wupsy-Bau`, even if they could be built again. The folder name `.build` alone never makes
+something temporary.
 
 Complete development app bundles and build folders are not kept permanently by default. Keeping one needs a reason
-in `BESTAND.md`, for example that another check or a permanent tool depends on it, or that a finding can only be
+in `BESTAND.md`, for example that a permanent tool depends on it, or that a finding can only be
 shown with exactly this binary. That a rebuild does not give the same binary is no reason by itself; version,
 source state and checksum are usually enough as evidence. If it is unclear whether something is still needed, it
 stays until that is clarified.
@@ -35,15 +39,33 @@ stays until that is clarified.
 Test data, settings and caches outside the build folder are temporary too
 ([rules](../CONTRIBUTING.md#personal-checks-identifiers-and-test-data)).
 
-Build products can be either:
+### Permanent check environments
 
-- **Reproducible temporary build products** serve only their own section, and nothing depends on them after it.
-- **Permanently needed build products** are used by a check environment or a permanent tool, directly or
-  through composed paths, for example a lab program that a script copies out of `.build`. They count as part
-  of that environment even if they could be built again. The folder name `.build` alone never makes something
-  temporary.
+- **Benchmark:** `../Wupsy-Pruefumgebungen/Benchmark-BM1/`, the independent measuring app for other Macs with sources, Git
+  history, tools, the delivered disk image and `BESTAND.md`. Its tools find their own place. A rebuild at this
+  place has not been tried yet; the first one downloads the Sparkle package.
+- **Update labs:** `dist/U2a`, `dist/U2b.3`, `dist/U3e`, `dist/U3i.6` and `dist/V3e.1-20261230` to `dist/V3e.3-20261230`. They
+  stay in their places, because their tools use fixed and composed paths. Build products in `Wupsy-Bau` that they
+  used are deleted, so a new check has to build these first.
+- **macOS 26 VM:** see [storage in the VMs](../CONTRIBUTING.md#storage-in-the-vm).
 
-The regular `.build` of the checkout stays where it is; normal builds and tests keep using it.
+## Evidence
+
+Kept permanently:
+
+- reports and recorded acceptances
+- relevant logs and measured values
+- scripts to reproduce a finding and the test data they need
+- relevant source changes that exist nowhere else
+- commit hashes, checksums and provenance
+- relevant comparison pictures and selected raw data
+
+Compress large raw data without loss where possible. If data can be produced again, check whether scripts, input
+data and meaningful results are enough as evidence. Do not archive intermediate products or whole working
+environments only because a check used them. Every relevant finding must stay traceable.
+
+Historical results, checksums and provenance are never changed. When a file they name has been deleted, add
+when and by which approval, and where the same content still exists.
 
 ## Published releases
 
@@ -66,25 +88,40 @@ recoverable if the GitHub repository is lost completely.
 Binding rule. Evidence and build products of a CI run are treated differently.
 
 - **Permanent evidence of every run:** the relevant original logs, the report, the commit hash, run and artifact IDs, sizes
-  and checksums of the artifacts, and the provenance file.
-- **Superseded runs:** a run is superseded when a later commit becomes the release candidate. Its DMG files and complete
-  artifact archives need not be kept, packed or unpacked. The evidence above is enough.
+  and checksums of the artifacts, the provenance file and the test selection lists.
 - **Current release artifact:** the original `Wupsy-development` archive of the run that is to be released stays unchanged
-  until the artifact checks and the publication are finished. Afterwards the rules for [published
-  releases](#published-releases) apply.
-- **Test selections:** the archives `test-selection-part-*` serve the acceptance of their run. Once the lists in them
-  are saved and compared, the archives need not be kept.
-- Make no further copies of build products that can be produced again. One checked copy of the current release artifact
-  is enough.
+  and complete until the artifact checks and the publication are finished. One checked copy is enough.
+- **Superseded or failed runs:** a run is superseded when a later commit becomes the release candidate. Its archives, DMG
+  files and app copies are not archived permanently. The evidence above is enough.
+- **After the publication:** the signed release folder in `../Wupsy-Archiv/<version>/` holds the published files. The CI
+  archive and the copies from the draft, download and control steps are then redundant.
+- **Test selections:** once the lists in the archives `test-selection-part-*` are saved and compared, the archives need not
+  be kept.
 
-This rule deletes nothing by itself. Before a later cleanup, check that the evidence is complete and that no other check
-needs the file. Every deletion needs its own approval and follows the [safety
-rules](../CONTRIBUTING.md#safety-rules-for-destructive-check-scripts).
+This rule deletes nothing by itself. Redundant copies may go only after a successful comparison of their content, a
+check that the evidence is complete and no other check needs the file, and an explicit approval.
 
 ## Building
 
-- **Standard:** a new source copy inside the build folder, with its own `.build` beside its sources. Tools that
-  look for `.build` in their source folder work there unchanged. Never synchronize over an older copy.
+**One reusable environment per development system.** On the development Mac this is the checkout with its regular
+`.build`, in the macOS 26 VM the synchronized copy `~/WupsyVM/Wupsy`. A new section does not justify a new clone or a
+new compiler environment. Do not change sources while a build or test run uses them, and never let two
+sections build in the same environment at the same time.
+
+**Additional environments** need a concrete technical reason, for example:
+
+- comparative measurements between two source states
+- targeted counter-checks
+- isolated security and update checks
+- incompatible compiler or dependency versions
+- release checks that need a clean checkout of the exact commit
+
+Record the reason and the expected duration in `BESTAND.md`. When the reason is gone, propose the environment
+for cleanup.
+
+- Each additional environment is a fresh source copy inside the build folder, with its own `.build` beside its
+  sources. Never synchronize over an older copy and never [copy a used build
+  folder](../CONTRIBUTING.md#isolated-copies-for-builds).
 - **Direct builds:** `swift build` and `swift test` may use `--scratch-path` with a folder inside the build
   folder. This does not suit tools that expect `.build/artifacts` or `.build/out` in their source folder, such
   as `build-app.sh`, `update-release.py`, `update-key.sh` and `editor-list/check.py`.
@@ -96,6 +133,13 @@ rules](../CONTRIBUTING.md#safety-rules-for-destructive-check-scripts).
   macOS behavior under examination. Record the choice. Real user data is used only under the
   [rules for personal checks](../CONTRIBUTING.md#personal-checks-identifiers-and-test-data).
 
+### Free space
+
+Measure the free space before every larger build and every extensive check. On the development Mac, when
+`Wupsy-Bau` exceeds 30 GB in total, review its content and tell the project maintainer the causes and possible
+cleanups. The 30 GB are a reporting threshold, no fixed limit and no permission to delete. The limits for the VMs are
+under [storage in the VMs](../CONTRIBUTING.md#storage-in-the-vm).
+
 ## BESTAND.md
 
 Every section has exactly one, in `dist/<id>/`, from its start. A new permanent check environment has its own
@@ -105,7 +149,8 @@ in its folder. Keep it current when a dependency appears.
 Kennung:            U4a-20270105
 Zweck:              …
 Status:             in Arbeit | abgenommen, Bauordner benötigt | abgenommen, Bauordner entbehrlich | Bauordner gelöscht
-Bauordner:          ../Wupsy-Bau/WUPSY-BAU-U4a-20270105
+Bauordner:          ../Wupsy-Bau/WUPSY-BAU-U4a-20270105 | keiner
+Umgebung:           regulär | zusätzlich, weil …, voraussichtlich bis …
 Quellstand:         <Commit>, Änderungen: <Datei, SHA-256> oder keine
 Wiederherstellung:  nachgewiesen am <Datum>, Protokoll <Datei> | nicht nötig, weil …
 Test-Home:          isoliert | regulär, weil …
@@ -115,6 +160,22 @@ Benötigt von:       <andere Abschnitte, Prüfumgebungen, Werkzeuge> oder nichts
 Bauprodukte:        <dauerhaft benötigte Bauordner und Programme mit Nutzer> oder nur temporäre
 Dauerhaft:          <Dateien mit Grund>
 ```
+
+## Closing a section
+
+At the end of every section, check and record in `BESTAND.md`:
+
+1. Which build products does the next section really need?
+2. Which additional environments are no longer needed?
+3. Which evidence must be kept? Copy it in time to its permanent place and compare it by checksum.
+4. Which temporary data is dispensable?
+5. Are there unexpected leftovers of tests? Then [find the
+   cause](../CONTRIBUTING.md#personal-checks-identifiers-and-test-data).
+
+Propose dispensable items together and briefly. Combine small steps instead of ordering a cleanup for each one, but
+do not let outdated items pile up until the next release. Delete nothing outside procedures that are
+already explicitly approved. The only standing approval for a build folder covers the regular [`.build` of the macOS 26
+VM](../CONTRIBUTING.md#build-folder-of-the-macos-26-vm).
 
 ## When a build folder is dispensable
 
@@ -131,21 +192,22 @@ All conditions must hold. Otherwise the folder stays.
    deleted.
 
 The status alone deletes nothing. Deletion needs the approval of the project maintainer and follows the safety
-rules, with a literal list. The target is always the whole `WUPSY-BAU-<id>` folder, never its parent and never
-a folder inside it, so its name carries the identifier. The [release
+rules, with a literal list. The target is always the whole `WUPSY-BAU-<id>` folder and never
+a folder inside it, so its name carries the identifier. `Wupsy-Bau` itself is never deleted recursively; once it is
+empty, it may be removed if the approval names it. The [release
 checklist](UPDATE-CHECKLISTE.md#nach-der-veröffentlichung-bauordner-prüfen) contains the regular check. A
 shared deletion tool is written only when there is an actual need.
 
 ## Backup
 
 The project maintainer makes the backups. Agents start none and change none. To be backed up are the areas
-marked above, the existing measurement archive and the ignored local documents, which Git does not contain.
+marked above and the ignored local documents, which Git does not contain.
 Virtual machines and their copies are decided separately.
 
 Only reproducible temporary build products are left out. Permanently needed ones must be complete after a
 restore, so they are backed up:
 
-- **Existing labs:** `dist` including every `.build` still in it. These were kept on purpose. A general
+- **Update labs:** `dist` including every `.build` still in it. These were kept on purpose. A general
   exclusion pattern for `.build` must not apply there.
 - **Checkout:** `.build/artifacts`, where release tools and the Sparkle recheck find `sign_update`. The rest of
   this `.build` is reproducible.

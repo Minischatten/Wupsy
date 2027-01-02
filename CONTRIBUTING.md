@@ -70,7 +70,8 @@ leaves can be attributed later.
 includes what macOS stores outside the build folder under the identifier, such as preferences, caches and
 Application Support. Record identifiers and storage places in the section's
 [`BESTAND.md`](docs/DEVELOPMENT-ARTIFACTS.md#bestandmd). Required evidence, measurements, reports and check
-environments still in use are kept. Tests and check apps [remove their own data](#temporary-files-of-tests). All
+environments still in use are kept. Tests and check apps [remove their own data](#temporary-files-of-tests). If new
+leftovers appear, find and fix the cause instead of only removing them by hand again and again. All
 other leftovers need the approval of the project maintainer. Every deletion follows the
 [safety rules](#safety-rules-for-destructive-check-scripts).
 
@@ -266,7 +267,8 @@ completes the cleanup of that run; the path of the record is printed at the star
 ### Isolated copies for builds
 
 - Never copy a used build folder, including its generated build files, as the base for another build.
-- For isolated instrumentation and counter-checks use fresh source clones, each with its own build folder.
+- For isolated instrumentation and counter-checks use fresh source clones, each with its own build folder. They are
+  additional environments and need a [reason](docs/DEVELOPMENT-ARTIFACTS.md#building).
 
 Generated build files can contain absolute paths. Building a copy can then change or delete files outside its
 own build folder.
@@ -285,8 +287,9 @@ the whole `~/Library/Caches` folder of the VM user.
    list entry then never hits a parent folder such as `Caches`, `Library` or the home folder.
 4. **All or nothing.** Check all targets first. If one is not allowed, delete none.
 5. **Stop on errors.** Scripts end on unset variables, and every `source` is checked for success.
-   `rsync --delete` and `defaults delete` count as deleting.
-6. **Right environment.** Scripts for a VM verify before their first step that they run in that VM.
+   `rsync --delete` and `defaults delete` count as deleting. Any unexpected deviation ends the run.
+6. **Right environment.** Scripts verify before their first step that they run on the intended machine and volume, for a
+   VM that they run in exactly that VM.
 7. **Trial run.** Before the first real run, counter-checks with dummies show that forbidden targets are
    refused.
 8. **Secure first, then clean up.** Copy logs and check data and compare them by checksum.
@@ -301,11 +304,30 @@ rule 3 for them, under these conditions:
 - The approval is explicit, comes before the run and names rule 3, the exact targets as a checked, fixed path
   list, and the operation. For a long list, its checksum identifies it.
 - It covers only this list and this operation, including a later step only if the approval names it. It is no
-  precedent for other cleanups.
+  precedent for other cleanups. This also holds for the exceptions of the cleanup after 0.12.0.
 - It lifts rule 3 only. All other rules stay in force, and parent folders such as `Caches`, `Library` or the home
   folder are never a target.
 - Every target is clearly attributable to Wupsy. A matching time alone is not enough; unclear targets stay.
 - The approval and the list are kept with the log of the operation.
+
+### Build folder of the macOS 26 VM
+
+Standing approval of the project maintainer since 2027-01-02, for exactly one folder: `~/WupsyVM/Wupsy/.build` of the
+test user in the [macOS 26 VM](#macos-26-test-vm). It may be deleted completely without asking again when needed, for example
+after removed or renamed resources, with outdated or faulty build products, for a required complete rebuild, to free
+space, or when the build products are no longer needed after a development phase. Only for this folder, the missing
+identifier in the last path component (rule 3) is permanently approved.
+
+All other rules stay in force. In particular, before every deletion:
+
+- The VM and its volume are clearly identified.
+- The target is checked as a complete, resolved absolute path. No symbolic link is followed.
+- No build or test process uses the folder.
+- It holds no relevant evidence and no permanently needed tool that exists only there.
+- Any unexpected deviation ends the run.
+
+The approval is no duty: keep the folder while reusing it makes sense. It never covers another `.build`, in particular
+none on the development Mac and none in a permanent check environment.
 
 ### Tests that fill a volume
 
@@ -393,7 +415,7 @@ Mac and CI and replaces neither.
 - Separate working copy `~/WupsyVM/Wupsy`, logs in `~/WupsyVM/logs`. The host
   repository is only read.
 - Check the environment first: `sw_vers`, `xcodebuild -version`,
-  `swift --version` (Nov 29: macOS 26.6.2, Xcode 26.6, Swift 6.3.3).
+  `swift --version` (January 2027: macOS 26.7.4, Xcode 26.6, Swift 6.3.3).
 - Synchronize from the repository, see [source synchronization](#source-synchronization).
 - In `~/WupsyVM/Wupsy`: `swift build --build-tests --build-system swiftbuild
   --jobs 4`, then `swift test --skip-build --build-system swiftbuild --filter …`.
@@ -414,18 +436,24 @@ Mac and CI and replaces neither.
 
 ### Storage in the VM
 
-Applies to `~/WupsyVM` in the macOS 26 VM. The [safety
-rules](#safety-rules-for-destructive-check-scripts) for deleting stay in force without change.
+Special rules for the VMs, in addition to the general rules for [development
+artifacts](docs/DEVELOPMENT-ARTIFACTS.md). Evidence goes to `dist/<id>/` on the Mac, compared by checksum.
 
-- **One environment.** There is one current, reusable compiler and test environment. New checks reuse it when its
-  source state fits.
-- **Extra build copies** are made only for justified counter-checks and named in the report.
-- **Evidence.** At the end of every section, copy the relevant logs, scripts, source changes and measurements to
-  `dist/<id>/` on the Mac and compare them by checksum. Do not keep whole working copies for them.
-- **Cleanup.** After the acceptance of a section, propose its dispensable build products for deletion. Delete only
-  after explicit approval by the project maintainer.
-- **Free space.** Measure it before every build. Below 25 GB, a cleanup proposal comes first.
-- **Size.** Once `~/WupsyVM` takes up more than 20 GB, say so in the report.
+**macOS 26 VM**, `~/WupsyVM`:
+
+- **One environment.** `~/WupsyVM/Wupsy` is the reusable compiler and test environment. Extra build copies need a
+  [reason](docs/DEVELOPMENT-ARTIFACTS.md#building) and are named in the report.
+- **Free space.** Measure it before every build. Below 25 GB, a cleanup proposal comes before further extensive build
+  products.
+- **Size.** Once `~/WupsyVM` takes up more than 20 GB, review its content and causes and say so in the report.
+- **Next build.** Since the cleanup of 2027-01-02 `~/WupsyVM` holds only the source copy and Python for the layout
+  check, about 120 MB, and no build products; the SwiftPM cache of the user is kept. Run `sync-vm.py`, then a complete build; `--skip-build` works only
+  after it. `verify-release-vm.sh` needs a new clean checkout.
+
+Approved exceptions to these limits cover only their own case.
+
+**macOS 15 VM:** it mainly checks the compatibility of finished apps. No permanent build environment is kept there
+unless explicitly needed and approved.
 
 ### Source synchronization
 
@@ -452,7 +480,7 @@ python3 scripts/sync-vm.py --check
   SHA-256. After a failure the copy is marked incomplete. Run `--check` before a
   build if the copy or the source may have changed since.
 - The incremental `.build` folder can keep removed bundle resources; delete it
-  after removing or renaming resource files.
+  after removing or renaming resource files ([standing approval](#build-folder-of-the-macos-26-vm)).
 - Tests without a VM: `python3 scripts/test-sync-vm.py`; tests of the manual-acceptance logic and its
   connection to `verify-release-vm.sh`: `python3 scripts/test-release-acceptance.py` (synthetic data, no DMG).
 - The synchronized copy is no Git checkout and serves checks of the working tree.

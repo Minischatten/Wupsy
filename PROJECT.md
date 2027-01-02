@@ -139,25 +139,23 @@ would be needed.
 ## Development builds and manual acceptance
 
 A complete, directly launchable ARM64 Release app is sufficient for manual acceptance during development.
-Report the full path to `Wupsy.app`, and build into the build folder of the section (`DIST_DIR`, see
+Report the full path to `Wupsy.app`, and write it into the build folder of the section (`DIST_DIR`, see
 [below](#build-folders-and-evidence)) so earlier builds stay. Create a DMG only for release preparation or on
 explicit request. Ordinary development tasks omit DMG creation, layout verification and checksum
 verification. Continue running the relevant local tests, build checks and app-bundle checks.
 
 ### Build folders and evidence
 
-Binding for every new check section; existing folders and Sparkle labs stay where they are. Details, release
-retention and backup: [development artifacts](docs/DEVELOPMENT-ARTIFACTS.md).
+Binding for every new section. The leading document for storage, evidence, CI artifacts, backup and free space is
+[development artifacts](docs/DEVELOPMENT-ARTIFACTS.md).
 
-- Temporary work, including the source copy with its `.build`, goes into one new folder per section beside
-  the project: `../Wupsy-Bau/WUPSY-BAU-<id>/`. Never link build folders symbolically.
-- Evidence and everything else to keep goes into `dist/<id>/`, with a `BESTAND.md` that names status, source
-  state and dependencies.
-- A build folder is dispensable only after acceptance, when nothing depends on it, the evidence is secured and
-  source changes to be kept, including new files, are proven to be restorable. Deletion needs explicit approval.
-- Keeping complete development app bundles or build folders permanently needs a stated reason. Temporary test
-  data, settings and caches do not stay after a completed check
-  ([rules](CONTRIBUTING.md#personal-checks-identifiers-and-test-data)).
+- Each development system has one reusable build and test environment. An additional clone or compiler environment
+  needs a concrete technical reason and an expected duration.
+- Temporary build products go into `../Wupsy-Bau/WUPSY-BAU-<id>/` beside the project, evidence and everything else to
+  keep into `dist/<id>/` with a `BESTAND.md`. `Wupsy-Bau` must be completely removable after a phase.
+- Close every section with the [short check](docs/DEVELOPMENT-ARTIFACTS.md#closing-a-section) of build products,
+  environments, evidence and leftovers. Propose cleanups together; every deletion needs explicit approval.
+- Measure the free space before larger builds and checks. Report when `Wupsy-Bau` exceeds 30 GB.
 
 ## Releases
 
@@ -298,8 +296,6 @@ Two separate technical projects come before the next larger feature extension. B
 
 Further open tasks:
 
-- Clean up build folders, check folders in the virtual machines and older artifacts after 0.12.0, by the [storage
-  rules](docs/DEVELOPMENT-ARTIFACTS.md). Nothing is deleted without a separate approval.
 - [Deferred findings](docs/FUTURE-IDEAS.md#swiftui-runtime-messages-and-the-focus-ring) of the release checks: runtime
   messages of SwiftUI, [skipped observer calls](docs/FUTURE-IDEAS.md#observer-calls-skipped-by-fast-undo) and [small findings
   in the manual window](docs/FUTURE-IDEAS.md#small-findings-in-the-manual-window). Causes and effects are unconfirmed.
