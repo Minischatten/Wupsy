@@ -265,6 +265,27 @@ import XCTest
         }
     }
 
+    /// The list of results is on screen with its rows and takes a click at this place, given like
+    /// in `click`. The results of the session are ready earlier, before SwiftUI draws them.
+    private func resultRowTakesClicks(_ x: CGFloat, _ y: CGFloat) -> Bool {
+        guard let content = window.contentView, let frame = content.superview else { return false }
+        let point = NSPoint(x: x, y: content.bounds.height - y)
+        func views(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(views) }
+        func area(_ view: NSView) -> NSRect { view.convert(view.bounds, to: nil) }
+        let all = views(content)
+        let lists = all.filter { $0 is ManualSearchArea.Marker && area($0).contains(point) }
+        let target = content.hitTest(frame.convert(point, from: nil))
+        // The reading area scrolls as well, also below the floating list: only the scroll view
+        // inside the list counts. Without rows its content is not taller than itself.
+        return all.contains { view in
+            guard let scroll = view as? NSScrollView, let rows = scroll.documentView,
+                area(scroll).contains(point), rows.bounds.height > scroll.bounds.height
+            else { return false }
+            return lists.contains { area($0).contains(area(scroll)) }
+                && target?.isDescendant(of: scroll) == true
+        }
+    }
+
     private func find(_ text: String = "") async throws {
         try send("f", 3, .command)
         try await wait("⌘F puts the focus into the field") { editor != nil }
@@ -372,11 +393,19 @@ import XCTest
             try await find("editor")
             let hits = session.searchHits.map(\.id)
             XCTAssertGreaterThan(hits.count, 5)
+            try await wait("the result is ready for the click") { resultRowTakesClicks(150, 120) }
+            // The click lies in the first row. Which result belongs there is known before it.
+            let expected = try XCTUnwrap(session.searchHits.first)
+            let earlierScroll = session.scrollRequest?.serial
             try click(150, 120)
             try await wait("the click chooses a result") { session.selectedHit != nil }
             await session.settle()
             let clicked = try XCTUnwrap(session.searchHits.first { $0.id == session.selectedHit })
             XCTAssertEqual(session.chapterID, clicked.chapterID)
+            XCTAssertEqual(clicked.id, expected.id, "the clicked result is selected")
+            XCTAssertEqual(session.chapterID, expected.chapterID, "its chapter is open")
+            XCTAssertEqual(session.scrollRequest?.block, expected.block, "its place is open")
+            XCTAssertNotEqual(session.scrollRequest?.serial, earlierScroll, "the click opened it")
             XCTAssertNotNil(editor, "the results belong to the search")
             try down()
             try await wait("↓ goes on") { session.selectedHit != clicked.id }

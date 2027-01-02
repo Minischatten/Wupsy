@@ -4,6 +4,52 @@ Feature ideas and noted tasks that are not implemented. Nothing here is part of 
 without its own order: the ordered next work and the approval rules are in the
 [open work](../PROJECT.md#open-work). Deferred does not mean fixed, discarded or forgotten.
 
+## After 0.12.0, before the next larger feature extension
+
+Two separate technical projects, recorded on 2027-01-02. Neither is started; each needs its own order.
+
+### Independent release path for security updates
+
+A security correction must not have to wait for features in progress.
+
+- It builds on the last published version, not on the current development state, and stays independent of running
+  feature work.
+- A binding test strategy based on risk defines which checks a security update needs.
+- The origin of the artifact and its signing stay traceable.
+- Every security correction is carried back into the regular development branch.
+
+### Systematic quality review of the automated tests
+
+The goal is a robust, reproducible and meaningful test suite. Normal background activity of the operating system must
+not look like a product error because a test synchronizes poorly.
+
+The first step only takes stock of the existing tests and classifies them by:
+
+- assumptions about time, and fixed waits
+- asynchronous state changes
+- whether something is really displayed and ready for input
+- dependencies between tests
+- release of resources
+- dependence on the system time and on the total duration of the test run
+- behavior under normal and raised background load
+- differences between operating systems and environments
+- unnecessary duration and redundant checks
+- significance, and reliable detection of real product errors
+- whether assertions check the intended result and not merely a state that is consistent in itself
+- keyboard events that are not handled or reach the wrong receiver
+- whether passing tests unintentionally tolerate input errors
+
+The project maintainer repeatedly heard macOS alert sounds while the manual tests ran. Their cause and the tests they
+belong to are not known. The review assigns each sound to a test and an input, and separates expected from unexpected
+sounds. The sounds are not suppressed.
+
+Rules for the later revision:
+
+- Prefer synchronization on a state to arbitrary assumptions about time.
+- Secure each change with targeted counter-checks, controlled orders of events and errors built in on purpose.
+- No general increase of time limits, no weaker assertions and no automatic repetition of failed tests to get a green
+  result.
+
 ## Next development phase
 
 Recorded on 2026-12-25 after the VM checks for 0.11.1 and moved from 0.12.0 on 2026-12-29. Not implemented; each needs

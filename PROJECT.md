@@ -390,6 +390,13 @@ Release work, besides the standing [release rules](#releases):
   installed 0.11.1. It was not possible for 0.11.1, because 0.11.0 has no Sparkle (accepted exception).
 - With that update, view the release notes in the update window in German and English, also carried over from 0.11.1.
 
+### After 0.12.0
+
+Two separate technical projects come before the next larger feature extension. Both are only recorded, not started:
+
+- an [independent release path for security updates](docs/FUTURE-IDEAS.md#independent-release-path-for-security-updates)
+- a [systematic quality review of the automated tests](docs/FUTURE-IDEAS.md#systematic-quality-review-of-the-automated-tests)
+
 ### Later
 
 - [Parametric spirals](docs/FUTURE-IDEAS.md#easier-bézier-path-editing), further path tools and

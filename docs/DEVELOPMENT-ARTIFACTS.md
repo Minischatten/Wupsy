@@ -54,12 +54,32 @@ GitHub Releases is the primary archive of older published installers. Locally:
 - Checksums, provenance files, signed appcasts, acceptance records and publication evidence stay permanently
   for every version.
 - Installers and apps that a check depends on stay regardless of their age.
-- Temporary CI artifacts are no release archive.
+- Temporary CI artifacts are no release archive, see [CI runs and their artifacts](#ci-runs-and-their-artifacts).
 
 Before an older local installer is deleted, download it from the public GitHub release and compare it with
 the stored checksum. Keep the log. If the download is missing or differs, the local file stays. Approval and
 safety rules apply as for every deletion. It is accepted that older original installers may not be
 recoverable if the GitHub repository is lost completely.
+
+## CI runs and their artifacts
+
+Binding rule. Evidence and build products of a CI run are treated differently.
+
+- **Permanent evidence of every run:** the relevant original logs, the report, the commit hash, run and artifact IDs, sizes
+  and checksums of the artifacts, and the provenance file.
+- **Superseded runs:** a run is superseded when a later commit becomes the release candidate. Its DMG files and complete
+  artifact archives need not be kept, packed or unpacked. The evidence above is enough.
+- **Current release artifact:** the original `Wupsy-development` archive of the run that is to be released stays unchanged
+  until the artifact checks and the publication are finished. Afterwards the rules for [published
+  releases](#published-releases) apply.
+- **Test selections:** the archives `test-selection-part-*` serve the acceptance of their run. Once the lists in them
+  are saved and compared, the archives need not be kept.
+- Make no further copies of build products that can be produced again. One checked copy of the current release artifact
+  is enough.
+
+This rule deletes nothing by itself. Before a later cleanup, check that the evidence is complete and that no other check
+needs the file. Every deletion needs its own approval and follows the [safety
+rules](../CONTRIBUTING.md#safety-rules-for-destructive-check-scripts).
 
 ## Building
 
