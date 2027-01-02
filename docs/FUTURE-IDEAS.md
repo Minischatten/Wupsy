@@ -91,6 +91,17 @@ checking the internet connection, even if the server answered with an error such
 cause as [the update check does](ARCHITECTURE.md#causes-of-a-failed-search), in German and English. The update
 installation itself is not affected.
 
+### Light appearance for the whole app
+
+Idea recorded on 2027-01-02 after the artifact check of 0.12.0, without commitment; no implementation approval and not
+examined. Today only the editor follows the light or dark appearance of the system; the main window and the manual
+always stay dark. The project maintainer accepts that behavior; it is not a defect. To consider later:
+
+- A light appearance for the main window and the manual as well.
+- One common control of the appearance for all of Wupsy.
+- Following the system appearance, or an own setting.
+- The present dark design stays available as an option.
+
 ### Observer calls skipped by fast Undo
 
 Known issue, recorded on 2026-12-31 during the release checks of 0.12.0; no implementation approval. When Undo steps
@@ -109,6 +120,11 @@ implementation approval. The messages stay visible in the test logs, nothing hid
 - `Publishing changes from within view updates` on macOS 15, logged by passing tests of
   `WSSEditorKeyboardNavigationTests`: 4,812 lines in the runs of V7.9. Cause and actual effect are unknown. The slider
   tests must stay free of this message.
+  Recorded on 2027-01-02, the project maintainer accepts it for 0.12.0: the message also appeared in the regular app
+  on macOS 15, during the personal check of the release artifact. It came 437 times, in eight bursts of 54 or 55. The
+  time fits the optional check of keyboard navigation; that connection is an unconfirmed assumption. Cause and possible
+  effects are unknown. No product defect was observed, no crash and no data loss. To examine in the next development
+  phase.
 - `AttributeGraph: cycle detected` in three passing keyboard tests on macOS 26 and 15. Cause and effect are unknown.
 - `onChange(of: Double) action tried to update multiple times per frame`: its origin, see
   [above](#observer-calls-skipped-by-fast-undo).

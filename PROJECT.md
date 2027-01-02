@@ -252,11 +252,8 @@ check](docs/UPDATE-CHECKLISTE.md#nach-der-veröffentlichung-bauordner-prüfen).
 
 ## Current state
 
-Released: [Wupsy 0.11.1 (Build 9)](https://github.com/Minischatten/Wupsy/releases/tag/v0.11.1), 2026-12-26, commit
-`f30a46d6f65452e861d2a94e19003df8d57f25c8`.
-
-Next: 0.12.0. All planned sections are accepted and pushed; the feature freeze applies since `a812c95` (2026-12-29).
-Not yet released:
+Released: [Wupsy 0.12.0 (Build 10)](https://github.com/Minischatten/Wupsy/releases/tag/v0.12.0), 2027-01-02, commit
+`12a3bf0e51e9338f2fcd09bfc8e7c2f0eabc036f`. The release is complete, including the public update and the website. It brings:
 
 - [Links, navigation and keyboard operation of the manual](docs/MANUAL.md).
 - Music Notes: [raised notes](docs/effects/MUSIC-NOTES.md#raised-notes) with surface patterns and custom pattern images,
@@ -269,13 +266,11 @@ Not yet released:
   large editing canvas.
 - [Causes of a failed update check](docs/ARCHITECTURE.md#causes-of-a-failed-search).
 
-The last complete host regression [passed](docs/releases/DISTRIBUTION.md#results-of-v8-so-far) on 2027-01-01 on `38c805e`:
-3,812 tests, 3,781 passed, 31 approved skips, no failure. The complete CI runs on `4e91c4a` (four failures), `38c805e`
-([three failures](docs/releases/DISTRIBUTION.md#second-ci-run)) and `6c50e72` ([three failures and the time
-limit](docs/releases/DISTRIBUTION.md#third-ci-run)) failed. All are corrected. The [fourth](docs/releases/DISTRIBUTION.md#fourth-ci-run)
-passed on `2a31cd4`: 3,837 tests, 3,779 passed, 58 approved skips. The complete regression on that commit failed with one
-[test error](docs/releases/DISTRIBUTION.md#simulated-restart-in-a-test-a28), corrected since. A fifth CI run and a complete
-regression on the new commit are outstanding. There are 3,840 tests.
+Completed for this release, all on that commit: the complete local regression (3,840 tests, 3,809 passed, 31 approved
+skips), the complete CI run with release gate, the acceptance of the artifact on macOS 26 and 15, the signature, and the
+comparison of the public files and the update feed. The first automatic update between two published versions, from 0.11.1,
+succeeded on the physical Mac without an administrator prompt; the next check reported Wupsy as up to date. [Remaining
+findings and limits](docs/releases/DISTRIBUTION.md#findings-of-the-0120-release-checks)
 
 Preserve the [backup compatibility rules](docs/formats/BACKUP-FORMAT.md) when changing storage. Wupsy 0.11.1 and earlier
 reject scenes with [note gradients](docs/formats/WSS-SCENE-FORMAT.md#music-notes-gradient), [raised
@@ -283,9 +278,9 @@ notes](docs/formats/WSS-SCENE-FORMAT.md#music-notes-relief) or [text layers](doc
 
 Report coverage gaps. All checks on a physical Mac ran on one model (M4 Max, macOS 27); macOS 26 and 15 are virtual
 machines or GitHub runners. macOS 14 has no practical verification. macOS 15 is covered by the [artifact
-checks](CONTRIBUTING.md#macos-15-artifact-check) of 0.10.0 and 0.11.1 and by partial test runs of development builds.
-Update installations with Sparkle 2.11.1 ran with Wupsy only on macOS 26; the macOS 15 ones used 2.11.0. With the
-embedded 2.11.2 they ran on macOS 15, 26 and 27, all between isolated test builds. For the
+checks](CONTRIBUTING.md#macos-15-artifact-check) of 0.10.0, 0.11.1 and 0.12.0, by the personal check of the 0.12.0 artifact
+in the virtual machine and by partial test runs of development builds. The public update from 0.11.1 ran with Sparkle 2.11.1
+on macOS 27 only. Installations with the embedded 2.11.2 ran on macOS 15, 26 and 27, all between isolated test builds. For the
 update check messages, being offline was only simulated, and an automatic check with a real timeout was not run.
 Older Swift builds are outside the [supported toolchain](CONTRIBUTING.md#development-and-checks).
 See also [accepted compiler warnings](CONTRIBUTING.md#compiler-warnings).
@@ -294,108 +289,20 @@ See also [accepted compiler warnings](CONTRIBUTING.md#compiler-warnings).
 
 Each item requires a separate order and explicit maintainer approval.
 
-### Before the release of 0.12.0
-
-The accepted [release plan](docs/releases/DISTRIBUTION.md#release-plan-for-0120) holds all open checks and the steps V1 to
-V11. Each step needs its own approval; V1 to V7 were done on `2d0eaab`: version 0.12.0 (Build 10), release information, guides, the
-checks on [macOS 26 and 15](docs/releases/DISTRIBUTION.md#results-of-v5), the [personal
-checks](docs/releases/DISTRIBUTION.md#results-of-v6) and the [complete
-regression](docs/releases/DISTRIBUTION.md#third-run-of-v7), accepted on 2026-12-31. Three CI runs (V8) failed, the fourth
-passed; the corrections up to V8y are accepted, those in the manual also in personal checks of the candidates. Next, in this order: a
-complete CI run started by the project maintainer, the complete local regression on the same commit, and the artifact
-checks on macOS 26 and 15.
-
-Findings to clarify. Causes and effects on the app are unconfirmed unless stated; a later passing run alone does not
-close them.
-
-- Four tests failed on macOS 15, also with 0.11.1: test errors, apart from a missing chain symbol in the path source
-  submenu ([details](docs/releases/DISTRIBUTION.md#macos-15-findings-a1-and-a2)). Corrected and accepted; passed on
-  macOS 26, check in CI.
-- On macOS 15 and 26 the layer list of the editor shifts with every added layer until it is scrolled once, also in the
-  editor of 0.11.1. Cause proven in macOS; corrected for systems before macOS 27 and accepted; check in CI
-  ([details](docs/releases/DISTRIBUTION.md#layer-list-a8)).
-- Sparkle 2.11.1 has a published security flaw. The update to 2.11.2 with a small correction (V3e.2) and its
-  checks with real updates (V3e.3) are done and accepted; the first public update from 0.11.1 stays to be checked
-  ([details](docs/releases/DISTRIBUTION.md#sparkle-security-update-v3e)).
-- Keyboard navigation in the editor on macOS 15 had two product errors: the inspector did not scroll to a checkbox or
-  disclosure triangle reached by Tab, and after Space on one of them the next Tab could jump. Corrected before macOS 26
-  only and accepted; check in CI ([details](docs/releases/DISTRIBUTION.md#macos-15-findings-a1-and-a2)).
-- `testTooManyFieldsAreAllDrawnCoarserAndFitTheBudget` failed on virtual Macs. Test error: it expected two different
-  memory values of Metal to be equal. The budget holds and all fields are drawn. Corrected and accepted; check in CI
-  ([details](docs/releases/DISTRIBUTION.md#text-field-budget-a3)).
-- `WSSPlainNumberFieldTests` failed under heavy load on macOS 15. Test error: it read the hint of an invalid entry after
-  a fixed wait. Corrected; check in CI ([details](docs/releases/DISTRIBUTION.md#number-field-hint-a9)).
-- Three tests of `WSSPreviewFrameStepTests` failed once on the development Mac during M7, with one drawn frame too many:
-  `testRotatingImageStepsInBothWindowsAndResumesAtSelectedTime`, `testSeveralFlowSegmentsStepPresentInBothWindowsAndResume`
-  and `testSpawnRegionStepsPresentInBothWindowsAndResumeAtSelectedTime`. Test error: windows of other
-  test processes cover the preview, and its reveal rightly adds draws ([rule](docs/METAL-PRESENTATION.md#paused-editor-frame-and-visibility)).
-  Corrected and accepted; passed on macOS 26 and 15, check in CI.
-- `testArrowKeysMoveOneStep` (`WSSFineSliderTests`) was skipped in every kept log. Test error; the arrow keys themselves
-  work. Corrected and accepted, passed on macOS 15 and 26; check in CI
-  ([history and points](docs/releases/DISTRIBUTION.md#keyboard-test-a5)).
-- `WSSPreviewTransferTests` fail when windows of other test processes cover the preview: it then rightly keeps its old
-  view until it is visible. Test error, corrected and accepted; passed on macOS 26 and 15, check in CI.
-- `WidgetSliderValueTests.testMouse` failed in the virtual machines with macOS 15 and 26, because SwiftUI sliders ignore
-  synthetic dragging there. Accepted as a limit of the VM; the slider works with a real mouse on both. An approved skip
-  condition for this one test checks an ordinary slider first (V5.1, accepted); check in CI
-  ([details](docs/releases/DISTRIBUTION.md#widget-slider-and-synthetic-mouse-a7)).
-- Sliders in the editor lost steps when arrow keys came quickly or were held. Product error since 0.9.1, corrected and
-  accepted (V7.2), checked with synthetic keys on macOS 27, 26 and 15. A physical keyboard check passed
-  ([details](docs/releases/DISTRIBUTION.md#results-of-v7)).
-- One Cmd+Z took back all arrow key and VoiceOver steps of a Bubbles slider at once. Product error, corrected and
-  accepted (V7.5), found with a physical keyboard, whose repetition passed
-  ([details](docs/releases/DISTRIBUTION.md#undo-of-bubbles-sliders-a13)).
-- A closed editor kept its document in memory if its inspector had shown the shared slider. Product error since V7.2,
-  never released, corrected and accepted with two test corrections (V7.9, V7.10)
-  ([details](docs/releases/DISTRIBUTION.md#documents-of-closed-editors-a14)).
-- Three tests for Undo steps of sliders failed in the second V7 run, because their steps came faster than the window
-  draws. They now wait for the next frame (V7.9, V7.11), accepted. The cause of sporadic messages during the drag is
-  not finally proven. The skipped observer calls are
-  [deferred](docs/FUTURE-IDEAS.md#observer-calls-skipped-by-fast-undo)
-  ([details](docs/releases/DISTRIBUTION.md#skipped-observer-calls-a15)).
-- The light of raised notes and text used undefined values at edges and could differ between graphics chips and draws.
-  Product error, never released, found by two tests in CI; corrected and accepted (V8f), passed in the second CI run
-  ([details](docs/releases/DISTRIBUTION.md#undefined-light-at-edges-a17)).
-- Three test errors from or after the CI run: the arrow keys of the layer list (A16), closed test windows that AppKit
-  keeps alive on macOS 26 under load (A18), and the count of messages when a text field is removed (A19). Corrected and
-  accepted ([details](docs/releases/DISTRIBUTION.md#results-of-v8-so-far)).
-- After a jump in the manual the outline could briefly mark a wrong section on a busy Mac (A20). Minor product error, also
-  in 0.11.1. Two further test errors: an image result before the cancellation (A21) and pattern popovers that tests closed
-  the wrong way (A22). Corrected and accepted (V8q); check in CI ([details](docs/releases/DISTRIBUTION.md#second-ci-run)).
-- In the manual, the shortcuts for Back and Forward did not react to real keys (A23), the search field did not give up the
-  keyboard (A24), and its keys changed the search during a view update of SwiftUI (A25). Product errors, also in 0.11.1,
-  found in the personal check of V8r. Corrected and accepted (V8s to V8s.2); check in CI
-  ([details](docs/releases/DISTRIBUTION.md#manual-shortcuts-and-search-field-a23-to-a25)). Three small findings are
-  [deferred](docs/releases/DISTRIBUTION.md#deferred-findings-of-v8).
-- Two small product errors found by the third CI run, also in 0.11.1: the first backup of an edit could fail while another
-  Wupsy process cleaned up ([A26](docs/releases/DISTRIBUTION.md#creation-of-an-editor-draft-a26)), and a newly opened manual
-  could start in the search field ([A27](docs/releases/DISTRIBUTION.md#initial-focus-of-the-manual-a27)). Corrected and
-  accepted (V8v), passed in the fourth CI run.
-- One test of old imports failed in regressions longer than an hour. Test error, corrected and accepted (V8y); check in CI
-  ([A28](docs/releases/DISTRIBUTION.md#simulated-restart-in-a-test-a28)).
-- `AttributeGraph: cycle detected` appears in the virtual machines in three passing keyboard tests, also without that
-  correction. Known and unexplained; its effect is not assessed and it is not examined for this release.
-- On macOS 15, passing tests of keyboard navigation also log `Publishing changes from within view updates`. Cause and
-  effect are unknown. These and further unexplained messages of V7 are
-  [deferred](docs/releases/DISTRIBUTION.md#deferred-findings-of-v7).
-
-Checks: a new CI run (V8), then the complete regression on the same commit, and the acceptance of the artifact (V9).
-
-Release work, besides the standing [release rules](#releases):
-
-- Compare the statements about completed checks with the results of V7 to V9 in the release information and both READMEs
-  before signing. The guides, READMEs and release information match V5 and V6 (2026-12-30). After the first public
-  update, also the sentence that updates were tested only between development builds.
-- **Mandatory for this release:** the first automatic update installation between two published versions, from an
-  installed 0.11.1. It was not possible for 0.11.1, because 0.11.0 has no Sparkle (accepted exception).
-- With that update, view the release notes in the update window in German and English, also carried over from 0.11.1.
-
-### After 0.12.0
+### Next
 
 Two separate technical projects come before the next larger feature extension. Both are only recorded, not started:
 
 - an [independent release path for security updates](docs/FUTURE-IDEAS.md#independent-release-path-for-security-updates)
 - a [systematic quality review of the automated tests](docs/FUTURE-IDEAS.md#systematic-quality-review-of-the-automated-tests)
+
+Further open tasks:
+
+- Clean up build folders, check folders in the virtual machines and older artifacts after 0.12.0, by the [storage
+  rules](docs/DEVELOPMENT-ARTIFACTS.md). Nothing is deleted without a separate approval.
+- [Deferred findings](docs/FUTURE-IDEAS.md#swiftui-runtime-messages-and-the-focus-ring) of the release checks: runtime
+  messages of SwiftUI, [skipped observer calls](docs/FUTURE-IDEAS.md#observer-calls-skipped-by-fast-undo) and [small findings
+  in the manual window](docs/FUTURE-IDEAS.md#small-findings-in-the-manual-window). Causes and effects are unconfirmed.
 
 ### Later
 
@@ -419,8 +326,8 @@ Investigate only on recurrence or explicit request. Causes remain unconfirmed.
 - Canvas move mode getting stuck, invalid SwiftUI view geometry and a disappearing web cache file on removal.
 - Isolated Starfield authoring failure and window minimization timeouts in large test runs.
 - `testBubbleGroupsToggleOverTheirWholeRow` and `testMusicNotesTransferKeepsPlayer` failed once during M5 and passed later.
-  Both passed in all three V7 runs. The second one is explained by covered windows (see
-  `WSSPreviewTransferTests` above), although the M5 run itself cannot be proven.
+  Both passed in all three V7 runs. The second one is explained by test windows that cover the
+  preview, although the M5 run itself cannot be proven.
 - Library window missing after wake or a return to the previous Space after **Open Editors**
   ([windows](docs/ARCHITECTURE.md#windows-and-activation)).
 

@@ -1,6 +1,6 @@
 # Text layers
 
-State: implemented and accepted for 0.12.0 including the editor, not yet released. User guide: [English](../anleitungen/TEXT.md),
+State: released with 0.12.0, including the editor. User guide: [English](../anleitungen/TEXT.md),
 [Deutsch](../anleitungen/SCHRIFT.md). Written text is drawn with the fonts of this Mac by the surface code of [raised
 Music Notes](MUSIC-NOTES.md#raised-notes): motif fields, edges, light, shadow, outline, surface images and patterns.
 
