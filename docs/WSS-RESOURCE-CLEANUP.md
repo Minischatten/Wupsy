@@ -252,7 +252,8 @@ class on another volume; the path must contain `cleanup-test`.
 
 `WallpaperOperationRecoveryTests` (decisions) and `WallpaperOperationProcessTests` (processes ended with
 SIGKILL at every step). `WUPSY_OPERATION_VOLUME` runs them on another volume, which also enables
-`testFullVolume`. Use a small volume created for this purpose only, because the test fills it.
+`testFullVolume`. The test fills that volume, so the
+[rule for tests that fill a volume](../CONTRIBUTING.md#tests-that-fill-a-volume) is binding.
 
 `EditorWorkAreaTests` (decisions) and `EditorWorkAreaProcessTests` (several real processes, SIGKILL while
 creating, using and removing a folder).

@@ -10,7 +10,7 @@ import XCTest
     private var fixture: OperationFixture!
     private let files = FileManager.default
     /// After every folder of this test, as if the Mac had been restarted since.
-    private let restarted = Date(timeIntervalSinceNow: 7200)
+    private var restarted: Date { Date(timeIntervalSinceNow: 7200) }
 
     override func setUp() async throws {
         fixture = OperationFixture()

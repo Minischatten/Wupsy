@@ -272,9 +272,10 @@ Not yet released:
 The last complete host regression [passed](docs/releases/DISTRIBUTION.md#results-of-v8-so-far) on 2027-01-01 on `38c805e`:
 3,812 tests, 3,781 passed, 31 approved skips, no failure. The complete CI runs on `4e91c4a` (four failures), `38c805e`
 ([three failures](docs/releases/DISTRIBUTION.md#second-ci-run)) and `6c50e72` ([three failures and the time
-limit](docs/releases/DISTRIBUTION.md#third-ci-run)) failed. All are corrected. The corrections since the second run (A20 to
-A27) are checked with targeted tests; their complete regression is outstanding, and A26 and A27 have not run on GitHub yet.
-There are 3,840 tests.
+limit](docs/releases/DISTRIBUTION.md#third-ci-run)) failed. All are corrected. The [fourth](docs/releases/DISTRIBUTION.md#fourth-ci-run)
+passed on `2a31cd4`: 3,837 tests, 3,779 passed, 58 approved skips. The complete regression on that commit failed with one
+[test error](docs/releases/DISTRIBUTION.md#simulated-restart-in-a-test-a28), corrected since. A fifth CI run and a complete
+regression on the new commit are outstanding. There are 3,840 tests.
 
 Preserve the [backup compatibility rules](docs/formats/BACKUP-FORMAT.md) when changing storage. Wupsy 0.11.1 and earlier
 reject scenes with [note gradients](docs/formats/WSS-SCENE-FORMAT.md#music-notes-gradient), [raised
@@ -299,8 +300,8 @@ The accepted [release plan](docs/releases/DISTRIBUTION.md#release-plan-for-0120)
 V11. Each step needs its own approval; V1 to V7 were done on `2d0eaab`: version 0.12.0 (Build 10), release information, guides, the
 checks on [macOS 26 and 15](docs/releases/DISTRIBUTION.md#results-of-v5), the [personal
 checks](docs/releases/DISTRIBUTION.md#results-of-v6) and the [complete
-regression](docs/releases/DISTRIBUTION.md#third-run-of-v7), accepted on 2026-12-31. Three CI runs (V8) failed; the
-corrections up to V8v are accepted, those in the manual also in personal checks of the candidates. Next, in this order: a
+regression](docs/releases/DISTRIBUTION.md#third-run-of-v7), accepted on 2026-12-31. Three CI runs (V8) failed, the fourth
+passed; the corrections up to V8y are accepted, those in the manual also in personal checks of the candidates. Next, in this order: a
 complete CI run started by the project maintainer, the complete local regression on the same commit, and the artifact
 checks on macOS 26 and 15.
 
@@ -369,7 +370,9 @@ close them.
 - Two small product errors found by the third CI run, also in 0.11.1: the first backup of an edit could fail while another
   Wupsy process cleaned up ([A26](docs/releases/DISTRIBUTION.md#creation-of-an-editor-draft-a26)), and a newly opened manual
   could start in the search field ([A27](docs/releases/DISTRIBUTION.md#initial-focus-of-the-manual-a27)). Corrected and
-  accepted (V8v); check in CI.
+  accepted (V8v), passed in the fourth CI run.
+- One test of old imports failed in regressions longer than an hour. Test error, corrected and accepted (V8y); check in CI
+  ([A28](docs/releases/DISTRIBUTION.md#simulated-restart-in-a-test-a28)).
 - `AttributeGraph: cycle detected` appears in the virtual machines in three passing keyboard tests, also without that
   correction. Known and unexplained; its effect is not assessed and it is not examined for this release.
 - On macOS 15, passing tests of keyboard navigation also log `Publishing changes from within view updates`. Cause and

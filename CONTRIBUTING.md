@@ -307,6 +307,19 @@ rule 3 for them, under these conditions:
 - Every target is clearly attributable to Wupsy. A matching time alone is not enough; unclear targets stay.
 - The approval and the list are kept with the log of the operation.
 
+### Tests that fill a volume
+
+Binding rule. Such tests, for example `testFullVolume` with `WUPSY_OPERATION_VOLUME`, run only on a clearly identified,
+successfully mounted synthetic test volume of limited size. If mounting fails or is not clearly confirmed, stop at once.
+
+- Right before **every** start, prove that the path is the mount point of exactly the image created for this check, that it
+  is a different volume from its parent folder, and that its total size is the small size chosen for the image. An existing
+  folder proves nothing.
+- Every failed or unclear step ends the script with an error before the test starts. Never continue without the proof, and never
+  use a folder on a real volume instead.
+
+Reason: on 2027-01-02 mounting failed unnoticed, and the test wrote 825 GB to the work volume before it was stopped.
+
 ### Data of the development identifier
 
 For exactly these literal targets, `wupsydev` in any letter case counts as the identifier that rule 3 demands. This

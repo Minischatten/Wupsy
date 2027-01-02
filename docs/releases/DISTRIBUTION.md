@@ -408,8 +408,9 @@ Clarify before the release:
 | A23 | The shortcuts of the manual for Back and Forward do nothing with real keys: ⌘← and ⌘→ on every keyboard, ⌘[ and ⌘] on keyboards that type the brackets with Option. Product error, see [below](#manual-shortcuts-and-search-field-a23-to-a25) | All, also 0.11.1 | Corrected in V8s, accepted on 2027-01-01, also with a physical German keyboard. Check in CI (V8) |
 | A24 | The search field of the manual keeps the keyboard: Escape does nothing while it is empty, and clicks elsewhere do not end typing. Product error, see [below](#manual-shortcuts-and-search-field-a23-to-a25) | All, also 0.11.1 | Corrected in V8s.1, accepted on 2027-01-01, also personally. Check in CI (V8) |
 | A25 | Escape, ↑ and ↓ in that field change the search during a view update, and SwiftUI logs `Publishing changes from within view updates`. Product error without a visible effect so far, see [below](#manual-shortcuts-and-search-field-a23-to-a25) | macOS 27 and 26, same code in 0.11.1 | Corrected in V8s.2, accepted on 2027-01-01, also personally. Check in CI (V8) |
-| A26 | `testCleanupInAnotherProcessNeverHarmsAWorkingEditor` failed in the third CI run: the first backup of an edit can fail if another Wupsy process cleans up at that moment. Product error, rare and minor, see [below](#creation-of-an-editor-draft-a26) | All, also 0.11.1 | Corrected in V8v, passes on macOS 27 and 26, accepted on 2027-01-01. Check in CI (V8) |
-| A27 | `testRealArrowKeysGoBackAndForward` and `testBackForwardAndCloseShortcuts` failed in the third CI run: a newly opened manual could start in the search field, where ⌘← and ⌘→ do not navigate. Product error, see [below](#initial-focus-of-the-manual-a27) | All with keyboard navigation off (the macOS default), also 0.11.1 | Corrected in V8v, accepted on 2027-01-01, also personally. Check in CI (V8) |
+| A26 | `testCleanupInAnotherProcessNeverHarmsAWorkingEditor` failed in the third CI run: the first backup of an edit can fail if another Wupsy process cleans up at that moment. Product error, rare and minor, see [below](#creation-of-an-editor-draft-a26) | All, also 0.11.1 | Corrected in V8v, passes on macOS 27 and 26, accepted on 2027-01-01. Passed in the fourth CI run |
+| A27 | `testRealArrowKeysGoBackAndForward` and `testBackForwardAndCloseShortcuts` failed in the third CI run: a newly opened manual could start in the search field, where ⌘← and ⌘→ do not navigate. Product error, see [below](#initial-focus-of-the-manual-a27) | All with keyboard navigation off (the macOS default), also 0.11.1 | Corrected in V8v, accepted on 2027-01-01, also personally. Passed in the fourth CI run |
+| A28 | `testOldImportsNeedProofOfTheirAge` failed in the local regression of V8x. Test error: it only passes within the first hour of a test run, see [below](#simulated-restart-in-a-test-a28) | All, runs longer than 60 minutes | Corrected in V8y, accepted on 2027-01-02. Check in CI (V8) |
 
 Closing checks of A4 to A6 on the development Mac (V2a.2, accepted on 2026-12-29), without a failure:
 
@@ -1060,13 +1061,27 @@ The run on 2027-01-01 (run 53176804893, `6c50e72`) failed as well:
 - The earlier failures A16, A17 and A19 to A22 passed. `AttributeGraph: cycle detected` appeared 171 times, a
   [deferred finding](#deferred-findings-of-v7).
 
-The causes were examined in V8u and corrected in V8v, both accepted on 2027-01-01. **Proven locally with targeted tests,
-not yet on GitHub.** Seven tests are new, all in part 1; there are 3,840 tests.
+The causes were examined in V8u and corrected in V8v, both accepted on 2027-01-01. They
+passed in the [fourth run](#fourth-ci-run). Seven tests are new, all in part 1; there are 3,840 tests.
 
 **Time limit.** Part 1 needed about 92 minutes, part 2 took 85.5. Equal tests differed by up to ten minutes between runs.
 The two test jobs therefore have 120 minutes now. That is the only change of the workflow: the package job keeps 90
 minutes, and selection, parts, skips, waiting times in tests, runner and release gate are unchanged. A higher limit does
 not help if GitHub assigns no runner.
+
+#### Fourth CI run
+
+The run on 2027-01-01 (run 53198170314, `2a31cd4`) **passed completely**, evaluated in V8x and accepted: 3,837 tests
+selected, 3,779 passed, the 58 approved skips, no failure, package job and release gate successful. All tests that had
+failed in CI before, the 89 unfinished ones of the third run and the seven new ones passed. Part 1 took 84.6 minutes, part 2
+took 81.0. `AttributeGraph: cycle detected` appeared 171 times, a [deferred finding](#deferred-findings-of-v7).
+
+The three original artifacts are secured and checked: sizes and checksums equal the logs, the DMG matches its checksum and its
+provenance file, and both test selections equal the expected ones. They stay as evidence only. The source commit changes with
+A28, so this DMG is **not for publication**.
+
+The complete local regression on the same commit then failed with one test error (A28): of 3,840 tests 3,808 passed and the 31
+approved skips were skipped. It counts as not passed.
 
 #### Arrow keys in the layer list (A16)
 
@@ -1223,6 +1238,20 @@ contract.
   found.
 - **Release information:** unchanged. Its sentence about the shortcuts (A23) now also holds right after opening.
 
+#### Simulated restart in a test (A28)
+
+- **Cause:** the test checks that Wupsy removes unfinished imports of earlier versions only if they are at least one hour older
+  than the last start of the Mac. It simulated a restart two hours after the creation of the test object. XCTest creates all test
+  objects when a run starts, the folders only when the test runs. After more than 60 minutes the folders were rightly too new.
+  In the regression the test ran about 26 seconds too late; in the third CI run three minutes were left.
+- **Correction (V8y, one line, test only):** the time is computed when it is used, in all six places of the file. Product code,
+  the age limit, the protection of new folders, assertions, waiting times and skips are unchanged.
+- **Checks:** with the unchanged test build and test objects that seemed 3,626 seconds older, the same failure appeared; with
+  3,590 seconds it did not. With the correction all 21 executable tests of the class passed, up to a seeming distance of 24 hours.
+  The two tests that need a volume of their own were skipped as usual.
+- **Counter-checks:** seven deliberate product errors in the age limit and in the checks of the folder were each found, with and
+  without the distance.
+
 #### Deferred findings of V8
 
 Deferred by the project maintainer on 2027-01-01; no examination and no correction for 0.12.0
@@ -1237,8 +1266,8 @@ Deferred by the project maintainer on 2027-01-01; no examination and no correcti
 #### Limits
 
 The load in the virtual machine is artificial. V8h to V8l and A21 and A22 were checked on macOS 27 and 26 only. On
-macOS 15 the tests of A20 ran without a counter-check. The corrections of V8q, V8s to V8s.2 and V8v have not run in a
-complete regression yet. Those of V8s to V8s.2 and V8v were not checked on macOS 15. For A27 the small screen and, on
+macOS 15 the tests of A20 ran without a counter-check. The corrections of V8q, V8s to V8s.2 and V8v passed in the
+regression of V8x, which failed because of A28; a complete regression without a failure is outstanding. Those of V8s to V8s.2 and V8v were not checked on macOS 15. For A27 the small screen and, on
 macOS 27, the keyboard setting were simulated inside the test process. Opening the manual while Wupsy is in the background
 could not be tested automatically. The shortcuts do not react while Caps
 Lock is on, and on layouts for other scripts, for example Russian, ⌘[ and ⌘] can stay without effect; ⌘← and ⌘→ do
@@ -1264,14 +1293,13 @@ not depend on the layout. The known runtime messages stay deferred.
    four failures, the [third](#third-run-of-v7) passed on `2d0eaab`. Heavy image comparisons run in the [optimized test
    build](../../CONTRIBUTING.md#optimized-test-build).
    Product code changed afterwards (A17), and the repetition passed on `38c805e` (V8o, 3,812 tests). It changed again with
-   A20 and A23 to A27, so a further complete regression follows, this time **after** a successful CI run and on exactly the
+   A20 and A23 to A27. The regression on `2a31cd4` (V8x) failed with one test error (A28), so a further complete regression follows, this time **after** a successful CI run and on exactly the
    same commit. Expected: 3,840 tests, 3,809 passed, the same 31 skips, no failure.
 8. **V8** CI (B8) with A4 to A6 and the [keyboard points](#keyboard-test-a5), started by the project maintainer: three
-   runs failed, see [results](#results-of-v8-so-far). The fourth follows after a [compiler
-   check](../../CONTRIBUTING.md#compiler-compatibility-check) of the final commit; the personal check is done. Expected:
+   runs failed, the [fourth](#fourth-ci-run) passed on `2a31cd4`. A28 changed test code afterwards, so a fifth follows on the
+   new commit. Product code is unchanged, so no new candidate and no new personal check are needed. Expected:
    3,837 selected tests (1,639 and 2,198), 3,779 passed, 58 skips; or 3,780 and 57 if
-   the [mouse test of the widget slider](#widget-slider-and-synthetic-mouse-a7) can run. All tests run again, also those of
-   part 2, which passed in the third run. Then the complete local regression (V7).
+   the [mouse test of the widget slider](#widget-slider-and-synthetic-mouse-a7) can run. All tests run again. Then the complete local regression (V7).
 9. **V9** Artifact acceptance (B12, B13) within the seven days the artifact is kept.
 10. **V10** Signature and publication (B14, B15) by the project maintainer.
 11. **V11** First automatic update, website, record and closing.
