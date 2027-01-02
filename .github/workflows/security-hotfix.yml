@@ -1,0 +1,217 @@
+name: Security hotfix
+on:
+  workflow_dispatch:
+    inputs:
+      order_sha256:
+        description: Independently confirmed SHA-256 of order.json
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: wupsy-security-hotfix
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
+    working-directory: control
+env:
+  ORDER_SHA256: ${{ inputs.order_sha256 }}
+  TEST_PART_1: '^WupsyTests\.([A-V]|WSS[A-E])'
+  TEST_OPTIONS: '--build-system swiftbuild --jobs 2 -Xswiftc -O -Xswiftc -assert-config -Xswiftc Debug'
+
+jobs:
+  preflight:
+    if: github.repository == 'Minischatten/Wupsy' && github.ref == 'refs/heads/main'
+    environment: security-hotfix
+    runs-on: macos-26
+    timeout-minutes: 30
+    outputs:
+      proof: ${{ steps.verify.outputs.proof }}
+      candidate: ${{ steps.verify.outputs.candidate }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: control
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: verify
+        name: Verify the protected order, history, upstream evidence and exact Git tree
+        env:
+          PACKET_URL: ${{ secrets.HOTFIX_PACKET_URL }}
+          PACKET_SHA256: ${{ secrets.HOTFIX_PACKET_SHA256 }}
+        run: python3 -I -B scripts/ci-hotfix.py
+
+  package:
+    needs: preflight
+    runs-on: macos-26
+    timeout-minutes: 90
+    outputs:
+      id: ${{ steps.archive.outputs.artifact-id }}
+      digest: ${{ steps.archive.outputs.artifact-digest }}
+      dmg: ${{ steps.worker.outputs.dmg }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: control
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: product
+          ref: ${{ needs.preflight.outputs.candidate }}
+          persist-credentials: false
+      - id: worker
+        env:
+          DEPENDENCIES: ${{ toJSON(needs) }}
+        run: python3 -I -B scripts/ci-hotfix.py
+      - id: archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: hotfix-${{ github.run_id }}-${{ github.run_attempt }}-package
+          path: ${{ runner.temp }}/package
+          if-no-files-found: error
+          retention-days: 7
+
+  part1:
+    needs: preflight
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      NSUnbufferedIO: 'YES'
+    outputs:
+      id: ${{ steps.archive.outputs.artifact-id }}
+      digest: ${{ steps.archive.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: control
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: product
+          ref: ${{ needs.preflight.outputs.candidate }}
+          persist-credentials: false
+      - id: worker
+        env:
+          DEPENDENCIES: ${{ toJSON(needs) }}
+        run: python3 -I -B scripts/ci-hotfix.py
+      - id: archive
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: hotfix-${{ github.run_id }}-${{ github.run_attempt }}-part1
+          path: ${{ runner.temp }}/part1
+          if-no-files-found: error
+          retention-days: 7
+
+  part2:
+    needs: preflight
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      NSUnbufferedIO: 'YES'
+    outputs:
+      id: ${{ steps.archive.outputs.artifact-id }}
+      digest: ${{ steps.archive.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: control
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: product
+          ref: ${{ needs.preflight.outputs.candidate }}
+          persist-credentials: false
+      - id: worker
+        env:
+          DEPENDENCIES: ${{ toJSON(needs) }}
+        run: python3 -I -B scripts/ci-hotfix.py
+      - id: archive
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: hotfix-${{ github.run_id }}-${{ github.run_attempt }}-part2
+          path: ${{ runner.temp }}/part2
+          if-no-files-found: error
+          retention-days: 7
+
+  compat:
+    needs: [preflight, package]
+    permissions:
+      contents: read
+      actions: read
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      EXPECT_MACOS_MAJOR: '15'
+      ARTIFACT_RUN_ID: ${{ github.run_id }}
+    outputs:
+      id: ${{ steps.archive.outputs.artifact-id }}
+      digest: ${{ steps.archive.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: control
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: worker
+        env:
+          DEPENDENCIES: ${{ toJSON(needs) }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I -B scripts/ci-hotfix.py
+      - name: Check the verified original DMG without a build
+        run: |
+          check=scripts/ci-compat-env.sh
+          "$check" provenance artifact-check
+          "$check" stage artifact-mount -- scripts/ci-compat-artifact.sh mount "$RUNNER_TEMP/artifact" "$RUNNER_TEMP/unpacked"
+          app="$RUNNER_TEMP/unpacked/app/Wupsy.app"
+          "$check" stage app-check -- "$RUNNER_TEMP/compat-control/scripts/ci-compat-app.sh" check "$app"
+          "$check" stage smoke-start -- scripts/ci-compat-app.sh smoke "$app" "$RUNNER_TEMP/compat-smoke"
+          grep -q '^quit=controlled ' "$RUNNER_TEMP/compat/smoke-result.txt"
+      - name: Compatibility diagnostics
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/compat"
+          cp ~/Library/Logs/DiagnosticReports/Wupsy* "$RUNNER_TEMP/compat/" 2>/dev/null || true
+          scripts/ci-compat-env.sh summary "$RUNNER_TEMP/compat" >> "$GITHUB_STEP_SUMMARY"
+      - id: archive
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: hotfix-${{ github.run_id }}-${{ github.run_attempt }}-compat
+          path: ${{ runner.temp }}/compat
+          if-no-files-found: error
+          retention-days: 7
+
+  gate:
+    needs: [preflight, package, part1, part2, compat]
+    if: always()
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: control
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: worker
+        env:
+          DEPENDENCIES: ${{ toJSON(needs) }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I -B scripts/ci-hotfix.py
+      - id: archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: hotfix-${{ github.run_id }}-${{ github.run_attempt }}-gate
+          path: ${{ runner.temp }}/hotfix-evidence.json
+          if-no-files-found: error
+          retention-days: 7
